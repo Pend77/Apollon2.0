@@ -1,0 +1,33 @@
+Apollon Neu, Auswertung von Bogenturnieren
+==========================================
+
+Installieren
+------------
+1. Das ZIP vollständig entpacken, zum Beispiel auf den Desktop.
+2. installieren.cmd doppelklicken.
+   Windows fragt einmal nach Administratorrechten. Damit wird Port 8080 freigegeben,
+   sodass Handys und Tablets im WLAN den Laptop erreichen.
+3. Fertig. Auf dem Desktop liegt die Verknüpfung "Apollon Neu".
+
+Java muss nicht installiert werden, es ist im Programm enthalten.
+Internet wird weder zum Installieren noch am Turniertag gebraucht.
+
+Starten
+-------
+Doppelklick auf "Apollon Neu". Es öffnet sich ein schwarzes Fenster und danach der Browser.
+Das schwarze Fenster offen lassen. Es zeigt auch die Adresse für die Tablets.
+Fenster schließen beendet Apollon Neu.
+
+Neue Version
+------------
+Das neue ZIP entpacken und wieder installieren.cmd doppelklicken.
+Die Turniere bleiben erhalten.
+
+Wo liegen die Daten?
+--------------------
+C:\Benutzer\<Ihr Name>\ApollonNeu\daten
+Eine Sicherung gibt es auch in Apollon Neu unter Abschluss, "Sicherung herunterladen".
+
+Entfernen
+---------
+deinstallieren.cmd doppelklicken. Die Turnierdaten bleiben erhalten.

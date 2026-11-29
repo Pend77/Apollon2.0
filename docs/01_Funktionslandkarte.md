@@ -1,0 +1,114 @@
+# Funktionslandkarte Apollon 11 → Apollon Neu
+
+Quelle: Benutzeranleitung Apollon 11.1 (Stand Februar 2023) und die vorhandene `Wettkampf App.html`.
+Ziel: Jede Funktion des alten Apollon hat im neuen System einen festen Platz. Nichts fällt stillschweigend weg.
+
+Legende Spalte "Neu":
+**W1 bis W8** = Wizard (siehe 02_Wizards.md). **ST** = Stammdaten (Expertenbereich). **AUTO** = passiert automatisch und braucht keine Bedienung mehr. **ENTFÄLLT** = wird durch die neue Architektur überflüssig.
+
+## 1. Installation und Vorbereitung
+
+| Apollon (Kapitel) | Neu | Bemerkung |
+|---|---|---|
+| Installation, Verzeichnis C:\Apolldat mit Unterordnern (1) | AUTO | Ein Installer. Datenordner wird automatisch angelegt. |
+| Pro Turnier eine neue Apollon-Kopie anlegen (3) | W1 | Ein Programm verwaltet beliebig viele Turniere. Kopieren entfällt. |
+| Gruppe 1 laden vor Neuanlage (3.1) | ENTFÄLLT | Kein "aktuelle Gruppe"-Zustand mehr. Alles ist immer sichtbar. |
+| Turniertyp Halle, Freiluft, Feld, 3D (3.1) | W1 Schritt 1 | Mit Bild und Erklärung. Typwechsel löscht nichts mehr unbemerkt. |
+| Anzahl Durchgänge, max. 6 (3.1) | W1 Schritt 3 | |
+| Option Meisterschaft (3.1) | W1 Schritt 4 | Als Frage formuliert. Schaltet Geburtsdatum als Pflicht, Abmeldung, Quali-Prüfung. |
+| Option Terminals (3.1, 12) | W5 | Ersetzt durch Handys und Tablets im Browser (entschieden). |
+| Option Finale (3.1) | W1 Schritt 4 | |
+| Option Rekorde (3.1, 3.8) | W1 Schritt 4 + ST | |
+| Pfade Archiv, Monitordatei, Finaldatei (3.1) | ENTFÄLLT | Monitor und Finale sind Teil des Systems. Keine Dateipfade mehr. |
+| Gesamtüberschrift und Gruppenüberschriften (3.1, 3.4) | W1 Schritt 2 | Vorschlag wird aus Name und Typ erzeugt. Pro Durchgang überschreibbar. |
+| FTP-Parameter und HTML-Navigation (3.1) | W8 | Offline zuerst. HTML-Export als Datei. FTP optional, wenn Netz da ist. |
+| Gruppe auswählen (3.2) | ENTFÄLLT | Durchgang wird in jeder Maske direkt mitgewählt. |
+| Gruppe oder nur Ringe löschen (3.3) | W5 | "Testdaten verwerfen" mit Rückfrage und Wiederherstellung. |
+| Logos klein und groß (3.5) | W1 Schritt 2 | Upload statt Pfad. LV- und DSB-Logos werden mitgeliefert. |
+| Klassen mit Nummer, Name, Mannschaftsname, Finalgröße, SpO-Ziffer je Disziplin, Distanzüberschriften (3.6) | W1 Schritt 5 + ST | Klassen sind nach DSB SpO vorbelegt. Anfänger wählen nur ab. Doppelte Nummern prüft das System. |
+| Klassen an Monitor übergeben (3.6) | ENTFÄLLT | Monitor nutzt dieselben Daten. |
+| Klassen für Vereinsmannschaften und Teilnehmerzahl (3.7) | W1 Schritt 6 | |
+| Rekorde je Klasse Einzel und Mannschaft (3.8) | ST | Import und Pflege. Wird über Turniere hinweg behalten. |
+
+## 2. Teilnehmer und Startliste
+
+| Apollon (Kapitel) | Neu | Bemerkung |
+|---|---|---|
+| Manuelle Eingabe Name, Verein, Klasse, Geburtsdatum, Pass-Nr, Vereins-Nr, Land (4.1) | W2 | Klasse wird aus Bogen, Geschlecht und Geburtsdatum vorgeschlagen. |
+| Namensformat "Nachname, Vorname" für Urkunden (4.1) | AUTO | Vor- und Nachname getrennte Felder. Urkunde formatiert selbst. |
+| Vereinsstarterliste (4.2) | W4 | |
+| Startliste alphabetisch (4.3) | W4 | |
+| Startliste für Monitor (4.4) | W5 Monitor | Live im Browser auf beliebigem Bildschirm. |
+| Namentabelle speichern, laden, löschen, anfügen (4.5.1) | ST "Schützenstamm" + W2 Import | Dauerhafter Stamm über alle Turniere. Kein Löschen vor jedem Turnier nötig. |
+| Namentabelle pflegen (4.5.2) | ST | |
+| Setzen aus Namentabelle per Klick (4.5.3) | W2 + W3 | Suchen und übernehmen. "Nicht gesetzt" und "Starter pro Klasse" sind ständig sichtbare Zähler. |
+| Automatisches Setzen klassenweise (4.6) | W3 | Algorithmus aus der HTML-App. Vereine werden verteilt. |
+| Teilnehmer ändern (5) | W2 | |
+| Teilnehmer löschen inkl. Ergebnisse (6) | W2 | Mit Rückfrage. Löschen per Doppelklick entfällt. |
+| Scheibenbereich von bis (7.1) | W4 | Als Filter in jeder Druckausgabe. |
+| Startliste mit Kennzeichen M für Mannschaft (7.2) | W4 | |
+
+## 3. Mannschaften
+
+| Apollon (Kapitel) | Neu | Bemerkung |
+|---|---|---|
+| Feste Mannschaften 2 bis 4 Schützen, bester 3 zählen, geplatzt bei fehlendem Ergebnis (8, 8.1) | W2 Schritt Mannschaften | Auswahl per Suche statt Startnummern tippen. |
+| Einzel-Quali "Nein" bei Meisterschaft (8.1) | W2 | Warnhinweis direkt am Schützen. |
+| Leere Mannschaftsnummer suchen (8.2) | ENTFÄLLT | Button "Neue Mannschaft". |
+| Mannschaft löschen, Liste (8.3, 8.4) | W2, W4 | |
+| Mannschaften über mehrere Durchgänge (8.5, 13.2) | AUTO | Keine Sonderbehandlung mehr. Jede Mannschaft darf Schützen aus allen Durchgängen enthalten. |
+| Vereinsmannschaften automatisch ermitteln (13.2.1) | W6 | Nach Regeln aus W1 Schritt 6. |
+
+## 4. Turniertag
+
+| Apollon (Kapitel) | Neu | Bemerkung |
+|---|---|---|
+| Schießzettel je Distanz, Feld und 3D Varianten, 2. Distanz ohne Gruppennummer (9) | W4 | PDF. Doppelt aufschreiben als Option "2 Exemplare je Scheibe" statt Druckdialog-Trick. |
+| Ergebniseingabe Halle und Freiluft je Scheibe mit 10er/9er bzw. X (10.1) | W5 | Parallel auf mehreren Tablets. Plausibilitätsprüfung sofort. |
+| Nur Ringe eingeben (10.1) | W5 Option | |
+| Ergebniseingabe Feld und 3D je Gruppe mit 6er/5er bzw. 11er/10er (10.2) | W5 | |
+| Check1 Statusreport grau, rot, grün (10.2) | W5 | Dauerhafte Fortschrittsanzeige "x von y Scheiben fertig". |
+| Kontrollfeld Ergebnis korrigieren (11) | W5 | Jede Korrektur wird protokolliert. |
+| Stechen und Los eintragen (11, 16.1) | W6 | System erkennt die Fälle selbst. Stechen wird abgefragt, Los entscheidet das Programm per Zufall. |
+| Terminal-Buttons (12) | ENTFÄLLT | Eingabe direkt im Browser. |
+| Umgruppieren Feld für 2. Tag, Rücksetzen (20) | W5 Feld | Automatisch nach Rangliste Tag 1, danach manuell anpassbar. Rücksetzen bleibt. |
+
+## 5. Auswertung, Finale, Abschluss
+
+| Apollon (Kapitel) | Neu | Bemerkung |
+|---|---|---|
+| Ergebnislisten je Klasse, je Durchgang, gesamt, Einzel und Mannschaft (13, 13.1) | W8 | Eine Liste mit Filtern statt drei Buttons. |
+| Kennzeichen DR für Rekord (13.1) | AUTO | |
+| Score und Monitorausgabe (13.1) | W5 Monitor | Live-Anzeige im Browser. Ersetzt Apollon Monitor. |
+| Liste bis Platz für Siegerehrung (13.1) | W8 | |
+| Ländervergleich (13.1) | W8 | |
+| Ergebnisliste je Land, Titelblatt (13.2.2) | W8 | |
+| HTML-Ausgabe und FTP-Upload (13.2.3) | W8 | |
+| Excel-Export Einzel und Mannschaft mit festen Spalten (13.2.4) | W8 | Spalten 1:1 übernehmen, weil nachgelagerte Programme sie erwarten könnten. |
+| Urkunden in 7 Schritten, Vorlagen, Exemplare je Mannschaftsmitglied (14) | W8 | Ein Dialog. "1 Urkunde pro Mannschaftsmitglied" als Haken. Vorlagen ohne Access-Kenntnisse anpassbar. |
+| Rekordliste alt und neu (15) | W8 | |
+| Stechen und Losen prüfen, Stechzettel (16.1) | W6 | |
+| Übergabe an Final Apollon, Zusatzklassen, Mixed (16.2) | W7 | Finale ist integriert. Keine Übergabe mehr. |
+| Archiv auslagern und laden, XML (17) | W8 + ST | Vollsicherung als eine Datei. Import der alten Archiv-XML für die Migration. |
+
+## 6. Meisterschaftsfunktionen
+
+| Apollon (Kapitel) | Neu | Bemerkung |
+|---|---|---|
+| Altersgrenzen je Klasse, falsche Klasse nach Alter, Sportjahr ab Oktober (18.1) | AUTO in W2 | Prüfung läuft bei jeder Eingabe. |
+| Klassen der nächsten Meisterschaft, ungültige Klassen (18.2) | W8 Meldung | |
+| Abmeldung Einzel und Mannschaft (18.3) | W2 + W8 | |
+| Ergebnisliste mit Pass- und Vereinsnummer, Abgemeldete durchgestrichen (18.3) | W8 | |
+| Export Weitermeldung (Archivdateien) (18.3) | W8 | |
+| Export DSB Sportlerdatenbank / David (18.3) | W8 Export-Wizard | Spalten frei zuordenbar, Vorlage speicherbar. |
+| Startdaten je Klasse: Startgeld, Quali-Ringzahl, Anzahl, Startzeiten (19.1) | W1 Schritt 7 (nur bei Meisterschaft) | |
+| Texte Vereinseinladung, Bankverbindung, Mannschaftsstartgeld (19.2) | W1 Schritt 7 | |
+| Verbände und Kurzbezeichnungen (19.3) | ST | Vorbelegt mit den 20 Landesverbänden. |
+| Vereinsnummer setzen, Vereinstabelle neu erstellen (19.4) | ST "Vereine" | Vereine sind eigene Stammdaten. Nachtragen entfällt weitgehend. |
+| Text für Startkarten (19.5) | W1 Schritt 7 | |
+| Prüfung Landkürzel, Teilnehmer ohne Land (19.6) | AUTO | Vollständigkeitsampel vor jedem Druck statt Fehlermaske. |
+| Teilnehmerliste (Alphaliste), Startkarten mit Layouts, gesamte Startliste, Verbandsliste, Vereinseinladung, LV-Abrechnung, Startgeld Vereine, jeweils als PDF je Verein oder Land (19.7 bis 19.13) | W4 Paket "Meisterschaftsunterlagen" | Ein Klick erzeugt alle PDFs mit den alten Dateinamen als ZIP. |
+
+## Zusammenfassung
+
+Etwa 90 Funktionen. Rund 15 davon entfallen, weil sie nur wegen der Access-Architektur nötig waren (Gruppe laden, Pfade, Monitordatei, Finaldatei, Kopie je Turnier, leere Mannschaftsnummer suchen). Der Rest verteilt sich auf 8 Wizards und einen Stammdatenbereich.

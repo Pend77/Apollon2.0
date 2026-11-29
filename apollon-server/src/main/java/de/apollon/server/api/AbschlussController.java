@@ -1,0 +1,84 @@
+package de.apollon.server.api;
+
+import de.apollon.server.abschluss.ErgebnisService;
+import de.apollon.server.druck.DruckService;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.io.IOException;
+import java.time.LocalDate;
+
+/** Wizard 4 "Drucken" und Wizard 8 "Abschluss". */
+@RestController
+@RequestMapping("/api/turnier/{turnierId}")
+class AbschlussController {
+
+    private final DruckService druck;
+    private final ErgebnisService ergebnisse;
+    private final de.apollon.server.abschluss.TurnierLoeschService loeschen;
+
+    AbschlussController(DruckService druck, ErgebnisService ergebnisse, de.apollon.server.abschluss.TurnierLoeschService loeschen) {
+        this.druck = druck;
+        this.ergebnisse = ergebnisse;
+        this.loeschen = loeschen;
+    }
+
+    /** Nur abgeschlossene Turniere. Schützenstamm und Vereine bleiben. */
+    @org.springframework.web.bind.annotation.DeleteMapping
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    void loeschen(@PathVariable long turnierId) {
+        loeschen.loeschen(turnierId);
+    }
+
+    @GetMapping("/druck")
+    DruckService.Druckdaten druck(@PathVariable long turnierId) {
+        return druck.daten(turnierId);
+    }
+
+    @PostMapping("/druck/{dokument}")
+    DruckService.Druckdaten abhaken(@PathVariable long turnierId, @PathVariable String dokument,
+                                     @RequestParam(defaultValue = "true") boolean erledigt) {
+        return druck.abhaken(turnierId, dokument, erledigt);
+    }
+
+    @GetMapping("/ergebnisse")
+    ErgebnisService.Ergebnisse ergebnisse(@PathVariable long turnierId, @RequestParam(required = false) Integer durchgang) {
+        return ergebnisse.ergebnisse(turnierId, durchgang);
+    }
+
+    @GetMapping("/ergebnisse.csv")
+    ResponseEntity<byte[]> csv(@PathVariable long turnierId) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename("ergebnisse-einzel-" + turnierId + ".csv").build().toString())
+                .contentType(new MediaType("text", "csv", java.nio.charset.Charset.forName("windows-1252")))
+                .body(ergebnisse.csv(turnierId));
+    }
+
+    @PostMapping("/abschliessen")
+    void abschliessen(@PathVariable long turnierId, @RequestParam(defaultValue = "true") boolean abgeschlossen) {
+        ergebnisse.abschliessen(turnierId, abgeschlossen);
+    }
+
+    /** Sichert die ganze Datenbank, also alle Turniere und den Schützenstamm. */
+    @GetMapping("/sicherung")
+    ResponseEntity<Resource> sicherung(@PathVariable long turnierId) throws IOException {
+        var datei = ergebnisse.sicherung();
+        datei.toFile().deleteOnExit();
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename("apollon-sicherung-" + LocalDate.now() + ".zip").build().toString())
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .body(new FileSystemResource(datei));
+    }
+}

@@ -1,0 +1,205 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { EingabeApi, EingabeSchuetze, EingabeUebersicht, geraetename, ScheibeDaten } from '../api/eingabe-api';
+
+import { fehlertext } from '../api/turnier-api';
+import { PfeilEingabe } from './pfeil-eingabe';
+
+interface Zeile {
+  ringe: string;
+  zaehler1: string;
+  zaehler2: string;
+  meldungen: string[];
+}
+
+const NUR_RINGE = 'apollon.nurRinge';
+const EINGABEART = 'apollon.eingabeart';
+
+/** PFEILE: jeder Pfeil, Summen rechnet das Programm. SUMMEN: Ringe und Zähler vom Papier übertragen. */
+export type Eingabeart = 'PFEILE' | 'SUMMEN';
+
+/** W5 Schritt 3 bis 5: Ergebnisse einer Scheibe eingeben, sofort prüfen, speichern und weiter. */
+@Component({
+  selector: 'app-eingabe-scheibe',
+  imports: [RouterLink, PfeilEingabe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './eingabe-scheibe.html',
+})
+export class EingabeScheibe {
+  private readonly api = inject(EingabeApi);
+  private readonly router = inject(Router);
+
+  readonly id = input.required<string>();
+  readonly durchgang = input.required<string>();
+  readonly scheibe = input.required<string>();
+
+  protected readonly u = signal<EingabeUebersicht | null>(null);
+  protected readonly daten = signal<ScheibeDaten | null>(null);
+  protected readonly distanz = signal(1);
+  protected readonly zeilen = signal<Record<number, Zeile>>({});
+  protected readonly fehler = signal<string | null>(null);
+  protected readonly meldung = signal<string | null>(null);
+  protected readonly speichert = signal(false);
+  protected readonly nurRinge = signal(localStorage.getItem(NUR_RINGE) === '1');
+  protected readonly art = signal<Eingabeart>((localStorage.getItem(EINGABEART) as Eingabeart | null) ?? 'PFEILE');
+  private readonly zeitgeber = new Map<number, ReturnType<typeof setTimeout>>();
+
+  protected readonly maxDistanzen = computed(() => Math.max(1, ...(this.daten()?.schuetzen ?? []).map((s) => s.distanzen)));
+  protected readonly distanzNummern = computed(() => Array.from({ length: this.maxDistanzen() }, (_, i) => i + 1));
+  /** Wer in der gewählten Distanz schießt (Schüler C z. B. nur eine Distanz). */
+  protected readonly schuetzen = computed(() => (this.daten()?.schuetzen ?? []).filter((s) => s.distanzen >= this.distanz()));
+  protected readonly hatFehler = computed(() => Object.values(this.zeilen()).some((z) => z.meldungen.length));
+
+  constructor() {
+    effect(() => {
+      const [id, d, s] = [Number(this.id()), Number(this.durchgang()), Number(this.scheibe())];
+      void this.laden(id, d, s);
+    });
+  }
+
+  private async laden(id: number, d: number, s: number): Promise<void> {
+    this.fehler.set(null);
+    try {
+      if (!this.u() || this.u()!.turnierId !== id) this.u.set(await firstValueFrom(this.api.uebersicht(id)));
+      const daten = await firstValueFrom(this.api.scheibe(id, d, s));
+      this.daten.set(daten);
+      // erste Distanz, die auf dieser Scheibe noch nicht vollständig ist
+      const offen = Array.from({ length: this.maxDistanzen() }, (_, i) => i + 1)
+        .find((n) => daten.schuetzen.some((x) => x.distanzen >= n && !x.ergebnisse.some((e) => e.distanz === n)));
+      this.distanzWaehlen(offen ?? 1);
+      queueMicrotask(() => (document.querySelector('.eingabefeld') as HTMLInputElement | null)?.focus());
+    } catch (e) {
+      this.fehler.set(fehlertext(e));
+    }
+  }
+
+  protected distanzWaehlen(n: number): void {
+    this.distanz.set(n);
+    const z: Record<number, Zeile> = {};
+    for (const s of this.daten()?.schuetzen ?? []) {
+      const e = s.ergebnisse.find((x) => x.distanz === n);
+      z[s.teilnehmerId] = {
+        ringe: e ? String(e.ringe) : '',
+        zaehler1: e ? String(e.zaehler1) : '',
+        zaehler2: e ? String(e.zaehler2) : '',
+        meldungen: [],
+      };
+    }
+    this.zeilen.set(z);
+  }
+
+  protected bisher(s: EingabeSchuetze): number {
+    return s.ergebnisse.filter((e) => e.distanz !== this.distanz()).reduce((a, e) => a + e.ringe, 0);
+  }
+
+  protected tippen(s: EingabeSchuetze, feld: keyof Omit<Zeile, 'meldungen'>, wert: string): void {
+    const zeile = { ...this.zeilen()[s.teilnehmerId], [feld]: wert.replace(/\D/g, '') };
+    this.zeilen.set({ ...this.zeilen(), [s.teilnehmerId]: zeile });
+    this.meldung.set(null);
+    clearTimeout(this.zeitgeber.get(s.teilnehmerId));
+    this.zeitgeber.set(s.teilnehmerId, setTimeout(() => void this.pruefen(s.teilnehmerId), 350));
+  }
+
+  /** Prüft eine Zeile beim Tippen. Die Regeln stehen im Server (Fachkern). */
+  private async pruefen(id: number): Promise<void> {
+    const z = this.zeilen()[id];
+    const u = this.u();
+    if (!z || !u) return;
+    let meldungen: string[] = [];
+    if (z.ringe !== '' && (this.nurRinge() || (z.zaehler1 !== '' && z.zaehler2 !== ''))) {
+      const r = await firstValueFrom(this.api.pruefen(u.typ, u.pfeileProDistanz, +z.ringe, +(z.zaehler1 || 0),
+        +(z.zaehler2 || 0), this.nurRinge())).catch(() => null);
+      meldungen = r?.meldungen ?? [];
+    }
+    this.zeilen.set({ ...this.zeilen(), [id]: { ...this.zeilen()[id], meldungen } });
+  }
+
+  /** Enter springt ins nächste Feld, wie bei der Zifferntastatur erwartet. */
+  protected naechstesFeld(ev: Event): void {
+    ev.preventDefault();
+    const felder = [...document.querySelectorAll<HTMLInputElement>('.eingabefeld')];
+    const i = felder.indexOf(ev.target as HTMLInputElement);
+    if (i >= 0 && i < felder.length - 1) felder[i + 1].focus();
+    else (document.querySelector('.speichern-weiter') as HTMLButtonElement | null)?.focus();
+  }
+
+  protected artWaehlen(a: Eingabeart): void {
+    this.art.set(a);
+    localStorage.setItem(EINGABEART, a);
+    this.distanzWaehlen(this.distanz());
+  }
+
+  /** Pfeil-Eingabe hat gespeichert: neue Daten mit neuen Versionen übernehmen. */
+  protected pfeileGespeichert(neu: ScheibeDaten): void {
+    this.daten.set(neu);
+  }
+
+  /** Distanz fertig: nächste offene Distanz dieser Scheibe, sonst nächste Scheibe, sonst Übersicht. */
+  protected async pfeileFertig(neu: ScheibeDaten): Promise<void> {
+    const offen = this.distanzNummern().find((n) => n > this.distanz()
+      && neu.schuetzen.some((x) => x.distanzen >= n && !(x.ergebnisse.find((e) => e.distanz === n)?.pfeile?.length === this.u()?.pfeileProDistanz)));
+    if (offen) {
+      this.distanzWaehlen(offen);
+      return;
+    }
+    const name = this.u()?.scheibenwort ?? 'Scheibe';
+    if (neu.naechsteScheibe) {
+      await this.router.navigate(['/eingabe', this.id(), neu.durchgang, neu.naechsteScheibe]);
+      this.meldung.set(`${name} ${neu.scheibe} ist fertig.`);
+    } else {
+      await this.router.navigate(['/eingabe', this.id()]);
+    }
+  }
+
+  protected nurRingeUmschalten(an: boolean): void {
+    this.nurRinge.set(an);
+    localStorage.setItem(NUR_RINGE, an ? '1' : '0');
+    Object.keys(this.zeilen()).forEach((id) => void this.pruefen(Number(id)));
+  }
+
+  protected async speichern(weiter: boolean): Promise<void> {
+    const d = this.daten();
+    if (!d) return;
+    const fehlend = this.schuetzen().filter((s) => {
+      const z = this.zeilen()[s.teilnehmerId];
+      return z.ringe !== '' && !this.nurRinge() && (z.zaehler1 === '' || z.zaehler2 === '');
+    });
+    if (fehlend.length) {
+      this.fehler.set(`Bei ${fehlend.map((s) => s.name).join(', ')} fehlen ${this.u()?.zaehler1} oder ${this.u()?.zaehler2}.`);
+      return;
+    }
+    const eintraege = this.schuetzen().map((s) => {
+      const z = this.zeilen()[s.teilnehmerId];
+      const alt = s.ergebnisse.find((e) => e.distanz === this.distanz());
+      return {
+        teilnehmerId: s.teilnehmerId,
+        ringe: z.ringe === '' ? null : +z.ringe,
+        zaehler1: z.zaehler1 === '' ? null : +z.zaehler1,
+        zaehler2: z.zaehler2 === '' ? null : +z.zaehler2,
+        version: alt ? alt.version : null,
+      };
+    });
+    this.speichert.set(true);
+    this.fehler.set(null);
+    try {
+      const neu = await firstValueFrom(this.api.speichern(Number(this.id()), d.durchgang, d.scheibe, this.distanz(),
+        eintraege, geraetename() || 'unbekannt', this.nurRinge()));
+      this.daten.set(neu);
+      const name = this.u()?.scheibenwort ?? 'Scheibe';
+      if (weiter && neu.naechsteScheibe) {
+        await this.router.navigate(['/eingabe', this.id(), d.durchgang, neu.naechsteScheibe]);
+        this.meldung.set(`${name} ${d.scheibe} ist gespeichert.`);
+      } else if (weiter) {
+        await this.router.navigate(['/eingabe', this.id()]);
+      } else {
+        this.distanzWaehlen(this.distanz());
+        this.meldung.set(`${name} ${d.scheibe}, ${this.distanz()}. Durchgang ist gespeichert.`);
+      }
+    } catch (e) {
+      this.fehler.set(fehlertext(e));
+    } finally {
+      this.speichert.set(false);
+    }
+  }
+}

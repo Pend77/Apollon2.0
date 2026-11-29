@@ -1,0 +1,276 @@
+<div class="druckleiste">
+  <span>{{ titel() }}</span>
+  <button type="button" class="knopf haupt" (click)="drucken()">Drucken oder als PDF speichern</button>
+  <button type="button" class="knopf zweitrangig" (click)="schliessen()">Schließen</button>
+</div>
+
+@if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
+
+@if (d(); as d) {
+  <div class="druckseite" [class]="'druckseite dok-' + dokument().toLowerCase()">
+    @switch (dokument()) {
+
+      @case ('STARTLISTE') {
+        @for (n of durchgaenge(); track n) {
+          <section class="blatt">
+            <header class="blattkopf"><h1>{{ d.durchgaenge[n - 1].titel }}</h1><p>Startliste, {{ startzeit(n) }}@if (d.turnier.ort) {, {{ d.turnier.ort }}}</p></header>
+            <table class="drucktabelle">
+              <thead><tr><th>{{ d.turnier.scheibenwort }}</th><th>Nr.</th><th>Name</th><th>Verein</th><th>Klasse</th><th>M</th></tr></thead>
+              <tbody>
+                @for (p of imDurchgang(n); track p.id) {
+                  <tr><td>{{ platz(p) }}</td><td>{{ p.startnummer }}</td><td>{{ p.nachname }}, {{ p.vorname }}</td><td>{{ p.verein }}</td><td>{{ p.klasse }}</td><td>{{ p.mannschaft ? 'M' : '' }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </section>
+        }
+      }
+
+      @case ('ALPHABETISCH') {
+        <section class="blatt">
+          <header class="blattkopf"><h1>{{ d.turnier.gesamttitel }}</h1><p>Teilnehmer alphabetisch, {{ datum(d.turnier.datum) }}</p></header>
+          <table class="drucktabelle">
+            <thead><tr><th>Name</th><th>Verein</th><th>Klasse</th>@if (d.durchgaenge.length > 1) {<th>Startgruppe</th>}<th>{{ d.turnier.scheibenwort }}</th>@if (d.turnier.meisterschaft) {<th>Geboren</th><th>Pass</th>}</tr></thead>
+            <tbody>
+              @for (p of alphabetisch(); track p.id) {
+                <tr><td>{{ p.nachname }}, {{ p.vorname }}</td><td>{{ p.verein }}</td><td>{{ p.klasse }}</td>@if (d.durchgaenge.length > 1) {<td>{{ p.durchgang }}.</td>}<td>{{ platz(p) }}</td>@if (d.turnier.meisterschaft) {<td>{{ datum(p.geburtsdatum) }}</td><td>{{ p.passnummer }}</td>}</tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+
+      @case ('VEREINSLISTE') {
+        @for (v of vereine(); track v.verein) {
+          <section class="blatt klein">
+            <header class="blattkopf"><h1>{{ v.verein }}</h1><p>{{ d.turnier.gesamttitel }}, {{ datum(d.turnier.datum) }}</p></header>
+            <table class="drucktabelle">
+              <thead><tr><th>Name</th><th>Klasse</th>@if (d.durchgaenge.length > 1) {<th>Startgruppe</th>}<th>{{ d.turnier.scheibenwort }}</th><th>Nr.</th></tr></thead>
+              <tbody>
+                @for (p of v.personen; track p.id) {
+                  <tr><td>{{ p.nachname }}, {{ p.vorname }}</td><td>{{ p.klasse }}</td>@if (d.durchgaenge.length > 1) {<td>{{ p.durchgang }}. {{ startzeit(p.durchgang) }}</td>}<td>{{ platz(p) }}</td><td>{{ p.startnummer }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </section>
+        }
+      }
+
+      @case ('MANNSCHAFTEN') {
+        <section class="blatt">
+          <header class="blattkopf"><h1>{{ d.turnier.gesamttitel }}</h1><p>Mannschaften</p></header>
+          <table class="drucktabelle">
+            <thead><tr><th>Mannschaft</th><th>Klasse</th><th>Schützen</th></tr></thead>
+            <tbody>
+              @for (m of d.mannschaften; track m.name) {
+                <tr><td>{{ m.name }}</td><td>{{ m.klasse }}</td><td>{{ m.mitglieder.join(', ') }}</td></tr>
+              } @empty {
+                <tr><td colspan="3">Keine Mannschaften gemeldet.</td></tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+
+      @case ('SCHIESSZETTEL') {
+        @for (z of zettel(); track $index) {
+          <section class="zettelblatt" [style.--zeilen]="passen().length * reihenJePasse().length" [style.--spalten]="z.positionen.length">
+            <header class="zettelkopf">
+              <div><strong>{{ z.titel }}</strong><br />{{ startzeit(z.durchgang) }}</div>
+              <div class="zettel-scheibe">
+                <span>{{ d.turnier.scheibenwort }}</span><strong>{{ z.scheibe }}</strong>
+                <span>{{ z.distanz }}. Durchgang</span>
+                @if (z.exemplare > 1) { <small>Blatt {{ z.exemplar }} von {{ z.exemplare }}</small> }
+              </div>
+            </header>
+            <div class="zettel-spalten">
+              @for (pp of z.positionen; track pp.position) {
+                <div class="zettel-schuetze">
+                  <div class="zettel-name">
+                    <span class="zettel-pos">{{ pp.position }}</span>
+                    @if (pp.person; as p) {
+                      <span><strong>{{ p.nachname }}, {{ p.vorname }}</strong><br />{{ p.verein }}<br />{{ p.klasse }}, Nr. {{ p.startnummer }}</span>
+                    } @else {
+                      <span class="zettel-frei">Name: ______________</span>
+                    }
+                  </div>
+                  @let br = breiten(z.positionen.length);
+                  <table class="zetteltabelle" [style.width.mm]="br.tabelle">
+                    <colgroup>
+                      <col [style.width.mm]="br.nr" />
+                      @for (x of spalten(); track x) { <col [style.width.mm]="br.pfeil" /> }
+                      <col [style.width.mm]="br.summe" />
+                      <col [style.width.mm]="br.gesamt" />
+                    </colgroup>
+                    <thead><tr><th></th>@for (x of spalten(); track x) {<th>{{ x }}</th>}<th>Σ</th><th>Ges.</th></tr></thead>
+                    <tbody>
+                      @for (n of passen(); track n) {
+                        @for (r of reihenJePasse(); track r) {
+                          <tr [class.passenende]="r === reihenJePasse().length - 1">
+                            @if (r === 0) { <td class="nr" [attr.rowspan]="reihenJePasse().length">{{ n }}</td> }
+                            @for (x of spalten(); track x) {<td></td>}
+                            @if (r === 0) {
+                              <td class="summe" [attr.rowspan]="reihenJePasse().length"></td>
+                              <td class="summe" [attr.rowspan]="reihenJePasse().length"></td>
+                            }
+                          </tr>
+                        }
+                      }
+                    </tbody>
+                  </table>
+                  <table class="zettel-ergebnis" [style.width.mm]="br.tabelle">
+                    <tr><th>Ringe</th><td></td></tr>
+                    <tr><th>{{ d.turnier.zaehler1 }}</th><td></td></tr>
+                    <tr><th>{{ d.turnier.zaehler2 }}</th><td></td></tr>
+                  </table>
+                  <div class="zettel-unterschrift">Unterschrift Schütze</div>
+                </div>
+              }
+            </div>
+            <footer class="zettelfuss"><span>Schreiber: ____________________</span><span>Unterschrift: ____________________</span></footer>
+          </section>
+        }
+      }
+
+      @case ('AUFLAGENPLAN') {
+        @for (g of auflagenplan(); track g.durchgang) {
+          <section class="blatt">
+            <header class="blattkopf">
+              <h1>Auflagenplan, {{ g.durchgang }}. Startgruppe</h1>
+              <p>{{ d.turnier.gesamttitel }}, {{ startzeit(g.durchgang) }}</p>
+            </header>
+            <table class="drucktabelle auflagenplan">
+              <thead><tr><th>{{ d.turnier.scheibenwort }}</th><th>Entfernung</th><th>Auflagen</th><th>Je Position</th></tr></thead>
+              <tbody>
+                @for (s of g.scheiben; track s.nummer) {
+                  <tr><td class="gross">{{ s.nummer }}</td><td>{{ s.entfernung ? s.entfernung + ' m' : '' }}</td><td><strong>{{ s.zusammen }}</strong></td><td>{{ s.positionen }}</td></tr>
+                }
+              </tbody>
+            </table>
+            <p class="drucktext"><strong>Insgesamt: {{ g.summe }}</strong> (dazu Ersatz)</p>
+          </section>
+        }
+      }
+
+      @case ('QRCODES') {
+        <div class="qr-raster">
+          @for (q of qrcodes(); track q.ziel) {
+            <section class="qr-karte">
+              <img [src]="q.bild" alt="QR-Code" />
+              <strong>{{ d.turnier.scheibenwort }} {{ q.scheibe }}</strong>
+              <span>{{ q.durchgang }}. Startgruppe</span>
+              <small>{{ q.ziel }}</small>
+            </section>
+          }
+        </div>
+      }
+
+      @case ('STARTKARTEN') {
+        <div class="karten">
+          @for (p of alphabetisch(); track p.id) {
+            <section class="startkarte">
+              <strong>{{ d.turnier.gesamttitel }}</strong>
+              <span class="gross">{{ p.vorname }} {{ p.nachname }}</span>
+              <span>{{ p.verein }}</span>
+              <span>{{ p.klasse }}</span>
+              <span>{{ p.durchgang }}. Startgruppe, {{ startzeit(p.durchgang) }}, {{ d.turnier.scheibenwort }} {{ platz(p) }}, Nr. {{ p.startnummer }}</span>
+              @if (d.turnier.startkarte) { <small>{{ d.turnier.startkarte }}</small> }
+            </section>
+          }
+        </div>
+      }
+
+      @case ('STARTGELD') {
+        @for (v of vereine(); track v.verein) {
+          <section class="blatt klein">
+            <header class="blattkopf"><h1>{{ v.verein }}</h1><p>{{ d.turnier.gesamttitel }}, {{ datum(d.turnier.datum) }}</p></header>
+            @if (d.turnier.einladung) { <p class="drucktext">{{ d.turnier.einladung }}</p> }
+            <table class="drucktabelle">
+              <thead><tr><th>Name</th><th>Klasse</th><th class="zahl">Startgeld</th></tr></thead>
+              <tbody>
+                @for (p of v.personen; track p.id) { <tr><td>{{ p.nachname }}, {{ p.vorname }}</td><td>{{ p.klasse }}</td><td class="zahl">{{ (p.startgeld ?? 0).toFixed(2) }} €</td></tr> }
+                <tr class="summe"><td colspan="2">Summe</td><td class="zahl">{{ v.startgeld.toFixed(2) }} €</td></tr>
+              </tbody>
+            </table>
+            @if (d.turnier.bankverbindung) { <p class="drucktext">Bitte überweisen an: {{ d.turnier.bankverbindung }}</p> }
+          </section>
+        }
+      }
+
+      @case ('ERGEBNISLISTE') {
+        @if (e(); as e) {
+          <section class="blatt">
+            <header class="blattkopf">
+              <h1>{{ e.gesamttitel }}</h1>
+              <p>
+                {{ zwischenstand() ? 'Zwischenstand' : 'Ergebnisliste' }}@if (durchgang()) {, {{ durchgang() }}. Startgruppe, {{ startzeit(+durchgang()) }}} @else {, {{ e.typBezeichnung }}, {{ datum(e.datum) }}}@if (e.ort) {, {{ e.ort }}}
+              </p>
+              <p class="klein">Stand {{ jetzt }}</p>
+            </header>
+            @for (k of e.klassen; track k.nummer) {
+              <h2>{{ k.name }}</h2>
+              <table class="drucktabelle">
+                <thead><tr><th>Platz</th><th>Name</th><th>Verein</th><th class="zahl">Durchgänge</th><th class="zahl">Ringe</th><th class="zahl">{{ e.zaehler1 }}</th><th class="zahl">{{ e.zaehler2 }}</th><th></th></tr></thead>
+                <tbody>
+                  @for (z of k.zeilen; track z.teilnehmerId) {
+                    <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.nachname }}, {{ z.vorname }}</td><td>{{ z.verein }}</td><td class="zahl">{{ z.distanzen.join(' / ') }}</td><td class="zahl">{{ z.vollstaendig ? z.ringe : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler1 : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler2 : '' }}</td><td>{{ z.ausFinale ? 'F' : z.kennzeichen }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            }
+            @for (m of e.mannschaften; track m.titel) {
+              <h2>Mannschaft {{ m.titel }}</h2>
+              <table class="drucktabelle">
+                <thead><tr><th>Platz</th><th>Mannschaft</th><th>Schützen</th><th class="zahl">Ringe</th></tr></thead>
+                <tbody>
+                  @for (z of m.zeilen; track z.name) {
+                    <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.name }}</td><td>@for (mg of z.mitglieder; track mg.name) {<span [class.gestrichen]="mg.gestrichen">{{ mg.name }} {{ mg.ringe ?? '' }}</span>@if (!$last) {, }}</td><td class="zahl">{{ z.geplatzt ? 'nicht gewertet' : z.ringe }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            }
+            <p class="drucktext klein">F = Platz aus dem Finale, S = Stechen, L = Los (nur für die Setzliste).</p>
+          </section>
+        }
+      }
+
+      @case ('SIEGEREHRUNG') {
+        @if (e(); as e) {
+          <section class="blatt">
+            <header class="blattkopf"><h1>{{ e.gesamttitel }}</h1><p>Siegerehrung bis Platz {{ bisPlatz() }}</p></header>
+            @for (k of e.klassen; track k.nummer) {
+              @if (bisZum(k.zeilen).length) {
+                <h2>{{ k.name }}</h2>
+                <ol class="siegerliste">
+                  @for (z of bisZum(k.zeilen).slice().reverse(); track z.teilnehmerId) {
+                    <li><strong>{{ z.platz }}.</strong> {{ z.vorname }} {{ z.nachname }}, {{ z.verein }}@if (!z.ausFinale) {, {{ z.ringe }} Ringe}</li>
+                  }
+                </ol>
+              }
+            }
+          </section>
+        }
+      }
+
+      @case ('URKUNDEN') {
+        @for (u of urkunden(); track $index) {
+          <section class="urkunde">
+            <p class="urkunde-titel">Urkunde</p>
+            <p>{{ d.turnier.gesamttitel }}</p>
+            <p class="urkunde-name">{{ u.name }}</p>
+            @if (u.verein) { <p>{{ u.verein }}</p> }
+            <p>belegte in der Klasse {{ u.klasse }} {{ u.wert }} den</p>
+            <p class="urkunde-platz">{{ u.platz }}. Platz</p>
+            <p class="urkunde-fuss">{{ d.turnier.ort ? d.turnier.ort + ', ' : '' }}{{ datum(d.turnier.datum) }}@if (d.turnier.veranstalter) { <br />{{ d.turnier.veranstalter }}}</p>
+          </section>
+        }
+      }
+
+      @default {
+        <p>Diese Drucksache gibt es nicht.</p>
+      }
+    }
+  </div>
+} @else if (!fehler()) {
+  <p class="leise">Wird vorbereitet ...</p>
+}

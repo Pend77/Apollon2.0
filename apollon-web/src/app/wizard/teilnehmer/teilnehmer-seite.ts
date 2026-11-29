@@ -1,0 +1,101 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { fehlertext } from '../../api/turnier-api';
+import { TeilnehmerApi, TeilnehmerListe, TeilnehmerZeile } from '../../api/teilnehmer-api';
+import { DateiImport } from './datei-import';
+import { Mannschaften } from './mannschaften';
+import { NeuEingeben } from './neu-eingeben';
+import { StammUebernehmen } from './stamm-uebernehmen';
+
+type Einstieg = 'neu' | 'stamm' | 'datei';
+
+/** Wizard 2 "Teilnehmer erfassen" (docs/02_Wizards.md W2). */
+@Component({
+  selector: 'app-teilnehmer-seite',
+  imports: [RouterLink, NeuEingeben, StammUebernehmen, DateiImport, Mannschaften],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './teilnehmer-seite.html',
+})
+export class TeilnehmerSeite {
+  private readonly api = inject(TeilnehmerApi);
+
+  /** Aus der Route /turnier/:id/teilnehmer */
+  readonly id = input.required<string>();
+  protected readonly turnier = computed(() => Number(this.id()));
+
+  protected readonly liste = signal<TeilnehmerListe | null>(null);
+  protected readonly fehler = signal<string | null>(null);
+  protected readonly einstieg = signal<Einstieg>('neu');
+  protected readonly filter = signal('');
+  protected readonly klassenFilter = signal<number | null>(null);
+  protected readonly bearbeitet = signal<TeilnehmerZeile | null>(null);
+
+  protected readonly gefiltert = computed(() => {
+    const l = this.liste();
+    if (!l) return [];
+    const f = this.filter().toLowerCase();
+    return l.teilnehmer.filter((t) =>
+      (this.klassenFilter() === null || t.klasseNummer === this.klassenFilter())
+      && (!f || `${t.vorname} ${t.nachname} ${t.verein ?? ''}`.toLowerCase().includes(f)));
+  });
+
+  protected readonly leereKlassen = computed(() =>
+    (this.liste()?.klassen ?? []).filter((k) => !k.anzahl).map((k) => k.name));
+
+  protected readonly mitHinweisen = computed(() =>
+    (this.liste()?.teilnehmer ?? []).filter((t) => t.hinweise.some((h) => h !== 'Abgemeldet.')).length);
+
+  constructor() {
+    effect(() => {
+      this.turnier();
+      void this.laden();
+    });
+  }
+
+  protected async laden(): Promise<void> {
+    try {
+      this.liste.set(await firstValueFrom(this.api.liste(this.turnier())));
+      this.fehler.set(null);
+    } catch (e) {
+      this.fehler.set(fehlertext(e));
+    }
+  }
+
+  protected durchgangNummern(): number[] {
+    return Array.from({ length: this.liste()?.durchgaenge ?? 1 }, (_, i) => i + 1);
+  }
+
+  protected async speichern(t: TeilnehmerZeile, aenderung: Partial<Omit<TeilnehmerZeile, 'auflage'>> & { verein?: string | null; auflage?: string }): Promise<void> {
+    try {
+      const neu = await firstValueFrom(this.api.aendern(this.turnier(), t.id, {
+        klasseNummer: aenderung.klasseNummer ?? t.klasseNummer,
+        durchgang: aenderung.durchgang ?? t.durchgang,
+        verein: aenderung.verein !== undefined ? aenderung.verein : undefined,
+        abmeldungEinzel: aenderung.abmeldungEinzel,
+        abmeldungMannschaft: aenderung.abmeldungMannschaft,
+        auflage: aenderung.auflage,
+      }));
+      this.bearbeitet.set({ ...neu, mannschaft: t.mannschaft });
+      await this.laden();
+    } catch (e) {
+      this.fehler.set(fehlertext(e));
+    }
+  }
+
+  protected async loeschen(t: TeilnehmerZeile): Promise<void> {
+    const ergebnisse = 'Eingegebene Ergebnisse werden mitgelöscht.';
+    if (!confirm(`Soll ${t.vorname} ${t.nachname} aus dem Turnier gelöscht werden? ${ergebnisse} Im Schützenstamm bleibt der Schütze erhalten.`)) return;
+    try {
+      await firstValueFrom(this.api.loeschen(this.turnier(), t.id));
+      this.bearbeitet.set(null);
+      await this.laden();
+    } catch (e) {
+      this.fehler.set(fehlertext(e));
+    }
+  }
+
+  protected wert(ev: Event): string {
+    return (ev.target as HTMLInputElement).value;
+  }
+}

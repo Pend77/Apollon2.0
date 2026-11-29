@@ -1,0 +1,244 @@
+package de.apollon.server.ergebnis;
+
+import de.apollon.domain.model.Turniertyp;
+import de.apollon.domain.planung.Startplatz;
+import de.apollon.domain.planung.Umgruppierung;
+import de.apollon.domain.wertung.Pfeilwertung;
+import de.apollon.domain.wertung.Plausibilitaet;
+import de.apollon.server.teilnehmer.Teilnehmer;
+import de.apollon.server.teilnehmer.TeilnehmerRepository;
+import de.apollon.server.turnier.Turnier;
+import de.apollon.server.turnier.TurnierRepository;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
+
+/** Wizard 5 "Turniertag": Ergebnisse je Scheibe eingeben, parallel auf mehreren Geräten. */
+@Service
+@Transactional
+public class EingabeService {
+
+    public enum Status { LEER, TEIL, FERTIG }
+
+    public record ScheibeStatus(int nummer, Status status, int schuetzen) {
+    }
+
+    public record DurchgangStatus(int nummer, java.time.LocalDate datum, List<ScheibeStatus> scheiben, long fertig) {
+    }
+
+    public record Uebersicht(long turnierId, String turnier, Turniertyp typ, String zaehler1, String zaehler2,
+                             int distanzen, int pfeileProDistanz, int pfeileProPasse, List<String> pfeilwerte,
+                             String scheibenwort, int laufenderDurchgang,
+                             List<DurchgangStatus> durchgaenge) {
+    }
+
+    /** pfeile null = nur Summen erfasst. */
+    public record DistanzWert(int distanz, int ringe, int zaehler1, int zaehler2, List<String> pfeile, int version) {
+    }
+
+    public record Schuetze(long teilnehmerId, char position, String name, String klasse, int distanzen,
+                           List<DistanzWert> ergebnisse) {
+    }
+
+    public record ScheibeDaten(int durchgang, int scheibe, List<Schuetze> schuetzen, Integer naechsteScheibe) {
+    }
+
+    /**
+     * Eingabe für einen Schützen. Entweder pfeile (elektronische Erfassung, Summen rechnet das Programm)
+     * oder ringe mit Zählern (vom Papier übertragen). version null = neues Ergebnis.
+     * Ohne Pfeile und ohne Ringe wird für diesen Schützen nichts gespeichert.
+     */
+    public record Eintrag(long teilnehmerId, Integer ringe, Integer zaehler1, Integer zaehler2, List<String> pfeile, Integer version) {
+        boolean leer() {
+            return ringe == null && (pfeile == null || pfeile.isEmpty());
+        }
+    }
+
+    private final TurnierRepository turniere;
+    private final TeilnehmerRepository teilnehmerRepo;
+    private final ErgebnisRepository ergebnisse;
+    private final ErgebnisProtokollRepository protokoll;
+    private final Auswertung auswertung;
+
+    public EingabeService(TurnierRepository turniere, TeilnehmerRepository teilnehmerRepo, ErgebnisRepository ergebnisse,
+                          ErgebnisProtokollRepository protokoll, Auswertung auswertung) {
+        this.turniere = turniere;
+        this.teilnehmerRepo = teilnehmerRepo;
+        this.ergebnisse = ergebnisse;
+        this.protokoll = protokoll;
+        this.auswertung = auswertung;
+    }
+
+    @Transactional(readOnly = true)
+    public Uebersicht uebersicht(long turnierId) {
+        Turnier t = turnier(turnierId);
+        Map<Long, Auswertung.Stand> staende = auswertung.staende(turnierId);
+        List<DurchgangStatus> dgs = new ArrayList<>();
+        int laufend = 0;
+        int heute = 0;
+        for (int d = 1; d <= t.getDurchgaenge(); d++) {
+            Map<Integer, List<Auswertung.Stand>> jeScheibe = new TreeMap<>();
+            for (Auswertung.Stand s : staende.values()) {
+                Teilnehmer x = s.teilnehmer();
+                if (x.getDurchgang() == d && x.getScheibe() != null) {
+                    jeScheibe.computeIfAbsent(x.getScheibe(), k -> new ArrayList<>()).add(s);
+                }
+            }
+            List<ScheibeStatus> scheiben = jeScheibe.entrySet().stream().map(e -> new ScheibeStatus(e.getKey(),
+                    e.getValue().stream().allMatch(Auswertung.Stand::vollstaendig) ? Status.FERTIG
+                            : e.getValue().stream().anyMatch(Auswertung.Stand::begonnen) ? Status.TEIL : Status.LEER,
+                    e.getValue().size())).toList();
+            long fertig = scheiben.stream().filter(s -> s.status() == Status.FERTIG).count();
+            java.time.LocalDate datum = t.getDurchgangsplan().size() >= d ? t.getDurchgangsplan().get(d - 1).getDatum() : t.getDatum();
+            boolean offen = !scheiben.isEmpty() && fertig < scheiben.size();
+            if (laufend == 0 && offen) laufend = d;
+            // An Turnieren über mehrere Tage: der offene Durchgang von heute geht vor
+            if (heute == 0 && offen && java.time.LocalDate.now().equals(datum)) heute = d;
+            dgs.add(new DurchgangStatus(d, datum, scheiben, fertig));
+        }
+        if (heute != 0) laufend = heute;
+        return new Uebersicht(t.getId(), t.getName(), t.getTyp(), t.getTyp().schema().zaehler1(), t.getTyp().schema().zaehler2(),
+                t.getDistanzen(), t.getTyp().pfeileProDistanz(), t.getTyp().pfeileProPasse(), Pfeilwertung.werte(t.getTyp()), wort(t), laufend == 0 ? 1 : laufend, dgs);
+    }
+
+    @Transactional(readOnly = true)
+    public ScheibeDaten scheibe(long turnierId, int durchgang, int scheibe) {
+        Turnier t = turnier(turnierId);
+        Map<Long, Auswertung.Stand> staende = auswertung.staende(turnierId);
+        Map<Long, List<Ergebnis>> roh = new HashMap<>();
+        ergebnisse.imTurnier(turnierId).forEach(e -> roh.computeIfAbsent(e.getTeilnehmer().getId(), k -> new ArrayList<>()).add(e));
+        List<Schuetze> schuetzen = staende.values().stream()
+                .map(Auswertung.Stand::teilnehmer)
+                .filter(x -> x.getDurchgang() == durchgang && Objects.equals(x.getScheibe(), scheibe))
+                .sorted(Comparator.comparing(Teilnehmer::getPosition))
+                .map(x -> new Schuetze(x.getId(), x.getPosition(), x.anzeigename(), x.getKlasse().getName(),
+                        Auswertung.distanzen(x),
+                        roh.getOrDefault(x.getId(), List.of()).stream().sorted(Comparator.comparingInt(Ergebnis::getDistanz))
+                                .map(e -> new DistanzWert(e.getDistanz(), e.wert().ringe(), e.wert().zaehler1(),
+                                        e.wert().zaehler2(), e.pfeile(), e.getVersion())).toList()))
+                .toList();
+        if (schuetzen.isEmpty()) {
+            throw new IllegalArgumentException("Auf " + wort(t) + " " + scheibe + " schießt in der " + durchgang + ". Startgruppe niemand.");
+        }
+        return new ScheibeDaten(durchgang, scheibe, schuetzen, naechste(turnierId, durchgang, scheibe));
+    }
+
+    /**
+     * Speichert eine Distanz einer Scheibe. Alle Einträge werden vorher geprüft. Ist einer unplausibel,
+     * wird nichts gespeichert und die Meldung nennt den Schützen.
+     */
+    public ScheibeDaten speichern(long turnierId, int durchgang, int scheibe, int distanz, List<Eintrag> eintraege,
+                                  String geraet, boolean nurRinge) {
+        Turnier t = turnier(turnierId);
+        int pfeile = t.getTyp().pfeileProDistanz();
+        Map<Long, Ergebnis> vorhanden = new HashMap<>();
+        ergebnisse.imTurnier(turnierId).stream().filter(e -> e.getDistanz() == distanz)
+                .forEach(e -> vorhanden.put(e.getTeilnehmer().getId(), e));
+        List<String> fehler = new ArrayList<>();
+        for (Eintrag e : eintraege) {
+            if (e.leer()) continue;
+            Teilnehmer x = teilnehmerRepo.findByIdAndTurnierId(e.teilnehmerId(), turnierId)
+                    .orElseThrow(() -> new IllegalArgumentException("Diesen Teilnehmer gibt es nicht."));
+            if (x.getDurchgang() != durchgang || !Objects.equals(x.getScheibe(), scheibe)) {
+                throw new IllegalArgumentException(x.anzeigename() + " schießt nicht auf dieser " + wort(t) + ".");
+            }
+            if (distanz < 1 || distanz > Auswertung.distanzen(x)) {
+                throw new IllegalArgumentException(x.anzeigename() + " schießt keinen " + distanz + ". Durchgang.");
+            }
+            List<String> m;
+            if (e.pfeile() != null && !e.pfeile().isEmpty()) {
+                m = Pfeilwertung.pruefe(t.getTyp(), e.pfeile(), pfeile);
+            } else {
+                var wert = wert(e, nurRinge);
+                m = nurRinge ? Plausibilitaet.pruefeNurRinge(wert.ringe(), pfeile, t.getTyp().schema())
+                        : Plausibilitaet.pruefe(wert, pfeile, t.getTyp().schema());
+            }
+            m.forEach(text -> fehler.add(x.anzeigename() + ": " + text));
+            Ergebnis alt = vorhanden.get(x.getId());
+            if (alt != null && (e.version() == null || alt.getVersion() != e.version())) {
+                throw new ObjectOptimisticLockingFailureException(Ergebnis.class, alt.getId());
+            }
+            if (alt == null && e.version() != null) {
+                throw new ObjectOptimisticLockingFailureException(Ergebnis.class, x.getId());
+            }
+        }
+        if (!fehler.isEmpty()) throw new IllegalArgumentException(String.join(" ", fehler));
+
+        for (Eintrag e : eintraege) {
+            if (e.leer()) continue;
+            boolean mitPfeilen = e.pfeile() != null && !e.pfeile().isEmpty();
+            List<String> liste = mitPfeilen ? e.pfeile().stream().map(p -> p.trim().toUpperCase(java.util.Locale.ROOT)).toList() : null;
+            var wert = mitPfeilen ? Pfeilwertung.werte(t.getTyp(), liste).ergebnis() : wert(e, nurRinge);
+            Ergebnis alt = vorhanden.get(e.teilnehmerId());
+            if (alt == null) {
+                Teilnehmer x = teilnehmerRepo.getReferenceById(e.teilnehmerId());
+                Ergebnis neu = new Ergebnis(x, distanz, wert, geraet);
+                if (mitPfeilen) neu.setzePfeile(liste, wert, geraet);
+                ergebnisse.save(neu);
+            } else if (!alt.wert().equals(wert) || !java.util.Objects.equals(alt.pfeile(), liste)) {
+                // Korrektur einer schon gespeicherten Zahl wird protokolliert. Neue Pfeile einer laufenden Distanz nicht.
+                boolean nurErgaenzt = mitPfeilen && alt.pfeile() != null && liste.size() > alt.pfeile().size()
+                        && liste.subList(0, alt.pfeile().size()).equals(alt.pfeile());
+                if (!nurErgaenzt) protokoll.save(new ErgebnisProtokoll(alt.getId(), alt.wert(), wert, geraet));
+                if (mitPfeilen) alt.setzePfeile(liste, wert, geraet);
+                else {
+                    alt.setzen(wert, geraet);
+                    alt.ohnePfeile();
+                }
+            }
+        }
+        ergebnisse.flush();
+        return scheibe(turnierId, durchgang, scheibe);
+    }
+
+    /** "Testdaten verwerfen": löscht alle Ergebnisse eines Durchgangs. Die Oberfläche fragt vorher nach. */
+    public int verwerfen(long turnierId, int durchgang) {
+        turnier(turnierId);
+        return ergebnisse.loescheDurchgang(turnierId, durchgang);
+    }
+
+    /**
+     * Feld, zweiter Tag (Apollon Handbuch Kapitel 20): Gruppen nach dem Ergebnis der ersten Distanz neu bilden.
+     * Die Besten einer Klasse schießen zusammen. Startnummern bleiben.
+     */
+    public void umgruppieren(long turnierId, int durchgang, int proGruppe) {
+        Turnier t = turnier(turnierId);
+        if (t.getTyp() != Turniertyp.FELD) throw new IllegalArgumentException("Umgruppieren gibt es nur beim Feld.");
+        Map<Long, Auswertung.Stand> staende = auswertung.staende(turnierId);
+        List<Auswertung.Stand> imDurchgang = staende.values().stream()
+                .filter(s -> s.teilnehmer().getDurchgang() == durchgang)
+                .sorted(Comparator.comparingInt((Auswertung.Stand s) -> s.teilnehmer().getKlasse().getNummer()))
+                .toList();
+        List<Umgruppierung.Eintrag> eintraege = imDurchgang.stream().map(s -> new Umgruppierung.Eintrag(
+                String.valueOf(s.teilnehmer().getId()), s.teilnehmer().getKlasse().getName(), s.distanzen().get(1))).toList();
+        Map<String, Startplatz> neu = Umgruppierung.nachErgebnis(eintraege, proGruppe, 1);
+        imDurchgang.forEach(s -> s.teilnehmer().setStartplatz(neu.get(String.valueOf(s.teilnehmer().getId()))));
+    }
+
+    private Integer naechste(long turnierId, int durchgang, int scheibe) {
+        return uebersicht(turnierId).durchgaenge().get(durchgang - 1).scheiben().stream()
+                .filter(s -> s.nummer() > scheibe && s.status() != Status.FERTIG)
+                .map(ScheibeStatus::nummer).findFirst().orElse(null);
+    }
+
+    private static de.apollon.domain.model.Ergebnis wert(Eintrag e, boolean nurRinge) {
+        return new de.apollon.domain.model.Ergebnis(e.ringe(),
+                nurRinge || e.zaehler1() == null ? 0 : e.zaehler1(), nurRinge || e.zaehler2() == null ? 0 : e.zaehler2());
+    }
+
+    private static String wort(Turnier t) {
+        return t.getTyp() == Turniertyp.FELD || t.getTyp() == Turniertyp.DREI_D ? "Gruppe" : "Scheibe";
+    }
+
+    private Turnier turnier(long id) {
+        return turniere.findById(id).orElseThrow(() -> new IllegalArgumentException("Dieses Turnier gibt es nicht."));
+    }
+}

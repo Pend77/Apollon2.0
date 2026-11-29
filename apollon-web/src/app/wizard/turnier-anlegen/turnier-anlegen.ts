@@ -1,0 +1,285 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { fehlertext, RegelVorschlag, TurnierApi, TypVorschlag } from '../../api/turnier-api';
+import { Info } from '../shared/info';
+import { WizardRahmen } from '../shared/wizard-rahmen';
+import {
+  anfrage,
+  datumSetzen,
+  durchgaengeSetzen,
+  Entwurf,
+  entwurfLaden,
+  entwurfMerken,
+  entwurfVerwerfen,
+  fehlerImSchritt,
+  klassenSchluessel,
+  klassenSetzen,
+  KlassenWahl,
+  namensvorschlag,
+  naechsterSchritt,
+  neuerEntwurf,
+  SCHRITTE,
+  sichtbareSchritte,
+  typWaehlen,
+  vorherigerSchritt,
+} from './entwurf';
+
+/** Kurze Erklärung je Turnierart für die Kacheln in Schritt 1. */
+const TYP_TEXT: Record<string, string> = {
+  HALLE: 'Drinnen in der Sporthalle auf Scheiben.',
+  FREILUFT: 'Draußen auf dem Platz auf feste Entfernungen.',
+  FELD: 'Im Gelände auf bekannte und unbekannte Entfernungen.',
+  DREI_D: 'Im Gelände auf Tiere aus Schaumstoff.',
+};
+
+/** Wizard 1 "Turnier anlegen" nach docs/02_Wizards.md. */
+@Component({
+  selector: 'app-turnier-anlegen',
+  imports: [WizardRahmen, Info],
+  templateUrl: './turnier-anlegen.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class TurnierAnlegen implements OnInit {
+  private readonly api = inject(TurnierApi);
+  private readonly router = inject(Router);
+
+  protected readonly e = signal<Entwurf>(entwurfLaden() ?? neuerEntwurf());
+  protected readonly typen = signal<TypVorschlag[]>([]);
+  protected readonly finalgroessen = signal<number[]>([4, 8, 16, 32]);
+  protected readonly regeln = signal<RegelVorschlag[]>([]);
+  protected readonly ladefehler = signal<string | null>(null);
+  protected readonly fehler = signal<string[]>([]);
+  protected readonly speichert = signal(false);
+  protected readonly typText = TYP_TEXT;
+
+  protected readonly schritte = computed(() => sichtbareSchritte(this.e()));
+  protected readonly frage = computed(() => SCHRITTE.find((s) => s.nummer === this.e().schritt)!.frage);
+  protected readonly typ = computed(() => this.typen().find((t) => t.typ === this.e().typ));
+  protected readonly durchgangNummern = computed(() => Array.from({ length: this.e().durchgaenge }, (_, i) => i));
+  protected readonly gewaehlteKlassen = computed(() => this.e().klassen.filter((k) => k.gewaehlt));
+  protected readonly regel = computed(() => this.regeln().find((r) => r.schluessel === this.e().mannschaftsregel));
+
+  /** Klassen nach Bogenart gruppiert, Reihenfolge wie vom Server. */
+  protected readonly klassenGruppen = computed(() => {
+    const gruppen: { bogen: string; klassen: { k: KlassenWahl; index: number }[] }[] = [];
+    this.e().klassen.forEach((k, index) => {
+      let g = gruppen.find((x) => x.bogen === k.vorschlag.bogenartBezeichnung);
+      if (!g) gruppen.push((g = { bogen: k.vorschlag.bogenartBezeichnung, klassen: [] }));
+      g.klassen.push({ k, index });
+    });
+    return gruppen;
+  });
+
+  constructor() {
+    effect(() => entwurfMerken(this.e()));
+  }
+
+  async ngOnInit(): Promise<void> {
+    try {
+      this.typen.set(await firstValueFrom(this.api.typen()));
+      await this.schrittVorbereiten();
+    } catch (err) {
+      this.ladefehler.set(fehlertext(err));
+    }
+  }
+
+  protected setze<K extends keyof Entwurf>(feld: K, wert: Entwurf[K]): void {
+    this.e.update((e) => ({ ...e, [feld]: wert }));
+    this.fehler.set([]);
+  }
+
+  protected text(ev: Event): string {
+    return (ev.target as HTMLInputElement).value;
+  }
+
+  protected zahl(ev: Event): number | null {
+    const v = (ev.target as HTMLInputElement).value;
+    return v === '' ? null : Number(v);
+  }
+
+  protected haken(ev: Event): boolean {
+    return (ev.target as HTMLInputElement).checked;
+  }
+
+  protected typWaehlen(t: TypVorschlag): void {
+    this.e.update((e) => typWaehlen(e, t));
+  }
+
+  protected nameAendern(ev: Event): void {
+    this.e.update((e) => ({ ...e, name: this.text(ev), nameGeaendert: true }));
+    this.fehler.set([]);
+  }
+
+  protected datumAendern(ev: Event): void {
+    const datum = this.text(ev);
+    this.e.update((e) => ({
+      ...datumSetzen(e, datum),
+      name: e.nameGeaendert || !datum ? e.name : namensvorschlag(this.typ()?.bezeichnung ?? '', datum),
+    }));
+    this.fehler.set([]);
+  }
+
+  protected durchgaengeAendern(ev: Event): void {
+    this.e.update((e) => durchgaengeSetzen(e, Number(this.text(ev))));
+  }
+
+  protected terminAendern(i: number, feld: 'datum' | 'uhrzeit', ev: Event): void {
+    const termine = [...this.e().termine];
+    termine[i] = { ...termine[i], [feld]: this.text(ev) };
+    this.setze('termine', termine);
+  }
+
+  /** Altersklassen mit lesbarem Namen, in der Reihenfolge des Katalogs. */
+  protected readonly altersklassen = computed(() => {
+    const namen: Record<string, string> = {
+      HERREN: 'Damen und Herren', MASTER: 'Master', SENIOREN: 'Senioren', SCHUELER_A: 'Schüler A',
+      SCHUELER_B: 'Schüler B', SCHUELER_C: 'Schüler C', JUGEND: 'Jugend', JUNIOREN: 'Junioren',
+    };
+    return [...new Set(this.e().klassen.map((k) => k.vorschlag.altersklasse))].map((ak) => ({ ak, name: namen[ak] ?? ak }));
+  });
+
+  /** Alle Klassen einer Altersklasse (alle Bögen) in einen Durchgang, z. B. "Sonntag Damen und Herren". */
+  protected altersklasseDurchgang(ak: string, durchgang: number | null): void {
+    this.e.update((e) => ({
+      ...e,
+      klassen: e.klassen.map((k) => (k.vorschlag.altersklasse === ak ? { ...k, durchgang } : k)),
+    }));
+  }
+
+  protected altersklassenDurchgang(ak: string): number | null | 'gemischt' {
+    const werte = [...new Set(this.e().klassen.filter((k) => k.vorschlag.altersklasse === ak && k.gewaehlt).map((k) => k.durchgang))];
+    return werte.length === 1 ? werte[0] : werte.length ? 'gemischt' : null;
+  }
+
+  /** Alle Klassen einer Bogenart in einen Durchgang. */
+  protected gruppeDurchgang(bogen: string, durchgang: number | null): void {
+    this.e.update((e) => ({
+      ...e,
+      klassen: e.klassen.map((k) => (k.vorschlag.bogenartBezeichnung === bogen ? { ...k, durchgang } : k)),
+    }));
+  }
+
+  /** Einheitlicher Durchgang einer Gruppe, sonst null (gemischt oder frei). */
+  protected gruppenDurchgang(bogen: string): number | null | 'gemischt' {
+    const werte = [...new Set(this.e().klassen.filter((k) => k.vorschlag.bogenartBezeichnung === bogen && k.gewaehlt).map((k) => k.durchgang))];
+    return werte.length === 1 ? werte[0] : werte.length ? 'gemischt' : null;
+  }
+
+  protected terminText(i: number): string {
+    const t = this.e().termine[i];
+    if (!t) return '';
+    return `${this.datumLesbar(t.datum || this.e().datum)}${t.uhrzeit ? ', ' + t.uhrzeit + ' Uhr' : ''}`;
+  }
+
+  protected wochentag(iso: string): string {
+    return iso ? new Date(iso + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'long' }) : '';
+  }
+
+  protected klasseAendern(index: number, aenderung: Partial<KlassenWahl>): void {
+    this.e.update((e) => ({
+      ...e,
+      klassen: e.klassen.map((k, i) => (i === index ? { ...k, ...aenderung } : k)),
+    }));
+    this.fehler.set([]);
+  }
+
+  protected gruppeWaehlen(bogen: string, gewaehlt: boolean): void {
+    this.e.update((e) => ({
+      ...e,
+      klassen: e.klassen.map((k) => (k.vorschlag.bogenartBezeichnung === bogen ? { ...k, gewaehlt } : k)),
+    }));
+    this.fehler.set([]);
+  }
+
+  protected gruppeGanzGewaehlt(bogen: string): boolean {
+    return this.e().klassen.filter((k) => k.vorschlag.bogenartBezeichnung === bogen).every((k) => k.gewaehlt);
+  }
+
+  protected zurueck(): void {
+    this.setze('schritt', vorherigerSchritt(this.e()));
+    void this.schrittVorbereiten();
+  }
+
+  protected async weiter(): Promise<void> {
+    const f = fehlerImSchritt(this.e());
+    if (f.length) {
+      this.fehler.set(f);
+      return;
+    }
+    if (this.e().schritt === 8) {
+      await this.anlegen();
+      return;
+    }
+    this.setze('schritt', naechsterSchritt(this.e()));
+    await this.schrittVorbereiten();
+  }
+
+  /** Der Stand ist schon im Browser gemerkt. */
+  protected verlassen(): void {
+    void this.router.navigate(['/']);
+  }
+
+  protected neuBeginnen(): void {
+    if (!confirm('Sollen alle Angaben verworfen werden? Das lässt sich nicht rückgängig machen.')) return;
+    entwurfVerwerfen();
+    this.e.set(neuerEntwurf());
+    this.fehler.set([]);
+  }
+
+  /** Lädt die Vorschläge, die der aktuelle Schritt braucht. */
+  private async schrittVorbereiten(): Promise<void> {
+    const e = this.e();
+    try {
+      if (e.schritt >= 5 && e.klassenFuer !== klassenSchluessel(e)) {
+        const auswahl = await firstValueFrom(this.api.klassenauswahl(e.typ, e.meisterschaft));
+        this.finalgroessen.set(auswahl.finalgroessen);
+        this.e.update((x) => klassenSetzen(x, klassenSchluessel(x), auswahl.klassen, auswahl.finalgroesseVorschlag));
+      }
+      if (e.schritt >= 6 && e.mannschaften) {
+        const regeln = await firstValueFrom(this.api.mannschaftsregeln(e.meisterschaft));
+        this.regeln.set(regeln);
+        if (!regeln.some((r) => r.schluessel === this.e().mannschaftsregel)) {
+          this.setze('mannschaftsregel', regeln.find((r) => r.vorgeschlagen)?.schluessel ?? null);
+        }
+      }
+      if (e.schritt === 7 && !e.meisterschaftUebernommen) {
+        const v = await firstValueFrom(this.api.meisterschaftsvorschlag());
+        this.e.update((x) => ({
+          ...x,
+          meisterschaftUebernommen: true,
+          startgeld: x.startgeld ?? v.startgeld,
+          qualiRinge: x.qualiRinge ?? v.qualiRinge,
+          qualiAnzahl: x.qualiAnzahl ?? v.qualiAnzahl,
+          einladung: x.einladung || (v.einladung ?? ''),
+          bankverbindung: x.bankverbindung || (v.bankverbindung ?? ''),
+          startkarte: x.startkarte || (v.startkarte ?? ''),
+        }));
+        this.uebernommenAus.set(v.vorhanden ? v.ausTurnier : null);
+      }
+    } catch (err) {
+      this.fehler.set([fehlertext(err)]);
+    }
+  }
+
+  protected readonly uebernommenAus = signal<string | null>(null);
+
+  private async anlegen(): Promise<void> {
+    this.speichert.set(true);
+    try {
+      const t = await firstValueFrom(this.api.anlegen(anfrage(this.e())));
+      entwurfVerwerfen();
+      await this.router.navigate(['/turnier', t.id]);
+    } catch (err) {
+      this.fehler.set([fehlertext(err)]);
+    } finally {
+      this.speichert.set(false);
+    }
+  }
+
+  protected datumLesbar(iso: string): string {
+    if (!iso) return '';
+    const [j, m, t] = iso.split('-');
+    return `${t}.${m}.${j}`;
+  }
+}

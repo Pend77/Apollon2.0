@@ -1,0 +1,169 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
+export type Turniertyp = 'HALLE' | 'FREILUFT' | 'FELD' | 'DREI_D';
+export type Ampel = 'GRAU' | 'GELB' | 'GRUEN';
+
+export interface TypVorschlag {
+  typ: Turniertyp;
+  bezeichnung: string;
+  standardDistanzen: number;
+  maxDistanzen: number;
+  pfeileProDistanz: number;
+  maxScheiben: number;
+  zaehler1: string;
+  zaehler2: string;
+  finaleMoeglich: boolean;
+  maxDurchgaenge: number;
+}
+
+export interface KlassenVorschlag {
+  bogenart: string;
+  bogenartBezeichnung: string;
+  altersklasse: string;
+  geschlecht: string;
+  bezeichnung: string;
+  spoZiffer: string | null;
+}
+
+export interface KlassenAuswahl {
+  klassen: KlassenVorschlag[];
+  finalgroessen: number[];
+  finalgroesseVorschlag: number;
+}
+
+export interface RegelVorschlag {
+  schluessel: string;
+  bezeichnung: string;
+  minSchuetzen: number;
+  maxSchuetzen: number;
+  gewertet: number;
+  vorgeschlagen: boolean;
+}
+
+export interface MeisterschaftsVorschlag {
+  vorhanden: boolean;
+  ausTurnier: string | null;
+  startgeld: number | null;
+  qualiRinge: number | null;
+  qualiAnzahl: number | null;
+  einladung: string | null;
+  bankverbindung: string | null;
+  startkarte: string | null;
+}
+
+export interface KlassenAngabe {
+  bogenart: string;
+  altersklasse: string;
+  geschlecht: string;
+  finalgroesse: number;
+  durchgang: number | null;
+}
+
+export interface AnlageAnfrage {
+  name: string;
+  typ: Turniertyp;
+  datum: string;
+  ort: string;
+  veranstalter: string;
+  durchgaenge: number;
+  distanzen: number;
+  termine: { datum: string; uhrzeit: string | null }[];
+  meisterschaft: boolean;
+  finale: boolean;
+  rekorde: boolean;
+  mannschaften: boolean;
+  klassen: KlassenAngabe[];
+  mannschaftsregel: string | null;
+  vereinsmannschaften: boolean;
+  meisterschaftsdaten: {
+    startgeld: number | null;
+    qualiRinge: number | null;
+    qualiAnzahl: number | null;
+    einladung: string;
+    bankverbindung: string;
+    startkarte: string;
+  } | null;
+}
+
+export interface TurnierDaten {
+  id: number;
+  name: string;
+  typ: Turniertyp;
+  typBezeichnung: string;
+  datum: string;
+  ort: string | null;
+  veranstalter: string | null;
+  gesamttitel: string;
+  durchgaenge: number;
+  distanzen: number;
+  meisterschaft: boolean;
+  finale: boolean;
+  rekorde: boolean;
+  mannschaften: boolean;
+  mannschaftsregel: string | null;
+  vereinsmannschaften: boolean;
+  wizardSchritt: number;
+  durchgangsplan: { nummer: number; titel: string; titelZettel: string; datum: string; startzeit: string | null }[];
+  klassen: { nummer: number; name: string; spoZiffer: string | null; durchgang: number | null; finalgroesse: number }[];
+  abgeschlossen: boolean;
+}
+
+export interface StationDaten {
+  nummer: number;
+  station: string;
+  titel: string;
+  ampel: Ampel;
+}
+
+export interface Ablauf {
+  turnier: TurnierDaten;
+  stationen: StationDaten[];
+  naechster: { nummer: number; text: string } | null;
+}
+
+const WIZARD = '/api/wizard/turnier';
+
+@Injectable({ providedIn: 'root' })
+export class TurnierApi {
+  private readonly http = inject(HttpClient);
+
+  typen(): Observable<TypVorschlag[]> {
+    return this.http.get<TypVorschlag[]>(`${WIZARD}/typen`);
+  }
+
+  klassenauswahl(typ: Turniertyp, meisterschaft: boolean): Observable<KlassenAuswahl> {
+    return this.http.get<KlassenAuswahl>(`${WIZARD}/klassenauswahl/${typ}`, { params: { meisterschaft } });
+  }
+
+  mannschaftsregeln(meisterschaft: boolean): Observable<RegelVorschlag[]> {
+    return this.http.get<RegelVorschlag[]>(`${WIZARD}/mannschaftsregeln`, { params: { meisterschaft } });
+  }
+
+  meisterschaftsvorschlag(): Observable<MeisterschaftsVorschlag> {
+    return this.http.get<MeisterschaftsVorschlag>(`${WIZARD}/vorschlag/meisterschaft`);
+  }
+
+  anlegen(a: AnlageAnfrage): Observable<TurnierDaten> {
+    return this.http.post<TurnierDaten>(WIZARD, a);
+  }
+
+  liste(): Observable<TurnierDaten[]> {
+    return this.http.get<TurnierDaten[]>(`${WIZARD}/liste`);
+  }
+
+  ablauf(id: number): Observable<Ablauf> {
+    return this.http.get<Ablauf>(`/api/turnier/${id}/ablauf`);
+  }
+}
+
+/** Der Server liefert Fehler als ProblemDetail mit deutschem Text. */
+export function fehlertext(e: unknown): string {
+  if (e instanceof HttpErrorResponse) {
+    if (e.status === 0) return 'Der Laptop mit Apollon ist nicht erreichbar. Ist das WLAN verbunden?';
+    const detail = (e.error as { detail?: string } | null)?.detail;
+    if (detail) return detail;
+  }
+  return 'Etwas ist schiefgegangen. Bitte noch einmal versuchen.';
+}

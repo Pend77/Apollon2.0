@@ -1,0 +1,162 @@
+<div class="seite">
+  <a [routerLink]="['/turnier', turnier()]" class="zurueck-link">Zurück zur Übersicht</a>
+  <h1>Wer schießt mit?</h1>
+
+  @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
+
+  @if (liste(); as l) {
+    <!-- Zähler, immer sichtbar -->
+    <div class="zaehlerleiste">
+      <span class="zaehler"><strong>{{ l.teilnehmer.length }}</strong> gemeldet</span>
+      <span class="zaehler" [class.warnung]="l.ohneStartplatz > 0"><strong>{{ l.ohneStartplatz }}</strong> ohne Startplatz</span>
+      @if (mitHinweisen()) {
+        <span class="zaehler warnung"><strong>{{ mitHinweisen() }}</strong> mit Hinweis</span>
+      }
+    </div>
+
+    <!-- Drei Einstiege -->
+    <div class="reiter" role="tablist">
+      <button type="button" role="tab" [attr.aria-selected]="einstieg() === 'neu'" [class.an]="einstieg() === 'neu'"
+              (click)="einstieg.set('neu')">Neu eingeben</button>
+      <button type="button" role="tab" [attr.aria-selected]="einstieg() === 'stamm'" [class.an]="einstieg() === 'stamm'"
+              (click)="einstieg.set('stamm')">Aus früheren Turnieren</button>
+      <button type="button" role="tab" [attr.aria-selected]="einstieg() === 'datei'" [class.an]="einstieg() === 'datei'"
+              (click)="einstieg.set('datei')">Datei importieren</button>
+    </div>
+    <div class="reiter-inhalt">
+      @switch (einstieg()) {
+        @case ('neu') {
+          <app-neu-eingeben [turnier]="turnier()" [klassen]="l.klassen" [durchgaenge]="l.durchgaenge"
+                            [meisterschaft]="l.meisterschaft" (angelegt)="laden()" />
+        }
+        @case ('stamm') {
+          <app-stamm-uebernehmen [turnier]="turnier()" [durchgaenge]="l.durchgaenge" (angelegt)="laden()" />
+        }
+        @case ('datei') {
+          <app-datei-import [turnier]="turnier()" (angelegt)="laden()" />
+        }
+      }
+    </div>
+
+    <!-- Teilnehmerliste -->
+    <section class="karte">
+      <h2>Gemeldete Teilnehmer</h2>
+      <div class="filterzeile">
+        <input type="search" placeholder="Suchen" [value]="filter()" (input)="filter.set(wert($event))" aria-label="Teilnehmer suchen" />
+        <select (change)="klassenFilter.set(+wert($event) || null)" aria-label="Nach Klasse filtern">
+          <option value="">Alle Klassen</option>
+          @for (k of l.klassen; track k.nummer) {
+            @if (k.anzahl) { <option [value]="k.nummer">{{ k.name }} ({{ k.anzahl }})</option> }
+          }
+        </select>
+      </div>
+
+      @if (gefiltert().length) {
+        <div class="tabelle-rahmen">
+          <table class="tabelle">
+            <thead>
+              <tr><th>Name</th><th>Verein</th><th>Klasse</th>@if (l.durchgaenge > 1) {<th>Startgruppe</th>}<th>Startplatz</th><th></th></tr>
+            </thead>
+            <tbody>
+              @for (t of gefiltert(); track t.id) {
+                <tr [class.abgemeldet]="t.abmeldungEinzel">
+                  <td>
+                    {{ t.vorname }} {{ t.nachname }}
+                    @for (h of t.hinweise; track h) { <br /><span class="hinweistext">{{ h }}</span> }
+                  </td>
+                  <td>{{ t.verein }}</td>
+                  <td>{{ t.klasse }}@if (t.auflage) {<span class="leise">, {{ t.auflage }}</span>}@if (t.mannschaft) {<br /><span class="leise">Mannschaft {{ t.mannschaft }}</span>}</td>
+                  @if (l.durchgaenge > 1) { <td>{{ t.durchgang }}.</td> }
+                  <td>{{ t.startplatz ?? '' }}</td>
+                  <td><button type="button" class="knopf zweitrangig klein" (click)="bearbeitet.set(t)">Ändern</button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (l.teilnehmer.length) {
+        <p class="leise">Niemand passt zum Filter.</p>
+      } @else {
+        <p class="leise">Noch niemand gemeldet. Oben gibt es drei Wege, Teilnehmer aufzunehmen.</p>
+      }
+
+      <h3 class="unterueberschrift">Teilnehmer je Klasse</h3>
+      <ul class="klassenzaehler">
+        @for (k of l.klassen; track k.nummer) {
+          @if (k.anzahl) { <li><span>{{ k.name }}</span><strong>{{ k.anzahl }}</strong></li> }
+        }
+      </ul>
+      @if (leereKlassen().length) {
+        <details class="leise">
+          <summary>{{ leereKlassen().length }} angebotene Klassen ohne Teilnehmer</summary>
+          <p>{{ leereKlassen().join(', ') }}</p>
+        </details>
+      }
+    </section>
+
+    @if (bearbeitet(); as b) {
+      <div class="dialog-hintergrund" (click)="bearbeitet.set(null)"></div>
+      <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="bearbeiten-titel">
+        <h2 id="bearbeiten-titel">{{ b.vorname }} {{ b.nachname }}</h2>
+        <div class="formular">
+          <label class="feld">
+            <span>In welcher Klasse?</span>
+            <select (change)="speichern(b, { klasseNummer: +wert($event) })">
+              @for (k of l.klassen; track k.nummer) {
+                <option [value]="k.nummer" [selected]="k.nummer === b.klasseNummer">{{ k.name }}</option>
+              }
+            </select>
+          </label>
+          @if (l.durchgaenge > 1) {
+            <label class="feld">
+              <span>In welcher Startgruppe?</span>
+              <select (change)="speichern(b, { durchgang: +wert($event) })">
+                @for (n of durchgangNummern(); track n) {
+                  <option [value]="n" [selected]="n === b.durchgang">{{ n }}. Startgruppe</option>
+                }
+              </select>
+            </label>
+          }
+          @if (b.auflagen.length > 1) {
+            <div class="feld">
+              <span>Welche Auflage?</span>
+              <div class="umschalter">
+                @for (a of b.auflagen; track a.wert) {
+                  <button type="button" [class.an]="b.auflage === a.text" (click)="speichern(b, { auflage: a.wert })">{{ a.text }}</button>
+                }
+              </div>
+            </div>
+          }
+          <label class="feld">
+            <span>Verein</span>
+            <input type="text" [value]="b.verein ?? ''" (change)="speichern(b, { verein: wert($event) })" />
+          </label>
+          <label class="haken">
+            <input type="checkbox" [checked]="b.abmeldungEinzel" (change)="speichern(b, { abmeldungEinzel: $any($event.target).checked })" />
+            Abgemeldet (schießt nicht)
+          </label>
+          @if (l.mannschaftenAktiv) {
+            <label class="haken">
+              <input type="checkbox" [checked]="b.abmeldungMannschaft" (change)="speichern(b, { abmeldungMannschaft: $any($event.target).checked })" />
+              Nicht in der Mannschaftswertung
+            </label>
+          }
+          @for (h of b.hinweise; track h) { <p class="hinweis warnung">{{ h }}</p> }
+          <p class="leise">Änderungen werden sofort gespeichert. Ein Wechsel der Klasse oder Startgruppe löscht den Startplatz.</p>
+          <div class="knopfreihe">
+            <button type="button" class="knopf link" (click)="loeschen(b)">Aus dem Turnier löschen</button>
+            <button type="button" class="knopf haupt" (click)="bearbeitet.set(null)">Fertig</button>
+          </div>
+        </div>
+      </section>
+    }
+
+    @if (l.mannschaftenAktiv) {
+      <app-mannschaften [turnier]="turnier()" [liste]="l" (geaendert)="laden()" />
+    }
+
+    <a class="knopf haupt gross" [routerLink]="['/turnier', turnier()]">Fertig, zurück zur Übersicht</a>
+  } @else if (!fehler()) {
+    <p class="leise">Wird geladen ...</p>
+  }
+</div>

@@ -1,0 +1,272 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { datumLesbar } from '../ablauf/stationen';
+import { AbschlussApi, Druckdaten, DruckPerson, Ergebnisse, ErgebnisZeile } from '../api/abschluss-api';
+import { fehlertext } from '../api/turnier-api';
+
+export const DOKUMENT_TITEL: Record<string, string> = {
+  STARTLISTE: 'Startliste',
+  VEREINSLISTE: 'Vereinsliste',
+  ALPHABETISCH: 'Startliste alphabetisch',
+  SCHIESSZETTEL: 'Schießzettel',
+  MANNSCHAFTEN: 'Mannschaftsliste',
+  AUFLAGENPLAN: 'Auflagenplan für die Helfer',
+  QRCODES: 'QR-Codes für die Scheiben',
+  STARTKARTEN: 'Startkarten',
+  STARTGELD: 'Startgeld je Verein',
+  ERGEBNISLISTE: 'Ergebnisliste',
+  SIEGEREHRUNG: 'Siegerehrung',
+  URKUNDEN: 'Urkunden',
+};
+
+/**
+ * Ein Schießzettel: eine ganze Scheibe (alle Schützen nebeneinander) in einer Distanz auf einem A4-Blatt.
+ * Bei Papiererfassung gibt es zwei Exemplare, eins schreibt die Gruppe AB, eins die Gruppe CD.
+ * Bei elektronischer Erfassung reicht eins, es dient als Kontrolle.
+ */
+interface Zettel {
+  durchgang: number;
+  scheibe: number;
+  distanz: number;
+  titel: string;
+  schuetzen: DruckPerson[];
+  /** Alle Positionen der Scheibe (A bis D, bei 3D bis F). Freie Spalten bleiben leer für Nachmeldungen. */
+  positionen: { position: string; person: DruckPerson | null }[];
+  exemplar: number;
+  exemplare: number;
+}
+
+/**
+ * Druckfertige Seiten für Wizard 4 und 8. Drucken oder "Als PDF speichern" über den Druckdialog des Browsers.
+ * Läuft offline, weil alles im Programm steckt.
+ */
+@Component({
+  selector: 'app-druckansicht',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './druckansicht.html',
+})
+export class Druckansicht {
+  private readonly api = inject(AbschlussApi);
+
+  readonly id = input.required<string>();
+  readonly dokument = input.required<string>();
+  /** Siegerehrung und Urkunden: bis zu welchem Platz. */
+  readonly bis = input<string>('3');
+  /** Schießzettel: 1 = Ergebnisse auf Papier, dann zwei Blätter je Scheibe und Distanz. */
+  readonly papier = input<string>('0');
+  /** Ergebnisliste nur für einen Durchgang, zum Aushängen nach dem Durchgang. */
+  readonly durchgang = input<string>('');
+
+  /** QR-Codes: Adresse des Laptops im WLAN, z. B. http://192.168.178.73:8080 */
+  readonly adresse = input<string>('');
+
+  /** Urkunden: eine je Mannschaftsmitglied. */
+  readonly jeMitglied = input<string>('0');
+
+  protected readonly d = signal<Druckdaten | null>(null);
+  protected readonly e = signal<Ergebnisse | null>(null);
+  protected readonly fehler = signal<string | null>(null);
+  protected readonly datum = datumLesbar;
+  protected readonly jetzt = new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+  protected readonly titel = computed(() => DOKUMENT_TITEL[this.dokument()] ?? 'Druck');
+  protected readonly bisPlatz = computed(() => Math.max(1, Number(this.bis()) || 3));
+
+  constructor() {
+    effect(() => {
+      const id = Number(this.id());
+      const dok = this.dokument();
+      const dg = Number(this.durchgang()) || null;
+      void this.laden(id, dok, dg);
+    });
+  }
+
+  private async laden(id: number, dok: string, durchgang: number | null): Promise<void> {
+    try {
+      if (['ERGEBNISLISTE', 'SIEGEREHRUNG', 'URKUNDEN'].includes(dok)) {
+        this.e.set(await firstValueFrom(this.api.ergebnisse(id, dok === 'ERGEBNISLISTE' ? durchgang : null)));
+      }
+      this.d.set(await firstValueFrom(this.api.druck(id)));
+      document.title = `${this.titel()} ${this.d()?.turnier.name ?? ''}`;
+    } catch (e) {
+      this.fehler.set(fehlertext(e));
+    }
+  }
+
+  protected drucken(): void {
+    window.print();
+  }
+
+  /** Die Druckansicht öffnet sich in einem eigenen Tab. Ohne Tab-Historie zurück zur Übersicht. */
+  protected schliessen(): void {
+    window.close();
+    if (!window.closed) location.href = `/turnier/${this.id()}`;
+  }
+
+  protected platz(p: DruckPerson): string {
+    return p.scheibe ? `${p.scheibe}${p.position ?? ''}` : '';
+  }
+
+  protected durchgaenge(): number[] {
+    return (this.d()?.durchgaenge ?? []).map((x) => x.nummer);
+  }
+
+  protected imDurchgang(n: number): DruckPerson[] {
+    return (this.d()?.teilnehmer ?? []).filter((p) => p.durchgang === n);
+  }
+
+  /** Tag und Uhrzeit eines Durchgangs, z. B. "Freitag, 15.01.2027, 18:00 Uhr". */
+  protected startzeit(n: number): string {
+    const dg = this.d()?.durchgaenge.find((x) => x.nummer === n);
+    if (!dg) return '';
+    const tag = new Date(dg.datum + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'long' });
+    return `${tag}, ${datumLesbar(dg.datum)}${dg.startzeit ? ', ' + dg.startzeit.slice(11, 16) + ' Uhr' : ''}`;
+  }
+
+  protected readonly alphabetisch = computed(() =>
+    [...(this.d()?.teilnehmer ?? [])].sort((a, b) => `${a.nachname} ${a.vorname}`.localeCompare(`${b.nachname} ${b.vorname}`, 'de')));
+
+  protected readonly vereine = computed(() => {
+    const m = new Map<string, DruckPerson[]>();
+    for (const p of this.alphabetisch()) {
+      const v = p.verein ?? 'ohne Verein';
+      m.set(v, [...(m.get(v) ?? []), p]);
+    }
+    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'de')).map(([verein, personen]) => ({
+      verein, personen, startgeld: personen.reduce((s, p) => s + (p.startgeld ?? 0), 0),
+    }));
+  });
+
+  protected readonly zettel = computed<Zettel[]>(() => {
+    const d = this.d();
+    if (!d) return [];
+    const exemplare = this.papier() === '1' ? 2 : 1;
+    const jeScheibe = new Map<string, DruckPerson[]>();
+    for (const p of d.teilnehmer.filter((x) => x.scheibe)) {
+      const k = `${p.durchgang}|${String(p.scheibe).padStart(4, '0')}`;
+      jeScheibe.set(k, [...(jeScheibe.get(k) ?? []), p]);
+    }
+    const out: Zettel[] = [];
+    for (const [k, schuetzen] of [...jeScheibe.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+      const [durchgang] = k.split('|').map(Number);
+      const titel = d.durchgaenge.find((x) => x.nummer === durchgang)?.titelZettel ?? d.turnier.gesamttitel;
+      const sortiert = [...schuetzen].sort((a, b) => (a.position ?? '').localeCompare(b.position ?? ''));
+      const distanzen = Math.max(...sortiert.map((p) => p.distanzen));
+      for (let dist = 1; dist <= distanzen; dist++) {
+        // Schützen mit weniger Distanzen (z. B. Schüler C) stehen nur auf den Blättern ihrer Distanzen
+        const auf = sortiert.filter((p) => p.distanzen >= dist);
+        const anzahl = Math.max(d.turnier.typ === 'DREI_D' ? 6 : 4, ...auf.map((p) => (p.position ?? 'A').charCodeAt(0) - 64));
+        const positionen = Array.from({ length: anzahl }, (_, i) => String.fromCharCode(65 + i))
+          .map((position) => ({ position, person: auf.find((p) => p.position === position) ?? null }));
+        for (let ex = 1; ex <= exemplare; ex++) {
+          out.push({ durchgang, scheibe: sortiert[0].scheibe!, distanz: dist, titel, schuetzen: auf, positionen, exemplar: ex, exemplare });
+        }
+      }
+    }
+    return out;
+  });
+
+  protected passen(): number[] {
+    const t = this.d()!.turnier;
+    return Array.from({ length: Math.ceil(t.pfeileProDistanz / t.pfeileProPasse) }, (_, i) => i + 1);
+  }
+
+  /**
+   * Spaltenbreiten in mm für den Schießzettel (A4 quer, 277 mm nutzbar).
+   * Pfeil und Passensumme sind höchstens 2 Zeichen (oder M), die Gesamtsumme 3 Stellen.
+   * Bei vielen Pfeilen je Passe oder 6 Schützen werden die Pfeilfelder schmaler, nie breiter als 9 mm.
+   */
+  protected breiten(spalten: number): { nr: number; pfeil: number; summe: number; gesamt: number; tabelle: number } {
+    const verfuegbar = (277 - 8 - (spalten - 1) * 2.5) / spalten;
+    const nr = 6;
+    const summe = 9;
+    const gesamt = 12;
+    const n = this.spalten().length;
+    const pfeil = Math.min(9, (verfuegbar - nr - summe - gesamt) / n);
+    return { nr, pfeil, summe, gesamt, tabelle: nr + n * pfeil + summe + gesamt };
+  }
+
+  /**
+   * Höchstens 3 Pfeile je Reihe. Im Freien (6 Pfeile je Passe) steht eine Passe deshalb in zwei Reihen,
+   * mit nur einem Feld für die Passensumme und einem für die Gesamtsumme.
+   */
+  protected spalten(): number[] {
+    return Array.from({ length: Math.min(3, this.d()!.turnier.pfeileProPasse) }, (_, i) => i + 1);
+  }
+
+  protected reihenJePasse(): number[] {
+    return Array.from({ length: Math.ceil(this.d()!.turnier.pfeileProPasse / 3) }, (_, i) => i);
+  }
+
+  protected pfeile(): number[] {
+    return Array.from({ length: this.d()!.turnier.pfeileProPasse }, (_, i) => i + 1);
+  }
+
+  /** Siegerehrung und Urkunden: Zeilen bis zum gewählten Platz. */
+  protected bisZum(zeilen: ErgebnisZeile[]): ErgebnisZeile[] {
+    return zeilen.filter((z) => z.platz !== null && z.platz <= this.bisPlatz());
+  }
+
+  /** Noch nicht alle Ergebnisse da: dann ist es ein Zwischenstand. */
+  protected readonly zwischenstand = computed(() =>
+    (this.e()?.klassen ?? []).some((k) => k.zeilen.some((z) => !z.vollstaendig)));
+
+  /** Auflagenplan: je Startgruppe die Scheiben mit Entfernung und Auflage je Position. */
+  protected readonly auflagenplan = computed(() => {
+    const d = this.d();
+    if (!d) return [];
+    return d.durchgaenge.map((dg) => {
+      const personen = d.teilnehmer.filter((p) => p.durchgang === dg.nummer && p.scheibe);
+      const scheiben = [...new Set(personen.map((p) => p.scheibe!))].sort((a, b) => a - b).map((nr) => {
+        const auf = personen.filter((p) => p.scheibe === nr).sort((a, b) => (a.position ?? '').localeCompare(b.position ?? ''));
+        const zaehlung = new Map<string, number>();
+        auf.forEach((p) => zaehlung.set(p.auflage ?? '?', (zaehlung.get(p.auflage ?? '?') ?? 0) + 1));
+        return {
+          nummer: nr,
+          entfernung: auf[0]?.entfernung ?? null,
+          zusammen: [...zaehlung.entries()].map(([a, n]) => `${n} × ${a}`).join(', '),
+          positionen: auf.map((p) => `${p.position} ${p.auflage ?? ''}`).join('  '),
+        };
+      });
+      const summe = new Map<string, number>();
+      personen.forEach((p) => summe.set(p.auflage ?? '?', (summe.get(p.auflage ?? '?') ?? 0) + 1));
+      return { durchgang: dg.nummer, scheiben, summe: [...summe.entries()].map(([a, n]) => `${n} × ${a}`).join(', ') };
+    }).filter((x) => x.scheiben.length);
+  });
+
+  /** QR-Codes: je Startgruppe und Scheibe ein Code, der direkt auf die Eingabe dieser Scheibe führt. */
+  protected readonly qrcodes = computed(() => {
+    const d = this.d();
+    if (!d) return [];
+    const basis = (this.adresse() || location.origin).replace(/\/$/, '');
+    const paare = new Map<string, { durchgang: number; scheibe: number }>();
+    for (const p of d.teilnehmer) {
+      if (p.scheibe) paare.set(`${p.durchgang}|${String(p.scheibe).padStart(4, '0')}`, { durchgang: p.durchgang, scheibe: p.scheibe });
+    }
+    return [...paare.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([, x]) => {
+      const ziel = `${basis}/eingabe/${this.id()}/${x.durchgang}/${x.scheibe}`;
+      return { ...x, ziel, bild: '/api/qr.svg?text=' + encodeURIComponent(ziel) };
+    });
+  });
+
+  protected readonly urkunden = computed(() => {
+    const e = this.e();
+    if (!e) return [];
+    const out: { name: string; verein: string | null; platz: number; klasse: string; wert: string }[] = [];
+    for (const k of e.klassen) {
+      for (const z of this.bisZum(k.zeilen)) {
+        out.push({ name: `${z.vorname} ${z.nachname}`, verein: z.verein, platz: z.platz!, klasse: k.name,
+          wert: z.ausFinale ? 'im Finale' : `mit ${z.ringe} Ringen` });
+      }
+    }
+    for (const m of e.mannschaften) {
+      for (const z of m.zeilen.filter((x) => x.platz !== null && x.platz <= this.bisPlatz())) {
+        if (this.jeMitglied() === '1') {
+          for (const mg of z.mitglieder) out.push({ name: mg.name, verein: z.name, platz: z.platz!, klasse: m.titel, wert: `mit der Mannschaft ${z.name}` });
+        } else {
+          out.push({ name: z.name, verein: z.verein, platz: z.platz!, klasse: m.titel, wert: `mit ${z.ringe} Ringen` });
+        }
+      }
+    }
+    return out;
+  });
+}

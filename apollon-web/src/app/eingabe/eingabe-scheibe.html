@@ -1,0 +1,79 @@
+<div class="eingabe-seite">
+  <a [routerLink]="['/eingabe', id()]" class="zurueck-link">Alle {{ u()?.scheibenwort ?? 'Scheibe' }}n</a>
+
+  @if (daten(); as d) {
+    <h1>{{ u()?.scheibenwort }} {{ d.scheibe }} <small class="leise">{{ d.durchgang }}. Startgruppe</small></h1>
+
+    @if (maxDistanzen() > 1) {
+      <div class="reiter" role="tablist" aria-label="Durchgang">
+        @for (n of distanzNummern(); track n) {
+          <button type="button" role="tab" [class.an]="distanz() === n" [attr.aria-selected]="distanz() === n"
+                  (click)="distanzWaehlen(n)">{{ n }}. Durchgang</button>
+        }
+      </div>
+    }
+
+    <div class="umschalter eingabeart" role="radiogroup" aria-label="Eingabeart">
+      <button type="button" [class.an]="art() === 'PFEILE'" (click)="artWaehlen('PFEILE')">Pfeil für Pfeil</button>
+      <button type="button" [class.an]="art() === 'SUMMEN'" (click)="artWaehlen('SUMMEN')">Nur Summen</button>
+    </div>
+
+    @if (art() === 'PFEILE' && u(); as uu) {
+      <app-pfeil-eingabe [turnier]="+id()" [u]="uu" [daten]="d" [distanz]="distanz()"
+                         (gespeichert)="pfeileGespeichert($event)" (fertig)="pfeileFertig($event)" />
+      @if (meldung(); as m) { <p class="hinweis erfolg" role="status">{{ m }}</p> }
+    } @else {
+    <label class="haken nur-ringe">
+      <input type="checkbox" [checked]="nurRinge()" (change)="nurRingeUmschalten($any($event.target).checked)" />
+      Nur Ringe eingeben (ohne {{ u()?.zaehler1 }} und {{ u()?.zaehler2 }})
+    </label>
+
+    <div class="eingabezeilen">
+      @for (s of schuetzen(); track s.teilnehmerId) {
+        @let z = zeilen()[s.teilnehmerId];
+        <div class="eingabezeile" [class.fehlerhaft]="z?.meldungen?.length">
+          <div class="eingabe-name">
+            <span class="pos">{{ s.position }}</span>
+            <span><strong>{{ s.name }}</strong><span class="leise">{{ s.klasse }}@if (bisher(s)) {, bisher {{ bisher(s) }}}</span></span>
+          </div>
+          <div class="eingabe-werte">
+            <label>
+              <span>Ringe</span>
+              <input class="eingabefeld" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off"
+                     [value]="z?.ringe ?? ''" (input)="tippen(s, 'ringe', $any($event.target).value)"
+                     (keydown.enter)="naechstesFeld($event)" />
+            </label>
+            @if (!nurRinge()) {
+              <label>
+                <span>{{ u()?.zaehler1 }}</span>
+                <input class="eingabefeld" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off"
+                       [value]="z?.zaehler1 ?? ''" (input)="tippen(s, 'zaehler1', $any($event.target).value)"
+                       (keydown.enter)="naechstesFeld($event)" />
+              </label>
+              <label>
+                <span>{{ u()?.zaehler2 }}</span>
+                <input class="eingabefeld" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off"
+                       [value]="z?.zaehler2 ?? ''" (input)="tippen(s, 'zaehler2', $any($event.target).value)"
+                       (keydown.enter)="naechstesFeld($event)" />
+              </label>
+            }
+          </div>
+          @for (m of z?.meldungen ?? []; track m) { <p class="eingabe-meldung" role="alert">{{ m }}</p> }
+        </div>
+      }
+    </div>
+
+    @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
+    @if (meldung(); as m) { <p class="hinweis erfolg" role="status">{{ m }}</p> }
+
+    <div class="eingabe-knoepfe">
+      <button type="button" class="knopf zweitrangig" [disabled]="speichert()" (click)="speichern(false)">Nur speichern</button>
+      <button type="button" class="knopf haupt gross speichern-weiter" [disabled]="speichert() || hatFehler()" (click)="speichern(true)">
+        Speichern und nächste {{ u()?.scheibenwort }}
+      </button>
+    </div>
+    }
+  } @else {
+    @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> } @else { <p class="leise">Wird geladen ...</p> }
+  }
+</div>

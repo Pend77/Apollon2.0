@@ -1,0 +1,94 @@
+<div class="seite" [class.druckmodus]="druck() !== null">
+  <a [routerLink]="['/turnier', turnier()]" class="zurueck-link">Zurück zur Übersicht</a>
+  <h1>Gibt es Gleichstände zu klären?</h1>
+  @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
+
+  @if (u(); as u) {
+    @if (!u.finale) {
+      <p class="hinweis">Dieses Turnier hat kein Finale. Gleiche Schützen teilen sich den Platz, es muss nichts geklärt werden.</p>
+    } @else if (!offeneKlassen()) {
+      <p class="hinweis erfolg">Im Moment ist nichts zu klären.</p>
+    }
+
+    @for (k of u.klassen; track k.nummer) {
+      <section class="karte" [class.druck-aus]="druck() !== null && druck() !== k.nummer">
+        <h2>{{ k.name }} <small class="leise">Finale mit {{ k.finalgroesse }}</small></h2>
+        @if (!k.vollstaendig) {
+          <p class="leise">Es fehlen noch {{ k.fehlend }} Ergebnisse. Erst dann lässt sich prüfen, ob es Gleichstände gibt.</p>
+        } @else if (!k.faelle.length) {
+          <p class="leise">Kein Gleichstand.</p>
+        }
+
+        @for (f of k.faelle; track $index) {
+          @if (f.art === 'STECHEN') {
+            <div class="fall" [class.erledigt]="f.erledigt">
+              <h3>Stechen um den Finaleinzug
+                <app-info text="Haben mehrere Schützen an der Grenze zum Finale dieselbe Ringzahl, wird gestochen. Die Zehner zählen dabei nicht (SpO 6.4.3.1.1 und 6.5.3.1.1)." />
+              </h3>
+              <p>{{ namen(f.beteiligte) }} haben je <strong>{{ f.ringe }} Ringe</strong>.</p>
+              @if (f.erledigt) {
+                <p class="hinweis erfolg">Geklärt: {{ geklaert(f.beteiligte) }}.</p>
+              }
+              @if (!k.finaleBegonnen) {
+                <p><strong>Wer hat gewonnen?</strong> Bitte die Schützen in der Reihenfolge antippen, in der sie das Stechen beendet haben.</p>
+                <div class="namenskacheln">
+                  @for (b of f.beteiligte; track b.id) {
+                    <button type="button" class="namenskachel" [class.gewaehlt]="platzImStechen(k, b) > 0" (click)="antippen(k, b)">
+                      @if (platzImStechen(k, b)) { <strong>{{ platzImStechen(k, b) }}.</strong> }
+                      {{ b.name }}<span class="leise">{{ b.verein ?? '' }}</span>
+                    </button>
+                  }
+                </div>
+                <div class="knopfreihe">
+                  <button type="button" class="knopf zweitrangig" (click)="drucken(k)">Stechzettel drucken</button>
+                  <span>
+                    <button type="button" class="knopf link" (click)="zuruecksetzen(k)">neu antippen</button>
+                    <button type="button" class="knopf haupt" [disabled]="(reihenfolge()[k.nummer] ?? []).length !== f.beteiligte.length"
+                            (click)="stechenSpeichern(k)">Reihenfolge speichern</button>
+                  </span>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="fall" [class.erledigt]="f.erledigt">
+              <h3>Völlig gleich
+                <app-info text="Alle Werte sind gleich. In der Ergebnisliste teilen sich die Schützen den Platz. Nur für die Setzposition im Finale entscheidet das Los (SpO 6.4.3.1.1 und 6.5.3.1.1)." />
+              </h3>
+              <p>{{ namen(f.beteiligte) }}: {{ f.ringe }} Ringe, {{ f.beteiligte[0].zaehler1 }} {{ u.zaehler1 }}, {{ f.beteiligte[0].zaehler2 }} {{ u.zaehler2 }}.</p>
+              @if (!f.erledigt) {
+                <button type="button" class="knopf haupt" (click)="losen(k, false)">Jetzt auslosen</button>
+              }
+            </div>
+          }
+        }
+
+        @if (k.auslosungen.length) {
+          <div class="protokoll">
+            <strong>Auslosungen</strong>
+            @for (a of k.auslosungen; track a) { <p>{{ a }}</p> }
+            @if (k.wiederholbar) {
+              <button type="button" class="knopf link" (click)="losen(k, true)">Auslosung einmal wiederholen</button>
+            }
+          </div>
+        }
+        @if (k.finaleBegonnen) { <p class="leise">Das Finale hat begonnen. Die Setzliste steht fest.</p> }
+      </section>
+    }
+
+    @if (u.vereinsmannschaften) {
+      <section class="karte druck-aus-immer">
+        <h2>Vereinsmannschaften
+          <app-info text="Je Verein und Bogenart bilden die drei Besten Mannschaft I, die nächsten drei Mannschaft II und so weiter." />
+        </h2>
+        <p>{{ u.vereinsmannschaftenGebildet ? u.vereinsmannschaftenGebildet + ' Vereinsmannschaften sind gebildet.' : 'Noch keine gebildet.' }}</p>
+        <button type="button" class="knopf zweitrangig" (click)="vereinsmannschaften()">
+          {{ u.vereinsmannschaftenGebildet ? 'Neu bilden' : 'Vereinsmannschaften bilden' }}
+        </button>
+      </section>
+    }
+
+    <a class="knopf haupt gross" [routerLink]="['/turnier', turnier()]">Zurück zur Übersicht</a>
+  } @else if (!fehler()) {
+    <p class="leise">Wird geladen ...</p>
+  }
+</div>

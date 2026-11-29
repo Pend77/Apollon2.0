@@ -1,0 +1,217 @@
+package de.apollon.server.planung;
+
+import de.apollon.domain.model.Turniertyp;
+import de.apollon.domain.planung.Einheiten;
+import de.apollon.domain.planung.Scheibenplan;
+import de.apollon.domain.planung.Startplatz;
+import de.apollon.domain.planung.Wettkampfvorgabe;
+import de.apollon.server.teilnehmer.Auflagen;
+import de.apollon.server.teilnehmer.Teilnehmer;
+import de.apollon.server.teilnehmer.TeilnehmerRepository;
+import de.apollon.server.turnier.Klasse;
+import de.apollon.server.turnier.Turnier;
+import de.apollon.server.turnier.TurnierRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Random;
+import java.util.TreeMap;
+
+/** Wizard 3 "Scheibenplan". */
+@Service
+@Transactional
+public class ScheibenplanService {
+
+    /** NUR_NEUE: Nachmeldungen auf freie Plätze, die bestehende Einteilung bleibt. */
+    public enum Verteilung { AUSLOSEN, MELDEREIHENFOLGE, NUR_NEUE }
+
+    public record Platz(char position, long teilnehmerId, String name, String verein, String klasse, String auflage) {
+    }
+
+    public record Scheibe(int nummer, String auflage, Integer entfernung, List<Platz> plaetze) {
+    }
+
+    public record Material(String auflage, int schuetzen, int scheiben) {
+    }
+
+    public record DurchgangPlan(int nummer, List<Scheibe> scheiben, List<Platz> ohnePlatz, List<Material> material,
+                                List<String> warnungen) {
+    }
+
+    public record Plan(Turniertyp typ, String scheibenwort, int proScheibeVorschlag, int maxProScheibe, int maxScheiben,
+                       List<DurchgangPlan> durchgaenge) {
+    }
+
+    private final TurnierRepository turniere;
+    private final TeilnehmerRepository teilnehmer;
+
+    public ScheibenplanService(TurnierRepository turniere, TeilnehmerRepository teilnehmer) {
+        this.turniere = turniere;
+        this.teilnehmer = teilnehmer;
+    }
+
+    @Transactional(readOnly = true)
+    public Plan plan(long turnierId) {
+        Turnier t = turnier(turnierId);
+        List<Teilnehmer> alle = aktive(turnierId);
+        List<DurchgangPlan> dps = new ArrayList<>();
+        for (int d = 1; d <= t.getDurchgaenge(); d++) {
+            int dg = d;
+            List<Teilnehmer> imDurchgang = alle.stream().filter(x -> x.getDurchgang() == dg).toList();
+            Map<Integer, List<Teilnehmer>> jeScheibe = new TreeMap<>();
+            List<Platz> ohne = new ArrayList<>();
+            for (Teilnehmer x : imDurchgang) {
+                if (x.getScheibe() == null) ohne.add(platz(x, ' '));
+                else jeScheibe.computeIfAbsent(x.getScheibe(), k -> new ArrayList<>()).add(x);
+            }
+            List<Scheibe> scheiben = new ArrayList<>();
+            Map<String, int[]> material = new java.util.TreeMap<>();
+            Map<String, java.util.Set<Integer>> scheibenJeAuflage = new java.util.HashMap<>();
+            List<String> warnungen = new ArrayList<>();
+            for (var e : jeScheibe.entrySet()) {
+                List<Teilnehmer> belegt = e.getValue().stream().sorted(Comparator.comparing(Teilnehmer::getPosition)).toList();
+                Optional<Wettkampfvorgabe> v = Auflagen.vorgabe(belegt.get(0));
+                if (belegt.stream().map(Auflagen::einheit).distinct().count() > 1) {
+                    warnungen.add(wort(t) + " " + e.getKey() + ": Hier schießen Schützen mit unterschiedlicher Entfernung oder Auflage.");
+                }
+                String auflagen = belegt.stream().map(Auflagen::kurz).filter(java.util.Objects::nonNull).distinct()
+                        .collect(java.util.stream.Collectors.joining(" und "));
+                scheiben.add(new Scheibe(e.getKey(), auflagen.isEmpty() ? null : auflagen,
+                        v.map(Wettkampfvorgabe::entfernungMeter).orElse(null),
+                        belegt.stream().map(x -> platz(x, x.getPosition())).toList()));
+                for (Teilnehmer x : belegt) {
+                    Auflagen.vorgabe(x).ifPresent(w -> {
+                        material.computeIfAbsent(w.auflage().bezeichnung(), k -> new int[2])[0]++;
+                        scheibenJeAuflage.computeIfAbsent(w.auflage().bezeichnung(), k -> new java.util.HashSet<>()).add(e.getKey());
+                    });
+                }
+            }
+            if (!jeScheibe.isEmpty() && ((TreeMap<Integer, ?>) jeScheibe).lastKey() > t.getTyp().maxScheibenProDurchgang()) {
+                warnungen.add("Es werden mehr als " + t.getTyp().maxScheibenProDurchgang() + " " + wort(t)
+                        + "n gebraucht. Eine weitere Startgruppe wäre sinnvoll.");
+            }
+            dps.add(new DurchgangPlan(d, scheiben, ohne,
+                    material.entrySet().stream().map(e -> new Material(e.getKey(), e.getValue()[0], scheibenJeAuflage.get(e.getKey()).size())).toList(),
+                    warnungen));
+        }
+        int max = t.getTyp().maxSchuetzenProScheibe();
+        return new Plan(t.getTyp(), wort(t), Math.min(4, max), max, t.getTyp().maxScheibenProDurchgang(), dps);
+    }
+
+    /**
+     * Verteilt die Schützen neu. Vorhandene Startplätze des Durchgangs werden überschrieben.
+     *
+     * @param durchgang null = alle Durchgänge
+     */
+    public Plan erstellen(long turnierId, Integer durchgang, int proScheibe, Verteilung verteilung, Long zufallsSamen) {
+        Turnier t = turnier(turnierId);
+        if (proScheibe < 1 || proScheibe > t.getTyp().maxSchuetzenProScheibe()) {
+            throw new IllegalArgumentException("Je " + wort(t) + " sind 1 bis " + t.getTyp().maxSchuetzenProScheibe()
+                    + " Schützen möglich.");
+        }
+        Random zufall = zufallsSamen == null ? new Random() : new Random(zufallsSamen);
+        List<Teilnehmer> alle = aktive(turnierId);
+        for (int d = 1; d <= t.getDurchgaenge(); d++) {
+            if (durchgang != null && durchgang != d) continue;
+            int dg = d;
+            // nach Klassenreihenfolge, damit gleiche Einheiten zusammen liegen und die Liste lesbar bleibt
+            List<Teilnehmer> imDurchgang = alle.stream().filter(x -> x.getDurchgang() == dg)
+                    .sorted(Comparator.comparingInt((Teilnehmer x) -> x.getKlasse().getNummer()).thenComparing(Teilnehmer::getId))
+                    .toList();
+            if (verteilung == Verteilung.NUR_NEUE) {
+                List<Scheibenplan.Belegung> vorhanden = imDurchgang.stream().filter(x -> x.startplatz() != null)
+                        .map(x -> new Scheibenplan.Belegung(x.startplatz(), Auflagen.einheit(x))).toList();
+                List<Teilnehmer> neue = imDurchgang.stream().filter(x -> x.startplatz() == null).toList();
+                Map<String, Startplatz> plaetze = Scheibenplan.ergaenze(neue.stream().map(x -> new Scheibenplan.Schuetze(
+                        String.valueOf(x.getId()), x.getSchuetze().vereinsname(), Auflagen.einheit(x))).toList(), vorhanden, proScheibe);
+                neue.forEach(x -> x.setStartplatz(plaetze.get(String.valueOf(x.getId()))));
+                continue;
+            }
+            List<Scheibenplan.Schuetze> liste = imDurchgang.stream().map(x -> new Scheibenplan.Schuetze(
+                    String.valueOf(x.getId()), x.getSchuetze().vereinsname(), Auflagen.einheit(x))).toList();
+            Scheibenplan.Plan p = Scheibenplan.erstelle(liste, proScheibe, 1,
+                    verteilung == Verteilung.MELDEREIHENFOLGE ? Scheibenplan.Verteilung.MELDEREIHENFOLGE
+                            : Scheibenplan.Verteilung.AUSLOSEN_VEREINE_TRENNEN, zufall);
+            for (Teilnehmer x : imDurchgang) x.setStartplatz(p.plaetze().get(String.valueOf(x.getId())));
+        }
+        startnummernVergeben(turnierId);
+        return plan(turnierId);
+    }
+
+    /** Setzt einen Schützen von Hand. Ist der Platz belegt, wird getauscht. Ohne Scheibe wird der Platz frei. */
+    public Plan setzen(long turnierId, long teilnehmerId, Integer scheibe, Character position) {
+        Turnier t = turnier(turnierId);
+        Teilnehmer x = teilnehmer.findByIdAndTurnierId(teilnehmerId, turnierId)
+                .orElseThrow(() -> new IllegalArgumentException("Diesen Teilnehmer gibt es nicht."));
+        if (scheibe == null) {
+            x.startplatzLoeschen();
+            return plan(turnierId);
+        }
+        if (scheibe < 1) throw new IllegalArgumentException(wort(t) + "nnummern beginnen bei 1.");
+        char pos = position == null ? freiePosition(t, x.getDurchgang(), scheibe) : Character.toUpperCase(position);
+        Einheiten.pruefePosition(t.getTyp(), pos);
+        Startplatz ziel = new Startplatz(scheibe, pos);
+        Startplatz alt = x.startplatz();
+        aktive(turnierId).stream()
+                .filter(o -> !o.getId().equals(x.getId()) && o.getDurchgang() == x.getDurchgang() && ziel.equals(o.startplatz()))
+                .findFirst()
+                .ifPresent(o -> {
+                    if (alt == null) o.startplatzLoeschen();
+                    else o.setStartplatz(alt);
+                });
+        x.setStartplatz(ziel);
+        startnummernVergeben(turnierId);
+        return plan(turnierId);
+    }
+
+    /** Startnummern laufen über alle Durchgänge in der Reihenfolge der Startplätze. */
+    private void startnummernVergeben(long turnierId) {
+        List<Teilnehmer> mitPlatz = aktive(turnierId).stream().filter(x -> x.startplatz() != null)
+                .sorted(Comparator.comparingInt(Teilnehmer::getDurchgang).thenComparing(Teilnehmer::getScheibe)
+                        .thenComparing(Teilnehmer::getPosition))
+                .toList();
+        int n = 1;
+        for (Teilnehmer x : mitPlatz) x.setStartnummer(n++);
+    }
+
+    private char freiePosition(Turnier t, int durchgang, int scheibe) {
+        List<Character> belegt = aktive(t.getId()).stream()
+                .filter(o -> o.getDurchgang() == durchgang && Integer.valueOf(scheibe).equals(o.getScheibe()))
+                .map(Teilnehmer::getPosition).toList();
+        for (int i = 0; i < t.getTyp().maxSchuetzenProScheibe(); i++) {
+            if (!belegt.contains(Einheiten.position(i))) return Einheiten.position(i);
+        }
+        throw new IllegalArgumentException(wort(t) + " " + scheibe + " ist voll.");
+    }
+
+    private List<Teilnehmer> aktive(long turnierId) {
+        return teilnehmer.alleImTurnier(turnierId).stream().filter(x -> !x.isAbmeldungEinzel()).toList();
+    }
+
+    private static String einheit(Turnier t, Klasse k) {
+        return Einheiten.einheit(t.getTyp(), k.getBogenart(), k.getAltersklasse(), t.isMeisterschaft());
+    }
+
+    private static Optional<Wettkampfvorgabe> vorgabe(Turnier t, Klasse k) {
+        return Einheiten.vorgabe(t.getTyp(), k.getBogenart(), k.getAltersklasse(), t.isMeisterschaft());
+    }
+
+    /** Feld und 3D schießen in Gruppen statt auf Scheiben. */
+    public static String wort(Turnier t) {
+        return t.getTyp() == Turniertyp.FELD || t.getTyp() == Turniertyp.DREI_D ? "Gruppe" : "Scheibe";
+    }
+
+    private static Platz platz(Teilnehmer x, char position) {
+        return new Platz(position, x.getId(), x.anzeigename(), x.getSchuetze().vereinsname(), x.getKlasse().getName(), Auflagen.kurz(x));
+    }
+
+    private Turnier turnier(long id) {
+        return turniere.findById(id).orElseThrow(() -> new IllegalArgumentException("Dieses Turnier gibt es nicht."));
+    }
+}

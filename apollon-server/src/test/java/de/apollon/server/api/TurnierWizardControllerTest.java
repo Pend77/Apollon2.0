@@ -1,0 +1,181 @@
+package de.apollon.server.api;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Wizard 1 "Turnier anlegen" über die REST-API, mit Flyway-Schema auf H2 im Speicher. */
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:wizard1;DB_CLOSE_DELAY=-1")
+@AutoConfigureMockMvc
+class TurnierWizardControllerTest {
+
+    @Autowired
+    MockMvc mvc;
+
+    private static final String URL = "/api/wizard/turnier";
+
+    @Test
+    void liefertAlleTurnierarten() throws Exception {
+        mvc.perform(get(URL + "/typen"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].typ", hasItem("HALLE")))
+                .andExpect(jsonPath("$[?(@.typ == 'HALLE')].pfeileProDistanz", hasItem(30)));
+    }
+
+    @Test
+    void liefertKlassenvorschlaegeMitSpoZiffer() throws Exception {
+        mvc.perform(get(URL + "/klassen/HALLE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].spoZiffer").isNotEmpty());
+    }
+
+    @Test
+    void unbekannteTurnierartGibtDeutscheMeldung() throws Exception {
+        mvc.perform(get(URL + "/klassen/QUATSCH"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail", containsString("QUATSCH")))
+                .andExpect(jsonPath("$.detail", not(containsString("enum"))));
+    }
+
+    @Test
+    void legtTurnierMitVorschlaegenAnUndListetEs() throws Exception {
+        mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"  Vereinsmeisterschaft  ","typ":"HALLE","datum":"2026-12-12","ort":"Testhausen"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNumber())
+                .andExpect(jsonPath("$.name").value("Vereinsmeisterschaft"))
+                .andExpect(jsonPath("$.gesamttitel").value("Vereinsmeisterschaft"))
+                .andExpect(jsonPath("$.durchgaenge").value(1))
+                .andExpect(jsonPath("$.distanzen").value(2))
+                .andExpect(jsonPath("$.mannschaften").value(true))
+                .andExpect(jsonPath("$.mannschaftsregel").value("APOLLON"))
+                .andExpect(jsonPath("$.klassen.length()").value(org.hamcrest.Matchers.greaterThan(10)))
+                .andExpect(jsonPath("$.klassen[0].finalgroesse").value(0))
+                .andExpect(jsonPath("$.durchgangsplan.length()").value(1))
+                .andExpect(jsonPath("$.wizardSchritt").value(8));
+
+        mvc.perform(get(URL + "/liste"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].name", hasItem("Vereinsmeisterschaft")));
+    }
+
+    @Test
+    void legtMeisterschaftMitAllenSchrittenAn() throws Exception {
+        String antwort = mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Kreismeisterschaft","typ":"HALLE","datum":"2027-01-17",
+                                 "durchgaenge":2,"distanzen":2,
+                                 "startzeiten":["2027-01-17T09:00:00","2027-01-17T14:00:00"],
+                                 "meisterschaft":true,"finale":true,"mannschaften":true,
+                                 "klassen":[{"bogenart":"RECURVE","altersklasse":"HERREN","geschlecht":"MAENNLICH","finalgroesse":16},
+                                            {"bogenart":"COMPOUND","altersklasse":"HERREN","geschlecht":"WEIBLICH"}],
+                                 "vereinsmannschaften":true,
+                                 "meisterschaftsdaten":{"startgeld":12.50,"qualiRinge":500,"qualiAnzahl":20,
+                                   "einladung":"Herzlich willkommen","bankverbindung":"DE00 1234","startkarte":"Bitte mitbringen"}}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.mannschaftsregel").value("SPO"))
+                .andExpect(jsonPath("$.vereinsmannschaften").value(true))
+                .andExpect(jsonPath("$.durchgangsplan[1].titel").value("Kreismeisterschaft, 2. Startgruppe"))
+                .andExpect(jsonPath("$.durchgangsplan[1].startzeit").value("2027-01-17T14:00:00"))
+                .andExpect(jsonPath("$.klassen[0].name").value("Recurve Herren"))
+                .andExpect(jsonPath("$.klassen[0].finalgroesse").value(16))
+                .andExpect(jsonPath("$.klassen[1].finalgroesse").value(8))
+                .andExpect(jsonPath("$.klassen[1].qualiRinge").value(500))
+                .andReturn().getResponse().getContentAsString();
+
+        mvc.perform(get(URL + "/vorschlag/meisterschaft"))
+                .andExpect(jsonPath("$.vorhanden").value(true))
+                .andExpect(jsonPath("$.bankverbindung").isNotEmpty());
+
+        String id = antwort.replaceAll("(?s).*?\"id\":(\\d+).*", "$1");
+        mvc.perform(get("/api/turnier/" + id + "/ablauf"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stationen.length()").value(8))
+                .andExpect(jsonPath("$.stationen[0].ampel").value("GRUEN"))
+                .andExpect(jsonPath("$.stationen[1].ampel").value("GRAU"))
+                .andExpect(jsonPath("$.naechster.nummer").value(2))
+                .andExpect(jsonPath("$.naechster.text").value("Teilnehmer erfassen"));
+    }
+
+    @Test
+    void feldHatKeinFinale() throws Exception {
+        mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"X\",\"typ\":\"FELD\",\"datum\":\"2026-12-12\",\"finale\":true}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Bei Feld gibt es kein Finale."));
+    }
+
+    @Test
+    void klasseDieEsBeimTypNichtGibtWirdAbgelehnt() throws Exception {
+        mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"X","typ":"FREILUFT","datum":"2026-12-12",
+                                 "klassen":[{"bogenart":"LANGBOGEN","altersklasse":"HERREN","geschlecht":"MAENNLICH"}]}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail", containsString("gibt es bei Im Freien nicht")));
+    }
+
+    @Test
+    void ohneFinaleKeineFinalstation() throws Exception {
+        String antwort = mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Ohne Finale\",\"typ\":\"HALLE\",\"datum\":\"2026-12-12\"}"))
+                .andReturn().getResponse().getContentAsString();
+        String id = antwort.replaceAll("(?s).*?\"id\":(\\d+).*", "$1");
+        mvc.perform(get("/api/turnier/" + id + "/ablauf"))
+                .andExpect(jsonPath("$.stationen.length()").value(7))
+                .andExpect(jsonPath("$.stationen[*].station", not(hasItem("FINALE"))));
+    }
+
+    @Test
+    void unbekanntesTurnierGibt404() throws Exception {
+        mvc.perform(get("/api/turnier/99999/ablauf"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Dieses Turnier gibt es nicht."));
+    }
+
+    @Test
+    void schlaegtMannschaftsregelPassendVor() throws Exception {
+        mvc.perform(get(URL + "/mannschaftsregeln?meisterschaft=true"))
+                .andExpect(jsonPath("$[?(@.schluessel == 'SPO')].vorgeschlagen", hasItem(true)));
+    }
+
+    @Test
+    void fehlendePflichtfelderWerdenAlsFragenGemeldet() throws Exception {
+        mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content("{\"name\":\" \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.meldungen", hasItem("Wie soll das Turnier heißen?")))
+                .andExpect(jsonPath("$.meldungen", hasItem("Welche Turnierart wird geschossen?")))
+                .andExpect(jsonPath("$.meldungen", hasItem("An welchem Tag findet das Turnier statt?")));
+    }
+
+    @Test
+    void zuVieleDurchgaengeWerdenAbgelehnt() throws Exception {
+        mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"X\",\"typ\":\"HALLE\",\"datum\":\"2026-12-12\",\"durchgaenge\":99}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Startgruppen 1 bis 6"));
+    }
+
+    @Test
+    void unlesbareAnfrageGibtVerstaendlicheMeldung() throws Exception {
+        mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"X\",\"typ\":\"QUATSCH\",\"datum\":\"2026-12-12\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail", containsString("nicht gelesen")));
+    }
+}

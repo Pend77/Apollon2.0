@@ -1,0 +1,138 @@
+<div class="seite">
+  <a [routerLink]="['/turnier', turnier()]" class="zurueck-link">Zurück zur Übersicht</a>
+  <h1>Wie wird das Turnier abgeschlossen?</h1>
+  @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
+
+  @if (e(); as e) {
+    @if (e.abgeschlossen) { <p class="hinweis erfolg">Das Turnier ist abgeschlossen.</p> }
+    @if (fehlend()) { <p class="hinweis warnung">Es fehlen noch {{ fehlend() }} Ergebnisse.</p> }
+
+    <!-- 1 Ergebnislisten prüfen -->
+    <section class="karte">
+      <h2>1. Stimmen die Ergebnisse?</h2>
+      <div class="filterzeile">
+        @if (e.durchgaenge > 1) {
+          <select aria-label="Startgruppe" (change)="durchgang.set(+wert($event) || null)">
+            <option value="">Alle Startgruppen</option>
+            @for (n of durchgangNummern(); track n) { <option [value]="n">{{ n }}. Startgruppe</option> }
+          </select>
+        }
+        <select aria-label="Klasse" (change)="klasse.set(+wert($event) || null)">
+          <option value="">Alle Klassen</option>
+          @for (k of e.klassen; track k.nummer) { <option [value]="k.nummer">{{ k.name }}</option> }
+        </select>
+        @if (e.mannschaften.length) {
+          <div class="umschalter">
+            <button type="button" [class.an]="art() === 'EINZEL'" (click)="art.set('EINZEL')">Einzel</button>
+            <button type="button" [class.an]="art() === 'MANNSCHAFT'" (click)="art.set('MANNSCHAFT')">Mannschaft</button>
+          </div>
+        }
+      </div>
+
+      @if (art() === 'EINZEL') {
+        @for (k of klassen(); track k.nummer) {
+          <h3 class="unterueberschrift">{{ k.name }} @if (k.mitFinale) { <small class="leise">Plätze aus dem Finale</small> }</h3>
+          <div class="tabelle-rahmen">
+            <table class="tabelle">
+              <thead><tr><th>Platz</th><th>Name</th><th>Verein</th><th class="zahl">Ringe</th><th class="zahl">{{ e.zaehler1 }}</th><th class="zahl">{{ e.zaehler2 }}</th><th></th></tr></thead>
+              <tbody>
+                @for (z of k.zeilen; track z.teilnehmerId) {
+                  <tr>
+                    <td>{{ z.platz ?? '' }}</td><td>{{ z.vorname }} {{ z.nachname }}</td><td>{{ z.verein }}</td>
+                    <td class="zahl">{{ z.vollstaendig ? z.ringe : 'fehlt' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler1 : '' }}</td>
+                    <td class="zahl">{{ z.vollstaendig ? z.zaehler2 : '' }}</td><td>{{ z.ausFinale ? 'Finale' : z.kennzeichen }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @empty {
+          <p class="leise">Noch keine Ergebnisse.</p>
+        }
+      } @else {
+        @for (m of e.mannschaften; track m.titel) {
+          <h3 class="unterueberschrift">{{ m.titel }}</h3>
+          <table class="tabelle">
+            <thead><tr><th>Platz</th><th>Mannschaft</th><th>Schützen</th><th class="zahl">Ringe</th></tr></thead>
+            <tbody>
+              @for (z of m.zeilen; track z.name) {
+                <tr>
+                  <td>{{ z.platz ?? '' }}</td><td>{{ z.name }}</td>
+                  <td>@for (mg of z.mitglieder; track mg.name) {<span [class.gestrichen]="mg.gestrichen">{{ mg.name }} {{ mg.ringe ?? '' }}</span>@if (!$last) {, }}</td>
+                  <td class="zahl">{{ z.geplatzt ? 'nicht gewertet' : z.ringe }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      }
+    </section>
+
+    <!-- 2 Siegerehrung -->
+    <section class="karte">
+      <h2>2. Siegerehrung</h2>
+      <div class="zweispaltig">
+        <label class="feld">
+          <span>Bis zu welchem Platz wird geehrt?</span>
+          <select (change)="bis.set(+wert($event))">
+            @for (n of [1, 2, 3, 4, 5, 6, 8, 10]; track n) { <option [value]="n" [selected]="bis() === n">{{ n }}</option> }
+          </select>
+        </label>
+        @if (e.mannschaften.length) {
+          <label class="haken">
+            <input type="checkbox" [checked]="jeMitglied()" (change)="jeMitglied.set($any($event.target).checked)" />
+            Eine Urkunde je Mannschaftsmitglied
+          </label>
+        }
+      </div>
+      <div class="knopfreihe">
+        <a class="knopf zweitrangig" target="_blank" rel="noopener" [href]="druckLink('SIEGEREHRUNG')">Liste für die Siegerehrung</a>
+        <a class="knopf zweitrangig" target="_blank" rel="noopener" [href]="druckLink('URKUNDEN')">Urkunden</a>
+      </div>
+    </section>
+
+    <!-- 3 Veröffentlichen -->
+    <section class="karte">
+      <h2>3. Ergebnisse veröffentlichen
+        <app-info text="Für das Internet enthalten die Dateien nur Name, Verein, Klasse und Ergebnis. Geburtsdaten und Passnummern bleiben auf dem Laptop." />
+      </h2>
+      <div class="knopfreihe">
+        <a class="knopf zweitrangig" target="_blank" rel="noopener" [href]="druckLink('ERGEBNISLISTE')">Ergebnisliste (Druck oder PDF)</a>
+        <button type="button" class="knopf zweitrangig" (click)="htmlSpeichern()">HTML-Datei speichern</button>
+        <a class="knopf zweitrangig" [href]="'/api/turnier/' + turnier() + '/ergebnisse.csv'" download>Excel-Datei (CSV, alte Spalten)</a>
+      </div>
+      <p class="leise">Die CSV-Datei hat die Spalten des alten Apollon-Exports und öffnet sich direkt in Excel. Sie enthält auch Geburtsdatum und Passnummer und ist für Verbände gedacht, nicht fürs Internet.</p>
+    </section>
+
+    <!-- 4 Meisterschaft -->
+    @if (e.meisterschaft) {
+      <section class="karte">
+        <h2>4. Wer ist für die nächste Meisterschaft qualifiziert?</h2>
+        @for (q of e.qualifikation; track q.klasse) {
+          <p><strong>{{ q.klasse }}</strong>
+            <small class="leise">@if (q.qualiRinge) {ab {{ q.qualiRinge }} Ringen}@if (q.qualiAnzahl) {, höchstens {{ q.qualiAnzahl }}}</small><br />
+            {{ q.namen.length ? q.namen.join(', ') : 'niemand' }}
+          </p>
+        }
+      </section>
+    }
+
+    <!-- 5 Archivieren -->
+    <section class="karte">
+      <h2>{{ e.meisterschaft ? 5 : 4 }}. Sichern und abschließen</h2>
+      <p>Die Sicherung enthält alle Turniere und den Schützenstamm in einer Datei. Am besten auf einem USB-Stick aufbewahren.</p>
+      <p class="leise">Abgeschlossene Turniere lassen sich löschen. Die Schützen bleiben im Schützenstamm erhalten.</p>
+      <div class="knopfreihe">
+        <a class="knopf zweitrangig" [href]="'/api/turnier/' + turnier() + '/sicherung'" download>Sicherung herunterladen</a>
+        @if (e.abgeschlossen) {
+          <button type="button" class="knopf link" (click)="abschliessen(false)">Wieder öffnen</button>
+          <button type="button" class="knopf link" (click)="loeschen()">Turnier löschen</button>
+        } @else {
+          <button type="button" class="knopf haupt" (click)="abschliessen(true)">Turnier abschließen</button>
+        }
+      </div>
+    </section>
+  } @else if (!fehler()) {
+    <p class="leise">Wird geladen ...</p>
+  }
+</div>

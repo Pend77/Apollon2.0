@@ -1,0 +1,166 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
+export type Bogenart = 'RECURVE' | 'COMPOUND' | 'BLANKBOGEN' | 'LANGBOGEN' | 'TRADITIONELL';
+export type Geschlecht = 'MAENNLICH' | 'WEIBLICH';
+
+export const BOGENARTEN: { wert: Bogenart; text: string }[] = [
+  { wert: 'RECURVE', text: 'Recurve' },
+  { wert: 'COMPOUND', text: 'Compound' },
+  { wert: 'BLANKBOGEN', text: 'Blankbogen' },
+  { wert: 'LANGBOGEN', text: 'Langbogen' },
+  { wert: 'TRADITIONELL', text: 'Traditioneller Bogen' },
+];
+
+export interface TeilnehmerZeile {
+  id: number;
+  startnummer: number | null;
+  vorname: string;
+  nachname: string;
+  verein: string | null;
+  geschlecht: Geschlecht;
+  geburtsdatum: string | null;
+  passnummer: string | null;
+  bogen: Bogenart;
+  klasseNummer: number;
+  klasse: string;
+  durchgang: number;
+  startplatz: string | null;
+  abmeldungEinzel: boolean;
+  abmeldungMannschaft: boolean;
+  mannschaft: string | null;
+  hinweise: string[];
+  /** Tatsächliche Auflage, z. B. "40er" oder "Spot". */
+  auflage: string | null;
+  /** Wählbare Auflagen. Nur bei mehr als einer gibt es eine Wahl. */
+  auflagen: { wert: string; text: string }[];
+}
+
+/** Kurznamen der Auflagen wie auf dem Platz. */
+export const AUFLAGE_TEXT: Record<string, string> = { CM40: '40er', DREIFACH_VERTIKAL: 'Spot' };
+
+export interface KlassenZaehler {
+  nummer: number;
+  name: string;
+  anzahl: number;
+}
+
+export interface MannschaftZeile {
+  id: number;
+  name: string;
+  klasse: string;
+  verein: string | null;
+  automatisch: boolean;
+  mitglieder: number[];
+  namen: string[];
+}
+
+export interface TeilnehmerListe {
+  teilnehmer: TeilnehmerZeile[];
+  klassen: KlassenZaehler[];
+  ohneStartplatz: number;
+  mannschaftenAktiv: boolean;
+  mannschaftsregel: string | null;
+  mannschaften: MannschaftZeile[];
+  durchgaenge: number;
+  meisterschaft: boolean;
+}
+
+export interface Angaben {
+  vorname?: string | null;
+  nachname?: string | null;
+  verein?: string | null;
+  bogen?: Bogenart | null;
+  geschlecht?: Geschlecht | null;
+  geburtsdatum?: string | null;
+  passnummer?: string | null;
+  klasseNummer?: number | null;
+  durchgang?: number | null;
+  schuetzeId?: number | null;
+  abmeldungEinzel?: boolean;
+  abmeldungMannschaft?: boolean;
+  auflage?: string | null;
+}
+
+export interface Klassenvorschlag {
+  klasseNummer: number | null;
+  klasseName: string | null;
+  ermittelt: string | null;
+  hinweis: string | null;
+  auflagen: string[];
+}
+
+export interface SchuetzeTreffer {
+  id: number;
+  vorname: string;
+  nachname: string;
+  verein: string | null;
+  geschlecht: Geschlecht;
+  geburtsdatum: string | null;
+  bogen: Bogenart | null;
+  zuletztAm: string | null;
+}
+
+export interface ImportZeile {
+  zeile: number;
+  name: string | null;
+  klasse: string | null;
+  status: 'OK' | 'DUBLETTE' | 'FEHLER';
+  meldung: string | null;
+}
+
+@Injectable({ providedIn: 'root' })
+export class TeilnehmerApi {
+  private readonly http = inject(HttpClient);
+
+  liste(turnier: number): Observable<TeilnehmerListe> {
+    return this.http.get<TeilnehmerListe>(`/api/turnier/${turnier}/teilnehmer`);
+  }
+
+  klassenvorschlag(turnier: number, bogen: Bogenart, geschlecht: Geschlecht, geburtsdatum: string | null): Observable<Klassenvorschlag> {
+    const params: Record<string, string> = { bogen, geschlecht };
+    if (geburtsdatum) params['geburtsdatum'] = geburtsdatum;
+    return this.http.get<Klassenvorschlag>(`/api/turnier/${turnier}/klassenvorschlag`, { params });
+  }
+
+  anlegen(turnier: number, a: Angaben, trotzDublette = false): Observable<TeilnehmerZeile> {
+    return this.http.post<TeilnehmerZeile>(`/api/turnier/${turnier}/teilnehmer`, a, { params: { trotzDublette } });
+  }
+
+  aendern(turnier: number, id: number, a: Angaben): Observable<TeilnehmerZeile> {
+    return this.http.put<TeilnehmerZeile>(`/api/turnier/${turnier}/teilnehmer/${id}`, a);
+  }
+
+  loeschen(turnier: number, id: number): Observable<void> {
+    return this.http.delete<void>(`/api/turnier/${turnier}/teilnehmer/${id}`);
+  }
+
+  importieren(turnier: number, text: string, nurPruefen: boolean): Observable<ImportZeile[]> {
+    return this.http.post<ImportZeile[]>(`/api/turnier/${turnier}/teilnehmer/import`, text, {
+      params: { nurPruefen },
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    });
+  }
+
+  mannschaftAnlegen(turnier: number, name: string, teilnehmer: number[]): Observable<{ id: number }> {
+    return this.http.post<{ id: number }>(`/api/turnier/${turnier}/mannschaften`, { name, teilnehmer });
+  }
+
+  mannschaftLoeschen(turnier: number, id: number): Observable<void> {
+    return this.http.delete<void>(`/api/turnier/${turnier}/mannschaften/${id}`);
+  }
+
+  schuetzen(suche: string): Observable<SchuetzeTreffer[]> {
+    return this.http.get<SchuetzeTreffer[]>('/api/stamm/schuetzen', { params: { suche } });
+  }
+
+  vereine(suche: string): Observable<string[]> {
+    return this.http.get<string[]>('/api/stamm/vereine', { params: { suche } });
+  }
+}
+
+/** true, wenn der Server eine mögliche Dublette meldet (409 mit dublette = true). */
+export function istDublette(e: unknown): boolean {
+  return e instanceof HttpErrorResponse && e.status === 409 && (e.error as { dublette?: boolean })?.dublette === true;
+}

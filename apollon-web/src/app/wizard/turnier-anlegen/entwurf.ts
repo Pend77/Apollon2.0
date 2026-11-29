@@ -1,0 +1,239 @@
+import { AnlageAnfrage, KlassenVorschlag, Turniertyp, TypVorschlag } from '../../api/turnier-api';
+
+/**
+ * Zwischenstand von Wizard 1. Wird bei jeder Eingabe im Browser gemerkt,
+ * damit der Wizard jederzeit verlassen und später fortgesetzt werden kann.
+ * Die Fachregeln stehen im Server. Hier stehen nur Vorbelegungen der Oberfläche.
+ */
+export interface KlassenWahl {
+  vorschlag: KlassenVorschlag;
+  gewaehlt: boolean;
+  finalgroesse: number;
+  /** In welchem Durchgang die Klasse schießt. null = frei, jeder Schütze wird einzeln zugeordnet. */
+  durchgang: number | null;
+}
+
+/** Tag und Uhrzeit eines Durchgangs. Meisterschaften laufen oft über mehrere Tage. */
+export interface Termin {
+  datum: string;
+  uhrzeit: string;
+}
+
+export interface Entwurf {
+  schritt: number;
+  typ: Turniertyp;
+  name: string;
+  nameGeaendert: boolean;
+  datum: string;
+  ort: string;
+  veranstalter: string;
+  durchgaenge: number;
+  distanzen: number;
+  /** Tag und Uhrzeit je Durchgang. Uhrzeit leer = noch offen. */
+  termine: Termin[];
+  meisterschaft: boolean;
+  finale: boolean;
+  rekorde: boolean;
+  mannschaften: boolean;
+  /** Für welche Turnierart und Meisterschaft die Klassenliste geladen wurde. */
+  klassenFuer: string | null;
+  klassen: KlassenWahl[];
+  mannschaftsregel: string | null;
+  vereinsmannschaften: boolean;
+  startgeld: number | null;
+  qualiRinge: number | null;
+  qualiAnzahl: number | null;
+  einladung: string;
+  bankverbindung: string;
+  startkarte: string;
+  meisterschaftUebernommen: boolean;
+}
+
+export const SPEICHER_SCHLUESSEL = 'apollon.wizard1.entwurf';
+
+export const SCHRITTE = [
+  { nummer: 1, frage: 'Welche Art Turnier wird geschossen?' },
+  { nummer: 2, frage: 'Wie heißt das Turnier?' },
+  { nummer: 3, frage: 'Wie läuft das Turnier ab?' },
+  { nummer: 4, frage: 'Was gehört zum Turnier dazu?' },
+  { nummer: 5, frage: 'Welche Klassen werden angeboten?' },
+  { nummer: 6, frage: 'Wie werden Mannschaften gebildet?' },
+  { nummer: 7, frage: 'Was gilt für die Meisterschaft?' },
+  { nummer: 8, frage: 'Ist alles richtig eingestellt?' },
+] as const;
+
+/** Nächster Samstag ab heute, als Vorschlag für das Datum. */
+export function naechsterSamstag(heute: Date = new Date()): string {
+  const d = new Date(heute.getFullYear(), heute.getMonth(), heute.getDate());
+  d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7));
+  return isoDatum(d);
+}
+
+export function isoDatum(d: Date): string {
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const t = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${t}`;
+}
+
+export function namensvorschlag(typBezeichnung: string, datum: string): string {
+  return `Vereinsturnier ${typBezeichnung} ${datum.slice(0, 4)}`;
+}
+
+export function neuerEntwurf(heute: Date = new Date()): Entwurf {
+  const datum = naechsterSamstag(heute);
+  return {
+    schritt: 1,
+    typ: 'HALLE',
+    name: namensvorschlag('Halle', datum),
+    nameGeaendert: false,
+    datum,
+    ort: '',
+    veranstalter: '',
+    durchgaenge: 1,
+    distanzen: 2,
+    termine: [{ datum, uhrzeit: '09:00' }],
+    meisterschaft: false,
+    finale: false,
+    rekorde: false,
+    mannschaften: true,
+    klassenFuer: null,
+    klassen: [],
+    mannschaftsregel: null,
+    vereinsmannschaften: false,
+    startgeld: null,
+    qualiRinge: null,
+    qualiAnzahl: null,
+    einladung: '',
+    bankverbindung: '',
+    startkarte: '',
+    meisterschaftUebernommen: false,
+  };
+}
+
+/** Schritt 6 nur mit Mannschaften, Schritt 7 nur bei Meisterschaften. */
+export function sichtbareSchritte(e: Entwurf): number[] {
+  return SCHRITTE.map((s) => s.nummer).filter(
+    (n) => (n !== 6 || e.mannschaften) && (n !== 7 || e.meisterschaft),
+  );
+}
+
+export function naechsterSchritt(e: Entwurf): number {
+  const s = sichtbareSchritte(e);
+  return s[Math.min(s.indexOf(e.schritt) + 1, s.length - 1)];
+}
+
+export function vorherigerSchritt(e: Entwurf): number {
+  const s = sichtbareSchritte(e);
+  return s[Math.max(s.indexOf(e.schritt) - 1, 0)];
+}
+
+/** Neue Turnierart: Vorschläge aus Schritt 3 und 4 passend setzen. */
+export function typWaehlen(e: Entwurf, t: TypVorschlag): Entwurf {
+  return {
+    ...e,
+    typ: t.typ,
+    distanzen: t.standardDistanzen,
+    finale: t.finaleMoeglich ? e.finale : false,
+    name: e.nameGeaendert ? e.name : namensvorschlag(t.bezeichnung, e.datum),
+  };
+}
+
+/** Anzahl Durchgänge ändern, ohne eingetragene Termine zu verlieren. Neue Durchgänge beginnen am Turniertag. */
+export function durchgaengeSetzen(e: Entwurf, anzahl: number): Entwurf {
+  const termine = Array.from({ length: anzahl }, (_, i) => e.termine[i] ?? { datum: e.datum, uhrzeit: '' });
+  const klassen = e.klassen.map((k) => (k.durchgang !== null && k.durchgang > anzahl ? { ...k, durchgang: null } : k));
+  return { ...e, durchgaenge: anzahl, termine, klassen };
+}
+
+/** Neues Turnierdatum: Durchgänge, die am alten ersten Tag lagen, wandern mit. */
+export function datumSetzen(e: Entwurf, datum: string): Entwurf {
+  const termine = e.termine.map((t) => (!t.datum || t.datum === e.datum ? { ...t, datum } : t));
+  return { ...e, datum, termine };
+}
+
+export function klassenSetzen(e: Entwurf, schluessel: string, vorschlaege: KlassenVorschlag[], finalgroesse: number): Entwurf {
+  return {
+    ...e,
+    klassenFuer: schluessel,
+    klassen: vorschlaege.map((v) => ({ vorschlag: v, gewaehlt: true, finalgroesse, durchgang: null })),
+  };
+}
+
+export function klassenSchluessel(e: Entwurf): string {
+  return `${e.typ}|${e.meisterschaft}`;
+}
+
+/** Fehler, die vor dem Weiter direkt angezeigt werden. Alle anderen Prüfungen macht der Server. */
+export function fehlerImSchritt(e: Entwurf): string[] {
+  const f: string[] = [];
+  if (e.schritt === 2) {
+    if (!e.name.trim()) f.push('Wie soll das Turnier heißen?');
+    if (!e.datum) f.push('An welchem Tag findet das Turnier statt?');
+  }
+  if (e.schritt === 3 && e.termine.some((t) => t.datum && t.datum < e.datum)) {
+    f.push('Eine Startgruppe liegt vor dem ersten Turniertag.');
+  }
+  if (e.schritt === 5 && !e.klassen.some((k) => k.gewaehlt)) {
+    f.push('Bitte mindestens eine Klasse auswählen.');
+  }
+  return f;
+}
+
+export function anfrage(e: Entwurf): AnlageAnfrage {
+  return {
+    name: e.name.trim(),
+    typ: e.typ,
+    datum: e.datum,
+    ort: e.ort,
+    veranstalter: e.veranstalter,
+    durchgaenge: e.durchgaenge,
+    distanzen: e.distanzen,
+    termine: e.termine.slice(0, e.durchgaenge).map((t) => ({ datum: t.datum || e.datum, uhrzeit: t.uhrzeit || null })),
+    meisterschaft: e.meisterschaft,
+    finale: e.finale,
+    rekorde: e.rekorde,
+    mannschaften: e.mannschaften,
+    klassen: e.klassen
+      .filter((k) => k.gewaehlt)
+      .map((k) => ({
+        bogenart: k.vorschlag.bogenart,
+        altersklasse: k.vorschlag.altersklasse,
+        geschlecht: k.vorschlag.geschlecht,
+        finalgroesse: e.finale ? k.finalgroesse : 0,
+        durchgang: e.durchgaenge > 1 ? k.durchgang : null,
+      })),
+    mannschaftsregel: e.mannschaften ? e.mannschaftsregel : null,
+    vereinsmannschaften: e.mannschaften && e.vereinsmannschaften,
+    meisterschaftsdaten: e.meisterschaft
+      ? {
+          startgeld: e.startgeld,
+          qualiRinge: e.qualiRinge,
+          qualiAnzahl: e.qualiAnzahl,
+          einladung: e.einladung,
+          bankverbindung: e.bankverbindung,
+          startkarte: e.startkarte,
+        }
+      : null,
+  };
+}
+
+export function entwurfLaden(): Entwurf | null {
+  try {
+    const roh = localStorage.getItem(SPEICHER_SCHLUESSEL);
+    if (!roh) return null;
+    const e = { ...neuerEntwurf(), ...(JSON.parse(roh) as Partial<Entwurf>) };
+    // Entwürfe aus einer älteren Version hatten nur Startzeiten
+    if (e.termine.length !== e.durchgaenge) return durchgaengeSetzen({ ...e, termine: [] }, e.durchgaenge);
+    return { ...e, klassen: e.klassen.map((k) => ({ ...k, durchgang: k.durchgang ?? null })) };
+  } catch {
+    return null;
+  }
+}
+
+export function entwurfMerken(e: Entwurf): void {
+  localStorage.setItem(SPEICHER_SCHLUESSEL, JSON.stringify(e));
+}
+
+export function entwurfVerwerfen(): void {
+  localStorage.removeItem(SPEICHER_SCHLUESSEL);
+}

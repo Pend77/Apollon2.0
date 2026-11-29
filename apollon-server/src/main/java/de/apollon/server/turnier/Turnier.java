@@ -1,0 +1,247 @@
+package de.apollon.server.turnier;
+
+import de.apollon.domain.finale.Finaltabelle;
+import de.apollon.domain.klassen.Klassenschluessel;
+import de.apollon.domain.mannschaft.Mannschaftsregel;
+import de.apollon.domain.model.Turniertyp;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Version;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+public class Turnier {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private String name;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Turniertyp typ;
+
+    @Column(nullable = false)
+    private LocalDate datum;
+
+    private String ort;
+    private String veranstalter;
+    private String gesamttitel;
+    private int durchgaenge;
+    private int distanzen;
+    private boolean meisterschaft;
+    private boolean finale;
+    private boolean rekorde;
+    private boolean mannschaften;
+
+    /** Schlüssel aus {@link Mannschaftsregel#ALLE}, nur gesetzt wenn Mannschaften geschossen werden. */
+    private String mannschaftsregel;
+    private boolean vereinsmannschaften;
+
+    @Column(name = "einladung_text")
+    private String einladungText;
+    private String bankverbindung;
+    @Column(name = "startkarten_text")
+    private String startkartenText;
+
+    /** Wizard 4: abgehakte Drucksachen, kommagetrennt. */
+    @Column(nullable = false)
+    private String gedruckt = "";
+
+    /** Wizard 8: Turnier ist abgeschlossen und archiviert. */
+    @Column(nullable = false)
+    private boolean abgeschlossen;
+
+    /** Letzter erreichter Schritt in Wizard 1, damit ein Abbruch fortgesetzt werden kann. */
+    @Column(name = "wizard_schritt")
+    private int wizardSchritt = 1;
+
+    @Version
+    private int version;
+
+    @Column(name = "erstellt_am", nullable = false)
+    private Instant erstelltAm = Instant.now();
+
+    @OneToMany(mappedBy = "turnier", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("nummer")
+    private List<Durchgang> durchgangsplan = new ArrayList<>();
+
+    @OneToMany(mappedBy = "turnier", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("nummer")
+    private List<Klasse> klassen = new ArrayList<>();
+
+    protected Turnier() {
+    }
+
+    public Turnier(String name, Turniertyp typ, LocalDate datum) {
+        this.name = name;
+        this.typ = typ;
+        this.datum = datum;
+        this.durchgaenge = 1;
+        this.distanzen = typ.standardDistanzen();
+        this.mannschaften = true;
+        this.gesamttitel = name;
+    }
+
+    public Long getId() { return id; }
+    public String getName() { return name; }
+    public Turniertyp getTyp() { return typ; }
+    public LocalDate getDatum() { return datum; }
+    public String getOrt() { return ort; }
+    public String getVeranstalter() { return veranstalter; }
+    public String getGesamttitel() { return gesamttitel; }
+    public int getDurchgaenge() { return durchgaenge; }
+    public int getDistanzen() { return distanzen; }
+    public boolean isMeisterschaft() { return meisterschaft; }
+    public boolean isFinale() { return finale; }
+    public boolean isRekorde() { return rekorde; }
+    public boolean isMannschaften() { return mannschaften; }
+    public String getMannschaftsregel() { return mannschaftsregel; }
+    public boolean isVereinsmannschaften() { return vereinsmannschaften; }
+    public String getEinladungText() { return einladungText; }
+    public String getBankverbindung() { return bankverbindung; }
+    public String getStartkartenText() { return startkartenText; }
+    public int getWizardSchritt() { return wizardSchritt; }
+    public List<Durchgang> getDurchgangsplan() { return List.copyOf(durchgangsplan); }
+    public List<Klasse> getKlassen() { return List.copyOf(klassen); }
+
+    public Klasse klasse(int nummer) {
+        return klassen.stream().filter(k -> k.getNummer() == nummer).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Diese Klasse gibt es im Turnier nicht."));
+    }
+
+    public java.util.Optional<Klasse> klasse(Klassenschluessel s) {
+        return klassen.stream().filter(k -> k.schluessel().equals(s)).findFirst();
+    }
+
+    public void setOrt(String ort) { this.ort = ort; }
+    public void setVeranstalter(String veranstalter) { this.veranstalter = veranstalter; }
+    public void setGesamttitel(String gesamttitel) { this.gesamttitel = gesamttitel; }
+
+    /** Tag und Uhrzeit eines Durchgangs. Beides darf fehlen: Tag = Turniertag, Uhrzeit offen. */
+    public record Termin(java.time.LocalDate datum, java.time.LocalTime uhrzeit) {
+    }
+
+    /**
+     * Wizard 1 Schritt 3. Je Durchgang Tag und Uhrzeit. Meisterschaften laufen oft über mehrere Tage
+     * (z. B. Freitag Senioren, Samstag Junioren, Sonntag Damen und Herren).
+     * Die Titel für Liste und Schießzettel werden aus dem Turniernamen erzeugt.
+     */
+    public void setAblauf(int durchgaenge, int distanzen, List<Termin> termine) {
+        if (durchgaenge < 1 || durchgaenge > Turniertyp.MAX_DURCHGAENGE) {
+            throw new IllegalArgumentException("Startgruppen 1 bis " + Turniertyp.MAX_DURCHGAENGE);
+        }
+        if (distanzen < 1 || distanzen > typ.maxDistanzen()) {
+            throw new IllegalArgumentException("Durchgänge je Startgruppe 1 bis " + typ.maxDistanzen() + " bei " + typ.bezeichnung());
+        }
+        if (termine.size() > durchgaenge) {
+            throw new IllegalArgumentException("Es gibt mehr Termine als Startgruppen.");
+        }
+        this.durchgaenge = durchgaenge;
+        this.distanzen = distanzen;
+        durchgangsplan.clear();
+        for (int n = 1; n <= durchgaenge; n++) {
+            Termin termin = n <= termine.size() && termine.get(n - 1) != null ? termine.get(n - 1) : new Termin(null, null);
+            java.time.LocalDate tag = termin.datum() == null ? datum : termin.datum();
+            if (tag.isBefore(datum)) {
+                throw new IllegalArgumentException("Die " + n + ". Startgruppe liegt vor dem ersten Turniertag.");
+            }
+            String titel = durchgaenge == 1 ? gesamttitel : gesamttitel + ", " + n + ". Startgruppe";
+            durchgangsplan.add(new Durchgang(this, n, titel, tag, termin.uhrzeit()));
+        }
+    }
+
+    public void setAblauf(int durchgaenge, int distanzen) {
+        setAblauf(durchgaenge, distanzen, List.of());
+    }
+
+    public void setOptionen(boolean meisterschaft, boolean finale, boolean rekorde, boolean mannschaften) {
+        if (finale && !typ.finaleMoeglich()) {
+            throw new IllegalArgumentException("Bei " + typ.bezeichnung() + " gibt es kein Finale.");
+        }
+        this.meisterschaft = meisterschaft;
+        this.finale = finale;
+        this.rekorde = rekorde;
+        this.mannschaften = mannschaften;
+    }
+
+    public void klasseHinzufuegen(Klassenschluessel k, int finalgroesse) {
+        klasseHinzufuegen(k, finalgroesse, null);
+    }
+
+    /**
+     * Wizard 1 Schritt 5. Die Finalgröße zählt nur, wenn ein Finale geschossen wird.
+     *
+     * @param durchgang in welchem Durchgang die Klasse schießt, null = frei
+     */
+    public void klasseHinzufuegen(Klassenschluessel k, int finalgroesse, Integer durchgang) {
+        Finaltabelle.pruefeGroesse(finalgroesse);
+        if (durchgang != null && (durchgang < 1 || durchgang > durchgaenge)) {
+            throw new IllegalArgumentException(k.bezeichnung() + ": Das Turnier hat nur " + durchgaenge
+                    + (durchgaenge == 1 ? " Startgruppe." : " Startgruppen."));
+        }
+        if (klassen.stream().anyMatch(v -> v.getBogenart() == k.bogen() && v.getAltersklasse() == k.altersklasse()
+                && v.getGeschlecht() == k.geschlecht())) {
+            throw new IllegalArgumentException("Die Klasse " + k.bezeichnung() + " ist doppelt gewählt.");
+        }
+        klassen.add(new Klasse(this, klassen.size() + 1, k, k.spoZiffer(typ).orElse(null), finale ? finalgroesse : 0,
+                durchgaenge > 1 ? durchgang : null));
+    }
+
+    /** Wizard 1 Schritt 6. */
+    public void setMannschaftsbildung(String regel, boolean vereinsmannschaften) {
+        if (!mannschaften) {
+            this.mannschaftsregel = null;
+            this.vereinsmannschaften = false;
+            return;
+        }
+        String schluessel = regel == null ? Mannschaftsregel.vorschlag(meisterschaft) : regel;
+        Mannschaftsregel.vonSchluessel(schluessel);
+        this.mannschaftsregel = schluessel;
+        this.vereinsmannschaften = vereinsmannschaften;
+    }
+
+    /** Wizard 1 Schritt 7. Startgeld und Quali-Werte gelten für alle Klassen und sind dort einzeln änderbar. */
+    public void setMeisterschaftsdaten(BigDecimal startgeld, Integer qualiRinge, Integer qualiAnzahl,
+                                       String einladung, String bank, String startkarte) {
+        if (!meisterschaft) return;
+        if (startgeld != null && startgeld.signum() < 0) throw new IllegalArgumentException("Das Startgeld darf nicht negativ sein.");
+        if (qualiRinge != null && qualiRinge < 0) throw new IllegalArgumentException("Die Quali-Ringzahl darf nicht negativ sein.");
+        if (qualiAnzahl != null && qualiAnzahl < 0) throw new IllegalArgumentException("Die Anzahl Quali-Plätze darf nicht negativ sein.");
+        klassen.forEach(k -> k.setMeisterschaftsdaten(startgeld, qualiRinge, qualiAnzahl));
+        this.einladungText = einladung;
+        this.bankverbindung = bank;
+        this.startkartenText = startkarte;
+    }
+
+    public java.util.Set<String> getGedruckt() {
+        return gedruckt.isEmpty() ? java.util.Set.of() : new java.util.TreeSet<>(List.of(gedruckt.split(",")));
+    }
+
+    public void setGedruckt(String dokument, boolean erledigt) {
+        java.util.Set<String> s = new java.util.TreeSet<>(getGedruckt());
+        if (erledigt) s.add(dokument);
+        else s.remove(dokument);
+        this.gedruckt = String.join(",", s);
+    }
+
+    public boolean isAbgeschlossen() { return abgeschlossen; }
+    public void setAbgeschlossen(boolean abgeschlossen) { this.abgeschlossen = abgeschlossen; }
+
+    public void setWizardSchritt(int schritt) { this.wizardSchritt = Math.max(this.wizardSchritt, schritt); }
+}

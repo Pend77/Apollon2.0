@@ -1,0 +1,134 @@
+# Wizard-Abläufe (Entwurf zur Diskussion)
+
+## Leitidee
+
+Der Startbildschirm eines Turniers ist eine **Ablaufleiste** mit 8 Stationen. Jede Station zeigt eine Ampel:
+grau = noch nicht dran, gelb = begonnen oder Warnung, grün = erledigt.
+Das Programm schlägt immer genau **einen nächsten Schritt** vor ("Als Nächstes: Teilnehmer erfassen").
+Erfahrene Nutzer können jede Station direkt öffnen. Anfänger folgen einfach dem Vorschlag.
+
+```
+[1 Turnier anlegen] → [2 Teilnehmer] → [3 Scheibenplan] → [4 Drucken] → [5 Turniertag] → [6 Gleichstände] → [7 Finale] → [8 Abschluss]
+```
+
+Regeln für alle Wizards:
+
+- Jeder Schritt hat **eine Frage als Überschrift**, nicht einen Fachbegriff. Beispiel: "Wird ein Finale geschossen?" statt "Option Finalauswertung".
+- Jede Eingabe hat einen **sinnvollen Vorschlag**. Wer nur "Weiter" klickt, bekommt ein gültiges Vereinsturnier.
+- **Fachbegriffe** haben ein (i) mit einem Satz Erklärung.
+- Nichts wird ohne Rückfrage gelöscht. Gefährliche Aktionen sind rückgängig machbar.
+- Ein Wizard kann jederzeit verlassen werden. Der Stand bleibt gespeichert.
+- Stationen, die das Turnier nicht braucht, werden ausgeblendet (z. B. 7 ohne Finale).
+
+## W1 Turnier anlegen (Vorbereiter, auch Anfänger)
+
+| Schritt | Frage | Vorschlag | Pflicht |
+|---|---|---|---|
+| 1 | Welche Art Turnier? Halle, Im Freien, Feld, 3D | Halle. Kacheln mit Bild und einem Satz Erklärung. | ja |
+| 2 | Wie heißt das Turnier? Name, Datum, Ort, Veranstalter, Logo | Gesamttitel und Schießzettel-Titel werden daraus erzeugt | Name, Datum |
+| 3 | Wie läuft es ab? Anzahl Durchgänge (max. 6), Distanzen je Durchgang, Startzeit je Durchgang | Halle 1 Durchgang mit 2 x 30 Pfeilen, max. 60 Scheiben (Feld und 3D 80) | ja |
+| 4 | Was gehört dazu? Meisterschaft? Finale? Rekorde prüfen? Mannschaften? | Alles nein außer Mannschaften | ja |
+| 5 | Welche Klassen werden angeboten? | Alle Klassen nach DSB SpO für den Typ vorausgewählt. Abwählen per Haken. Finalgröße je Klasse, nur wenn Finale = ja | ja |
+| 6 | Wie werden Mannschaften gebildet? Nach Sportordnung (3 Schützen, gleicher Verein und Klasse, alle zählen) oder frei wie im alten Apollon (2 bis 4, beste 3 zählen). Zusätzlich automatische Vereinsmannschaften über mehrere Klassen? | Meisterschaft: nach Sportordnung. Sonst frei | nur bei Mannschaften |
+| 7 | Meisterschaftsdaten: Startgeld, Quali-Ringzahl, Anzahl Quali-Plätze, Texte Einladung, Bankverbindung, Startkartentext | aus letzter Meisterschaft übernehmen | nur bei Meisterschaft |
+| 8 | Zusammenfassung mit "Das ist jetzt eingestellt" und Button "Turnier anlegen" | | |
+
+## W2 Teilnehmer erfassen
+
+Drei Einstiege nebeneinander:
+
+1. **Aus Schützenstamm übernehmen** (frühere Teilnehmer): Suche, Mehrfachauswahl, übernehmen.
+2. **Datei importieren**: CSV, Excel, Namentabelle aus Apollon (Namen_v10_1.xlsx), Archiv-XML, Quali-Übergabe.
+3. **Neu eingeben**: Vorname, Nachname, Verein (Vorschlagsliste), Bogenart, Geschlecht, Geburtsdatum.
+
+Automatisch und sichtbar:
+
+- Klasse wird vorgeschlagen (Sportjahr beginnt im Oktober).
+- Warnung, wenn die Klasse im Turnier nicht angeboten wird. Vorschlag der nächsthöheren Klasse.
+- Dublettenprüfung (gleicher Name und Geburtsdatum oder gleiche Passnummer).
+- Zähler: Teilnehmer je Klasse, noch ohne Startplatz.
+
+Unterschritt **Mannschaften** (falls aktiv): "Neue Mannschaft", Name aus Verein vorgeschlagen, Schützen per Suche zuordnen. Nur passende Klassen werden angeboten.
+
+## W3 Scheibenplan
+
+| Schritt | Frage | Vorschlag |
+|---|---|---|
+| 1 | Wie viele Schützen pro Scheibe? | 4 (Feld: 4 je Gruppe) |
+| 2 | Wie sollen sie verteilt werden? Auslosen mit Vereinen getrennt, nach Meldereihenfolge, von Hand. Schützen mit gleicher Entfernung und Auflage teilen sich Scheiben (SpO 6.4.1.2.1, 6.5.1.2.1) | Auslosen |
+| 3 | Vorschau mit Scheiben, Auflagen und Entfernungen. Drag and Drop zum Tauschen | |
+| 4 | Materialbedarf: Anzahl Auflagen je Art | |
+
+## W4 Drucken vor dem Turnier
+
+Eine Checkliste mit Häkchen und jeweils "PDF öffnen":
+Startliste, Vereinsliste, Startliste alphabetisch, Schießzettel (Option doppelt), Mannschaftsliste.
+Bei Meisterschaft zusätzlich das Paket: Teilnehmerliste, Startkarten, Verbandsliste, Vereinseinladungen, LV-Abrechnung, Startgeld je Verein.
+Vor dem Druck zeigt eine Vollständigkeitsampel, was fehlt (z. B. "3 Teilnehmer ohne Landesverband").
+
+## W5 Turniertag (Helfer)
+
+Für Helfer ist das die **einzige** Ansicht, die sie sehen. Jedes Gerät mit Browser im WLAN der Fritzbox kann eingeben (Handy, Tablet, Laptop). Start per QR-Code am Laptop. Das ersetzt die Terminals des alten Apollon.
+
+1. Durchgang wählen (vorbelegt mit dem laufenden).
+2. Scheibe oder Gruppe wählen. Große Kacheln, Farbe zeigt den Status.
+3. Je Schütze: Ringe, dann 10er und 9er (Halle), 10er und X (Freiluft), 6er und 5er (Feld), 11er und 10er (3D).
+4. Prüfung sofort beim Tippen. Fehler werden erklärt ("Mit 12 Zehnern sind mindestens 120 Ringe nötig").
+5. "Speichern und nächste Scheibe".
+
+Für den Vorbereiter zusätzlich: Fortschritt, Korrektur mit Protokoll, Monitoransicht öffnen, Feld-Umgruppierung für Tag 2.
+
+## W6 Gleichstände klären
+
+Das System findet selbst:
+
+- **Stechen** nötig: Gleiche Ringzahl genau an der Grenze zum Finaleinzug. Alle ergebnisgleichen Schützen stechen, unabhängig von 10ern, 9ern oder X (SpO 6.4.3.1.1 und 6.5.3.1.1). Geht es um mehrere Plätze, kommen so viele weiter, wie Plätze frei sind.
+- **Los** nötig: Völlig gleiche Werte in Klassen mit Finale. In der Ergebnisliste bleiben diese Schützen gleichwertig und teilen den Platz. Nur für die Setzposition in der Finaltabelle entscheidet das Los (SpO 6.4.3.1.1 und 6.5.3.1.1). Das Programm lost **per Zufall selbst** und zeigt das Ergebnis an. Die Auslosung wird mit Zeitpunkt protokolliert und kann einmal wiederholt werden, solange das Finale noch nicht begonnen hat.
+
+Beim Stechen zeigt der Wizard die Beteiligten, druckt Stechzettel und fragt nur "Wer hat gewonnen?" in Reihenfolge. Die Zahlenwerte für die Sortierung vergibt das Programm selbst.
+Danach optional: Vereinsmannschaften automatisch bilden.
+
+## W7 Finale
+
+Nur bei Halle und im Freien. Finalbaum je Klasse (4, 8, 16, 32) nach der Finaltabelle im Anhang der SpO, einschließlich Scheibenzuordnung. Setzung aus der Qualifikation. Fehlende Plätze ergeben Freilose. Matchzettel drucken. Ersetzt das separate Final Apollon.
+
+| Wettbewerb | Format (SpO) | Eingabe je Passe |
+|---|---|---|
+| Einzel Recurve, Blank, Lang | Sätze zu 3 Pfeilen, max. 5 Sätze, Sieg bei 6 Satzpunkten (6.4.3.2.5, 6.5.3.2.5) | Ringe beider Schützen, Satzpunkte rechnet das Programm |
+| Einzel Compound | 5 Passen zu 3 Pfeilen kumulativ (6.4.3.2.6, 6.5.3.2.6) | Ringe beider Schützen |
+| Mannschaft Recurve | Sätze zu 6 Pfeilen, max. 4 Sätze, Sieg bei 5 (6.5.3.3) | Ringe beider Teams |
+| Mixed Recurve | Sätze zu 4 Pfeilen, sonst wie Mannschaft | Ringe beider Teams |
+| Mannschaft und Mixed Compound | 4 Passen kumulativ (6.5.3.3.8) | Ringe beider Teams |
+
+Ist das Match nach der letzten Passe offen, meldet das Programm "Stechen nötig" und fragt nur: "Wessen Pfeil liegt näher am Zentrum?" Der Sieger erhält einen Satzpunkt. Wer zum Stechen nicht antritt, verliert.
+
+## W8 Abschluss
+
+1. Ergebnislisten prüfen (Filter: Durchgang, Klasse, Land, Einzel/Mannschaft).
+2. Siegerehrung: Liste bis Platz X, Urkunden (Vorlage, bis Platz, eine je Mannschaftsmitglied).
+3. Veröffentlichen: PDF, HTML-Datei, Excel im alten Spaltenformat, optional FTP.
+3a. Export an andere Systeme (DSB Sportlerdatenbank, David, Verband) über den **Export-Wizard** (siehe unten).
+4. Meisterschaft: Abmeldungen, Prüfung Klassen der nächsten Meisterschaft, Weitermeldung exportieren.
+5. Archivieren: Vollsicherung als Datei. Schützen und Ergebnisse wandern in den Schützenstamm.
+
+## Export- und Import-Wizard (Spalten zuordnen)
+
+Weil die Formate der Zielsysteme nicht bekannt sind, legt der Benutzer sie einmal selbst fest. Danach ist der Export ein Klick.
+
+| Schritt | Frage | Vorschlag |
+|---|---|---|
+| 1 | Wohin soll exportiert werden? Vorlage wählen oder neue anlegen | Mitgeliefert: "Apollon Ergebnisse Einzel" mit den alten Excel-Spalten |
+| 2 | Wie sieht die Datei aus? Trennzeichen, Kopfzeile ja/nein, Zeichensatz | Semikolon, Kopfzeile, Windows-Zeichensatz (passt zu deutschem Excel) |
+| 3 | Welche Spalten in welcher Reihenfolge? Links die verfügbaren Felder, rechts die Spalten der Datei. Ziehen, umbenennen, feste Werte, Datumsformat | |
+| 4 | Vorschau mit den ersten 5 echten Zeilen | |
+| 5 | Unter welchem Namen speichern? | |
+
+Hat man eine Beispieldatei des Zielsystems, kann man sie in Schritt 3 hochladen. Der Wizard liest die Kopfzeile und schlägt passende Felder vor.
+Derselbe Wizard dient umgekehrt in W2 zum **Import** von Teilnehmerlisten aus fremden Dateien.
+
+## Bewusste Vereinfachungen gegenüber Apollon (bitte prüfen)
+
+1. **Sortierung bei Gleichstand** nach SpO: Ringe, Stechen (nur an der Finalgrenze), dann Halle 10er und 9er, im Freien X und dann 10er inklusive X, Feld 6er und 5er, 3D 11er und 10er. Danach gleichwertig. Gelost wird nur für die Setzliste und zwar automatisch. In Apollon musste man Loswerte selbst eintragen, auch für Schützen mit mehr Zehnern (Beispiel 73B im Handbuch).
+2. **Keine aktuelle Gruppe** mehr als Zustand. Das war die häufigste Fehlerquelle laut Handbuch ("vorher Gruppe 1 laden").
+3. **Mannschaften über mehrere Durchgänge** sind der Normalfall und brauchen keine eigene Maske.
+4. **Monitor und Finale** sind integriert. Es gibt keine Dateiübergabe mehr.

@@ -1,0 +1,165 @@
+package de.apollon.server.api;
+
+import de.apollon.domain.model.Bogenart;
+import de.apollon.domain.model.Geschlecht;
+import de.apollon.server.teilnehmer.Mannschaft;
+import de.apollon.server.teilnehmer.MannschaftRepository;
+import de.apollon.server.teilnehmer.MannschaftService;
+import de.apollon.server.teilnehmer.Teilnehmer;
+import de.apollon.server.teilnehmer.TeilnehmerRepository;
+import de.apollon.server.teilnehmer.TeilnehmerService;
+import de.apollon.server.teilnehmer.TeilnehmerService.Angaben;
+import de.apollon.server.turnier.Turnier;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Wizard 2 "Teilnehmer erfassen". */
+@RestController
+@RequestMapping("/api/turnier/{turnierId}")
+class TeilnehmerController {
+
+    private final TeilnehmerService service;
+    private final MannschaftService mannschaftService;
+    private final TeilnehmerRepository teilnehmer;
+    private final MannschaftRepository mannschaften;
+
+    TeilnehmerController(TeilnehmerService service, MannschaftService mannschaftService,
+                         TeilnehmerRepository teilnehmer, MannschaftRepository mannschaften) {
+        this.service = service;
+        this.mannschaftService = mannschaftService;
+        this.teilnehmer = teilnehmer;
+        this.mannschaften = mannschaften;
+    }
+
+    record TeilnehmerZeile(long id, Integer startnummer, String vorname, String nachname, String verein,
+                           Geschlecht geschlecht, LocalDate geburtsdatum, String passnummer, Bogenart bogen,
+                           int klasseNummer, String klasse, int durchgang, String startplatz,
+                           boolean abmeldungEinzel, boolean abmeldungMannschaft, String mannschaft, List<String> hinweise,
+                           String auflage, List<AuflageWahl> auflagen) {
+    }
+
+    /** Eine wählbare Auflage: Wert für die Anfrage, Text für die Anzeige. */
+    record AuflageWahl(de.apollon.domain.planung.Wettkampfvorgabe.Auflage wert, String text) {
+    }
+
+    record KlassenZaehler(int nummer, String name, long anzahl) {
+    }
+
+    record MannschaftZeile(long id, String name, String klasse, String verein, boolean automatisch,
+                           List<Long> mitglieder, List<String> namen) {
+    }
+
+    record Liste(List<TeilnehmerZeile> teilnehmer, List<KlassenZaehler> klassen, long ohneStartplatz,
+                 boolean mannschaftenAktiv, String mannschaftsregel, List<MannschaftZeile> mannschaften,
+                 int durchgaenge, boolean meisterschaft) {
+    }
+
+    record AenderAnfrage(String vorname, String nachname, String verein, Bogenart bogen, Geschlecht geschlecht,
+                         LocalDate geburtsdatum, String passnummer, Integer klasseNummer, Integer durchgang,
+                         Boolean abmeldungEinzel, Boolean abmeldungMannschaft,
+                         de.apollon.domain.planung.Wettkampfvorgabe.Auflage auflage) {
+    }
+
+    record MannschaftAnfrage(String name, List<Long> teilnehmer) {
+    }
+
+    @GetMapping("/teilnehmer")
+    @Transactional(readOnly = true)
+    Liste liste(@PathVariable long turnierId) {
+        Turnier t = service.turnier(turnierId);
+        List<Mannschaft> ms = mannschaften.alleImTurnier(turnierId);
+        Map<Long, String> mannschaftVon = new HashMap<>();
+        ms.forEach(m -> m.getMitglieder().forEach(tn -> mannschaftVon.merge(tn.getId(), m.getName(), (a, b) -> a + ", " + b)));
+        List<Teilnehmer> alle = teilnehmer.alleImTurnier(turnierId);
+        List<TeilnehmerZeile> zeilen = alle.stream().map(tn -> zeile(tn, mannschaftVon.get(tn.getId()))).toList();
+        List<KlassenZaehler> klassen = t.getKlassen().stream().map(k -> new KlassenZaehler(k.getNummer(), k.getName(),
+                alle.stream().filter(tn -> tn.getKlasse().getId().equals(k.getId())).count())).toList();
+        long ohne = alle.stream().filter(tn -> tn.startplatz() == null && !tn.isAbmeldungEinzel()).count();
+        List<MannschaftZeile> mz = ms.stream().map(m -> new MannschaftZeile(m.getId(), m.getName(), m.getKlasse().getName(),
+                m.getVerein() == null ? null : m.getVerein().getName(), m.isAutomatisch(),
+                m.getMitglieder().stream().map(Teilnehmer::getId).toList(),
+                m.getMitglieder().stream().sorted(Comparator.comparing(Teilnehmer::anzeigename))
+                        .map(Teilnehmer::anzeigename).toList())).toList();
+        return new Liste(zeilen, klassen, ohne, t.isMannschaften(), t.getMannschaftsregel(), mz,
+                t.getDurchgaenge(), t.isMeisterschaft());
+    }
+
+    @GetMapping("/klassenvorschlag")
+    @Transactional(readOnly = true)
+    TeilnehmerService.Klassenvorschlag klassenvorschlag(@PathVariable long turnierId, @RequestParam Bogenart bogen,
+                                                       @RequestParam Geschlecht geschlecht,
+                                                       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate geburtsdatum) {
+        return service.klassenvorschlag(turnierId, bogen, geschlecht, geburtsdatum);
+    }
+
+    @PostMapping("/teilnehmer")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    TeilnehmerZeile anlegen(@PathVariable long turnierId, @RequestBody Angaben a,
+                            @RequestParam(defaultValue = "false") boolean trotzDublette) {
+        return zeile(service.anlegen(turnierId, a, trotzDublette), null);
+    }
+
+    @PutMapping("/teilnehmer/{id}")
+    @Transactional
+    TeilnehmerZeile aendern(@PathVariable long turnierId, @PathVariable long id, @RequestBody AenderAnfrage a) {
+        Teilnehmer tn = service.aendern(turnierId, id, new Angaben(a.vorname(), a.nachname(), a.verein(), a.bogen(),
+                a.geschlecht(), a.geburtsdatum(), a.passnummer(), a.klasseNummer(), a.durchgang(), null, a.auflage()),
+                a.abmeldungEinzel(), a.abmeldungMannschaft());
+        return zeile(tn, null);
+    }
+
+    @DeleteMapping("/teilnehmer/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void loeschen(@PathVariable long turnierId, @PathVariable long id) {
+        service.loeschen(turnierId, id);
+    }
+
+    @PostMapping(path = "/teilnehmer/import", consumes = "text/plain")
+    List<TeilnehmerService.ImportZeile> importieren(@PathVariable long turnierId, @RequestBody String text,
+                                                    @RequestParam(defaultValue = "true") boolean nurPruefen) {
+        return service.importieren(turnierId, text, nurPruefen);
+    }
+
+    @PostMapping("/mannschaften")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    Map<String, Object> mannschaftAnlegen(@PathVariable long turnierId, @RequestBody MannschaftAnfrage a) {
+        Mannschaft m = mannschaftService.anlegen(turnierId, a.name(), a.teilnehmer());
+        return Map.of("id", m.getId(), "name", m.getName());
+    }
+
+    @DeleteMapping("/mannschaften/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void mannschaftLoeschen(@PathVariable long turnierId, @PathVariable long id) {
+        mannschaftService.loeschen(turnierId, id);
+    }
+
+    private TeilnehmerZeile zeile(Teilnehmer tn, String mannschaft) {
+        var s = tn.getSchuetze();
+        return new TeilnehmerZeile(tn.getId(), tn.getStartnummer(), s.getVorname(), s.getNachname(), s.vereinsname(),
+                s.getGeschlecht(), s.getGeburtsdatum(), s.getPassnummer(), tn.getKlasse().getBogenart(),
+                tn.getKlasse().getNummer(), tn.getKlasse().getName(), tn.getDurchgang(),
+                tn.startplatz() == null ? null : tn.startplatz().toString(),
+                tn.isAbmeldungEinzel(), tn.isAbmeldungMannschaft(), mannschaft, service.hinweise(tn),
+                de.apollon.server.teilnehmer.Auflagen.kurz(tn),
+                de.apollon.server.teilnehmer.Auflagen.wahl(tn).stream().map(a -> new AuflageWahl(a, a.kurz())).toList());
+    }
+}

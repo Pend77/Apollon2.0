@@ -1,0 +1,176 @@
+@if (plan(); as p) {
+  <app-wizard-rahmen
+    titel="Scheibenplan"
+    [frage]="frage()"
+    [schritte]="schritte"
+    [aktuell]="schritt()"
+    [fehler]="fehler()"
+    abschlussText="Fertig"
+    [beschaeftigt]="beschaeftigt()"
+    (zurueck)="zurueck()"
+    (weiter)="weiter()"
+    (verlassen)="verlassen()"
+  >
+    @switch (schritt()) {
+      @case (1) {
+        <div class="auswahlknoepfe gross" role="radiogroup" aria-label="Schützen pro Scheibe">
+          @for (n of anzahlen(); track n) {
+            <button type="button" role="radio" [attr.aria-checked]="proScheibe() === n" [class.an]="proScheibe() === n"
+                    (click)="proScheibe.set(n)">{{ n }}</button>
+          }
+        </div>
+        <p class="hinweis">
+          Vorschlag: {{ p.proScheibeVorschlag }}. Höchstens {{ p.maxScheiben }} {{ p.scheibenwort }}n je Startgruppe.
+        </p>
+      }
+
+      @case (2) {
+        <div class="kacheln schmal" role="radiogroup" aria-label="Verteilung">
+          <button type="button" class="kachel" role="radio" [attr.aria-checked]="art() === 'AUSLOSEN'"
+                  [class.gewaehlt]="art() === 'AUSLOSEN'" (click)="art.set('AUSLOSEN')">
+            <span class="kachel-titel">Auslosen</span>
+            <span class="kachel-text">Zufällig. Schützen eines Vereins kommen möglichst auf verschiedene {{ p.scheibenwort }}n.</span>
+            <span class="kachel-klein">Vorschlag</span>
+          </button>
+          <button type="button" class="kachel" role="radio" [attr.aria-checked]="art() === 'MELDEREIHENFOLGE'"
+                  [class.gewaehlt]="art() === 'MELDEREIHENFOLGE'" (click)="art.set('MELDEREIHENFOLGE')">
+            <span class="kachel-titel">Nach Meldereihenfolge</span>
+            <span class="kachel-text">Wer zuerst gemeldet hat, steht vorne.</span>
+          </button>
+          @if (hatPlaetze()) {
+            <button type="button" class="kachel" role="radio" [attr.aria-checked]="art() === 'NUR_NEUE'"
+                    [class.gewaehlt]="art() === 'NUR_NEUE'" (click)="art.set('NUR_NEUE')">
+              <span class="kachel-titel">Nur Nachmeldungen einteilen</span>
+              <span class="kachel-text">Die bisherige Einteilung und alle Änderungen von Hand bleiben. Neue Schützen kommen auf freie Plätze.</span>
+            </button>
+          }
+          <button type="button" class="kachel" role="radio" [attr.aria-checked]="art() === 'HAND'"
+                  [class.gewaehlt]="art() === 'HAND'" (click)="art.set('HAND')">
+            <span class="kachel-titel">Von Hand</span>
+            <span class="kachel-text">Jeden Schützen selbst setzen. Die bisherige Einteilung bleibt.</span>
+          </button>
+        </div>
+        <p class="leise">
+          Es teilen sich nur Schützen mit gleicher Entfernung und Auflage eine {{ p.scheibenwort }}
+          <app-info text="So steht es in der Sportordnung (6.4.1.2.1 und 6.5.1.2.1). Jede Klasse mit anderer Entfernung oder Auflage beginnt auf einer neuen Scheibe." />.
+        </p>
+      }
+
+      @case (3) {
+        @if (p.durchgaenge.length > 1) {
+          <div class="reiter" role="tablist">
+            @for (d of p.durchgaenge; track d.nummer) {
+              <button type="button" role="tab" [class.an]="durchgang() === d.nummer" [attr.aria-selected]="durchgang() === d.nummer"
+                      (click)="durchgang.set(d.nummer); auswahl.set(null)">{{ d.nummer }}. Startgruppe</button>
+            }
+          </div>
+        }
+        @if (aktuell(); as d) {
+          <p class="hinweis">
+            @if (auswahl(); as a) {
+              <strong>{{ a.name }}</strong> ist gewählt. Jetzt den Zielplatz oder einen anderen Schützen zum Tauschen antippen.
+              <button type="button" class="knopf link" (click)="auswahl.set(null)">abbrechen</button>
+            } @else {
+              Zum Ändern einen Schützen auf einen anderen Platz ziehen oder erst den Schützen, dann den Zielplatz antippen.
+            }
+          </p>
+          @for (w of d.warnungen; track w) { <p class="hinweis warnung">{{ w }}</p> }
+
+          @if (d.ohnePlatz.length) {
+            <section class="karte ablage" [class.ziel]="ueber() === 'ohne'"
+                     (dragover)="ueberZiel($event, 'ohne')" (dragleave)="ueber.set(null)" (drop)="ablegen($event, null, null)">
+              <h2>Noch ohne Platz ({{ d.ohnePlatz.length }})</h2>
+              <div class="namenskacheln">
+                @for (x of d.ohnePlatz; track x.teilnehmerId) {
+                  <button type="button" class="namenskachel" [class.gewaehlt]="auswahl()?.teilnehmerId === x.teilnehmerId"
+                          draggable="true" (dragstart)="ziehen($event, { teilnehmerId: x.teilnehmerId, name: x.name })" (dragend)="ziehenEnde()"
+                          (click)="tippen(null, null, { teilnehmerId: x.teilnehmerId, name: x.name })">
+                    {{ x.name }}<span class="leise">{{ x.klasse }}</span>
+                  </button>
+                }
+              </div>
+              @if (d.scheiben.length) {
+                <button type="button" class="knopf haupt" (click)="nachmeldungenEinteilen(d)">Automatisch auf freie Plätze verteilen</button>
+              }
+            </section>
+          } @else if (zieht()) {
+            <section class="karte ablage" [class.ziel]="ueber() === 'ohne'"
+                     (dragover)="ueberZiel($event, 'ohne')" (dragleave)="ueber.set(null)" (drop)="ablegen($event, null, null)">
+              <p class="leise">Hier ablegen, um den Platz freizugeben.</p>
+            </section>
+          }
+
+          <div class="scheibenraster">
+            @for (s of d.scheiben; track s.nummer) {
+              <div class="scheibe">
+                <div class="scheibe-kopf">
+                  <strong>{{ s.nummer }}</strong>
+                  @if (s.auflage) { <span class="leise">{{ s.entfernung }} m, {{ s.auflage }}</span> }
+                </div>
+                @for (pos of positionen(); track pos) {
+                  @if (belegt(d, s.nummer, pos); as b) {
+                    <button type="button" class="platz" [class.gewaehlt]="auswahl()?.teilnehmerId === b.teilnehmerId"
+                            [class.ziel]="ueber() === s.nummer + pos"
+                            draggable="true" (dragstart)="ziehen($event, { teilnehmerId: b.teilnehmerId, name: b.name })" (dragend)="ziehenEnde()"
+                            (dragover)="ueberZiel($event, s.nummer + pos)" (dragleave)="ueber.set(null)" (drop)="ablegen($event, s.nummer, pos)"
+                            (click)="tippen(s.nummer, pos, { teilnehmerId: b.teilnehmerId, name: b.name })">
+                      <span class="pos">{{ pos }}</span>
+                      <span>{{ b.name }}<span class="leise">{{ b.verein ?? '' }}, {{ b.klasse }}@if (b.auflage) {, {{ b.auflage }}}</span></span>
+                    </button>
+                  } @else {
+                    <button type="button" class="platz frei" [class.ziel]="ueber() === s.nummer + pos" [class.aktiv]="auswahl() || zieht()"
+                            (dragover)="ueberZiel($event, s.nummer + pos)" (dragleave)="ueber.set(null)" (drop)="ablegen($event, s.nummer, pos)"
+                            (click)="auswahl() && tippen(s.nummer, pos, null)">
+                      <span class="pos">{{ pos }}</span><span class="leise">frei</span>
+                    </button>
+                  }
+                }
+              </div>
+            }
+            @if (auswahl() || zieht()) {
+              <div class="scheibe neu">
+                <div class="scheibe-kopf"><strong>{{ naechsteFreie() }}</strong><span class="leise">neue {{ p.scheibenwort }}</span></div>
+                <button type="button" class="platz frei aktiv" [class.ziel]="ueber() === 'neu'"
+                        (dragover)="ueberZiel($event, 'neu')" (dragleave)="ueber.set(null)" (drop)="ablegen($event, naechsteFreie(), 'A')"
+                        (click)="auswahl() && tippen(naechsteFreie(), 'A', null)">
+                  <span class="pos">A</span><span class="leise">hierhin setzen</span>
+                </button>
+              </div>
+            }
+          </div>
+          @if (auswahl()) {
+            <button type="button" class="knopf zweitrangig" (click)="tippen(null, null, null)">Platz von {{ auswahl()!.name }} freigeben</button>
+          }
+        }
+      }
+
+      @case (4) {
+        @for (d of p.durchgaenge; track d.nummer) {
+          <section class="karte">
+            @if (p.durchgaenge.length > 1) { <h2>{{ d.nummer }}. Startgruppe</h2> }
+            <p>{{ d.scheiben.length }} {{ p.scheibenwort }}n belegt.</p>
+            @if (d.material.length) {
+              <table class="tabelle">
+                <thead><tr><th>Auflage</th><th class="zahl">Schützen</th><th class="zahl">{{ p.scheibenwort }}n</th></tr></thead>
+                <tbody>
+                  @for (m of d.material; track m.auflage) {
+                    <tr><td>{{ m.auflage }}</td><td class="zahl">{{ m.schuetzen }}</td><td class="zahl">{{ m.scheiben }}</td></tr>
+                  }
+                </tbody>
+              </table>
+              <p class="leise">Je Schütze wird eine Auflage gebraucht, dazu Ersatz.</p>
+              <a class="knopf zweitrangig" target="_blank" rel="noopener" [href]="'/druck/' + turnier() + '/AUFLAGENPLAN'">Auflagenplan für die Helfer drucken</a>
+            } @else {
+              <p class="leise">Bei {{ p.typ === 'FELD' ? 'Feld' : '3D' }} gibt es keine Auflagen je Gruppe. Die Ziele stehen im Parcours.</p>
+            }
+          </section>
+        }
+      }
+    }
+  </app-wizard-rahmen>
+} @else {
+  <div class="seite">
+    @for (f of fehler(); track f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
+    @if (!fehler().length) { <p class="leise">Wird geladen ...</p> }
+  </div>
+}

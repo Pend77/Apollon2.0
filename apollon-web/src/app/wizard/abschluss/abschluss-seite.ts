@@ -1,0 +1,99 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { AbschlussApi, Ergebnisse } from '../../api/abschluss-api';
+import { fehlertext } from '../../api/turnier-api';
+import { Info } from '../shared/info';
+import { ergebnisHtml } from './ergebnis-html';
+
+type Art = 'EINZEL' | 'MANNSCHAFT';
+
+/** Wizard 8 "Abschluss" (docs/02_Wizards.md W8). */
+@Component({
+  selector: 'app-abschluss-seite',
+  imports: [RouterLink, Info],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './abschluss-seite.html',
+})
+export class AbschlussSeite {
+  private readonly api = inject(AbschlussApi);
+  private readonly router = inject(Router);
+
+  readonly id = input.required<string>();
+  protected readonly turnier = computed(() => Number(this.id()));
+  protected readonly e = signal<Ergebnisse | null>(null);
+  protected readonly fehler = signal<string | null>(null);
+  protected readonly durchgang = signal<number | null>(null);
+  protected readonly klasse = signal<number | null>(null);
+  protected readonly art = signal<Art>('EINZEL');
+  protected readonly bis = signal(3);
+  protected readonly jeMitglied = signal(false);
+
+  protected readonly klassen = computed(() =>
+    (this.e()?.klassen ?? []).filter((k) => this.klasse() === null || k.nummer === this.klasse()));
+  protected readonly fehlend = computed(() =>
+    (this.e()?.klassen ?? []).reduce((s, k) => s + k.zeilen.filter((z) => !z.vollstaendig).length, 0));
+
+  constructor() {
+    effect(() => {
+      const t = this.turnier();
+      const d = this.durchgang();
+      void this.laden(t, d);
+    });
+  }
+
+  private async laden(t: number, d: number | null): Promise<void> {
+    try {
+      this.e.set(await firstValueFrom(this.api.ergebnisse(t, d)));
+      this.fehler.set(null);
+    } catch (e) {
+      this.fehler.set(fehlertext(e));
+    }
+  }
+
+  protected durchgangNummern(): number[] {
+    return Array.from({ length: this.e()?.durchgaenge ?? 1 }, (_, i) => i + 1);
+  }
+
+  protected druckLink(dokument: string): string {
+    const q = dokument === 'ERGEBNISLISTE' ? '' : `?bis=${this.bis()}${this.jeMitglied() ? '&jeMitglied=1' : ''}`;
+    return `/druck/${this.turnier()}/${dokument}${q}`;
+  }
+
+  /** HTML-Datei zum Hochladen auf die Vereinsseite. Wird im Browser erzeugt, braucht kein Internet. */
+  protected async htmlSpeichern(): Promise<void> {
+    const e = await firstValueFrom(this.api.ergebnisse(this.turnier()));
+    const blob = new Blob([ergebnisHtml(e)], { type: 'text/html;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `ergebnisse-${e.datum}.html`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  protected async abschliessen(ja: boolean): Promise<void> {
+    if (ja && this.fehlend() && !confirm(`Es fehlen noch ${this.fehlend()} Ergebnisse. Trotzdem abschließen?`)) return;
+    try {
+      await firstValueFrom(this.api.abschliessen(this.turnier(), ja));
+      await this.laden(this.turnier(), this.durchgang());
+    } catch (e) {
+      this.fehler.set(fehlertext(e));
+    }
+  }
+
+  protected async loeschen(): Promise<void> {
+    const name = this.e()?.turnier ?? '';
+    if (!confirm(`Soll das Turnier "${name}" endgültig gelöscht werden? Alle Teilnahmen, Ergebnisse und Finals dieses Turniers gehen verloren. Die Schützen bleiben im Schützenstamm. Vorher am besten eine Sicherung herunterladen.`)) return;
+    if (!confirm('Wirklich löschen? Das lässt sich nicht rückgängig machen.')) return;
+    try {
+      await firstValueFrom(this.api.loeschen(this.turnier()));
+      await this.router.navigate(['/']);
+    } catch (e) {
+      this.fehler.set(fehlertext(e));
+    }
+  }
+
+  protected wert(ev: Event): string {
+    return (ev.target as HTMLSelectElement).value;
+  }
+}

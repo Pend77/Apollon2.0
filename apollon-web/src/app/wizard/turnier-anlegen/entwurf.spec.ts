@@ -1,0 +1,111 @@
+import { KlassenVorschlag, TypVorschlag } from '../../api/turnier-api';
+import {
+  anfrage,
+  datumSetzen,
+  durchgaengeSetzen,
+  fehlerImSchritt,
+  klassenSetzen,
+  naechsterSamstag,
+  naechsterSchritt,
+  neuerEntwurf,
+  sichtbareSchritte,
+  typWaehlen,
+  vorherigerSchritt,
+} from './entwurf';
+
+const FELD: TypVorschlag = {
+  typ: 'FELD', bezeichnung: 'Feld', standardDistanzen: 2, maxDistanzen: 2, pfeileProDistanz: 72,
+  maxScheiben: 80, zaehler1: '6er', zaehler2: '5er', finaleMoeglich: false, maxDurchgaenge: 6,
+};
+
+const RECURVE_HERREN: KlassenVorschlag = {
+  bogenart: 'RECURVE', bogenartBezeichnung: 'Recurve', altersklasse: 'HERREN', geschlecht: 'MAENNLICH',
+  bezeichnung: 'Recurve Herren', spoZiffer: '6.20.10',
+};
+
+const HEUTE = new Date(2026, 10, 29); // Sonntag, 29.11.2026
+
+describe('Wizard 1 Entwurf', () => {
+  it('schlägt den nächsten Samstag vor', () => {
+    expect(naechsterSamstag(HEUTE)).toBe('2026-12-05');
+    expect(naechsterSamstag(new Date(2026, 11, 5))).toBe('2026-12-12');
+  });
+
+  it('wer nur Weiter klickt, bekommt ein gültiges Vereinsturnier', () => {
+    const e = neuerEntwurf(HEUTE);
+    expect(e.typ).toBe('HALLE');
+    expect(e.name).toBe('Vereinsturnier Halle 2026');
+    expect(e.mannschaften).toBe(true);
+    expect(e.meisterschaft || e.finale || e.rekorde).toBe(false);
+    expect(fehlerImSchritt({ ...e, schritt: 2 })).toEqual([]);
+  });
+
+  it('blendet Mannschaften und Meisterschaft nach Bedarf aus', () => {
+    const e = neuerEntwurf(HEUTE);
+    expect(sichtbareSchritte(e)).toEqual([1, 2, 3, 4, 5, 6, 8]);
+    expect(sichtbareSchritte({ ...e, mannschaften: false, meisterschaft: true })).toEqual([1, 2, 3, 4, 5, 7, 8]);
+  });
+
+  it('überspringt ausgeblendete Schritte in beide Richtungen', () => {
+    const e = { ...neuerEntwurf(HEUTE), mannschaften: false, schritt: 5 };
+    expect(naechsterSchritt(e)).toBe(8);
+    expect(vorherigerSchritt({ ...e, schritt: 8 })).toBe(5);
+    expect(vorherigerSchritt({ ...e, schritt: 1 })).toBe(1);
+  });
+
+  it('Feld setzt das Finale zurück und passt den Namen an', () => {
+    const e = typWaehlen({ ...neuerEntwurf(HEUTE), finale: true }, FELD);
+    expect(e.finale).toBe(false);
+    expect(e.name).toBe('Vereinsturnier Feld 2026');
+    const eigenerName = typWaehlen({ ...neuerEntwurf(HEUTE), name: 'Pokalschießen', nameGeaendert: true }, FELD);
+    expect(eigenerName.name).toBe('Pokalschießen');
+  });
+
+  it('behält Termine beim Ändern der Durchgänge, neue beginnen am Turniertag', () => {
+    const e = durchgaengeSetzen(neuerEntwurf(HEUTE), 3);
+    expect(e.termine).toEqual([
+      { datum: '2026-12-05', uhrzeit: '09:00' },
+      { datum: '2026-12-05', uhrzeit: '' },
+      { datum: '2026-12-05', uhrzeit: '' },
+    ]);
+    expect(durchgaengeSetzen(e, 1).termine).toEqual([{ datum: '2026-12-05', uhrzeit: '09:00' }]);
+  });
+
+  it('Meisterschaft über mehrere Tage: Durchgänge am ersten Tag wandern mit, spätere bleiben', () => {
+    let e = durchgaengeSetzen(neuerEntwurf(HEUTE), 2);
+    e = { ...e, termine: [e.termine[0], { datum: '2026-12-06', uhrzeit: '10:00' }] };
+    e = datumSetzen(e, '2026-12-04');
+    expect(e.termine.map((t) => t.datum)).toEqual(['2026-12-04', '2026-12-06']);
+    expect(fehlerImSchritt({ ...e, schritt: 3, termine: [{ datum: '2026-12-01', uhrzeit: '' }, e.termine[1]] }))
+      .toEqual(['Eine Startgruppe liegt vor dem ersten Turniertag.']);
+  });
+
+  it('Klassen mit festem Durchgang fallen auf frei zurück, wenn es den Durchgang nicht mehr gibt', () => {
+    let e = klassenSetzen(durchgaengeSetzen(neuerEntwurf(HEUTE), 3), 'HALLE|false', [RECURVE_HERREN], 8);
+    e = { ...e, klassen: [{ ...e.klassen[0], durchgang: 3 }] };
+    expect(anfrage(e).klassen[0].durchgang).toBe(3);
+    expect(durchgaengeSetzen(e, 2).klassen[0].durchgang).toBeNull();
+  });
+
+  it('meldet fehlende Pflichtangaben als Frage', () => {
+    const e = { ...neuerEntwurf(HEUTE), schritt: 2, name: ' ', datum: '' };
+    expect(fehlerImSchritt(e)).toEqual(['Wie soll das Turnier heißen?', 'An welchem Tag findet das Turnier statt?']);
+    const ohneKlassen = klassenSetzen({ ...neuerEntwurf(HEUTE), schritt: 5 }, 'HALLE|false', [RECURVE_HERREN], 8);
+    ohneKlassen.klassen[0].gewaehlt = false;
+    expect(fehlerImSchritt(ohneKlassen)).toEqual(['Bitte mindestens eine Klasse auswählen.']);
+  });
+
+  it('baut die Anfrage nur mit dem, was eingeschaltet ist', () => {
+    let e = klassenSetzen(neuerEntwurf(HEUTE), 'HALLE|false', [RECURVE_HERREN], 16);
+    e = { ...e, mannschaften: false, mannschaftsregel: 'APOLLON', startgeld: 10 };
+    const a = anfrage(e);
+    expect(a.termine).toEqual([{ datum: '2026-12-05', uhrzeit: '09:00' }]);
+    expect(a.klassen).toEqual([{ bogenart: 'RECURVE', altersklasse: 'HERREN', geschlecht: 'MAENNLICH', finalgroesse: 0, durchgang: null }]);
+    expect(a.mannschaftsregel).toBeNull();
+    expect(a.meisterschaftsdaten).toBeNull();
+
+    const mitFinale = anfrage({ ...e, finale: true, meisterschaft: true });
+    expect(mitFinale.klassen[0].finalgroesse).toBe(16);
+    expect(mitFinale.meisterschaftsdaten?.startgeld).toBe(10);
+  });
+});

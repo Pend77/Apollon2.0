@@ -1,0 +1,22 @@
+# Apollon Neu läuft vollständig offline auf einem Laptop.
+# Tablets im selben WLAN erreichen es über http://<laptop-ip>:8080
+server:
+  address: 0.0.0.0
+  port: 8080
+
+apollon:
+  datenverzeichnis: ${user.home}/ApollonNeu/daten
+
+spring:
+  datasource:
+    # WRITE_DELAY=0: jede bestätigte Eingabe steht sofort auf der Platte.
+    # Ohne das gehen bei Absturz oder leerem Akku die letzten Eingaben verloren (getestet).
+    url: jdbc:h2:file:${apollon.datenverzeichnis}/apollon;DB_CLOSE_ON_EXIT=FALSE;WRITE_DELAY=0
+    username: apollon
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true

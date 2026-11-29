@@ -1,0 +1,34 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
+
+/** Helfer-Eingabe und Monitor zeigen keine Kopfleiste, damit niemand versehentlich in die Verwaltung gerät. */
+const OHNE_KOPF = /^\/(eingabe|monitor|druck)(\/|$)/;
+
+@Component({
+  selector: 'app-root',
+  imports: [RouterOutlet, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (mitKopf()) {
+      <header class="kopfleiste">
+        <a routerLink="/" class="marke">Apollon Neu</a>
+      </header>
+    }
+    <main>
+      <router-outlet />
+    </main>
+  `,
+})
+export class App {
+  private readonly router = inject(Router);
+
+  protected readonly mitKopf = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map((e) => !OHNE_KOPF.test((e as NavigationEnd).urlAfterRedirects)),
+    ),
+    { initialValue: !OHNE_KOPF.test(location.pathname) },
+  );
+}

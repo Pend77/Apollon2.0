@@ -1,0 +1,103 @@
+<div class="seite breit" [class.druckmodus]="druck() !== null">
+  <a [routerLink]="['/turnier', turnier()]" class="zurueck-link">Zurück zur Übersicht</a>
+  <h1>Wer kommt ins Finale und wer gewinnt?</h1>
+  @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
+
+  @if (klassen(); as liste) {
+    @if (!liste.length) {
+      <p class="hinweis">In diesem Turnier wird kein Finale geschossen.</p>
+    }
+    @for (k of liste; track k.nummer) {
+      <section class="karte" [class.druck-aus]="druck() !== null && druck() !== k.nummer">
+        <h2>{{ k.name }}
+          <small class="leise">
+            {{ k.satzsystem ? 'Satzsystem, ' + k.pfeileProPasse + ' Pfeile je Satz' : k.maxPassen + ' Passen zu ' + k.pfeileProPasse + ' Pfeilen, Ringe zählen' }}
+          </small>
+          <app-info [text]="k.satzsystem
+            ? 'Wer einen Satz gewinnt, bekommt 2 Satzpunkte, bei Gleichstand beide einen. Wer zuerst 6 Satzpunkte hat, gewinnt (SpO 6.4.3.2.5).'
+            : 'Die Ringe aller Passen werden zusammengezählt. Wer mehr hat, gewinnt (SpO 6.4.3.2.6).'" />
+        </h2>
+
+        @if (!k.erstellt) {
+          @if (k.nichtBereit) {
+            <p class="hinweis warnung">{{ k.nichtBereit }}</p>
+          } @else {
+            <p>Die Setzliste aus der Qualifikation steht fest.</p>
+            <button type="button" class="knopf haupt" (click)="erstellen(k)">Finalbaum erstellen</button>
+          }
+        } @else {
+          <div class="finalbaum">
+            @for (r of k.runden; track r.runde) {
+              <div class="finalrunde" [class.bronze]="r.runde === 0">
+                <h3>{{ r.name }}</h3>
+                @for (m of r.matches; track m.id) {
+                  <button type="button" class="match" [class.entschieden]="m.sieger" [class.stechen]="m.status === 'STECHEN_NOETIG'"
+                          [disabled]="!m.bereit" (click)="oeffnen(k, m)">
+                    @if (m.scheibe) { <span class="match-scheibe">Scheibe {{ m.scheibe }}</span> }
+                    <span class="match-seite" [class.sieger]="m.sieger === 'A'">
+                      <span class="setz">{{ m.a?.setz ?? '' }}</span>{{ m.a?.name ?? 'offen' }}
+                    </span>
+                    <span class="match-seite" [class.sieger]="m.sieger === 'B'">
+                      <span class="setz">{{ m.b?.setz ?? '' }}</span>{{ m.freilos ? 'Freilos' : (m.b?.name ?? 'offen') }}
+                    </span>
+                    <span class="match-stand">
+                      @if (m.status === 'STECHEN_NOETIG') { Stechen nötig } @else { {{ stand(k, m) }} }
+                    </span>
+                  </button>
+                }
+              </div>
+            }
+          </div>
+          @if (k.platzierung.length) {
+            <h3 class="unterueberschrift">{{ k.fertig ? 'Endergebnis' : 'Bisher feststehende Plätze' }}</h3>
+            <ol class="endplaetze">
+              @for (p of k.platzierung; track $index) {
+                <li><strong>{{ p.platz }}.</strong> {{ p.name }} <span class="leise">{{ p.verein ?? '' }}</span></li>
+              }
+            </ol>
+          }
+          <button type="button" class="knopf zweitrangig" (click)="drucken(k)">Matchzettel drucken</button>
+        }
+      </section>
+    }
+  } @else if (!fehler()) {
+    <p class="leise">Wird geladen ...</p>
+  }
+
+  @if (bearbeitung(); as b) {
+    <div class="dialog-hintergrund" (click)="bearbeitung.set(null)"></div>
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="match-titel">
+      <h2 id="match-titel">{{ b.match.a?.name }} gegen {{ b.match.b?.name }}</h2>
+      <p class="leise">{{ b.klasse.satzsystem ? 'Ringe je Satz' : 'Ringe je Passe' }}, höchstens {{ b.klasse.pfeileProPasse * 10 }}</p>
+      <table class="passen">
+        <thead><tr><th></th><th>{{ b.match.a?.name }}</th><th>{{ b.match.b?.name }}</th></tr></thead>
+        <tbody>
+          @for (x of b.a; track $index; let i = $index) {
+            <tr>
+              <th>{{ b.klasse.satzsystem ? 'Satz' : 'Passe' }} {{ i + 1 }}</th>
+              <td><input type="text" inputmode="numeric" maxlength="2" [value]="b.a[i]" (input)="setze('a', i, $any($event.target).value)" /></td>
+              <td><input type="text" inputmode="numeric" maxlength="2" [value]="b.b[i]" (input)="setze('b', i, $any($event.target).value)" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (b.match.passenA.length) { <p><strong>Stand: {{ stand(b.klasse, b.match) }}</strong></p> }
+      @if (dialogFehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
+
+      @if (b.match.status === 'STECHEN_NOETIG') {
+        <div class="hinweis warnung">
+          <p><strong>Gleichstand. Wessen Pfeil liegt näher am Zentrum?</strong></p>
+          <div class="knopfreihe">
+            <button type="button" class="knopf haupt" (click)="speichern('A')">{{ b.match.a?.name }}</button>
+            <button type="button" class="knopf haupt" (click)="speichern('B')">{{ b.match.b?.name }}</button>
+          </div>
+        </div>
+      } @else {
+        <div class="knopfreihe">
+          <button type="button" class="knopf zweitrangig" (click)="bearbeitung.set(null)">Schließen</button>
+          <button type="button" class="knopf haupt" (click)="speichern()">Speichern</button>
+        </div>
+      }
+    </section>
+  }
+</div>

@@ -1,0 +1,383 @@
+@if (ladefehler(); as lf) {
+  <div class="seite">
+    <div class="hinweis fehler" role="alert"><p>{{ lf }}</p></div>
+  </div>
+} @else {
+  <app-wizard-rahmen
+    titel="Turnier anlegen"
+    [frage]="frage()"
+    [schritte]="schritte()"
+    [aktuell]="e().schritt"
+    [fehler]="fehler()"
+    abschlussText="Turnier anlegen"
+    [beschaeftigt]="speichert()"
+    (zurueck)="zurueck()"
+    (weiter)="weiter()"
+    (verlassen)="verlassen()"
+  >
+    @switch (e().schritt) {
+      <!-- Schritt 1: Turnierart -->
+      @case (1) {
+        <div class="kacheln" role="radiogroup" aria-label="Turnierart">
+          @for (t of typen(); track t.typ) {
+            <button type="button" class="kachel" role="radio" [attr.aria-checked]="e().typ === t.typ"
+                    [class.gewaehlt]="e().typ === t.typ" (click)="typWaehlen(t)">
+              <svg class="kachel-bild" viewBox="0 0 48 48" aria-hidden="true">
+                @switch (t.typ) {
+                  @case ('HALLE') {
+                    <path d="M6 22 24 8l18 14v18H6z" fill="none" stroke="currentColor" stroke-width="2.5" />
+                    <circle cx="24" cy="30" r="7" fill="none" stroke="currentColor" stroke-width="2.5" />
+                    <circle cx="24" cy="30" r="2.5" fill="currentColor" />
+                  }
+                  @case ('FREILUFT') {
+                    <circle cx="36" cy="11" r="5" fill="none" stroke="currentColor" stroke-width="2.5" />
+                    <circle cx="20" cy="28" r="12" fill="none" stroke="currentColor" stroke-width="2.5" />
+                    <circle cx="20" cy="28" r="6" fill="none" stroke="currentColor" stroke-width="2.5" />
+                    <circle cx="20" cy="28" r="2" fill="currentColor" />
+                  }
+                  @case ('FELD') {
+                    <path d="M4 40 16 20l8 10 6-8 14 18z" fill="none" stroke="currentColor" stroke-width="2.5" />
+                    <circle cx="36" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2.5" />
+                    <circle cx="36" cy="12" r="2" fill="currentColor" />
+                  }
+                  @case ('DREI_D') {
+                    <path d="M10 30c0-6 6-10 14-10s12 3 14 7l4-6v14H10z" fill="none" stroke="currentColor" stroke-width="2.5" />
+                    <path d="M16 34v8M34 34v8" stroke="currentColor" stroke-width="2.5" />
+                    <circle cx="26" cy="27" r="2.5" fill="currentColor" />
+                  }
+                }
+              </svg>
+              <span class="kachel-titel">{{ t.bezeichnung }}</span>
+              <span class="kachel-text">{{ typText[t.typ] }}</span>
+              <span class="kachel-klein">{{ t.standardDistanzen }} mal {{ t.pfeileProDistanz }} Pfeile, bis {{ t.maxScheiben }} Scheiben</span>
+            </button>
+          }
+        </div>
+      }
+
+      <!-- Schritt 2: Name, Datum, Ort -->
+      @case (2) {
+        <div class="formular">
+          <label class="feld">
+            <span>Name des Turniers</span>
+            <input type="text" [value]="e().name" (input)="nameAendern($event)" required autocomplete="off" />
+          </label>
+          <label class="feld">
+            <span>An welchem Tag?</span>
+            <input type="date" [value]="e().datum" (input)="datumAendern($event)" required />
+          </label>
+          <label class="feld">
+            <span>Wo? <small>(freiwillig)</small></span>
+            <input type="text" [value]="e().ort" (input)="setze('ort', text($event))" placeholder="z. B. Sporthalle am Markt" />
+          </label>
+          <label class="feld">
+            <span>Wer richtet aus? <small>(freiwillig)</small></span>
+            <input type="text" [value]="e().veranstalter" (input)="setze('veranstalter', text($event))"
+                   placeholder="z. B. BSC Musterstadt" />
+          </label>
+          <p class="hinweis">
+            Aus dem Namen entsteht der Titel für Listen und Schießzettel
+            <app-info text="Der Schießzettel ist das Blatt, auf dem die Ringe je Schütze eingetragen werden." />.
+            Er lautet <strong>{{ e().name || '...' }}</strong>.
+          </p>
+        </div>
+      }
+
+      <!-- Schritt 3: Startgruppen (im Code durchgaenge), Durchgänge je Startgruppe (im Code distanzen), Termine -->
+      @case (3) {
+        <div class="formular">
+          <label class="feld">
+            <span>Wie viele Startgruppen?
+              <app-info text="In einer Startgruppe schießen die gemeldeten Schützen gleichzeitig. Bei vielen Teilnehmern oder Meisterschaften gibt es mehrere Startgruppen nacheinander, oft an verschiedenen Tagen." />
+            </span>
+            <select (change)="durchgaengeAendern($event)">
+              @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+                <option [value]="n" [selected]="e().durchgaenge === n">{{ n }}</option>
+              }
+            </select>
+          </label>
+          <label class="feld">
+            <span>Wie viele Durchgänge je Startgruppe?
+              <app-info text="Ein Durchgang sind zum Beispiel 30 Pfeile. In der Halle gibt es meist zwei Durchgänge mit einer Pause dazwischen." />
+            </span>
+            <select (change)="setze('distanzen', +text($event))">
+              @for (n of [1, 2, 3, 4].slice(0, typ()?.maxDistanzen ?? 2); track n) {
+                <option [value]="n" [selected]="e().distanzen === n">
+                  {{ n }} mal {{ typ()?.pfeileProDistanz }} Pfeile
+                </option>
+              }
+            </select>
+          </label>
+          <fieldset class="feld">
+            <legend>Wann schießt jede Startgruppe?
+              <app-info text="Meisterschaften laufen oft über mehrere Tage, zum Beispiel Freitag Senioren, Samstag Junioren und Sonntag Damen und Herren mit Finale. Die Uhrzeit ist freiwillig." />
+            </legend>
+            @for (i of durchgangNummern(); track i) {
+              <div class="zeile termin">
+                <span>{{ i + 1 }}. Startgruppe</span>
+                <input type="date" [min]="e().datum" [value]="e().termine[i]?.datum || e().datum" (change)="terminAendern(i, 'datum', $event)"
+                       [attr.aria-label]="(i + 1) + '. Startgruppe Tag'" />
+                <input type="time" [value]="e().termine[i]?.uhrzeit ?? ''" (input)="terminAendern(i, 'uhrzeit', $event)"
+                       [attr.aria-label]="(i + 1) + '. Startgruppe Uhrzeit'" />
+                <small class="leise">{{ wochentag(e().termine[i]?.datum || e().datum) }}</small>
+              </div>
+            }
+          </fieldset>
+          <p class="hinweis">Je Startgruppe sind bis zu {{ typ()?.maxScheiben }} Scheiben möglich.</p>
+        </div>
+      }
+
+      <!-- Schritt 4: Optionen -->
+      @case (4) {
+        <div class="formular">
+          <div class="janein">
+            <span>Ist es eine Meisterschaft?
+              <app-info text="Bei einer Meisterschaft gelten die Klassen und Mannschaften streng nach Sportordnung. Dazu kommen Startgeld und Quali-Ringzahl." />
+            </span>
+            <div class="umschalter">
+              <button type="button" [class.an]="!e().meisterschaft" (click)="setze('meisterschaft', false)">Nein</button>
+              <button type="button" [class.an]="e().meisterschaft" (click)="setze('meisterschaft', true)">Ja</button>
+            </div>
+          </div>
+          <div class="janein">
+            <span>Wird ein Finale geschossen?
+              <app-info text="Die Besten jeder Klasse schießen nach der Qualifikation im K.-o.-System gegeneinander." />
+            </span>
+            @if (typ()?.finaleMoeglich) {
+              <div class="umschalter">
+                <button type="button" [class.an]="!e().finale" (click)="setze('finale', false)">Nein</button>
+                <button type="button" [class.an]="e().finale" (click)="setze('finale', true)">Ja</button>
+              </div>
+            } @else {
+              <span class="leise">Bei {{ typ()?.bezeichnung }} gibt es kein Finale.</span>
+            }
+          </div>
+          <div class="janein">
+            <span>Sollen Rekorde geprüft werden?
+              <app-info text="Apollon vergleicht die Ergebnisse mit den bekannten Rekorden und markiert neue." />
+            </span>
+            <div class="umschalter">
+              <button type="button" [class.an]="!e().rekorde" (click)="setze('rekorde', false)">Nein</button>
+              <button type="button" [class.an]="e().rekorde" (click)="setze('rekorde', true)">Ja</button>
+            </div>
+          </div>
+          <div class="janein">
+            <span>Gibt es eine Mannschaftswertung?</span>
+            <div class="umschalter">
+              <button type="button" [class.an]="!e().mannschaften" (click)="setze('mannschaften', false)">Nein</button>
+              <button type="button" [class.an]="e().mannschaften" (click)="setze('mannschaften', true)">Ja</button>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Schritt 5: Klassen -->
+      @case (5) {
+        <p class="hinweis">
+          Alle Klassen nach Sportordnung sind schon ausgewählt. Bitte nur abwählen, was nicht angeboten wird.
+          Gewählt: <strong>{{ gewaehlteKlassen().length }}</strong> von {{ e().klassen.length }}.
+        </p>
+        @if (e().durchgaenge > 1) {
+          <p class="hinweis">
+            Bei mehreren Startgruppen lässt sich festlegen, wann jede Klasse schießt. Teilnehmer kommen dann automatisch
+            in die richtige Startgruppe. "Frei" heißt: bei jedem Schützen einzeln wählen.
+          </p>
+          <fieldset class="klassengruppe">
+            <legend>Nach Altersklasse, alle Bögen</legend>
+            <div class="altersklassen-zuordnung">
+              @for (a of altersklassen(); track a.ak) {
+                <label class="finalgroesse">
+                  <span>{{ a.name }}</span>
+                  <select (change)="altersklasseDurchgang(a.ak, +text($event) || null)">
+                    <option value="" [selected]="altersklassenDurchgang(a.ak) === null">frei</option>
+                    @if (altersklassenDurchgang(a.ak) === 'gemischt') { <option value="" selected disabled>verschieden</option> }
+                    @for (n of durchgangNummern(); track n) {
+                      <option [value]="n + 1" [selected]="altersklassenDurchgang(a.ak) === n + 1">{{ n + 1 }}. ({{ wochentag(e().termine[n]?.datum || e().datum) }})</option>
+                    }
+                  </select>
+                </label>
+              }
+            </div>
+            <p class="leise">Danach lässt sich je Bogenart und je Klasse noch einzeln ändern.</p>
+          </fieldset>
+        }
+        @for (g of klassenGruppen(); track g.bogen) {
+          <fieldset class="klassengruppe">
+            <legend>
+              <label class="haken">
+                <input type="checkbox" [checked]="gruppeGanzGewaehlt(g.bogen)"
+                       (change)="gruppeWaehlen(g.bogen, haken($event))" />
+                {{ g.bogen }}
+              </label>
+            </legend>
+            @if (e().durchgaenge > 1) {
+              <label class="gruppen-durchgang">
+                <span>Alle {{ g.bogen }}-Klassen schießen in</span>
+                <select (change)="gruppeDurchgang(g.bogen, +text($event) || null)">
+                  <option value="" [selected]="gruppenDurchgang(g.bogen) === null">frei wählbarer Startgruppe</option>
+                  @if (gruppenDurchgang(g.bogen) === 'gemischt') { <option value="" selected disabled>verschiedenen Startgruppen</option> }
+                  @for (n of durchgangNummern(); track n) {
+                    <option [value]="n + 1" [selected]="gruppenDurchgang(g.bogen) === n + 1">Startgruppe {{ n + 1 }} ({{ terminText(n) }})</option>
+                  }
+                </select>
+              </label>
+            }
+            @for (x of g.klassen; track x.index) {
+              <div class="klassenzeile">
+                <label class="haken">
+                  <input type="checkbox" [checked]="x.k.gewaehlt"
+                         (change)="klasseAendern(x.index, { gewaehlt: haken($event) })" />
+                  {{ x.k.vorschlag.bezeichnung }}
+                </label>
+                @if (x.k.vorschlag.spoZiffer) {
+                  <span class="leise">{{ x.k.vorschlag.spoZiffer }}</span>
+                }
+                @if (e().durchgaenge > 1 && x.k.gewaehlt) {
+                  <label class="finalgroesse">
+                    <span>Startgruppe</span>
+                    <select (change)="klasseAendern(x.index, { durchgang: +text($event) || null })">
+                      <option value="" [selected]="x.k.durchgang === null">frei</option>
+                      @for (n of durchgangNummern(); track n) {
+                        <option [value]="n + 1" [selected]="x.k.durchgang === n + 1">{{ n + 1 }}.</option>
+                      }
+                    </select>
+                  </label>
+                }
+                @if (e().finale && x.k.gewaehlt) {
+                  <label class="finalgroesse">
+                    <span>Finale mit</span>
+                    <select (change)="klasseAendern(x.index, { finalgroesse: +text($event) })">
+                      @for (n of finalgroessen(); track n) {
+                        <option [value]="n" [selected]="x.k.finalgroesse === n">{{ n }}</option>
+                      }
+                      <option [value]="0" [selected]="x.k.finalgroesse === 0">kein Finale</option>
+                    </select>
+                  </label>
+                }
+              </div>
+            }
+          </fieldset>
+        }
+      }
+
+      <!-- Schritt 6: Mannschaften -->
+      @case (6) {
+        <div class="formular">
+          <div class="kacheln schmal" role="radiogroup" aria-label="Mannschaftsregel">
+            @for (r of regeln(); track r.schluessel) {
+              <button type="button" class="kachel" role="radio" [attr.aria-checked]="e().mannschaftsregel === r.schluessel"
+                      [class.gewaehlt]="e().mannschaftsregel === r.schluessel" (click)="setze('mannschaftsregel', r.schluessel)">
+                <span class="kachel-titel">{{ r.bezeichnung }}</span>
+                @if (r.vorgeschlagen) {
+                  <span class="kachel-klein">Vorschlag für {{ e().meisterschaft ? 'Meisterschaften' : 'dieses Turnier' }}</span>
+                }
+              </button>
+            }
+          </div>
+          <div class="janein">
+            <span>Sollen zusätzlich Vereinsmannschaften automatisch gebildet werden?
+              <app-info text="Apollon stellt nach dem Turnier je Verein aus den besten Schützen mehrerer Klassen Mannschaft I, II und so weiter zusammen." />
+            </span>
+            <div class="umschalter">
+              <button type="button" [class.an]="!e().vereinsmannschaften" (click)="setze('vereinsmannschaften', false)">Nein</button>
+              <button type="button" [class.an]="e().vereinsmannschaften" (click)="setze('vereinsmannschaften', true)">Ja</button>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Schritt 7: Meisterschaftsdaten -->
+      @case (7) {
+        <div class="formular">
+          @if (uebernommenAus(); as aus) {
+            <p class="hinweis">Die Werte stammen aus der letzten Meisterschaft <strong>{{ aus }}</strong>.</p>
+          }
+          <label class="feld">
+            <span>Startgeld je Schütze in Euro</span>
+            <input type="number" min="0" step="0.5" inputmode="decimal" [value]="e().startgeld ?? ''"
+                   (input)="setze('startgeld', zahl($event))" />
+          </label>
+          <label class="feld">
+            <span>Wie viele Ringe braucht man für die Qualifikation?
+              <app-info text="Die Quali-Ringzahl ist das Mindestergebnis, mit dem ein Schütze zur nächsten Meisterschaft weitergemeldet werden kann." />
+            </span>
+            <input type="number" min="0" inputmode="numeric" [value]="e().qualiRinge ?? ''"
+                   (input)="setze('qualiRinge', zahl($event))" />
+          </label>
+          <label class="feld">
+            <span>Wie viele Schützen je Klasse kommen weiter?</span>
+            <input type="number" min="0" inputmode="numeric" [value]="e().qualiAnzahl ?? ''"
+                   (input)="setze('qualiAnzahl', zahl($event))" />
+          </label>
+          <label class="feld">
+            <span>Text für die Einladung</span>
+            <textarea rows="3" [value]="e().einladung" (input)="setze('einladung', text($event))"></textarea>
+          </label>
+          <label class="feld">
+            <span>Bankverbindung für das Startgeld</span>
+            <input type="text" [value]="e().bankverbindung" (input)="setze('bankverbindung', text($event))" />
+          </label>
+          <label class="feld">
+            <span>Text auf der Startkarte</span>
+            <textarea rows="2" [value]="e().startkarte" (input)="setze('startkarte', text($event))"></textarea>
+          </label>
+          <p class="leise">Startgeld und Quali-Werte gelten zunächst für alle Klassen.</p>
+        </div>
+      }
+
+      <!-- Schritt 8: Zusammenfassung -->
+      @case (8) {
+        <p>Das ist jetzt eingestellt:</p>
+        <dl class="zusammenfassung">
+          <dt>Turnierart</dt><dd>{{ typ()?.bezeichnung }}</dd>
+          <dt>Name</dt><dd>{{ e().name }}</dd>
+          <dt>Datum</dt><dd>{{ datumLesbar(e().datum) }}</dd>
+          @if (e().ort) { <dt>Ort</dt><dd>{{ e().ort }}</dd> }
+          @if (e().veranstalter) { <dt>Ausrichter</dt><dd>{{ e().veranstalter }}</dd> }
+          <dt>Ablauf</dt>
+          <dd>
+            {{ e().durchgaenge }} {{ e().durchgaenge === 1 ? 'Startgruppe' : 'Startgruppen' }} mit je
+            {{ e().distanzen }} {{ e().distanzen === 1 ? 'Durchgang' : 'Durchgängen' }} zu {{ typ()?.pfeileProDistanz }} Pfeilen
+            @if (e().durchgaenge > 1 || e().termine[0]?.uhrzeit) {
+              @for (i of durchgangNummern(); track i) { <br />{{ i + 1 }}. Startgruppe: {{ wochentag(e().termine[i]?.datum || e().datum) }}, {{ terminText(i) }} }
+            }
+          </dd>
+          <dt>Meisterschaft</dt><dd>{{ e().meisterschaft ? 'ja' : 'nein' }}</dd>
+          @if (typ()?.finaleMoeglich) { <dt>Finale</dt><dd>{{ e().finale ? 'ja' : 'nein' }}</dd> }
+          <dt>Rekorde prüfen</dt><dd>{{ e().rekorde ? 'ja' : 'nein' }}</dd>
+          <dt>Mannschaften</dt>
+          <dd>
+            @if (e().mannschaften) {
+              {{ regel()?.bezeichnung }}
+              @if (e().vereinsmannschaften) { <br />dazu automatische Vereinsmannschaften }
+            } @else {
+              nein
+            }
+          </dd>
+          <dt>Klassen</dt>
+          <dd>
+            {{ gewaehlteKlassen().length }} Klassen
+            <details>
+              <summary>anzeigen</summary>
+              <ul class="klassenliste">
+                @for (k of gewaehlteKlassen(); track k.vorschlag.bezeichnung) {
+                  <li>{{ k.vorschlag.bezeichnung }}@if (e().durchgaenge > 1 && k.durchgang) {, {{ k.durchgang }}. Startgruppe}@if (e().finale && k.finalgroesse) {, Finale mit {{ k.finalgroesse }}}</li>
+                }
+              </ul>
+            </details>
+          </dd>
+          @if (e().meisterschaft) {
+            <dt>Startgeld</dt><dd>{{ e().startgeld !== null ? e().startgeld + ' Euro' : 'nicht angegeben' }}</dd>
+            <dt>Quali</dt>
+            <dd>
+              {{ e().qualiRinge !== null ? 'ab ' + e().qualiRinge + ' Ringen' : 'keine Ringzahl' }},
+              {{ e().qualiAnzahl !== null ? e().qualiAnzahl + ' Plätze je Klasse' : 'keine Platzzahl' }}
+            </dd>
+          }
+        </dl>
+        <p class="leise">Mit "Zurück" lässt sich jede Angabe noch ändern.</p>
+        <button type="button" class="knopf link" (click)="neuBeginnen()">Alles verwerfen und neu beginnen</button>
+      }
+    }
+  </app-wizard-rahmen>
+}

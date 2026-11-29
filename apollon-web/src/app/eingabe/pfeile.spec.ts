@@ -1,0 +1,38 @@
+import { erstesLeeres, laufendeSummen, ohneLuecken, passeKomplett, passensummen, summe, weiter } from './pfeile';
+
+describe('Pfeil-Eingabe', () => {
+  it('rechnet X als 10 und M als 0', () => {
+    expect(summe(['X', '10', 'M', '9'])).toBe(29);
+    expect(passensummen(['10', '9', '8', '7', '7'], 3)).toEqual([27, 14]);
+  });
+
+  it('springt wie auf dem Schießzettel: Passe für A, dann B, dann nächste Passe ab A', () => {
+    const soll = [30, 30];
+    expect(weiter({ schuetze: 0, pfeil: 0 }, 3, soll)).toEqual({ schuetze: 0, pfeil: 1 });
+    expect(weiter({ schuetze: 0, pfeil: 2 }, 3, soll)).toEqual({ schuetze: 1, pfeil: 0 });
+    expect(weiter({ schuetze: 1, pfeil: 2 }, 3, soll)).toEqual({ schuetze: 0, pfeil: 3 });
+    expect(weiter({ schuetze: 1, pfeil: 29 }, 3, soll)).toBeNull();
+  });
+
+  it('überspringt Schützen, die diese Passe nicht schießen', () => {
+    // B schießt in dieser Distanz nichts (Schüler C mit nur einer Distanz)
+    expect(weiter({ schuetze: 0, pfeil: 2 }, 3, [30, 0, 30])).toEqual({ schuetze: 2, pfeil: 0 });
+  });
+
+  it('findet das erste leere Feld und erkennt komplette Passen', () => {
+    const p = [['10', '9', '8'], ['10', undefined, undefined]];
+    expect(erstesLeeres(p, 3, [30, 30])).toEqual({ schuetze: 1, pfeil: 1 });
+    expect(passeKomplett(p, 0, 3, [30, 30])).toBe(false);
+    expect(passeKomplett([['10', '9', '8'], ['7', '7', '7']], 0, 3, [30, 30])).toBe(true);
+  });
+
+  it('meldet Lücken, weil der Server Pfeile lückenlos braucht', () => {
+    expect(ohneLuecken(['10', '9', undefined, undefined])).toEqual(['10', '9']);
+    expect(ohneLuecken(['10', undefined, '9'])).toBeNull();
+    expect(ohneLuecken([])).toEqual([]);
+  });
+
+  it('rechnet die laufende Gesamtsumme je Passe wie auf dem Schießzettel', () => {
+    expect(laufendeSummen(['10', '9', '8', '7', 'M', '6'], 3, 4)).toEqual([27, 40, null, null]);
+  });
+});
