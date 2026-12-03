@@ -27,8 +27,8 @@ Regeln für alle Wizards:
 | 1 | Welche Art Turnier? Halle, Im Freien, Feld, 3D | Halle. Kacheln mit Bild und einem Satz Erklärung. | ja |
 | 2 | Wie heißt das Turnier? Name, Datum, Ort, Veranstalter, Logo | Gesamttitel und Schießzettel-Titel werden daraus erzeugt | Name, Datum |
 | 3 | Wie läuft es ab? Anzahl Durchgänge (max. 6), Distanzen je Durchgang, Startzeit je Durchgang | Halle 1 Durchgang mit 2 x 30 Pfeilen, max. 60 Scheiben (Feld und 3D 80) | ja |
-| 4 | Was gehört dazu? Meisterschaft? Finale? Rekorde prüfen? Mannschaften? | Alles nein außer Mannschaften | ja |
-| 5 | Welche Klassen werden angeboten? | Alle Klassen nach DSB SpO für den Typ vorausgewählt. Abwählen per Haken. Finalgröße je Klasse, nur wenn Finale = ja | ja |
+| 4 | Was gehört dazu? Meisterschaft? Finale? Rekorde prüfen? Mannschaften? Bei Meisterschaften: Auf welcher Ebene wird die Meisterschaft geschossen? Gelten schon die Klassen des folgenden Sportjahres? | Alles nein außer Mannschaften. Die Ebene (Verein, Kreis, Bezirk, Land, Deutsche Meisterschaft) ist bei Meisterschaft Pflicht. Die Frage nach dem folgenden Sportjahr kommt nur unterhalb der Landesmeisterschaft von Oktober bis Dezember und ist dann vorgeschlagen (SpO 0.1.5) | ja |
+| 5 | Welche Klassen werden angeboten? | Alle Klassen nach DSB SpO für den Typ vorausgewählt. Abwählen per Haken. Finalgröße je Klasse als Obergrenze, nur wenn Finale = ja. Vorschlag "so vielen wie passen", die genaue Größe folgt in W6 aus der Teilnehmerzahl | ja |
 | 6 | Wie werden Mannschaften gebildet? Nach Sportordnung (3 Schützen, gleicher Verein und Klasse, alle zählen) oder frei wie im alten Apollon (2 bis 4, beste 3 zählen). Zusätzlich automatische Vereinsmannschaften über mehrere Klassen? | Meisterschaft: nach Sportordnung. Sonst frei | nur bei Mannschaften |
 | 7 | Meisterschaftsdaten: Startgeld, Quali-Ringzahl, Anzahl Quali-Plätze, Texte Einladung, Bankverbindung, Startkartentext | aus letzter Meisterschaft übernehmen | nur bei Meisterschaft |
 | 8 | Zusammenfassung mit "Das ist jetzt eingestellt" und Button "Turnier anlegen" | | |
@@ -43,8 +43,9 @@ Drei Einstiege nebeneinander:
 
 Automatisch und sichtbar:
 
-- Klasse wird vorgeschlagen (Sportjahr beginnt im Oktober).
-- Warnung, wenn die Klasse im Turnier nicht angeboten wird. Vorschlag der nächsthöheren Klasse.
+- Klasse wird vorgeschlagen. Das Sportjahr ist das Kalenderjahr des Turniers (SpO 0.1.5), außer W1 hat die Klassen des folgenden Sportjahres eingestellt.
+- Höhermeldung im Ändern-Dialog: "Ist der Schütze für 2027 höher gemeldet?" Sie gilt ein Sportjahr lang für alle Starts des Schützen (SpO 0.7.1.1) und steht im Schützenstamm. Die Liste zeigt "höher gemeldet". Wählbar sind nur die Wechsel aus der Grafik in 0.7.1.1: Junioren zu Herren, Master zu Herren, Senioren zu Master oder Herren. Schüler und Jugend sind festgeschrieben. Abgewiesen wird die Höhermeldung, wenn schon ein Ergebnis da ist, ein Finale der alten oder neuen Klasse begonnen hat oder der Schütze in einer Mannschaft nach SpO oder einem Mixed-Team steht. Beim Wechsel werden Startplatz, Stechen und Los gelöscht.
+- Warnung, wenn die Klasse im Turnier nicht angeboten wird. Vorschlag der nächsthöheren Klasse, ist die auch nicht angeboten, der Herren- bzw. Damenklasse (SpO 0.7.1.1).
 - Dublettenprüfung (gleicher Name und Geburtsdatum oder gleiche Passnummer).
 - Zähler: Teilnehmer je Klasse, noch ohne Startplatz.
 
@@ -85,12 +86,14 @@ Das System findet selbst:
 - **Stechen** nötig: Gleiche Ringzahl genau an der Grenze zum Finaleinzug. Alle ergebnisgleichen Schützen stechen, unabhängig von 10ern, 9ern oder X (SpO 6.4.3.1.1 und 6.5.3.1.1). Geht es um mehrere Plätze, kommen so viele weiter, wie Plätze frei sind.
 - **Los** nötig: Völlig gleiche Werte in Klassen mit Finale. In der Ergebnisliste bleiben diese Schützen gleichwertig und teilen den Platz. Nur für die Setzposition in der Finaltabelle entscheidet das Los (SpO 6.4.3.1.1 und 6.5.3.1.1). Das Programm lost **per Zufall selbst** und zeigt das Ergebnis an. Die Auslosung wird mit Zeitpunkt protokolliert und kann einmal wiederholt werden, solange das Finale noch nicht begonnen hat.
 
-Beim Stechen zeigt der Wizard die Beteiligten, druckt Stechzettel und fragt nur "Wer hat gewonnen?" in Reihenfolge. Die Zahlenwerte für die Sortierung vergibt das Programm selbst.
+Beim Stechen zeigt der Wizard die Beteiligten, druckt Stechzettel und fragt nur "Wer kommt weiter? (n Plätze frei)". Es müssen genau so viele angehakt werden, wie Plätze frei sind. Das Stechen entscheidet nur das Weiterkommen. Innerhalb der Weitergekommenen und der Ausgeschiedenen gelten wieder die Zähler, für die Setzposition das Los.
+
+Wird ein Ergebnis nach Stechen oder Los korrigiert, gelten beide für die Klasse nicht mehr. W6 zeigt "Ein Ergebnis wurde nach Stechen oder Los geändert. Bitte neu klären." und legt die Fälle neu vor. Ändert sich nur das Ergebnis eines Unbeteiligten, bleibt alles stehen. Hat das Finale schon begonnen, bleibt die Setzliste und W6 und W7 zeigen nur eine Warnung.
 Danach optional: Vereinsmannschaften automatisch bilden.
 
 ## W7 Finale
 
-Nur bei Halle und im Freien. Finalbaum je Klasse (4, 8, 16, 32) nach der Finaltabelle im Anhang der SpO, einschließlich Scheibenzuordnung. Setzung aus der Qualifikation. Fehlende Plätze ergeben Freilose. Matchzettel drucken. Ersetzt das separate Final Apollon.
+Nur bei Halle und im Freien. Finalbaum je Klasse (4, 8, 16, 32) nach der Finaltabelle im Anhang der SpO, einschließlich Scheibenzuordnung. Setzung aus der Qualifikation. Die Größe kommt aus W6 (größte passende nach Teilnehmerzahl, vom Büro änderbar). Bei 2 oder 3 Schützen fragt W6, ob mit Freilos geschossen wird. Fehlende Plätze ergeben Freilose. Verlierer einer Runde werden nach ihrem Quali-Platz sortiert (Viertelfinale Platz 5 bis 8). Matchzettel drucken. Ersetzt das separate Final Apollon.
 
 | Wettbewerb | Format (SpO) | Eingabe je Passe |
 |---|---|---|
@@ -101,6 +104,22 @@ Nur bei Halle und im Freien. Finalbaum je Klasse (4, 8, 16, 32) nach der Finalta
 | Mannschaft und Mixed Compound | 4 Passen kumulativ (6.5.3.3.8) | Ringe beider Teams |
 
 Ist das Match nach der letzten Passe offen, meldet das Programm "Stechen nötig" und fragt nur: "Wessen Pfeil liegt näher am Zentrum?" Der Sieger erhält einen Satzpunkt. Wer zum Stechen nicht antritt, verliert.
+
+### Mannschafts- und Mixed-Finale (06_Umsetzung_Review Aufgabe 7)
+
+Nur im Freien. Teil 6.4 der SpO (Halle) kennt kein Mannschaftsfinale. Voraussetzung im Turnier: Finale und Mannschaftswertung eingeschaltet.
+
+**Wettbewerbe.** Neben dem Einzel gibt es je Klasse das Mannschaftsfinale und je Bogenart und Altersklasse das Mixed-Finale.
+
+- **Mannschaft:** alle gemeldeten Mannschaften der Klasse, die gewertet werden (nicht geplatzt). Automatische Vereinsmannschaften schießen kein Finale.
+- **Mixed:** W6 bildet die Mixed-Teams auf Knopfdruck "Mixed-Teams bilden". Je Verein, Bogenart und Altersklasse die beste Frau und der beste Mann der Qualifikation. Annahme, die SpO sagt nur "eine Frau und ein Mann" (6.5.3.3.2). Erneut bilden ersetzt die Teams, solange das Mixed-Finale nicht begonnen hat. Gruppiert wird nach Vereins-ID, nicht nach dem Namen. Das gilt auch für die Vereinsmannschaften.
+- **Nur volle Teams im Finale (06_Umsetzung_Review Aufgabe 8):** Am Finale nehmen nur Mannschaften mit 3 gewerteten Schützen und Mixed-Teams mit 2 teil (SpO 6.5.3.3). Eine Zweiermannschaft der freien Regel steht in der Ergebnisliste, aber nicht in Setzliste, Stechen und Los. W6 zeigt dazu: "1 Mannschaft hat keine 3 gewerteten Schützen und nimmt nicht am Finale teil."
+- **Größe:** die größte von 4, 8 und 16, die zur Zahl der gewerteten Teams passt. Unter 4 Teams gibt es kein Mannschaftsfinale. Annahme, die SpO nennt keine Größe.
+- **Setzliste:** nach dem Mannschaftsergebnis (Summe der gewerteten Schützen, dann Zähler) wie im Einzel. Gleichstand an der Finalgrenze wird gestochen, völlig Gleiche für die Setzposition gelost. W6 zeigt diese Fälle unter dem Namen des Wettbewerbs, zum Beispiel "Recurve Herren Mannschaft".
+
+**Stechen im Match** (6.5.3.3.8): Jedes Teammitglied schießt einen Pfeil. W7 fragt "Welche Ringe hat jeder Pfeil?" je Team. Die höhere Summe gewinnt. Bei gleicher Summe fragt W7 "Wessen Pfeil liegt näher am Zentrum?".
+
+**Ergebnisliste:** Die Mannschaftsliste der Klasse und die Mixed-Liste bekommen die Plätze aus dem Finale wie im Einzel. Verlierer einer Runde nach Setzposition.
 
 ## W8 Abschluss
 

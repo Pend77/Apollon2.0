@@ -51,9 +51,13 @@ public class Klasse {
     @Column(name = "spo_ziffer")
     private String spoZiffer;
 
-    /** Größe des Finalfelds im Einzel, 0 = kein Finale. */
+    /** Obergrenze des Finalfelds im Einzel aus Wizard 1, 0 = kein Finale. Tatsächliche Größe siehe Finaltabelle.effektiv. */
     @Column(name = "final_einzel", nullable = false)
     private int finalEinzel;
+
+    /** Vom Büro in Wizard 6 gewählte Größe. null = Vorschlag nach Teilnehmerzahl, 0 = kein Finale. */
+    @Column(name = "final_festgelegt")
+    private Integer finalFestgelegt;
 
     @Column(name = "final_mannschaft", nullable = false)
     private int finalMannschaft;
@@ -103,6 +107,12 @@ public class Klasse {
     public Geschlecht getGeschlecht() { return geschlecht; }
     public String getSpoZiffer() { return spoZiffer; }
     public int getFinalEinzel() { return finalEinzel; }
+    public Integer getFinalFestgelegt() { return finalFestgelegt; }
+
+    public void setFinalFestgelegt(Integer groesse) {
+        de.apollon.domain.finale.Finaltabelle.pruefeGroesse(groesse == null ? 0 : groesse);
+        this.finalFestgelegt = groesse;
+    }
     public Integer getDurchgang() { return durchgang; }
     public BigDecimal getStartgeld() { return startgeld; }
     public Integer getQualiRinge() { return qualiRinge; }

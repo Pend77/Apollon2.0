@@ -109,10 +109,9 @@
                           <tr [class.passenende]="r === reihenJePasse().length - 1">
                             @if (r === 0) { <td class="nr" [attr.rowspan]="reihenJePasse().length">{{ n }}</td> }
                             @for (x of spalten(); track x) {<td></td>}
-                            @if (r === 0) {
-                              <td class="summe" [attr.rowspan]="reihenJePasse().length"></td>
-                              <td class="summe" [attr.rowspan]="reihenJePasse().length"></td>
-                            }
+                            <!-- jede Reihe mit eigener Summe (04_Offene_Fragen Nr. 19) -->
+                            <td class="summe"></td>
+                            <td class="summe"></td>
                           </tr>
                         }
                       }

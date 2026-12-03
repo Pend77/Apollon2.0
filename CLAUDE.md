@@ -72,19 +72,19 @@ Zusammenspiel der Module:
 - `web/SpaWeiterleitung` leitet die Angular-Routen (`/eingabe`, `/turnier/**`, `/monitor/**`, `/druck/**`) auf `index.html`. `/eingabe`, `/monitor` und `/druck` zeigen keine Kopfleiste.
 - Drucksachen (W4, W8) sind Angular-Seiten unter `/druck/:id/:dokument` mit Druck-CSS. PDF entsteht über den Druckdialog des Browsers. Neue Angular-Hauptrouten müssen dort und in `app.routes.ts` ergänzt werden.
 - Wizards im Frontend: Die Oberfläche sammelt alle Schritte in einem Entwurf (reine Funktionen in `entwurf.ts`, im localStorage gemerkt) und speichert erst im letzten Schritt mit einem POST. Vorschläge (Klassen, Mannschaftsregel, Finalgrößen) holt sie vom Server, damit keine Fachregel in Angular steht.
-- Schema nur über Flyway (`db/migration/V<n>__name.sql`). Hibernate steht auf `ddl-auto: validate`, jede Entity-Änderung braucht also eine neue Migration. Bestehende Migrationen nie ändern.
+- Schema nur über Flyway (`db/migration/V<n>__name.sql`). Ausnahme: Java-Migration unter `apollon-server/src/main/java/db/migration/`, nur wenn SQL nicht reicht (Beispiel V14, Unique-Schlüssel ohne festen Namen). Die Nummern laufen über SQL und Java gemeinsam. Hibernate steht auf `ddl-auto: validate`, jede Entity-Änderung braucht also eine neue Migration. Bestehende Migrationen nie ändern.
 - Monitor und Eingabe-Übersicht aktualisieren sich per Abfrage alle 10 bis 15 Sekunden. Server-Sent Events sind laut Architektur geplant.
-- Neue Fremdbibliotheken (npm oder Maven) nur nach Rückfrage. OpenPDF wartet auf Freigabe (docs/04_Offene_Fragen.md 16). Der QR-Code ist selbst gebaut (Punkt 17).
+- Neue Fremdbibliotheken (npm oder Maven) nur nach Rückfrage. OpenPDF ist freigegeben (docs/04_Offene_Fragen.md 16), aber noch nicht eingebunden. Der QR-Code ist selbst gebaut und mit einem echten Handy getestet (Punkt 17).
 
 ## Stand
 
-Alle acht Wizards sind gebaut und im Browser durchgeklickt. Annahmen und Lücken stehen in `docs/04_Offene_Fragen.md` ab Punkt 10.
+Alle acht Wizards sind gebaut und im Browser durchgeklickt. Alle offenen Fragen sind am 03.12.2026 mit dem Anwender entschieden, Entscheidungen und daraus folgende Aufgaben stehen in `docs/04_Offene_Fragen.md`.
 
 | Modul | Stand |
 |---|---|
-| `apollon-domain` | Fachkern, 83 Tests. Regeln der SpO stehen nur hier. Eigener QR-Kodierer in `util/QrCode`. |
-| `apollon-server` | Flyway V1 bis V9, alle Wizard-APIs, Zettelkontrolle, Monitor, CSV-Export, Vollsicherung, Löschen, `/api/qr.svg`. 42 Tests. |
-| `apollon-web` | Startseite, Ablaufleiste, W1 bis W8, Helfer-Eingabe, Monitor, Druckansichten. 19 Tests. |
+| `apollon-domain` | Fachkern, 111 Tests. Regeln der SpO stehen nur hier. Eigener QR-Kodierer in `util/QrCode`. |
+| `apollon-server` | Flyway V1 bis V15 (V14 als Java-Migration `db/migration/V14__teamfinale.java`, weil H2 den alten Unique-Schlüssel von `finalmatch` ohne festen Namen anlegt), alle Wizard-APIs, Zettelkontrolle, Monitor, CSV-Export, Vollsicherung, Löschen, `/api/qr.svg`. 64 Tests. |
+| `apollon-web` | Startseite, Ablaufleiste, W1 bis W8, Helfer-Eingabe, Monitor, Druckansichten. 20 Tests. |
 
 **Begriffe (wichtig, Code und Oberfläche weichen ab):**
 
@@ -102,9 +102,17 @@ Fachliche Eckpunkte aus Rückmeldungen des Anwenders:
 - Meisterschaften verteilen Klassen auf Durchgänge an verschiedenen Tagen (`klasse.durchgang`, `durchgang.datum`). Teilnehmer folgen dem Durchgang ihrer Klasse.
 - Schießzettel: ein A4-Blatt je Scheibe und Distanz mit allen Positionen. Papier = 2 Blätter (Schreiber AB und CD), elektronisch = 1 Blatt zur Kontrolle.
 - Elektronische Erfassung ist Pfeil für Pfeil (`ergebnis.pfeile`). Ringe und Zähler rechnet `wertung.Pfeilwertung` im Fachkern, die Summen im Tablet sind nur Anzeige. Eine Distanz ist erst vollständig, wenn alle Pfeile da sind (`Auswertung.Stand.unfertig`), vorher ist es ein Zwischenstand für die Live-Ergebnisse. "Nur Summen" bleibt als Ausweichweg.
-- Auflage je Teilnehmer (`teilnehmer.auflage`, null = Vorgabe der Klasse). Welche wählbar sind, entscheidet `Wettkampfvorgabe.wahl` (Halle Recurve und Compound: 40er oder Spot). `teilnehmer/Auflagen` liefert die tatsächliche Auflage, die `Einheit` enthält sie, damit 40er und Spot nie auf einer Scheibe landen. Wechselt die Auflage, verliert der Teilnehmer seinen Startplatz.
+- Auflage je Teilnehmer (`teilnehmer.auflage`, null = Vorgabe der Klasse). Welche wählbar sind, entscheidet `Wettkampfvorgabe.wahl` (Halle Recurve: 40er oder Spot, Jugend und Senioren 40er oder Las Vegas. Compound immer Spot. Langbogen 40, 60 oder 80 cm). `teilnehmer/Auflagen` liefert die tatsächliche Auflage, die `Einheit` enthält sie, damit 40er und Spot nie auf einer Scheibe landen. Wechselt die Auflage, verliert der Teilnehmer seinen Startplatz.
 - Drucksachen `AUFLAGENPLAN` (für die Helfer: welche Auflage auf welche Scheibe) und `QRCODES` (je Scheibe ein Link auf `/eingabe/:id/:startgruppe/:scheibe`, Adresse wählt W4 aus `/api/system/adressen`).
-- Freiluft-Zettel und Pfeil-Eingabe zeigen höchstens 3 Pfeile je Reihe, eine Passe mit 6 Pfeilen hat 2 Reihen und ein gemeinsames Σ- und Ges.-Feld (rowspan).
+- Freiluft-Zettel und Pfeil-Eingabe zeigen höchstens 3 Pfeile je Reihe, eine Passe mit 6 Pfeilen hat 2 Reihen, jede mit eigenem Σ- und Ges.-Feld.
+- Finalgröße: W1 legt nur die Obergrenze fest (`klasse.final_einzel`, Vorschlag 32 = "so vielen wie passen"). Die tatsächliche Größe rechnet `Finaltabelle.effektiv` nach Teilnehmerzahl, das Büro ändert sie in W6 (`klasse.final_festgelegt`). Bei 2 oder 3 Schützen fragt W6. Stechen und Setzliste richten sich nach der tatsächlichen Größe.
+- Verlierer einer Finalrunde werden in der Ergebnisliste nach Quali-Setzposition sortiert (`Endplatzierung`).
+- Pfeile je Distanz, Pfeile je Passe und erlaubte Pfeilwerte gelten je Teilnehmer und Auflage (`planung.Rundenvorgabe`, im Server `Auflagen.rundenvorgabe`). Spot und Las Vegas 10 bis 6, Feld 36 und 3D 24 Pfeile je Distanz. Nie mehr am Turniertyp allein ablesen.
+- Stechen entscheidet nur, wer weiterkommt. W6 fragt "Wer kommt weiter? (n Plätze frei)", Stechwert 2 = weiter, 1 = ausgeschieden (`Gleichstandspruefung.stechenWerte`). Danach gelten wieder die Zähler.
+- Stechen und Los merken sich die Summe, für die sie galten (`teilnehmer.gleichstand_*`). Wird ein Ergebnis danach korrigiert, gelten sie für die ganze Klasse nicht mehr (`Auswertung.gleichstandUeberholt`) und W6 zeigt einen Hinweis. Nach Finalbeginn bleibt alles, es gibt nur eine Warnung.
+- Freie Mannschaftsregel: gewertet werden min(3, Größe) Ergebnisse, die Mannschaft platzt erst, wenn weniger da sind. Nach SpO platzt sie bei jedem fehlenden Ergebnis.
+- Sportjahr = Kalenderjahr (SpO 0.1.5). `turnier.folgendes_sportjahr` schaltet auf die Klassen des nächsten Jahres. Erlaubt und vorgeschlagen nur unterhalb der Landesmeisterschaft von Oktober bis Dezember (`turnier.ebene`, `model.Ebene`, bei Meisterschaft Pflicht, ältere Meisterschaften NULL). Höhermeldung je Schütze und Sportjahr (`hoehermeldung`, Sparte Bogen, nicht je Bogenart) geht der Altersregel vor und wird in W2 gesetzt. Erlaubt nur nach der Grafik in 0.7.1.1: Junioren zu Herren, Master zu Herren, Senioren zu Master oder Herren, Schüler und Jugend nie (Tabelle in `docs/05_SpO_Regeln.md`). Im Turnier nur vor dem ersten Ergebnis, vor Finalbeginn und nicht in einer Mannschaft nach SpO oder einem Mixed-Team (`TeilnehmerService.hoehermeldungSetzen`). Ist eine Klasse nicht angeboten, schlägt `Klassenwahl` die nächsthöhere vor, sonst Herren bzw. Damen (eigene Regel in 0.7.1.1).
+- Mannschafts- und Mixed-Finale (`finale.Wettbewerb` EINZEL, MANNSCHAFT, MIXED) gibt es nur im Freien mit Finale und Mannschaften (`finale.Teamfinale`, SpO 6.5.3.3). `ergebnis/Teamauswertung` liefert die Teams und ihre Summen für W6, W7 und die Ergebnisliste. Größe 4, 8 oder 16 nach Zahl der gewerteten Teams, unter 4 kein Finale. Automatische Vereinsmannschaften schießen kein Finale. Finalfähig sind nur Teams mit genau 3 (Mixed 2) gewerteten Schützen (`Teamfinale.finalfaehig`, `Teamauswertung.Wettkampf.finalfaehig`), Zweiermannschaften der freien Regel bleiben nur in der Ergebnisliste. W6 meldet das in `KlassenStand.ohneFinale`, nicht in `hinweis` (der sperrt das Erstellen in W7). Mixed-Teams sind `Mannschaft` mit `art = MIXED` (`mannschaft.Mixedbildung`: beste Frau und bester Mann je Verein, Bogen und Altersklasse, gruppiert nach Vereins-ID wie auch `Vereinsmannschaften`, Anker ist die Klasse der Männer) und erscheinen nicht in `alleImTurnier`. `finalmatch`, `auslosung` und die Stech- und Losfelder der Mannschaft tragen den Wettbewerb. Stechen im Teamfinale: ein Pfeil je Mitglied, die Summe gewinnt, bei Gleichheit der Pfeil näher am Zentrum.
 - Nach jedem Durchgang wird eine Ergebnisliste ausgehängt (`/druck/:id/ERGEBNISLISTE?durchgang=n`), live gibt es `/monitor/:id`.
 
 ## Regeln für die Arbeit
@@ -120,4 +128,7 @@ Fachliche Eckpunkte aus Rückmeldungen des Anwenders:
 
 1. Mit einer Person testen, die noch nie ein Turnier ausgewertet hat, und auf einem echten Tablet.
 2. W1 nachträglich ändern können (Station 1 zeigt bisher nur die Einstellungen). Logo in Schritt 2.
-3. Fehlende Teile: Mannschafts- und Mixed-Finale, Export-Wizard mit eigenen Spalten, Rekorde, Landesverbände und LV-Abrechnung, Ländervergleich, Import der .mdb.
+3. Bald: Drucksachen als PDF mit OpenPDF. Urkunden und Startkarten nach den Berichten der .mdb.
+4. Meldekette Kreis, Bezirk, Land, DSB: Ergebnisse exportieren, mehrere untere Meisterschaften importieren, Qualifikationsringzahl je Klasse aus den Plätzen ermitteln (ersetzt Apollon Quali).
+5. Import der .mdb mit allen Turnieren. Vereinsmannschaften mit einstellbaren Klassengruppen. Feld und 3D nach Pflockfarbe (Tabelle aus der SpO fehlt noch).
+6. Weitere fehlende Teile: Export-Wizard mit eigenen Spalten, Rekorde, Landesverbände und LV-Abrechnung, Ländervergleich, Anbindung bogenfax.de (Format unklar).

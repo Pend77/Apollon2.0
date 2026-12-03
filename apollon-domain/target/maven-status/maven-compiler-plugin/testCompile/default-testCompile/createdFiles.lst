@@ -1,7 +1,9 @@
 de\apollon\domain\TeilnehmerRegelnTest.class
+de\apollon\domain\RundenvorgabeTest.class
 de\apollon\domain\MannschaftTest.class
 de\apollon\domain\PlausibilitaetTest.class
 de\apollon\domain\PlanungTest.class
+de\apollon\domain\TeamfinaleTest.class
 de\apollon\domain\FinalbaumTest.class
 de\apollon\domain\util\QrCodeTest.class
 de\apollon\domain\EinheitenTest.class

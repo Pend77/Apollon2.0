@@ -79,7 +79,7 @@ class TurnierWizardControllerTest {
                                 {"name":"Kreismeisterschaft","typ":"HALLE","datum":"2027-01-17",
                                  "durchgaenge":2,"distanzen":2,
                                  "startzeiten":["2027-01-17T09:00:00","2027-01-17T14:00:00"],
-                                 "meisterschaft":true,"finale":true,"mannschaften":true,
+                                 "meisterschaft":true,"ebene":"KREIS","finale":true,"mannschaften":true,
                                  "klassen":[{"bogenart":"RECURVE","altersklasse":"HERREN","geschlecht":"MAENNLICH","finalgroesse":16},
                                             {"bogenart":"COMPOUND","altersklasse":"HERREN","geschlecht":"WEIBLICH"}],
                                  "vereinsmannschaften":true,
@@ -87,13 +87,14 @@ class TurnierWizardControllerTest {
                                    "einladung":"Herzlich willkommen","bankverbindung":"DE00 1234","startkarte":"Bitte mitbringen"}}
                                 """))
                 .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.ebene").value("KREIS"))
                 .andExpect(jsonPath("$.mannschaftsregel").value("SPO"))
                 .andExpect(jsonPath("$.vereinsmannschaften").value(true))
                 .andExpect(jsonPath("$.durchgangsplan[1].titel").value("Kreismeisterschaft, 2. Startgruppe"))
                 .andExpect(jsonPath("$.durchgangsplan[1].startzeit").value("2027-01-17T14:00:00"))
                 .andExpect(jsonPath("$.klassen[0].name").value("Recurve Herren"))
                 .andExpect(jsonPath("$.klassen[0].finalgroesse").value(16))
-                .andExpect(jsonPath("$.klassen[1].finalgroesse").value(8))
+                .andExpect(jsonPath("$.klassen[1].finalgroesse").value(32))
                 .andExpect(jsonPath("$.klassen[1].qualiRinge").value(500))
                 .andReturn().getResponse().getContentAsString();
 
@@ -177,5 +178,24 @@ class TurnierWizardControllerTest {
                         .content("{\"name\":\"X\",\"typ\":\"QUATSCH\",\"datum\":\"2026-12-12\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail", containsString("nicht gelesen")));
+    }
+
+    /** SpO 0.1.5: Meisterschaft braucht eine Ebene. Folgendes Sportjahr nur unterhalb der Landesmeisterschaft. */
+    @Test
+    void ebenePflichtUndFolgendesSportjahrNurUnterhalbLand() throws Exception {
+        mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"M\",\"typ\":\"HALLE\",\"datum\":\"2026-11-15\",\"meisterschaft\":true}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail", containsString("Auf welcher Ebene")));
+        mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"LM\",\"typ\":\"HALLE\",\"datum\":\"2026-11-15\",\"meisterschaft\":true,"
+                                + "\"ebene\":\"LAND\",\"folgendesSportjahr\":true}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail", containsString("unterhalb der Landesmeisterschaft")));
+        mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"KM\",\"typ\":\"HALLE\",\"datum\":\"2026-11-15\",\"meisterschaft\":true,"
+                                + "\"ebene\":\"KREIS\",\"folgendesSportjahr\":true}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.sportjahr").value(2027));
     }
 }

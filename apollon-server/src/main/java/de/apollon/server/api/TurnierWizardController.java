@@ -2,10 +2,12 @@ package de.apollon.server.api;
 
 import de.apollon.domain.finale.Finaltabelle;
 import de.apollon.domain.klassen.KlassenKatalog;
+import de.apollon.domain.klassen.Klassenermittlung;
 import de.apollon.domain.klassen.Klassenschluessel;
 import de.apollon.domain.mannschaft.Mannschaftsregel;
 import de.apollon.domain.model.Altersklasse;
 import de.apollon.domain.model.Bogenart;
+import de.apollon.domain.model.Ebene;
 import de.apollon.domain.model.Geschlecht;
 import de.apollon.domain.model.Turniertyp;
 import de.apollon.server.turnier.Klasse;
@@ -87,7 +89,11 @@ class TurnierWizardController {
                          boolean meisterschaft, boolean finale, boolean rekorde, Boolean mannschaften,
                          @Valid List<KlassenAngabe> klassen,
                          String mannschaftsregel, boolean vereinsmannschaften,
-                         Meisterschaftsdaten meisterschaftsdaten) {
+                         Meisterschaftsdaten meisterschaftsdaten, Boolean folgendesSportjahr,
+                         Ebene ebene) {
+    }
+
+    record SportjahrVorschlag(int sportjahr, boolean folgendesSportjahr, int folgendes) {
     }
 
     /** Schritt 1: Kacheln für die Turnierart. */
@@ -96,6 +102,25 @@ class TurnierWizardController {
         return Arrays.stream(Turniertyp.values()).map(t -> new TypVorschlag(t, t.bezeichnung(),
                 t.standardDistanzen(), t.maxDistanzen(), t.pfeileProDistanz(), t.maxScheibenProDurchgang(),
                 t.schema().zaehler1(), t.schema().zaehler2(), t.finaleMoeglich(), Turniertyp.MAX_DURCHGAENGE)).toList();
+    }
+
+    record EbeneWahl(Ebene wert, String text) {
+    }
+
+    /** Schritt 4 bei Meisterschaft: "Auf welcher Ebene wird die Meisterschaft geschossen?" */
+    @GetMapping("/ebenen")
+    List<EbeneWahl> ebenen() {
+        return Arrays.stream(Ebene.values()).map(e -> new EbeneWahl(e, e.bezeichnung())).toList();
+    }
+
+    /**
+     * Schritt 4: "Gelten schon die Klassen des folgenden Sportjahres?" SpO 0.1.5: Das Sportjahr ist das Kalenderjahr.
+     * Vorgeschlagen wird das folgende nur unterhalb der Landesmeisterschaft von Oktober bis Dezember.
+     */
+    @GetMapping("/vorschlag/sportjahr")
+    SportjahrVorschlag sportjahrvorschlag(@RequestParam LocalDate datum, @RequestParam(required = false) Ebene ebene) {
+        int sj = Klassenermittlung.sportjahr(datum);
+        return new SportjahrVorschlag(sj, Klassenermittlung.folgendesSportjahrVorschlagen(ebene, datum), sj + 1);
     }
 
     /** Schritt 5: alle Klassen nach SpO vorausgewählt. Bei Meisterschaften ohne Schüler C. */
@@ -142,6 +167,17 @@ class TurnierWizardController {
         t.setOrt(leerZuNull(a.ort()));
         t.setVeranstalter(leerZuNull(a.veranstalter()));
         t.setOptionen(a.meisterschaft(), a.finale(), a.rekorde(), a.mannschaften() == null || a.mannschaften());
+        if (a.meisterschaft() && a.ebene() == null) {
+            throw new IllegalArgumentException("Auf welcher Ebene wird die Meisterschaft geschossen?");
+        }
+        t.setEbene(a.meisterschaft() ? a.ebene() : null);
+        // Standard aus. Den Vorschlag macht Schritt 4 über /vorschlag/sportjahr.
+        boolean folgendes = Boolean.TRUE.equals(a.folgendesSportjahr());
+        if (folgendes && !Klassenermittlung.folgendesSportjahrErlaubt(t.getEbene(), a.datum())) {
+            throw new IllegalArgumentException("Klassen des folgenden Sportjahres sind nur bei Meisterschaften unterhalb "
+                    + "der Landesmeisterschaft von Oktober bis Dezember erlaubt (SpO 0.1.5).");
+        }
+        t.setFolgendesSportjahr(folgendes);
         t.setAblauf(a.durchgaenge() == null ? 1 : a.durchgaenge(),
                 a.distanzen() == null ? a.typ().standardDistanzen() : a.distanzen(), termine(a));
 

@@ -27,6 +27,13 @@ public record Mannschaftsregel(String bezeichnung, int minSchuetzen, int maxSchu
     public static final Mannschaftsregel APOLLON = new Mannschaftsregel("Frei (2 bis 4 Schützen, beste 3 zählen)",
             2, 4, 3, true, false);
 
+    /**
+     * Mixed-Team im Finale: eine Frau und ein Mann, beide zählen (SpO 6.5.3.3.2). Nicht in Wizard 1 wählbar,
+     * gilt nur für die in Wizard 6 gebildeten Mixed-Teams.
+     */
+    public static final Mannschaftsregel MIXED = new Mannschaftsregel("Mixed (eine Frau und ein Mann, beide zählen)",
+            2, 2, 2, true, false);
+
     /** Wählbare Regeln mit ihrem Schlüssel für Speicherung und Oberfläche. */
     public static final Map<String, Mannschaftsregel> ALLE = mapOf();
 

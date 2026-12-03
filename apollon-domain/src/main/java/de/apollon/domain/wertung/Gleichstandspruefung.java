@@ -36,10 +36,27 @@ public final class Gleichstandspruefung {
         int grenzRinge = mit.get(finalGroesse - 1).ergebnis().ringe();
         if (mit.get(finalGroesse).ergebnis().ringe() != grenzRinge) return faelle;
         List<Wertungseintrag> beteiligte = mit.stream().filter(e -> e.ergebnis().ringe() == grenzRinge).toList();
-        Set<Integer> werte = new HashSet<>();
-        boolean erledigt = beteiligte.stream().allMatch(e -> e.stechen() > 0 && werte.add(e.stechen()));
-        faelle.add(new Gleichstandsfall(Gleichstandsfall.Art.STECHEN, beteiligte, erledigt));
+        int plaetze = finalGroesse - (int) mit.stream().filter(e -> e.ergebnis().ringe() > grenzRinge).count();
+        // Erledigt, wenn alle einen Wert haben und genau so viele weiterkommen, wie Plätze frei sind
+        boolean erledigt = beteiligte.stream().allMatch(e -> e.stechen() > 0)
+                && beteiligte.stream().filter(e -> e.stechen() == WEITER).count() == plaetze;
+        faelle.add(new Gleichstandsfall(Gleichstandsfall.Art.STECHEN, beteiligte, erledigt, plaetze));
         return faelle;
+    }
+
+    /** Stechwert für den, der weiterkommt. Wer ausscheidet, bekommt {@link #AUSGESCHIEDEN}. */
+    public static final int WEITER = 2;
+    public static final int AUSGESCHIEDEN = 1;
+
+    /**
+     * Übersetzt "Wer kommt weiter?" in Stechwerte. SpO 6.4.3.1.1 und 6.5.3.1.1: Das Stechen entscheidet nur,
+     * wer weiterkommt. Innerhalb der Weitergekommenen und innerhalb der Ausgeschiedenen gilt danach wieder die
+     * normale Reihenfolge (Zähler, für die Setzposition das Los), siehe {@link Rangliste#ohneLos}.
+     */
+    public static Map<String, Integer> stechenWerte(List<String> beteiligte, Set<String> weiter) {
+        Map<String, Integer> werte = new HashMap<>();
+        for (String id : beteiligte) werte.put(id, weiter.contains(id) ? WEITER : AUSGESCHIEDEN);
+        return werte;
     }
 
     /**

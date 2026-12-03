@@ -139,6 +139,32 @@
               <button type="button" [class.an]="e().meisterschaft" (click)="setze('meisterschaft', true)">Ja</button>
             </div>
           </div>
+          @if (e().meisterschaft) {
+            <div class="janein">
+              <span>Auf welcher Ebene wird die Meisterschaft geschossen?
+                <app-info text="Die Ebene entscheidet, ob schon die Klassen des nächsten Jahres gelten dürfen. Später wird sie auch für die Meldung an die nächste Meisterschaft und für Rekorde gebraucht." />
+              </span>
+              <div class="umschalter">
+                @for (x of ebenen(); track x.wert) {
+                  <button type="button" [class.an]="e().ebene === x.wert" (click)="setze('ebene', x.wert)">{{ x.text }}</button>
+                }
+              </div>
+            </div>
+          }
+          @if (e().meisterschaft && e().ebene && sportjahr(); as sj) {
+            @if (sj.folgendesSportjahr) {
+              <div class="janein">
+                <span>Gelten schon die Klassen von {{ sj.folgendes }}?
+                  <app-info text="Das Sportjahr ist das Kalenderjahr. Meisterschaften unterhalb der Landesmeisterschaft dürfen ab Oktober schon für das nächste Jahr geschossen werden. Dann zählt das Alter im nächsten Jahr." />
+                </span>
+                <div class="umschalter">
+                  <button type="button" [class.an]="!e().folgendesSportjahr" (click)="sportjahrWaehlen(false)">Nein, {{ sj.sportjahr }}</button>
+                  <button type="button" [class.an]="e().folgendesSportjahr" (click)="sportjahrWaehlen(true)">Ja, {{ sj.folgendes }}</button>
+                </div>
+                @if (!e().sportjahrGewaehlt) { <span class="leise">Vorschlag, weil die Meisterschaft ab Oktober unterhalb der Landesmeisterschaft liegt.</span> }
+              </div>
+            }
+          }
           <div class="janein">
             <span>Wird ein Finale geschossen?
               <app-info text="Die Besten jeder Klasse schießen nach der Qualifikation im K.-o.-System gegeneinander." />
@@ -246,9 +272,10 @@
                 @if (e().finale && x.k.gewaehlt) {
                   <label class="finalgroesse">
                     <span>Finale mit</span>
-                    <select (change)="klasseAendern(x.index, { finalgroesse: +text($event) })">
+                    <select (change)="klasseAendern(x.index, { finalgroesse: +text($event) })"
+                            title="Die genaue Größe schlägt das Programm nach den Ergebnissen vor (Station 6).">
                       @for (n of finalgroessen(); track n) {
-                        <option [value]="n" [selected]="x.k.finalgroesse === n">{{ n }}</option>
+                        <option [value]="n" [selected]="x.k.finalgroesse === n">{{ n === 32 ? 'so vielen wie passen' : 'höchstens ' + n }}</option>
                       }
                       <option [value]="0" [selected]="x.k.finalgroesse === 0">kein Finale</option>
                     </select>
@@ -342,7 +369,8 @@
               @for (i of durchgangNummern(); track i) { <br />{{ i + 1 }}. Startgruppe: {{ wochentag(e().termine[i]?.datum || e().datum) }}, {{ terminText(i) }} }
             }
           </dd>
-          <dt>Meisterschaft</dt><dd>{{ e().meisterschaft ? 'ja' : 'nein' }}</dd>
+          <dt>Meisterschaft</dt>
+          <dd>{{ e().meisterschaft ? (ebeneText() ?? 'ja') : 'nein' }}@if (e().meisterschaft && e().folgendesSportjahr && sportjahr(); as sj) {, Klassen von {{ sj.folgendes }}}</dd>
           @if (typ()?.finaleMoeglich) { <dt>Finale</dt><dd>{{ e().finale ? 'ja' : 'nein' }}</dd> }
           <dt>Rekorde prüfen</dt><dd>{{ e().rekorde ? 'ja' : 'nein' }}</dd>
           <dt>Mannschaften</dt>
@@ -361,7 +389,7 @@
               <summary>anzeigen</summary>
               <ul class="klassenliste">
                 @for (k of gewaehlteKlassen(); track k.vorschlag.bezeichnung) {
-                  <li>{{ k.vorschlag.bezeichnung }}@if (e().durchgaenge > 1 && k.durchgang) {, {{ k.durchgang }}. Startgruppe}@if (e().finale && k.finalgroesse) {, Finale mit {{ k.finalgroesse }}}</li>
+                  <li>{{ k.vorschlag.bezeichnung }}@if (e().durchgaenge > 1 && k.durchgang) {, {{ k.durchgang }}. Startgruppe}@if (e().finale && k.finalgroesse) {, Finale mit {{ k.finalgroesse === 32 ? 'so vielen wie passen' : 'höchstens ' + k.finalgroesse }}}</li>
                 }
               </ul>
             </details>

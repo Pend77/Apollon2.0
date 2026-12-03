@@ -74,6 +74,9 @@ export interface AnlageAnfrage {
   finale: boolean;
   rekorde: boolean;
   mannschaften: boolean;
+  folgendesSportjahr: boolean;
+  /** Nur bei Meisterschaft, dort Pflicht. */
+  ebene: Ebene | null;
   klassen: KlassenAngabe[];
   mannschaftsregel: string | null;
   vereinsmannschaften: boolean;
@@ -85,6 +88,24 @@ export interface AnlageAnfrage {
     bankverbindung: string;
     startkarte: string;
   } | null;
+}
+
+/** Ebene einer Meisterschaft (SpO 0.1.5, später Meldekette und Rekorde). */
+export type Ebene = 'VEREIN' | 'KREIS' | 'BEZIRK' | 'LAND' | 'DEUTSCH';
+
+export interface EbeneWahl {
+  wert: Ebene;
+  text: string;
+}
+
+/**
+ * Schritt 4: Sportjahr nach SpO 0.1.5. folgendesSportjahr ist wahr, wenn die Klassen des folgenden Sportjahres
+ * erlaubt sind (unterhalb der Landesmeisterschaft, Oktober bis Dezember). Dann werden sie auch vorgeschlagen.
+ */
+export interface SportjahrVorschlag {
+  sportjahr: number;
+  folgendesSportjahr: boolean;
+  folgendes: number;
 }
 
 export interface TurnierDaten {
@@ -108,6 +129,10 @@ export interface TurnierDaten {
   durchgangsplan: { nummer: number; titel: string; titelZettel: string; datum: string; startzeit: string | null }[];
   klassen: { nummer: number; name: string; spoZiffer: string | null; durchgang: number | null; finalgroesse: number }[];
   abgeschlossen: boolean;
+  /** Sportjahr, nach dem die Altersklassen ermittelt werden. */
+  sportjahr: number;
+  folgendesSportjahr: boolean;
+  ebene: Ebene | null;
 }
 
 export interface StationDaten {
@@ -139,6 +164,15 @@ export class TurnierApi {
 
   mannschaftsregeln(meisterschaft: boolean): Observable<RegelVorschlag[]> {
     return this.http.get<RegelVorschlag[]>(`${WIZARD}/mannschaftsregeln`, { params: { meisterschaft } });
+  }
+
+  ebenen(): Observable<EbeneWahl[]> {
+    return this.http.get<EbeneWahl[]>(`${WIZARD}/ebenen`);
+  }
+
+  sportjahrvorschlag(datum: string, ebene: Ebene | null): Observable<SportjahrVorschlag> {
+    const params: Record<string, string> = ebene ? { datum, ebene } : { datum };
+    return this.http.get<SportjahrVorschlag>(`${WIZARD}/vorschlag/sportjahr`, { params });
   }
 
   meisterschaftsvorschlag(): Observable<MeisterschaftsVorschlag> {

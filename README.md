@@ -8,13 +8,14 @@ Offline-Anwendung mit Spring Boot und Angular. Bedienung über Wizards, auch fü
 | Ordner | Inhalt | Stand |
 |---|---|---|
 | `docs/01_Funktionslandkarte.md` | Jede Apollon-Funktion mit ihrem neuen Platz | Entwurf |
-| `docs/02_Wizards.md` | Die 8 Wizards Schritt für Schritt | Entwurf zur Diskussion |
+| `docs/02_Wizards.md` | Die 8 Wizards Schritt für Schritt | entspricht dem gebauten Stand |
 | `docs/03_Architektur.md` | Betriebsbild, Module, Technikentscheidungen, Datenmodell | Entwurf |
-| `docs/04_Offene_Fragen.md` | Entschiedenes und noch Offenes | bitte beantworten |
+| `docs/04_Offene_Fragen.md` | Entscheidungen und daraus folgende Aufgaben | alle Fragen am 03.12.2026 entschieden |
 | `docs/05_SpO_Regeln.md` | Alle für Apollon relevanten Regeln der SpO 2027 mit Fundstellen | Referenz |
-| `apollon-domain/` | Fachkern ohne Framework: Klassen, Plausibilität, Rangliste nach SpO-Gleichstandsregeln, Stechen, Los per Zufall für die Setzliste, Mannschaften, Finalmatches und Finaltabelle nach SpO-Anhang, Entfernung und Auflage je Klasse, Scheibenplan, Umgruppieren Feld, CSV-Export nach Vorlage | kompiliert, 44 Tests grün |
-| `apollon-server/` | Spring Boot Gerüst: H2-Datei-DB, Flyway-Grundschema, Wizard-1-API, Plausibilitäts-API | **ungeprüft**, siehe unten |
-| `apollon-web/` | Angular, geplante Struktur | noch kein Code |
+| `docs/06_Umsetzung_Review.md` | Anweisungen zur Umsetzung der Reviews gegen die SpO | Aufgaben 1 bis 7 erledigt, 8 bis 12 offen |
+| `apollon-domain/` | Fachkern ohne Framework: Klassen, Plausibilität, Rangliste nach SpO-Gleichstandsregeln, Stechen, Los per Zufall für die Setzliste, Mannschaften, Finalmatches und Finaltabelle nach SpO-Anhang, Entfernung und Auflage je Klasse, Scheibenplan, Umgruppieren Feld, CSV-Export nach Vorlage, QR-Kodierer | kompiliert, 107 Tests grün |
+| `apollon-server/` | Spring Boot: H2-Datei-DB, Flyway V1 bis V14, alle Wizard-APIs, Zettelkontrolle, Monitor, CSV-Export, Vollsicherung, Löschen, QR-Codes, Einzel-, Mannschafts- und Mixed-Finale | kompiliert, 57 Tests grün |
+| `apollon-web/` | Angular: Startseite, Ablaufleiste, Wizards W1 bis W8, Helfer-Eingabe, Monitor, Druckansichten | 19 Tests grün |
 
 ## Starten
 
@@ -50,13 +51,47 @@ mvnw clean verify
 java -jar apollon-server/target/apollon-neu.jar
 ```
 
-## Wichtiger Hinweis zum Stand
+## Stand
 
-Der Fachkern wurde mit `javac` (Java 21) kompiliert und alle Tests liefen erfolgreich.
-Für `apollon-server` stand in der Erstellungsumgebung kein Maven-Central-Zugriff zur Verfügung.
-Der Code ist daher **nicht kompiliert**. Beim ersten `mvn verify` in IntelliJ bitte mit Kleinkorrekturen rechnen.
+Alle drei Module bauen mit `mvnw clean verify`, alle Tests sind grün. Die Wizards W1 bis W8 sind gebaut und durchgeklickt.
+
+Die Ordner `target/` sind bewusst mit eingecheckt. `start.cmd` und der Installer verwenden die fertigen Dateien daraus.
+Deshalb `target/` nicht in die `.gitignore` aufnehmen.
 
 ## Todo
+
+### Korrektheit nach SpO
+
+Grundlage sind immer die Daten der SpO (`docs/05_SpO_Regeln.md`), nicht das alte Apollon.
+
+Erledigt aus dem zweiten Review (`docs/06_Umsetzung_Review.md`, Aufgaben 8 bis 12):
+
+- Mannschaftsfinale nur mit Teams aus 3 gewerteten Schützen (Mixed 2). Zweiermannschaften bleiben in der Ergebnisliste.
+- Höhermeldung abgesichert: nur vor dem ersten Ergebnis, vor Finalbeginn und nicht in einer Mannschaft nach SpO oder einem Mixed-Team.
+- Höhermeldung nach der Grafik in SpO 0.7.1.1: Junioren zu Herren, Master zu Herren, Senioren zu Master oder Herren. Schüler und Jugend sind festgeschrieben. Ausweichen bei nicht angebotener Klasse: nächsthöhere, sonst Herren bzw. Damen.
+- Ebene der Meisterschaft am Turnier (V15). "Klassen des folgenden Sportjahres" nur unterhalb der Landesmeisterschaft von Oktober bis Dezember.
+- Hinweistext "Ein Ergebnis wurde nach Stechen oder Los geändert. Bitte neu klären." Mixed-Teams und Vereinsmannschaften nach Vereins-ID.
+
+Noch offen aus SpO 0.7.1.1: Starten Schützen in einer Mannschaft einer leistungsstärkeren Klasse, wird ihr Einzelergebnis in ihrer eigenen Klasse gewertet.
+
+- Feld und 3D: Pflockfarbe je Klasse aus der SpO übernehmen. Grundlage für die Gruppenbildung (04_Offene_Fragen Nr. 10).
+
+Erledigt (06_Umsetzung_Review Aufgaben 2 bis 7):
+
+- Feld 36 und 3D 24 Pfeile je Distanz nach SpO 6.6.2 und 6.7.2.
+- Pfeile je Distanz und je Passe sowie erlaubte Pfeilwerte je Teilnehmer und Auflage an einer Stelle (`planung/Rundenvorgabe`).
+- Las Vegas als eigene Auflage für Recurve Jugend und Senioren in der Halle (6.4.1.2.1).
+- Stechen und Los an die Summe gebunden, die beim Entscheiden galt. Nach einer Korrektur ist der Fall wieder offen.
+- Stechen entscheidet nur, wer weiterkommt ("Wer kommt weiter?"), danach gelten wieder die Zähler (6.4.3.1.1, 6.5.3.1.1).
+- Sportjahr = Kalenderjahr (0.1.5), Einstellung "Klassen des folgenden Sportjahres", Höhermeldung (0.7.1.1).
+
+### Mannschaften
+
+- Erledigt: Freie Regel (2 bis 4 Schützen, beste 3 zählen, Zweier zählen beide) platzt erst, wenn weniger Ergebnisse da sind, als gewertet werden.
+- Regel nach SpO 0.7.2.2 bleibt wählbar: 3 Schützen, alle zählen, nur komplette Mannschaften.
+- Erledigt: Mannschafts- und Mixed-Finale im Freien mit Setzliste, Gleichstand in W6 und Stechen nach SpO 6.5.3.3.8. Mixed-Teams bildet W6 aus der besten Frau und dem besten Mann je Verein, Bogen und Altersklasse.
+- Offen: Mixed-Teams von Hand zusammenstellen, falls der Verein anders meldet.
+- Vereinsmannschaften: einstellbar, welche Klassen zusammen gewertet werden.
 
 ### Sicherheit: Turnierleitung nur am Laptop
 
@@ -71,14 +106,20 @@ Bisher kann jedes Gerät im WLAN alles aufrufen, auch die Wizards. Ziel:
 - Ein Aufruf der Turnierleitung von einem Tablet bekommt eine verständliche Seite statt eines Fehlers.
 - Tests: Anfrage mit fremder Absenderadresse auf eine Wizard-API wird abgewiesen, Monitor und Eingabe funktionieren weiter.
 
-### Fehlerbehebung und Design
+### Design
 
-- Diverse Fehler beheben, die beim Durchklicken auffallen.
-- Design überarbeiten: einheitliche Abstände, Schriftgrößen und Knöpfe in allen Wizards, Darstellung auf Tablet und Handy, Druckansichten.
+- Einheitliche Abstände, Schriftgrößen und Knöpfe in allen Wizards, Darstellung auf Tablet und Handy, Druckansichten.
+- Wappen einbinden, wahlweise von Verein, Kreis, Bezirk und Landesverband (Startseite, Monitor, Drucksachen, Urkunden).
 
-## Nächste Schritte (Vorschlag)
+### Weitere Bausteine (aus 04_Offene_Fragen)
 
-1. Offene Fragen klären, vor allem Frage 1 (nur Tablet ohne Laptop?).
-2. Wizard-Abläufe mit einer Person testen, die noch nie ein Turnier ausgewertet hat. Dafür als Erstes einen klickbaren Prototyp von W1 und W5 bauen.
-3. Stammdaten aus `Apollon_11_4.mdb` per Jackcess auslesen (Klassen, Rekorde, Verbände, Namentabelle).
-4. Angular-Projekt anlegen und W1 umsetzen.
+- Drucksachen als PDF mit OpenPDF (Nr. 16, freigegeben).
+- Urkunden und Startkarten nach den Berichten der `Apollon_11_4.mdb` (Nr. 4).
+- Import der `.mdb` mit allen Turnieren über Jackcess (Nr. 6).
+- Meldekette Kreis, Bezirk, Land, DSB mit Qualifikationsringzahl je Klasse, ersetzt Apollon Quali (Nr. 3).
+
+## Nächste Schritte
+
+1. Korrektheit nach SpO und Mannschaftswertung (siehe Todo).
+2. Erster Test im eigenen Verein.
+3. Danach Detlev Ahlers einbinden. Mit ihm wird auch die Anbindung an bogenfax.de geklärt (Format und Art).

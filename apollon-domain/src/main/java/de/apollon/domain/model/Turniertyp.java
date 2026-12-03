@@ -4,13 +4,16 @@ package de.apollon.domain.model;
  * Die vier Turniertypen aus Apollon 11.
  * Eine "Distanz" ist ein Teil eines Durchgangs (Halle 2 x 30 Pfeile, Freiluft bis 4 x 36 Pfeile,
  * Feld Runde bekannt und unbekannt, 3D zwei Runden).
+ * Die Pfeilzahl hier ist nur die Vorgabe des Typs. Was ein Schütze tatsächlich schießt und welche Werte erlaubt
+ * sind, steht in {@link de.apollon.domain.planung.Rundenvorgabe}.
  */
 public enum Turniertyp {
     HALLE("Halle", 2, 2, 30, 60, Wertungsschema.HALLE),
     FREILUFT("Im Freien", 2, 4, 36, 60, Wertungsschema.FREILUFT),
-    FELD("Feld", 2, 2, 72, 80, Wertungsschema.FELD),
-    /** SpO 6.7.2: Meisterschaftsrunde 24 Ziele mit je 2 Pfeilen. */
-    DREI_D("3D", 2, 2, 48, 80, Wertungsschema.DREI_D);
+    /** SpO 6.6.2: 24 Scheiben mit je 3 Pfeilen, je Distanz 12 Scheiben (bekannt, unbekannt). */
+    FELD("Feld", 2, 2, 36, 80, Wertungsschema.FELD),
+    /** SpO 6.7.2: Meisterschaftsrunde 24 Ziele mit je 2 Pfeilen, je Distanz 12 Ziele. */
+    DREI_D("3D", 2, 2, 24, 80, Wertungsschema.DREI_D);
 
     private final String bezeichnung;
     private final int standardDistanzen;

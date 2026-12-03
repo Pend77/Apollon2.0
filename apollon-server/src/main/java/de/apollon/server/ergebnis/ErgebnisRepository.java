@@ -15,6 +15,9 @@ public interface ErgebnisRepository extends JpaRepository<Ergebnis, Long> {
     @Query("select count(e) from Ergebnis e where e.teilnehmer.turnier.id = :turnier")
     long anzahlImTurnier(@Param("turnier") long turnierId);
 
+    /** Auch ein Zwischenstand vom Tablet zählt. */
+    long countByTeilnehmerId(long teilnehmerId);
+
     @Modifying
     @Query("delete from Ergebnis e where e.teilnehmer.id in (select t.id from Teilnehmer t where t.turnier.id = :turnier and t.durchgang = :durchgang)")
     int loescheDurchgang(@Param("turnier") long turnierId, @Param("durchgang") int durchgang);

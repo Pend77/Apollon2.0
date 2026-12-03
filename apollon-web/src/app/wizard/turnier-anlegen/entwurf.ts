@@ -1,4 +1,4 @@
-import { AnlageAnfrage, KlassenVorschlag, Turniertyp, TypVorschlag } from '../../api/turnier-api';
+import { AnlageAnfrage, Ebene, KlassenVorschlag, Turniertyp, TypVorschlag } from '../../api/turnier-api';
 
 /**
  * Zwischenstand von Wizard 1. Wird bei jeder Eingabe im Browser gemerkt,
@@ -35,6 +35,11 @@ export interface Entwurf {
   finale: boolean;
   rekorde: boolean;
   mannschaften: boolean;
+  /** Klassen des folgenden Sportjahres (SpO 0.1.5). Wird aus dem Vorschlag gefüllt, bis der Benutzer selbst wählt. */
+  folgendesSportjahr: boolean;
+  sportjahrGewaehlt: boolean;
+  /** Ebene der Meisterschaft, bei Meisterschaft Pflicht (SpO 0.1.5). */
+  ebene: Ebene | null;
   /** Für welche Turnierart und Meisterschaft die Klassenliste geladen wurde. */
   klassenFuer: string | null;
   klassen: KlassenWahl[];
@@ -96,6 +101,9 @@ export function neuerEntwurf(heute: Date = new Date()): Entwurf {
     finale: false,
     rekorde: false,
     mannschaften: true,
+    folgendesSportjahr: false,
+    sportjahrGewaehlt: false,
+    ebene: null,
     klassenFuer: null,
     klassen: [],
     mannschaftsregel: null,
@@ -173,6 +181,9 @@ export function fehlerImSchritt(e: Entwurf): string[] {
   if (e.schritt === 3 && e.termine.some((t) => t.datum && t.datum < e.datum)) {
     f.push('Eine Startgruppe liegt vor dem ersten Turniertag.');
   }
+  if (e.schritt === 4 && e.meisterschaft && !e.ebene) {
+    f.push('Auf welcher Ebene wird die Meisterschaft geschossen?');
+  }
   if (e.schritt === 5 && !e.klassen.some((k) => k.gewaehlt)) {
     f.push('Bitte mindestens eine Klasse auswählen.');
   }
@@ -193,6 +204,8 @@ export function anfrage(e: Entwurf): AnlageAnfrage {
     finale: e.finale,
     rekorde: e.rekorde,
     mannschaften: e.mannschaften,
+    folgendesSportjahr: e.meisterschaft && !!e.ebene && !!e.folgendesSportjahr,
+    ebene: e.meisterschaft ? (e.ebene ?? null) : null,
     klassen: e.klassen
       .filter((k) => k.gewaehlt)
       .map((k) => ({

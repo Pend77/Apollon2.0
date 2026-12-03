@@ -37,7 +37,7 @@ class MeisterschaftAblaufTest {
     @BeforeEach
     void anlegen() throws Exception {
         String t = mvc.perform(post("/api/wizard/turnier").contentType(MediaType.APPLICATION_JSON).content("""
-                        {"name":"LM Halle","typ":"HALLE","datum":"2027-01-15","durchgaenge":3,"meisterschaft":true,
+                        {"name":"LM Halle","typ":"HALLE","datum":"2027-01-15","durchgaenge":3,"meisterschaft":true,"ebene":"LAND",
                          "termine":[{"datum":"2027-01-15","uhrzeit":"18:00"},{"datum":"2027-01-16","uhrzeit":"09:00"},{"datum":"2027-01-17"}],
                          "klassen":[{"bogenart":"RECURVE","altersklasse":"SENIOREN","geschlecht":"MAENNLICH","durchgang":1},
                                     {"bogenart":"COMPOUND","altersklasse":"HERREN","geschlecht":"MAENNLICH","durchgang":2},

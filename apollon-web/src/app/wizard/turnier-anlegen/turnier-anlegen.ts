@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { fehlertext, RegelVorschlag, TurnierApi, TypVorschlag } from '../../api/turnier-api';
+import { Ebene, EbeneWahl, fehlertext, RegelVorschlag, SportjahrVorschlag, TurnierApi, TypVorschlag } from '../../api/turnier-api';
 import { Info } from '../shared/info';
 import { WizardRahmen } from '../shared/wizard-rahmen';
 import {
@@ -51,6 +51,13 @@ export class TurnierAnlegen implements OnInit {
   protected readonly ladefehler = signal<string | null>(null);
   protected readonly fehler = signal<string[]>([]);
   protected readonly speichert = signal(false);
+  /** Sportjahr und Vorschlag für Schritt 4, vom Server (SpO 0.1.5). */
+  protected readonly sportjahr = signal<SportjahrVorschlag | null>(null);
+  /** Schritt 4 bei Meisterschaft: "Auf welcher Ebene?" */
+  protected readonly ebenen = signal<EbeneWahl[]>([]);
+  protected readonly ebeneText = computed(() => this.ebenen().find((x) => x.wert === this.e().ebene)?.text ?? null);
+  private readonly sportjahrFrage = computed(() =>
+    `${this.e().datum ?? ''}|${this.e().meisterschaft ? (this.e().ebene ?? '') : ''}`);
   protected readonly typText = TYP_TEXT;
 
   protected readonly schritte = computed(() => sichtbareSchritte(this.e()));
@@ -73,15 +80,41 @@ export class TurnierAnlegen implements OnInit {
 
   constructor() {
     effect(() => entwurfMerken(this.e()));
+    // Vorschlag neu holen, wenn sich Datum, Meisterschaft oder Ebene ändern
+    effect(() => {
+      const [datum, ebene] = this.sportjahrFrage().split('|');
+      if (!datum) return;
+      void this.sportjahrHolen(datum, (ebene || null) as Ebene | null);
+    });
   }
 
   async ngOnInit(): Promise<void> {
     try {
       this.typen.set(await firstValueFrom(this.api.typen()));
+      this.ebenen.set(await firstValueFrom(this.api.ebenen()));
       await this.schrittVorbereiten();
     } catch (err) {
       this.ladefehler.set(fehlertext(err));
     }
+  }
+
+  private async sportjahrHolen(datum: string, ebene: Ebene | null): Promise<void> {
+    try {
+      const v = await firstValueFrom(this.api.sportjahrvorschlag(datum, ebene));
+      this.sportjahr.set(v);
+      // Nicht erlaubt (SpO 0.1.5): immer aus. Erlaubt: Vorschlag übernehmen, bis selbst gewählt wurde.
+      if (!v.folgendesSportjahr && this.e().folgendesSportjahr) {
+        this.e.update((e) => ({ ...e, folgendesSportjahr: false, sportjahrGewaehlt: false }));
+      } else if (!this.e().sportjahrGewaehlt && this.e().folgendesSportjahr !== v.folgendesSportjahr) {
+        this.e.update((e) => ({ ...e, folgendesSportjahr: v.folgendesSportjahr }));
+      }
+    } catch {
+      this.sportjahr.set(null);
+    }
+  }
+
+  protected sportjahrWaehlen(folgendes: boolean): void {
+    this.e.update((e) => ({ ...e, folgendesSportjahr: folgendes, sportjahrGewaehlt: true }));
   }
 
   protected setze<K extends keyof Entwurf>(feld: K, wert: Entwurf[K]): void {

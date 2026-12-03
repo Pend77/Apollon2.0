@@ -34,16 +34,6 @@ public final class Einheiten {
         return Optional.of(Wettkampfvorgabe.fuer(typ, bogen, ak, meisterschaft));
     }
 
-    /**
-     * Wie viele Distanzen ein Schütze schießt. Klassen mit weniger Pfeilen (z. B. Schüler C in der Halle
-     * 30 statt 60 Pfeile, SpO 6.4.1.2.1) schießen entsprechend weniger Distanzen.
-     */
-    public static int distanzen(Turniertyp typ, int turnierDistanzen, Bogenart bogen, Altersklasse ak, boolean meisterschaft) {
-        return vorgabe(typ, bogen, ak, meisterschaft)
-                .map(v -> Math.max(1, Math.min(turnierDistanzen, v.pfeileGesamt() / typ.pfeileProDistanz())))
-                .orElse(turnierDistanzen);
-    }
-
     /** Positionen auf einer Scheibe, A bis D (3D bis F). */
     public static char position(int index) {
         return (char) ('A' + index);

@@ -7,17 +7,20 @@
     @if (!liste.length) {
       <p class="hinweis">In diesem Turnier wird kein Finale geschossen.</p>
     }
-    @for (k of liste; track k.nummer) {
-      <section class="karte" [class.druck-aus]="druck() !== null && druck() !== k.nummer">
+    @for (k of liste; track schluessel(k)) {
+      <section class="karte" [class.druck-aus]="druck() !== null && druck() !== schluessel(k)">
         <h2>{{ k.name }}
           <small class="leise">
             {{ k.satzsystem ? 'Satzsystem, ' + k.pfeileProPasse + ' Pfeile je Satz' : k.maxPassen + ' Passen zu ' + k.pfeileProPasse + ' Pfeilen, Ringe zählen' }}
           </small>
           <app-info [text]="k.satzsystem
-            ? 'Wer einen Satz gewinnt, bekommt 2 Satzpunkte, bei Gleichstand beide einen. Wer zuerst 6 Satzpunkte hat, gewinnt (SpO 6.4.3.2.5).'
+            ? (k.wettbewerb === 'EINZEL'
+              ? 'Wer einen Satz gewinnt, bekommt 2 Satzpunkte, bei Gleichstand beide einen. Wer zuerst 6 Satzpunkte hat, gewinnt (SpO 6.4.3.2.5).'
+              : 'Wer einen Satz gewinnt, bekommt 2 Satzpunkte, bei Gleichstand beide einen. Wer zuerst 5 Satzpunkte hat, gewinnt (SpO 6.5.3.3).')
             : 'Die Ringe aller Passen werden zusammengezählt. Wer mehr hat, gewinnt (SpO 6.4.3.2.6).'" />
         </h2>
 
+        @if (k.hinweis && k.erstellt) { <p class="hinweis warnung" role="alert">{{ k.hinweis }}</p> }
         @if (!k.erstellt) {
           @if (k.nichtBereit) {
             <p class="hinweis warnung">{{ k.nichtBereit }}</p>
@@ -68,6 +71,9 @@
     <div class="dialog-hintergrund" (click)="bearbeitung.set(null)"></div>
     <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="match-titel">
       <h2 id="match-titel">{{ b.match.a?.name }} gegen {{ b.match.b?.name }}</h2>
+      @if (b.match.a?.mitglieder?.length || b.match.b?.mitglieder?.length) {
+        <p class="leise">{{ b.match.a?.mitglieder?.join(', ') }} gegen {{ b.match.b?.mitglieder?.join(', ') }}</p>
+      }
       <p class="leise">{{ b.klasse.satzsystem ? 'Ringe je Satz' : 'Ringe je Passe' }}, höchstens {{ b.klasse.pfeileProPasse * 10 }}</p>
       <table class="passen">
         <thead><tr><th></th><th>{{ b.match.a?.name }}</th><th>{{ b.match.b?.name }}</th></tr></thead>
@@ -85,6 +91,38 @@
       @if (dialogFehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
 
       @if (b.match.status === 'STECHEN_NOETIG') {
+        @if (b.klasse.stechenPfeile > 0) {
+          <div class="hinweis warnung">
+            <p><strong>Gleichstand. Welche Ringe hat der Stechpfeil jedes Teammitglieds?</strong>
+              <app-info text="Im Stechen schießt jedes Teammitglied einen Pfeil. Die höhere Summe gewinnt. Ist sie gleich, gewinnt das Team mit dem Pfeil näher am Zentrum (SpO 6.5.3.3.8)." />
+            </p>
+            <table class="passen">
+              <thead><tr><th></th><th>{{ b.match.a?.name }}</th><th>{{ b.match.b?.name }}</th></tr></thead>
+              <tbody>
+                @for (x of b.stechenA; track $index; let i = $index) {
+                  <tr>
+                    <th>Pfeil {{ i + 1 }}</th>
+                    <td><input type="text" inputmode="numeric" maxlength="2" [value]="b.stechenA[i]" (input)="setze('stechenA', i, $any($event.target).value)" /></td>
+                    <td><input type="text" inputmode="numeric" maxlength="2" [value]="b.stechenB[i]" (input)="setze('stechenB', i, $any($event.target).value)" /></td>
+                  </tr>
+                }
+                <tr><th>Summe</th><td>{{ stechSumme(b.stechenA) ?? '' }}</td><td>{{ stechSumme(b.stechenB) ?? '' }}</td></tr>
+              </tbody>
+            </table>
+            @if (stechSumme(b.stechenA) !== null && stechSumme(b.stechenA) === stechSumme(b.stechenB)) {
+              <p><strong>Gleiche Summe. Wessen Pfeil liegt näher am Zentrum?</strong></p>
+              <div class="knopfreihe">
+                <button type="button" class="knopf haupt" (click)="speichern('A')">{{ b.match.a?.name }}</button>
+                <button type="button" class="knopf haupt" (click)="speichern('B')">{{ b.match.b?.name }}</button>
+              </div>
+            } @else {
+              <div class="knopfreihe">
+                <button type="button" class="knopf zweitrangig" (click)="bearbeitung.set(null)">Schließen</button>
+                <button type="button" class="knopf haupt" (click)="speichern()">Stechen speichern</button>
+              </div>
+            }
+          </div>
+        } @else {
         <div class="hinweis warnung">
           <p><strong>Gleichstand. Wessen Pfeil liegt näher am Zentrum?</strong></p>
           <div class="knopfreihe">
@@ -92,6 +130,7 @@
             <button type="button" class="knopf haupt" (click)="speichern('B')">{{ b.match.b?.name }}</button>
           </div>
         </div>
+        }
       } @else {
         <div class="knopfreihe">
           <button type="button" class="knopf zweitrangig" (click)="bearbeitung.set(null)">Schließen</button>

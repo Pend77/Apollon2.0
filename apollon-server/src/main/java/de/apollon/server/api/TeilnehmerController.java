@@ -52,7 +52,15 @@ class TeilnehmerController {
                            Geschlecht geschlecht, LocalDate geburtsdatum, String passnummer, Bogenart bogen,
                            int klasseNummer, String klasse, int durchgang, String startplatz,
                            boolean abmeldungEinzel, boolean abmeldungMannschaft, String mannschaft, List<String> hinweise,
-                           String auflage, List<AuflageWahl> auflagen) {
+                           String auflage, List<AuflageWahl> auflagen,
+                           de.apollon.domain.model.Altersklasse hoehergemeldet, List<KlassenWahl> hoehermeldungWahl) {
+    }
+
+    /** Eine Altersklasse zur Auswahl: Wert für die Anfrage, Text für die Anzeige. */
+    record KlassenWahl(de.apollon.domain.model.Altersklasse wert, String text) {
+    }
+
+    record HoehermeldungAnfrage(de.apollon.domain.model.Altersklasse altersklasse) {
     }
 
     /** Eine wählbare Auflage: Wert für die Anfrage, Text für die Anzeige. */
@@ -68,7 +76,7 @@ class TeilnehmerController {
 
     record Liste(List<TeilnehmerZeile> teilnehmer, List<KlassenZaehler> klassen, long ohneStartplatz,
                  boolean mannschaftenAktiv, String mannschaftsregel, List<MannschaftZeile> mannschaften,
-                 int durchgaenge, boolean meisterschaft) {
+                 int durchgaenge, boolean meisterschaft, int sportjahr) {
     }
 
     record AenderAnfrage(String vorname, String nachname, String verein, Bogenart bogen, Geschlecht geschlecht,
@@ -98,7 +106,7 @@ class TeilnehmerController {
                 m.getMitglieder().stream().sorted(Comparator.comparing(Teilnehmer::anzeigename))
                         .map(Teilnehmer::anzeigename).toList())).toList();
         return new Liste(zeilen, klassen, ohne, t.isMannschaften(), t.getMannschaftsregel(), mz,
-                t.getDurchgaenge(), t.isMeisterschaft());
+                t.getDurchgaenge(), t.isMeisterschaft(), t.getSportjahr());
     }
 
     @GetMapping("/klassenvorschlag")
@@ -124,6 +132,14 @@ class TeilnehmerController {
                 a.geschlecht(), a.geburtsdatum(), a.passnummer(), a.klasseNummer(), a.durchgang(), null, a.auflage()),
                 a.abmeldungEinzel(), a.abmeldungMannschaft());
         return zeile(tn, null);
+    }
+
+    /** "Ist der Schütze für dieses Sportjahr höher gemeldet?" (SpO 0.7.1.1) */
+    @PutMapping("/teilnehmer/{id}/hoehermeldung")
+    @Transactional
+    TeilnehmerZeile hoehermeldung(@PathVariable long turnierId, @PathVariable long id, @RequestBody HoehermeldungAnfrage a) {
+        service.hoehermeldungSetzen(turnierId, id, a.altersklasse());
+        return zeile(service.laden(turnierId, id), null);
     }
 
     @DeleteMapping("/teilnehmer/{id}")
@@ -160,6 +176,9 @@ class TeilnehmerController {
                 tn.startplatz() == null ? null : tn.startplatz().toString(),
                 tn.isAbmeldungEinzel(), tn.isAbmeldungMannschaft(), mannschaft, service.hinweise(tn),
                 de.apollon.server.teilnehmer.Auflagen.kurz(tn),
-                de.apollon.server.teilnehmer.Auflagen.wahl(tn).stream().map(a -> new AuflageWahl(a, a.kurz())).toList());
+                de.apollon.server.teilnehmer.Auflagen.wahl(tn).stream().map(a -> new AuflageWahl(a, a.kurz())).toList(),
+                service.hoehermeldung(s, tn.getTurnier()),
+                TeilnehmerService.hoehermeldungWahl(s, tn.getTurnier()).stream()
+                        .map(a -> new KlassenWahl(a, a.bezeichnung(s.getGeschlecht()))).toList());
     }
 }

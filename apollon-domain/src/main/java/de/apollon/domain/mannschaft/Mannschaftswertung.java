@@ -8,9 +8,13 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Mannschaftswertung. Die Regel (SpO oder Apollon-Stil) bestimmt Größe und Anzahl gewerteter Schützen.
- * Fehlt bei einem gemeldeten Schützen das Ergebnis, wird die Mannschaft nicht gewertet
- * (SpO 0.7.2.2: nur komplette Mannschaften, Apollon Handbuch 8: Mannschaft geplatzt).
+ * Mannschaftswertung. Die Regel (SpO oder frei) bestimmt Größe und Anzahl gewerteter Schützen.
+ * Es zählen die besten {@code min(regel.gewertet(), Mannschaftsgröße)} Ergebnisse. Ein Schütze ohne Ergebnis
+ * wird wie ein Streichergebnis behandelt. Die Mannschaft platzt erst, wenn weniger Ergebnisse vorliegen,
+ * als zählen müssen.
+ * SpO 0.7.2.2: 3 Schützen, alle zählen, also platzt sie schon beim ersten fehlenden Ergebnis (nur komplette
+ * Mannschaften). Freie Regel (Entscheidung des Anwenders, 06_Umsetzung_Review Aufgabe 1): 2 bis 4 Schützen,
+ * beste 3 zählen, eine Zweiermannschaft wird mit beiden Ergebnissen gewertet.
  */
 public final class Mannschaftswertung {
 
@@ -25,24 +29,24 @@ public final class Mannschaftswertung {
             throw new IllegalArgumentException("Eine Mannschaft hat hier " + regel.minSchuetzen() + " bis "
                     + regel.maxSchuetzen() + " Schützen, nicht " + mitglieder.size() + ".");
         }
-        int gewertet = regel.gewertet();
-        if (mitglieder.stream().anyMatch(m -> m.ergebnis() == null)) {
+        int anzahl = Math.min(regel.gewertet(), mitglieder.size());
+        List<Mitglied> mitErgebnis = new ArrayList<>(mitglieder.stream().filter(m -> m.ergebnis() != null).toList());
+        if (mitErgebnis.size() < anzahl) {
             return new Mannschaftsergebnis(Mannschaftsergebnis.Status.GEPLATZT, null, List.of(), List.of());
         }
-        List<Mitglied> sortiert = new ArrayList<>(mitglieder);
-        sortiert.sort(Comparator.comparing(Mitglied::ergebnis, schema.besteZuerst()));
-        int anzahl = Math.min(gewertet, sortiert.size());
+        mitErgebnis.sort(Comparator.comparing(Mitglied::ergebnis, schema.besteZuerst()));
         Ergebnis summe = Ergebnis.NULL;
         List<String> gew = new ArrayList<>();
         List<String> str = new ArrayList<>();
-        for (int i = 0; i < sortiert.size(); i++) {
+        for (int i = 0; i < mitErgebnis.size(); i++) {
             if (i < anzahl) {
-                summe = summe.plus(sortiert.get(i).ergebnis());
-                gew.add(sortiert.get(i).id());
+                summe = summe.plus(mitErgebnis.get(i).ergebnis());
+                gew.add(mitErgebnis.get(i).id());
             } else {
-                str.add(sortiert.get(i).id());
+                str.add(mitErgebnis.get(i).id());
             }
         }
+        mitglieder.stream().filter(m -> m.ergebnis() == null).forEach(m -> str.add(m.id()));
         return new Mannschaftsergebnis(Mannschaftsergebnis.Status.GEWERTET, summe, gew, str);
     }
 

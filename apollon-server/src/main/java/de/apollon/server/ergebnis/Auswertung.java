@@ -1,10 +1,10 @@
 package de.apollon.server.ergebnis;
 
 import de.apollon.domain.model.Ergebnis;
-import de.apollon.domain.planung.Einheiten;
 import de.apollon.domain.wertung.Platzierung;
 import de.apollon.domain.wertung.Rangliste;
 import de.apollon.domain.wertung.Wertungseintrag;
+import de.apollon.server.teilnehmer.Auflagen;
 import de.apollon.server.teilnehmer.Teilnehmer;
 import de.apollon.server.teilnehmer.TeilnehmerRepository;
 import de.apollon.server.turnier.Klasse;
@@ -55,28 +55,39 @@ public class Auswertung {
 
     private final TeilnehmerRepository teilnehmer;
     private final ErgebnisRepository ergebnisse;
+    private final de.apollon.server.finale.FinalmatchRepository finalmatches;
 
-    public Auswertung(TeilnehmerRepository teilnehmer, ErgebnisRepository ergebnisse) {
+    public Auswertung(TeilnehmerRepository teilnehmer, ErgebnisRepository ergebnisse,
+                      de.apollon.server.finale.FinalmatchRepository finalmatches) {
         this.teilnehmer = teilnehmer;
         this.ergebnisse = ergebnisse;
+        this.finalmatches = finalmatches;
     }
 
     public static int distanzen(Teilnehmer x) {
-        Turnier t = x.getTurnier();
-        Klasse k = x.getKlasse();
-        return Einheiten.distanzen(t.getTyp(), t.getDistanzen(), k.getBogenart(), k.getAltersklasse(), t.isMeisterschaft());
+        return Auflagen.rundenvorgabe(x).distanzen();
+    }
+
+    /**
+     * true, wenn bei einem Teilnehmer der Klasse Stechen oder Los für eine andere Summe gesetzt wurden als die
+     * aktuelle. Dann ist die Entscheidung überholt und gilt für die ganze Klasse nicht mehr.
+     */
+    public static boolean gleichstandUeberholt(List<Stand> inKlasse) {
+        return inKlasse.stream().anyMatch(s -> s.teilnehmer().gleichstandUeberholt(s.vollstaendig() ? s.summe() : null));
     }
 
     /** Stand aller nicht abgemeldeten Teilnehmer, nach Teilnehmer-ID. */
     public Map<Long, Stand> staende(long turnierId) {
         List<Teilnehmer> alle = teilnehmer.alleImTurnier(turnierId);
-        int proDistanz = alle.isEmpty() ? Integer.MAX_VALUE : alle.get(0).getTurnier().getTyp().pfeileProDistanz();
+        Map<Long, Integer> proDistanz = new HashMap<>();
+        alle.forEach(x -> proDistanz.put(x.getId(), Auflagen.rundenvorgabe(x).pfeileProDistanz()));
         Map<Long, Map<Integer, Ergebnis>> jeTeilnehmer = new HashMap<>();
         Map<Long, java.util.Set<Integer>> unfertig = new HashMap<>();
         for (var e : ergebnisse.imTurnier(turnierId)) {
             long id = e.getTeilnehmer().getId();
             jeTeilnehmer.computeIfAbsent(id, k -> new TreeMap<>()).put(e.getDistanz(), e.wert());
-            if (!e.fertig(proDistanz)) {
+            // Pfeilzahl je Teilnehmer, nicht die des ersten im Turnier
+            if (!e.fertig(proDistanz.getOrDefault(id, Integer.MAX_VALUE))) {
                 unfertig.computeIfAbsent(id, k -> new java.util.HashSet<>()).add(e.getDistanz());
             }
         }
@@ -97,13 +108,17 @@ public class Auswertung {
      */
     public List<Rang> rangliste(Turnier t, Klasse k, Map<Long, Stand> staende, boolean nurVollstaendige) {
         Map<String, Stand> nachId = new HashMap<>();
-        List<Wertungseintrag> eintraege = staende.values().stream()
-                .filter(s -> s.teilnehmer().getKlasse().getId().equals(k.getId()))
+        List<Stand> inKlasse = staende.values().stream()
+                .filter(s -> s.teilnehmer().getKlasse().getId().equals(k.getId())).toList();
+        // Nach einer Ergebniskorrektur gelten Stechen und Los der Klasse nicht mehr (06_Umsetzung_Review Aufgabe 4).
+        // Hat das Finale schon begonnen, bleibt die Setzliste und damit auch die Entscheidung.
+        boolean ohneEntscheidung = gleichstandUeberholt(inKlasse) && !finalmatches.begonnen(k.getId());
+        List<Wertungseintrag> eintraege = inKlasse.stream()
                 .map(s -> {
                     nachId.put(String.valueOf(s.teilnehmer().getId()), s);
                     boolean gewertet = nurVollstaendige ? s.vollstaendig() : s.begonnen();
                     return new Wertungseintrag(String.valueOf(s.teilnehmer().getId()), gewertet ? s.summe() : null,
-                            s.teilnehmer().getStechen(), s.teilnehmer().getLos());
+                            ohneEntscheidung ? 0 : s.teilnehmer().getStechen(), ohneEntscheidung ? 0 : s.teilnehmer().getLos());
                 }).toList();
         return Rangliste.berechne(t.getTyp().schema(), eintraege).stream()
                 .map(p -> new Rang(p, nachId.get(p.eintrag().id()))).toList();

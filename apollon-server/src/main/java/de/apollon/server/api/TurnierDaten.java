@@ -1,5 +1,6 @@
 package de.apollon.server.api;
 
+import de.apollon.domain.model.Ebene;
 import de.apollon.domain.model.Turniertyp;
 import de.apollon.server.turnier.Turnier;
 
@@ -14,7 +15,8 @@ record TurnierDaten(Long id, String name, Turniertyp typ, String typBezeichnung,
                     boolean meisterschaft, boolean finale, boolean rekorde, boolean mannschaften,
                     String mannschaftsregel, boolean vereinsmannschaften, int wizardSchritt,
                     List<DurchgangDaten> durchgangsplan, List<KlasseDaten> klassen,
-                    String einladung, String bankverbindung, String startkarte, boolean abgeschlossen) {
+                    String einladung, String bankverbindung, String startkarte, boolean abgeschlossen,
+                    int sportjahr, boolean folgendesSportjahr, Ebene ebene) {
 
     record DurchgangDaten(int nummer, String titel, String titelZettel, LocalDate datum, LocalDateTime startzeit) {
     }
@@ -32,6 +34,7 @@ record TurnierDaten(Long id, String name, Turniertyp typ, String typBezeichnung,
                         d.getTitelZettel(), d.getDatum(), d.getStartzeit())).toList(),
                 t.getKlassen().stream().map(k -> new KlasseDaten(k.getNummer(), k.getName(), k.getSpoZiffer(), k.getDurchgang(),
                         k.getFinalEinzel(), k.getStartgeld(), k.getQualiRinge(), k.getQualiAnzahl())).toList(),
-                t.getEinladungText(), t.getBankverbindung(), t.getStartkartenText(), t.isAbgeschlossen());
+                t.getEinladungText(), t.getBankverbindung(), t.getStartkartenText(), t.isAbgeschlossen(),
+                t.getSportjahr(), t.isFolgendesSportjahr(), t.getEbene());
     }
 }

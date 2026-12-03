@@ -35,10 +35,16 @@ export interface TeilnehmerZeile {
   auflage: string | null;
   /** Wählbare Auflagen. Nur bei mehr als einer gibt es eine Wahl. */
   auflagen: { wert: string; text: string }[];
+  /** Höhermeldung für das Sportjahr des Turniers (SpO 0.7.1.1), z. B. "JUNIOREN". */
+  hoehergemeldet: string | null;
+  /** Altersklassen, in die der Schütze höher gemeldet werden kann. */
+  hoehermeldungWahl: { wert: string; text: string }[];
 }
 
 /** Kurznamen der Auflagen wie auf dem Platz. */
-export const AUFLAGE_TEXT: Record<string, string> = { CM40: '40er', DREIFACH_VERTIKAL: 'Spot' };
+export const AUFLAGE_TEXT: Record<string, string> = {
+  CM40: '40er', DREIFACH_VERTIKAL: 'Spot', LAS_VEGAS: 'Las Vegas', CM60: '60-cm-Auflage', CM80: '80-cm-Auflage',
+};
 
 export interface KlassenZaehler {
   nummer: number;
@@ -65,6 +71,7 @@ export interface TeilnehmerListe {
   mannschaften: MannschaftZeile[];
   durchgaenge: number;
   meisterschaft: boolean;
+  sportjahr: number;
 }
 
 export interface Angaben {
@@ -130,6 +137,10 @@ export class TeilnehmerApi {
 
   aendern(turnier: number, id: number, a: Angaben): Observable<TeilnehmerZeile> {
     return this.http.put<TeilnehmerZeile>(`/api/turnier/${turnier}/teilnehmer/${id}`, a);
+  }
+
+  hoehermeldung(turnier: number, id: number, altersklasse: string | null): Observable<TeilnehmerZeile> {
+    return this.http.put<TeilnehmerZeile>(`/api/turnier/${turnier}/teilnehmer/${id}/hoehermeldung`, { altersklasse });
   }
 
   loeschen(turnier: number, id: number): Observable<void> {

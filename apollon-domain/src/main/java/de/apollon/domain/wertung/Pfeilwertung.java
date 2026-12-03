@@ -3,6 +3,7 @@ package de.apollon.domain.wertung;
 import de.apollon.domain.model.Ergebnis;
 import de.apollon.domain.model.Turniertyp;
 import de.apollon.domain.model.Wertungsschema;
+import de.apollon.domain.planung.Rundenvorgabe;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,23 +22,6 @@ public final class Pfeilwertung {
     private Pfeilwertung() {
     }
 
-    /**
-     * Erlaubte Werte in der Reihenfolge der Tastatur.
-     * Halle 10 bis 1 (SpO 6.3.6.1, bei Compound zählt nur die Innenzehn als 10), im Freien zusätzlich X,
-     * Feld 6 bis 1, 3D 11, 10, 8, 5.
-     */
-    public static List<String> werte(Turniertyp typ) {
-        List<String> w = new ArrayList<>();
-        switch (typ) {
-            case HALLE -> { for (int i = 10; i >= 1; i--) w.add(String.valueOf(i)); }
-            case FREILUFT -> { w.add("X"); for (int i = 10; i >= 1; i--) w.add(String.valueOf(i)); }
-            case FELD -> { for (int i = 6; i >= 1; i--) w.add(String.valueOf(i)); }
-            case DREI_D -> w.addAll(List.of("11", "10", "8", "5"));
-        }
-        w.add("M");
-        return w;
-    }
-
     /** Ringwert eines Pfeils. */
     public static int ringe(String pfeil) {
         String p = pfeil.trim().toUpperCase(Locale.ROOT);
@@ -46,17 +30,22 @@ public final class Pfeilwertung {
         return Integer.parseInt(p);
     }
 
-    /** Prüft die Pfeile einer Distanz. Leere Liste ist erlaubt (noch nichts geschossen). */
-    public static List<String> pruefe(Turniertyp typ, List<String> pfeile, int pfeileProDistanz) {
+    /**
+     * Prüft die Pfeile einer Distanz gegen die Rundenvorgabe des Schützen (Pfeilzahl und erlaubte Werte je Auflage,
+     * siehe {@link Rundenvorgabe#werte()}). Leere Liste ist erlaubt (noch nichts geschossen).
+     */
+    public static List<String> pruefe(Rundenvorgabe r, List<String> pfeile) {
         List<String> m = new ArrayList<>();
-        List<String> erlaubt = werte(typ);
-        if (pfeile.size() > pfeileProDistanz) {
-            m.add("Ein Durchgang hat " + pfeileProDistanz + " Pfeile, eingegeben sind " + pfeile.size() + ".");
+        List<String> erlaubt = r.werte();
+        if (pfeile.size() > r.pfeileProDistanz()) {
+            m.add("Ein Durchgang hat " + r.pfeileProDistanz() + " Pfeile, eingegeben sind " + pfeile.size() + ".");
         }
         for (int i = 0; i < pfeile.size(); i++) {
             String p = pfeile.get(i) == null ? "" : pfeile.get(i).trim().toUpperCase(Locale.ROOT);
             if (!erlaubt.contains(p)) {
-                m.add("Pfeil " + (i + 1) + ": \"" + pfeile.get(i) + "\" gibt es hier nicht. Erlaubt: " + String.join(", ", erlaubt) + ".");
+                String wo = r.auflage() == null ? "hier" : "auf der Auflage " + r.auflage().kurz();
+                m.add("Pfeil " + (i + 1) + ": Eine " + pfeile.get(i) + " gibt es " + wo + " nicht. Erlaubt: "
+                        + String.join(", ", erlaubt) + ".");
             }
         }
         return m;

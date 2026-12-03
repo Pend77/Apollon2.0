@@ -13,6 +13,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -71,5 +72,27 @@ class AblaufTest {
         Finaltabelle.pruefeGroesse(16);
         assertThrows(IllegalArgumentException.class, () -> Finaltabelle.pruefeGroesse(12));
         assertFalse(Finaltabelle.GROESSEN.contains(64));
+    }
+
+    /** 04_Offene_Fragen Nr. 12: größte passende Größe nach Teilnehmerzahl, höchstens die Obergrenze aus Wizard 1. */
+    @Test
+    void finalgroesseNachTeilnehmerzahl() {
+        assertEquals(8, Finaltabelle.vorschlag(32, 11));
+        assertEquals(16, Finaltabelle.vorschlag(32, 16));
+        assertEquals(8, Finaltabelle.vorschlag(8, 30));
+        assertEquals(4, Finaltabelle.vorschlag(32, 5));
+        assertEquals(0, Finaltabelle.vorschlag(32, 3));
+    }
+
+    /** Nr. 11 und 12: Das Büro kann ändern. Bei 2 oder 3 Schützen muss es entscheiden (null). */
+    @Test
+    void finalgroesseEffektiv() {
+        assertEquals(8, Finaltabelle.effektiv(32, null, 11));
+        assertEquals(16, Finaltabelle.effektiv(32, 16, 11));
+        assertEquals(0, Finaltabelle.effektiv(32, 0, 11));
+        assertNull(Finaltabelle.effektiv(32, null, 3));
+        assertEquals(4, Finaltabelle.effektiv(32, 4, 3));
+        assertEquals(0, Finaltabelle.effektiv(0, null, 20));
+        assertEquals(0, Finaltabelle.effektiv(32, null, 1));
     }
 }

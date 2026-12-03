@@ -17,19 +17,36 @@ export interface Fall {
   art: 'STECHEN' | 'LOS';
   erledigt: boolean;
   ringe: number;
+  /** Beim Stechen: so viele Plätze sind frei, so viele kommen weiter. */
+  plaetze: number;
   beteiligte: Beteiligter[];
 }
+
+/** Einzel, Mannschaft oder Mixed (Mannschaft und Mixed nur im Freien). */
+export type Wettbewerb = 'EINZEL' | 'MANNSCHAFT' | 'MIXED';
 
 export interface KlassenStand {
   nummer: number;
   name: string;
+  wettbewerb: Wettbewerb;
+  /** Tatsächliche Größe des Finalfelds, 0 = kein Finale. */
   finalgroesse: number;
+  /** Obergrenze aus Wizard 1. */
+  hoechstens: number;
+  schuetzen: number;
+  /** Das Büro muss entscheiden, ob mit so wenigen Schützen ein Finale geschossen wird. */
+  groesseFrage: boolean;
+  groesseGeaendert: boolean;
   vollstaendig: boolean;
   fehlend: number;
   faelle: Fall[];
   auslosungen: string[];
   wiederholbar: boolean;
   finaleBegonnen: boolean;
+  /** Gesetzt, wenn ein Ergebnis nach Stechen oder Los geändert wurde. */
+  hinweis: string | null;
+  /** Nur Mannschaft und Mixed: gewertete Teams, die nicht am Finale teilnehmen (SpO 6.5.3.3). */
+  ohneFinale: string | null;
 }
 
 export interface GleichstandUebersicht {
@@ -39,6 +56,9 @@ export interface GleichstandUebersicht {
   zaehler2: string;
   klassen: KlassenStand[];
   vereinsmannschaftenGebildet: number;
+  /** Mixed-Teams können gebildet werden (Finale und Mannschaften im Freien). */
+  mixedMoeglich: boolean;
+  mixedGebildet: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -49,13 +69,23 @@ export class AuswertungApi {
     return this.http.get<GleichstandUebersicht>(`/api/turnier/${turnier}/gleichstaende`);
   }
 
-  stechen(turnier: number, klasse: number, reihenfolge: number[]): Observable<GleichstandUebersicht> {
-    return this.http.post<GleichstandUebersicht>(`/api/turnier/${turnier}/gleichstaende/stechen`, { klasse, reihenfolge });
+  stechen(turnier: number, klasse: number, weiter: number[], wettbewerb: Wettbewerb = 'EINZEL'): Observable<GleichstandUebersicht> {
+    return this.http.post<GleichstandUebersicht>(`/api/turnier/${turnier}/gleichstaende/stechen`, { klasse, weiter, wettbewerb });
   }
 
-  losen(turnier: number, klasse: number, wiederholen: boolean): Observable<GleichstandUebersicht> {
+  /** groesse 0 = kein Finale, null = Vorschlag nach Teilnehmerzahl. */
+  finalgroesse(turnier: number, klasse: number, groesse: number | null): Observable<GleichstandUebersicht> {
+    return this.http.post<GleichstandUebersicht>(`/api/turnier/${turnier}/gleichstaende/finalgroesse`, { klasse, groesse });
+  }
+
+  losen(turnier: number, klasse: number, wiederholen: boolean, wettbewerb: Wettbewerb = 'EINZEL'): Observable<GleichstandUebersicht> {
     return this.http.post<GleichstandUebersicht>(`/api/turnier/${turnier}/gleichstaende/losen`, null,
-      { params: { klasse, wiederholen } });
+      { params: { klasse, wiederholen, wettbewerb } });
+  }
+
+  /** Je Verein, Bogenart und Altersklasse die beste Frau und der beste Mann. */
+  mixed(turnier: number): Observable<GleichstandUebersicht> {
+    return this.http.post<GleichstandUebersicht>(`/api/turnier/${turnier}/gleichstaende/mixed`, null);
   }
 
   vereinsmannschaften(turnier: number): Observable<GleichstandUebersicht> {

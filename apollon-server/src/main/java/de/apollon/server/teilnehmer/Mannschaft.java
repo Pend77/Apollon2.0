@@ -40,6 +40,29 @@ public class Mannschaft {
     @JoinColumn(name = "verein_id")
     private Verein verein;
 
+    /** TEAM = gemeldete oder automatische Mannschaft, MIXED = in Wizard 6 gebildetes Mixed-Team (Frau und Mann). */
+    public enum Art { TEAM, MIXED }
+
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(nullable = false)
+    private Art art = Art.TEAM;
+
+    /** Stechen und Los für die Setzliste im Mannschafts- oder Mixed-Finale, wie beim Teilnehmer. */
+    @Column(nullable = false)
+    private int stechen;
+
+    @Column(nullable = false)
+    private int los;
+
+    @Column(name = "gleichstand_ringe")
+    private Integer gleichstandRinge;
+
+    @Column(name = "gleichstand_zaehler1")
+    private Integer gleichstandZaehler1;
+
+    @Column(name = "gleichstand_zaehler2")
+    private Integer gleichstandZaehler2;
+
     /** true, wenn in Wizard 6 als Vereinsmannschaft gebildet. */
     @Column(nullable = false)
     private boolean automatisch;
@@ -63,6 +86,33 @@ public class Mannschaft {
         this.automatisch = automatisch;
         this.mitglieder = new ArrayList<>(mitglieder);
     }
+
+    /** Mixed-Team aus einer Frau und einem Mann (SpO 6.5.3.3.2), gebildet in Wizard 6. */
+    public static Mannschaft mixed(Turnier turnier, Klasse klasse, String name, Verein verein, List<Teilnehmer> paar) {
+        Mannschaft m = new Mannschaft(turnier, klasse, name, verein, true, paar);
+        m.art = Art.MIXED;
+        return m;
+    }
+
+    public void gleichstandBezugSetzen(de.apollon.domain.model.Ergebnis summe) {
+        this.gleichstandRinge = summe == null ? null : summe.ringe();
+        this.gleichstandZaehler1 = summe == null ? null : summe.zaehler1();
+        this.gleichstandZaehler2 = summe == null ? null : summe.zaehler2();
+    }
+
+    /** true, wenn Stechen oder Los gesetzt sind, aber für eine andere Summe als die aktuelle. */
+    public boolean gleichstandUeberholt(de.apollon.domain.model.Ergebnis aktuell) {
+        if (stechen == 0 && los == 0) return false;
+        if (gleichstandRinge == null) return false;
+        return aktuell == null || aktuell.ringe() != gleichstandRinge || aktuell.zaehler1() != gleichstandZaehler1
+                || aktuell.zaehler2() != gleichstandZaehler2;
+    }
+
+    public Art getArt() { return art; }
+    public int getStechen() { return stechen; }
+    public void setStechen(int stechen) { this.stechen = stechen; }
+    public int getLos() { return los; }
+    public void setLos(int los) { this.los = los; }
 
     public void mitgliedEntfernen(Teilnehmer t) {
         mitglieder.removeIf(m -> m.getId().equals(t.getId()));

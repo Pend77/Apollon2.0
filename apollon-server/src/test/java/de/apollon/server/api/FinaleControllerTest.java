@@ -121,9 +121,25 @@ class FinaleControllerTest {
         mvc.perform(post(t.basis + "/finale/1/erstellen")).andExpect(status().isBadRequest());
     }
 
-    /** Drei Compound-Schützen bei Finalgröße 8: Viererfeld, Setzplatz 1 hat ein Freilos. */
+    /**
+     * Drei Compound-Schützen bei höchstens 8: Das Büro wird gefragt (04_Offene_Fragen Nr. 11).
+     * Wählt es 4, gibt es ein Viererfeld, Setzplatz 1 hat ein Freilos.
+     */
     @Test
     void kleinesFeldMitFreilos() throws Exception {
+        mvc.perform(get(t.basis + "/gleichstaende"))
+                .andExpect(jsonPath("$.klassen[1].groesseFrage").value(true))
+                .andExpect(jsonPath("$.klassen[1].schuetzen").value(3));
+        mvc.perform(get(t.basis + "/ablauf")).andExpect(jsonPath("$.stationen[5].ampel").value("GELB"));
+        mvc.perform(post(t.basis + "/finale/2/erstellen"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail", containsString("nur 3 Schützen")));
+
+        mvc.perform(post(t.basis + "/gleichstaende/finalgroesse").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"klasse\":2,\"groesse\":4}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.klassen[1].groesseFrage").value(false))
+                .andExpect(jsonPath("$.klassen[1].finalgroesse").value(4));
         mvc.perform(post(t.basis + "/finale/2/erstellen"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[1].satzsystem").value(false))
@@ -131,6 +147,20 @@ class FinaleControllerTest {
                 .andExpect(jsonPath("$[1].runden[0].matches[0].freilos").value(true))
                 .andExpect(jsonPath("$[1].runden[1].matches[0].a.name").value("Ca C"));
         mvc.perform(get(t.basis + "/ablauf")).andExpect(jsonPath("$.stationen[6].ampel").value("GELB"));
+    }
+
+    /** Das Büro entscheidet "kein Finale": die Klasse verschwindet aus Wizard 7. */
+    @Test
+    void bueroWaehltKeinFinale() throws Exception {
+        mvc.perform(post(t.basis + "/gleichstaende/finalgroesse").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"klasse\":2,\"groesse\":0}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.klassen[1].groesseFrage").value(false))
+                .andExpect(jsonPath("$.klassen[1].finalgroesse").value(0));
+        mvc.perform(get(t.basis + "/finale")).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(post(t.basis + "/gleichstaende/finalgroesse").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"klasse\":2,\"groesse\":12}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

@@ -159,7 +159,7 @@ class TeilnehmerControllerTest {
 
     @Test
     void meisterschaftBrauchtGeburtsdatum() throws Exception {
-        basis = "/api/turnier/" + turnierAnlegen("{\"name\":\"M\",\"typ\":\"HALLE\",\"datum\":\"2027-01-16\",\"meisterschaft\":true}");
+        basis = "/api/turnier/" + turnierAnlegen("{\"name\":\"M\",\"typ\":\"HALLE\",\"datum\":\"2027-01-16\",\"meisterschaft\":true,\"ebene\":\"KREIS\"}");
         anlegen("{\"vorname\":\"A\",\"nachname\":\"B\",\"bogen\":\"RECURVE\",\"geschlecht\":\"MAENNLICH\"}", false)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Bei Meisterschaften wird das Geburtsdatum gebraucht."));

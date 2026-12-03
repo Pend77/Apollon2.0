@@ -10,42 +10,74 @@
       <p class="hinweis erfolg">Im Moment ist nichts zu klären.</p>
     }
 
-    @for (k of u.klassen; track k.nummer) {
-      <section class="karte" [class.druck-aus]="druck() !== null && druck() !== k.nummer">
-        <h2>{{ k.name }} <small class="leise">Finale mit {{ k.finalgroesse }}</small></h2>
+    @for (k of u.klassen; track schluessel(k)) {
+      <section class="karte" [class.druck-aus]="druck() !== null && druck() !== schluessel(k)">
+        <h2>{{ k.name }}
+          <small class="leise">{{ k.finalgroesse ? 'Finale mit ' + k.finalgroesse + (k.wettbewerb === 'EINZEL' ? '' : ' Mannschaften') : k.groesseFrage ? 'Finale offen' : 'kein Finale' }}</small>
+        </h2>
+        @if (k.hinweis) { <div class="hinweis warnung" role="alert"><p>{{ k.hinweis }}</p></div> }
+        @if (k.ohneFinale) { <p class="hinweis">{{ k.ohneFinale }}</p> }
         @if (!k.vollstaendig) {
           <p class="leise">Es fehlen noch {{ k.fehlend }} Ergebnisse. Erst dann lässt sich prüfen, ob es Gleichstände gibt.</p>
-        } @else if (!k.faelle.length) {
-          <p class="leise">Kein Gleichstand.</p>
+        } @else if (k.groesseFrage) {
+          <div class="fall">
+            <h3>Soll mit nur {{ k.schuetzen }} Schützen ein Finale geschossen werden?
+              <app-info text="Für das kleinste Finale braucht es 4 Plätze. Mit weniger Schützen bekommt der Beste ein Freilos und ist direkt im Finale. Ohne Finale gilt die Platzierung aus der Qualifikation." />
+            </h3>
+            <div class="knopfreihe">
+              <button type="button" class="knopf zweitrangig" (click)="groesseWaehlen(k, '0')">Nein, die Platzierung gilt</button>
+              <button type="button" class="knopf haupt" (click)="groesseWaehlen(k, '4')">Ja, mit Freilos</button>
+            </div>
+          </div>
+        } @else if (k.wettbewerb !== 'EINZEL') {
+          <p class="leise">{{ k.schuetzen }} Mannschaften werden gewertet.
+            {{ k.finalgroesse ? 'Die besten ' + k.finalgroesse + ' schießen das Finale.' : 'Für ein Finale braucht es mindestens 4.' }}
+            <app-info text="Die Größe richtet sich nach der Zahl der gewerteten Mannschaften: 4, 8 oder 16. Ein Mannschaftsfinale gibt es nur im Freien." />
+          </p>
+          @if (!k.faelle.length) { <p class="leise">Kein Gleichstand.</p> }
+        } @else {
+          <label class="finalgroesse">
+            <span>Wie viele Schützen kommen ins Finale?
+              <app-info text="Vorschlag ist die größte Finalgröße, die zur Zahl der Schützen passt. Ändert sich die Größe, prüft das Programm die Gleichstände neu." />
+            </span>
+            <select [disabled]="k.finaleBegonnen" (change)="groesseWaehlen(k, wert($event))">
+              <option value="" [selected]="!k.groesseGeaendert">passend zu {{ k.schuetzen }} Schützen</option>
+              @for (n of groessen; track n) {
+                <option [value]="n" [selected]="k.groesseGeaendert && k.finalgroesse === n">{{ n }}</option>
+              }
+              <option value="0" [selected]="k.groesseGeaendert && k.finalgroesse === 0">kein Finale</option>
+            </select>
+          </label>
+          @if (!k.faelle.length) { <p class="leise">Kein Gleichstand.</p> }
         }
 
         @for (f of k.faelle; track $index) {
           @if (f.art === 'STECHEN') {
             <div class="fall" [class.erledigt]="f.erledigt">
               <h3>Stechen um den Finaleinzug
-                <app-info text="Haben mehrere Schützen an der Grenze zum Finale dieselbe Ringzahl, wird gestochen. Die Zehner zählen dabei nicht (SpO 6.4.3.1.1 und 6.5.3.1.1)." />
+                <app-info text="Haben mehrere Schützen oder Mannschaften an der Grenze zum Finale dieselbe Ringzahl, wird gestochen. Die Zehner zählen dabei nicht (SpO 6.4.3.1.1 und 6.5.3.1.1)." />
               </h3>
               <p>{{ namen(f.beteiligte) }} haben je <strong>{{ f.ringe }} Ringe</strong>.</p>
               @if (f.erledigt) {
-                <p class="hinweis erfolg">Geklärt: {{ geklaert(f.beteiligte) }}.</p>
+                <p class="hinweis erfolg">Geklärt: {{ geklaert(f.beteiligte) }} {{ f.plaetze === 1 ? 'kommt' : 'kommen' }} weiter.</p>
               }
               @if (!k.finaleBegonnen) {
-                <p><strong>Wer hat gewonnen?</strong> Bitte die Schützen in der Reihenfolge antippen, in der sie das Stechen beendet haben.</p>
+                <p><strong>Wer kommt weiter?</strong> ({{ f.plaetze }} {{ f.plaetze === 1 ? 'Platz' : 'Plätze' }} frei)
+                  <app-info text="Das Stechen entscheidet nur, wer ins Finale kommt. Die Reihenfolge danach ergibt sich wieder aus den Zehnern und Neunern." />
+                </p>
                 <div class="namenskacheln">
                   @for (b of f.beteiligte; track b.id) {
-                    <button type="button" class="namenskachel" [class.gewaehlt]="platzImStechen(k, b) > 0" (click)="antippen(k, b)">
-                      @if (platzImStechen(k, b)) { <strong>{{ platzImStechen(k, b) }}.</strong> }
+                    <label class="namenskachel" [class.gewaehlt]="gewaehlt(k, b)">
+                      <input type="checkbox" [checked]="gewaehlt(k, b)" (change)="antippen(k, b)"
+                             [disabled]="!gewaehlt(k, b) && anzahlGewaehlt(k) >= f.plaetze" />
                       {{ b.name }}<span class="leise">{{ b.verein ?? '' }}</span>
-                    </button>
+                    </label>
                   }
                 </div>
                 <div class="knopfreihe">
                   <button type="button" class="knopf zweitrangig" (click)="drucken(k)">Stechzettel drucken</button>
-                  <span>
-                    <button type="button" class="knopf link" (click)="zuruecksetzen(k)">neu antippen</button>
-                    <button type="button" class="knopf haupt" [disabled]="(reihenfolge()[k.nummer] ?? []).length !== f.beteiligte.length"
-                            (click)="stechenSpeichern(k)">Reihenfolge speichern</button>
-                  </span>
+                  <button type="button" class="knopf haupt" [disabled]="anzahlGewaehlt(k) !== f.plaetze"
+                          (click)="stechenSpeichern(k)">Speichern</button>
                 </div>
               }
             </div>
@@ -72,6 +104,18 @@
           </div>
         }
         @if (k.finaleBegonnen) { <p class="leise">Das Finale hat begonnen. Die Setzliste steht fest.</p> }
+      </section>
+    }
+
+    @if (u.mixedMoeglich) {
+      <section class="karte druck-aus-immer">
+        <h2>Soll es ein Mixed-Finale geben?
+          <app-info text="Je Verein, Bogen und Altersklasse bilden die beste Frau und der beste Mann der Qualifikation ein Mixed-Team. Ab 4 Teams gibt es ein Finale." />
+        </h2>
+        <p>{{ u.mixedGebildet ? u.mixedGebildet + ' Mixed-Teams sind gebildet.' : 'Noch keine gebildet.' }}</p>
+        <button type="button" class="knopf zweitrangig" (click)="mixed()">
+          {{ u.mixedGebildet ? 'Neu bilden' : 'Mixed-Teams bilden' }}
+        </button>
       </section>
     }
 

@@ -7,17 +7,20 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
- * Bildet Vereinsmannschaften automatisch (Apollon Handbuch 3.7 und 13.2.1).
+ * Bildet Vereinsmannschaften automatisch (Apollon Handbuch 3.7 und 13.2.1). Gruppiert wird nach Vereins-ID.
  * Annahme: Je Verein werden die besten Schützen der erlaubten Klassen zu Mannschaft I, II usw.
  * zusammengefasst. Reste unter der Mannschaftsgröße verfallen. Siehe offene Frage 11.
  */
 public final class Vereinsmannschaften {
 
-    public record Kandidat(String id, String verein, Ergebnis ergebnis) {
+    /**
+     * @param vereinId Schlüssel für die Gruppierung (06_Umsetzung_Review Aufgabe 12), Schreibweisen des Namens zählen nicht
+     * @param verein   Name für die Anzeige
+     */
+    public record Kandidat(String id, String vereinId, String verein, Ergebnis ergebnis) {
     }
 
     public record Vorschlag(String name, String verein, List<String> mitglieder) {
@@ -33,10 +36,10 @@ public final class Vereinsmannschaften {
         Map<String, List<Kandidat>> jeVerein = new LinkedHashMap<>();
         Map<String, String> anzeigeName = new LinkedHashMap<>();
         for (Kandidat k : kandidaten) {
-            if (k.ergebnis() == null || k.verein() == null || k.verein().isBlank()) continue;
-            String key = k.verein().trim().toLowerCase(Locale.GERMAN);
+            if (k.ergebnis() == null || k.vereinId() == null) continue;
+            String key = k.vereinId();
             jeVerein.computeIfAbsent(key, x -> new ArrayList<>()).add(k);
-            anzeigeName.putIfAbsent(key, k.verein().trim());
+            anzeigeName.putIfAbsent(key, k.verein() == null ? "" : k.verein().trim());
         }
         List<Vorschlag> out = new ArrayList<>();
         for (var eintrag : jeVerein.entrySet()) {

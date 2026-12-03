@@ -1,3 +1,4 @@
+import { Info } from '../shared/info';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -13,7 +14,7 @@ type Einstieg = 'neu' | 'stamm' | 'datei';
 /** Wizard 2 "Teilnehmer erfassen" (docs/02_Wizards.md W2). */
 @Component({
   selector: 'app-teilnehmer-seite',
-  imports: [RouterLink, NeuEingeben, StammUebernehmen, DateiImport, Mannschaften],
+  imports: [RouterLink, NeuEingeben, StammUebernehmen, DateiImport, Mannschaften, Info],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './teilnehmer-seite.html',
 })
@@ -76,6 +77,17 @@ export class TeilnehmerSeite {
         abmeldungMannschaft: aenderung.abmeldungMannschaft,
         auflage: aenderung.auflage,
       }));
+      this.bearbeitet.set({ ...neu, mannschaft: t.mannschaft });
+      await this.laden();
+    } catch (e) {
+      this.fehler.set(fehlertext(e));
+    }
+  }
+
+  /** "Ist der Schütze höher gemeldet?" Leer = nein. Ein Wechsel der Klasse löscht den Startplatz. */
+  protected async hoehermelden(t: TeilnehmerZeile, altersklasse: string): Promise<void> {
+    try {
+      const neu = await firstValueFrom(this.api.hoehermeldung(this.turnier(), t.id, altersklasse || null));
       this.bearbeitet.set({ ...neu, mannschaft: t.mannschaft });
       await this.laden();
     } catch (e) {

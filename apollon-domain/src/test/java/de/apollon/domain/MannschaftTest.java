@@ -27,8 +27,40 @@ class MannschaftTest {
         assertEquals(List.of("c"), r.gestrichen());
     }
 
+    /** SpO 0.7.2.2: nur komplette Mannschaften. Ein fehlendes Ergebnis lässt sie platzen. */
     @Test
-    void fehlendesErgebnisLaesstMannschaftPlatzen() {
+    void spoRegelFehlendesErgebnisGeplatzt() {
+        assertTrue(Mannschaftswertung.werte(List.of(new Mitglied("a", new Ergebnis(500, 0, 0)),
+                new Mitglied("b", new Ergebnis(500, 0, 0)), new Mitglied("c", null)),
+                Mannschaftsregel.SPO, Wertungsschema.HALLE).geplatzt());
+    }
+
+    /** Freie Regel: 4 Schützen, einer ohne Ergebnis. Die 3 anderen zählen, der ohne Ergebnis ist gestrichen. */
+    @Test
+    void freieRegelEinErgebnisFehltWirdGewertet() {
+        Mannschaftsergebnis r = Mannschaftswertung.werte(List.of(
+                new Mitglied("a", new Ergebnis(500, 0, 0)), new Mitglied("b", null),
+                new Mitglied("c", new Ergebnis(480, 0, 0)), new Mitglied("d", new Ergebnis(510, 0, 0))),
+                Mannschaftsregel.APOLLON, Wertungsschema.HALLE);
+        assertEquals(false, r.geplatzt());
+        assertEquals(1490, r.summe().ringe());
+        assertEquals(List.of("b"), r.gestrichen());
+    }
+
+    /** Freie Regel: 4 Schützen, zwei ohne Ergebnis. Weniger als 3 Ergebnisse, die Mannschaft platzt. */
+    @Test
+    void freieRegelZweiErgebnisseFehlenGeplatzt() {
+        assertTrue(Mannschaftswertung.werte(List.of(
+                new Mitglied("a", new Ergebnis(500, 0, 0)), new Mitglied("b", null),
+                new Mitglied("c", null), new Mitglied("d", new Ergebnis(510, 0, 0))),
+                Mannschaftsregel.APOLLON, Wertungsschema.HALLE).geplatzt());
+    }
+
+    /** Freie Regel: Eine Zweiermannschaft wird mit beiden Ergebnissen gewertet, fehlt eines, platzt sie. */
+    @Test
+    void freieRegelZweiermannschaft() {
+        assertEquals(990, Mannschaftswertung.werte(List.of(new Mitglied("a", new Ergebnis(500, 0, 0)),
+                new Mitglied("b", new Ergebnis(490, 0, 0))), Mannschaftsregel.APOLLON, Wertungsschema.HALLE).summe().ringe());
         assertTrue(Mannschaftswertung.werte(List.of(new Mitglied("a", new Ergebnis(1, 0, 0)),
                 new Mitglied("b", null)), Mannschaftsregel.APOLLON, Wertungsschema.HALLE).geplatzt());
     }
@@ -42,10 +74,10 @@ class MannschaftTest {
     @Test
     void vereinsmannschaftenWerdenNachLeistungGebildet() {
         List<Kandidat> k = List.of(
-                new Kandidat("1", "BSV Nord", new Ergebnis(500, 0, 0)), new Kandidat("2", "bsv nord ", new Ergebnis(510, 0, 0)),
-                new Kandidat("3", "BSV Nord", new Ergebnis(520, 0, 0)), new Kandidat("4", "BSV Nord", new Ergebnis(400, 0, 0)),
-                new Kandidat("5", "BSV Nord", new Ergebnis(410, 0, 0)), new Kandidat("6", "BSV Nord", new Ergebnis(420, 0, 0)),
-                new Kandidat("7", "BSV Nord", new Ergebnis(300, 0, 0)), new Kandidat("8", "SV Süd", new Ergebnis(450, 0, 0)));
+                new Kandidat("1", "1", "BSV Nord", new Ergebnis(500, 0, 0)), new Kandidat("2", "1", "bsv nord ", new Ergebnis(510, 0, 0)),
+                new Kandidat("3", "1", "BSV Nord", new Ergebnis(520, 0, 0)), new Kandidat("4", "1", "BSV Nord", new Ergebnis(400, 0, 0)),
+                new Kandidat("5", "1", "BSV Nord", new Ergebnis(410, 0, 0)), new Kandidat("6", "1", "BSV Nord", new Ergebnis(420, 0, 0)),
+                new Kandidat("7", "1", "BSV Nord", new Ergebnis(300, 0, 0)), new Kandidat("8", "2", "SV Süd", new Ergebnis(450, 0, 0)));
         var v = Vereinsmannschaften.bilde(k, 3, Wertungsschema.HALLE);
         assertEquals(2, v.size());
         assertEquals("BSV Nord I", v.get(0).name());

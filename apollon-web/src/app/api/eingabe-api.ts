@@ -37,6 +37,13 @@ export interface EingabeSchuetze {
   name: string;
   klasse: string;
   distanzen: number;
+  /** Rundenvorgabe dieses Schützen aus dem Fachkern. */
+  pfeileProDistanz: number;
+  pfeileProPasse: number;
+  /** Erlaubte Werte auf seiner Auflage, z. B. beim Spot 10 bis 6 und M. */
+  pfeilwerte: string[];
+  /** Kurzname der Auflage oder null (Feld, 3D). */
+  auflage: string | null;
   ergebnisse: DistanzWert[];
 }
 

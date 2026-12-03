@@ -39,10 +39,8 @@ import { Cursor, erstesLeeres, laufendeSummen, ohneLuecken, passe, passeKomplett
                                   [attr.aria-label]="s.name + ' ' + passenwort() + ' ' + (p + 1) + ' Pfeil ' + (r * spalten().length + i + 1)">{{ w ?? '' }}</button>
                         </td>
                       }
-                      @if (r === 0) {
-                        <td class="summe" [attr.rowspan]="reihen().length">{{ passensumme(si, p) }}</td>
-                        <td class="gesamt" [attr.rowspan]="reihen().length">{{ laufend(si)[p] ?? '' }}</td>
-                      }
+                      <td class="summe">{{ reihensumme(si, p, r) }}</td>
+                      <td class="gesamt">{{ laufend(si)[p * reihen().length + r] ?? '' }}</td>
                     </tr>
                   }
                 }
@@ -59,7 +57,7 @@ import { Cursor, erstesLeeres, laufendeSummen, ohneLuecken, passe, passeKomplett
 
     @if (cursor()) {
       <div class="tastatur" role="group" aria-label="Pfeilwert">
-        @for (w of u().pfeilwerte; track w) {
+        @for (w of tastatur(); track w) {
           <button type="button" [class]="'taste wert-' + farbe(w)" (click)="tippen(w)">{{ w }}</button>
         }
         <button type="button" class="taste loeschen" (click)="loeschen()" aria-label="Pfeil löschen">⌫</button>
@@ -97,11 +95,21 @@ export class PfeilEingabe {
   protected readonly meldung = signal<string | null>(null);
   protected readonly speichert = signal(false);
 
-  protected readonly proPasse = computed(() => this.u().pfeileProPasse);
-  protected readonly passen = computed(() => passenAnzahl(this.u().pfeileProDistanz, this.proPasse()));
-  /** Pfeile je Schütze in dieser Distanz, 0 = schießt diese Distanz nicht. */
+  /**
+   * Pfeile je Passe. Nach SpO hängt sie nur am Turniertyp, ist also auf einer Scheibe für alle gleich.
+   * Die Eingabe läuft Passe für Passe über alle Schützen, deshalb ein Wert je Scheibe.
+   */
+  protected readonly proPasse = computed(() => this.daten().schuetzen[0]?.pfeileProPasse ?? this.u().pfeileProPasse);
+  /** Pfeile je Schütze in dieser Distanz aus seiner Rundenvorgabe, 0 = schießt diese Distanz nicht. */
   protected readonly soll = computed(() =>
-    this.daten().schuetzen.map((s) => (s.distanzen >= this.distanz() ? this.u().pfeileProDistanz : 0)));
+    this.daten().schuetzen.map((s) => (s.distanzen >= this.distanz() ? s.pfeileProDistanz : 0)));
+  protected readonly passen = computed(() => passenAnzahl(Math.max(0, ...this.soll()), this.proPasse()));
+  /** Tastatur mit den erlaubten Werten der Auflage des Schützen, bei dem der Cursor steht. */
+  protected readonly tastatur = computed(() => {
+    const c = this.cursor();
+    const s = c ? this.daten().schuetzen[c.schuetze] : undefined;
+    return s?.pfeilwerte ?? this.u().pfeilwerte;
+  });
   protected readonly passenwort = computed(() => (this.u().typ === 'FELD' || this.u().typ === 'DREI_D' ? 'Ziel' : 'Passe'));
 
   constructor() {
@@ -132,7 +140,7 @@ export class PfeilEingabe {
   /** Schützen, die in diesem Durchgang schießen (Index in daten().schuetzen). */
   protected readonly aktive = computed(() => this.soll().map((s, i) => (s > 0 ? i : -1)).filter((i) => i >= 0));
   protected readonly passenNummern = computed(() => Array.from({ length: this.passen() }, (_, i) => i));
-  /** Höchstens 3 Pfeile je Reihe wie auf dem Schießzettel. Im Freien (6 je Passe) zwei Reihen je Passe. */
+  /** Höchstens 3 Pfeile je Reihe wie auf dem Schießzettel. Im Freien (6 je Passe) zwei Reihen je Passe, jede mit eigener Summe. */
   protected readonly spalten = computed(() => Array.from({ length: Math.min(3, this.proPasse()) }, (_, i) => i + 1));
   protected readonly reihen = computed(() => Array.from({ length: Math.ceil(this.proPasse() / 3) }, (_, i) => i));
   protected readonly cursorPasse = computed(() => {
@@ -140,13 +148,15 @@ export class PfeilEingabe {
     return c ? Math.floor(c.pfeil / this.proPasse()) : -1;
   });
 
-  protected passensumme(si: number, p: number): number | string {
-    const f = passe(this.pfeile()[si] ?? [], p, this.proPasse());
+  /** Summe einer Reihe. Im Freien hat jede der zwei Reihen einer Passe ihre eigene Summe (04_Offene_Fragen Nr. 19). */
+  protected reihensumme(si: number, p: number, r: number): number | string {
+    const f = passe(this.pfeile()[si] ?? [], p * this.reihen().length + r, this.spalten().length);
     return f.some((x) => x) ? summe(f) : '';
   }
 
+  /** Laufende Gesamtsumme nach jeder Reihe. */
   protected laufend(si: number): (number | null)[] {
-    return laufendeSummen(this.pfeile()[si] ?? [], this.proPasse(), this.passen());
+    return laufendeSummen(this.pfeile()[si] ?? [], this.spalten().length, this.passen() * this.reihen().length);
   }
 
   protected gesamt(si: number): number {

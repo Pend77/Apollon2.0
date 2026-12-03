@@ -14,7 +14,7 @@ import {
 } from './entwurf';
 
 const FELD: TypVorschlag = {
-  typ: 'FELD', bezeichnung: 'Feld', standardDistanzen: 2, maxDistanzen: 2, pfeileProDistanz: 72,
+  typ: 'FELD', bezeichnung: 'Feld', standardDistanzen: 2, maxDistanzen: 2, pfeileProDistanz: 36,
   maxScheiben: 80, zaehler1: '6er', zaehler2: '5er', finaleMoeglich: false, maxDurchgaenge: 6,
 };
 
@@ -107,5 +107,13 @@ describe('Wizard 1 Entwurf', () => {
     const mitFinale = anfrage({ ...e, finale: true, meisterschaft: true });
     expect(mitFinale.klassen[0].finalgroesse).toBe(16);
     expect(mitFinale.meisterschaftsdaten?.startgeld).toBe(10);
+  });
+
+  it('verlangt bei Meisterschaft die Ebene und schickt sie nur dann mit', () => {
+    const e = { ...neuerEntwurf(new Date(2026, 10, 15)), schritt: 4, meisterschaft: true };
+    expect(fehlerImSchritt(e)).toEqual(['Auf welcher Ebene wird die Meisterschaft geschossen?']);
+    expect(fehlerImSchritt({ ...e, ebene: 'KREIS' })).toEqual([]);
+    expect(anfrage({ ...e, ebene: 'KREIS', folgendesSportjahr: true }).ebene).toBe('KREIS');
+    expect(anfrage({ ...e, ebene: 'KREIS', meisterschaft: false, folgendesSportjahr: true })).toMatchObject({ ebene: null, folgendesSportjahr: false });
   });
 });

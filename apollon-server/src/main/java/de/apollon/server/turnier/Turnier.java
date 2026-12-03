@@ -3,6 +3,7 @@ package de.apollon.server.turnier;
 import de.apollon.domain.finale.Finaltabelle;
 import de.apollon.domain.klassen.Klassenschluessel;
 import de.apollon.domain.mannschaft.Mannschaftsregel;
+import de.apollon.domain.model.Ebene;
 import de.apollon.domain.model.Turniertyp;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -47,6 +48,14 @@ public class Turnier {
     private boolean meisterschaft;
     private boolean finale;
     private boolean rekorde;
+
+    /** SpO 0.1.5: Klassen des folgenden Sportjahres (Meisterschaften bis drei Monate vor Beginn). */
+    @Column(name = "folgendes_sportjahr")
+    private boolean folgendesSportjahr;
+
+    /** Ebene der Meisterschaft, null ohne Meisterschaft oder bei älteren Turnieren (SpO 0.1.5). */
+    @Enumerated(EnumType.STRING)
+    private Ebene ebene;
     private boolean mannschaften;
 
     /** Schlüssel aus {@link Mannschaftsregel#ALLE}, nur gesetzt wenn Mannschaften geschossen werden. */
@@ -110,6 +119,15 @@ public class Turnier {
     public boolean isMeisterschaft() { return meisterschaft; }
     public boolean isFinale() { return finale; }
     public boolean isRekorde() { return rekorde; }
+    public boolean isFolgendesSportjahr() { return folgendesSportjahr; }
+    public void setFolgendesSportjahr(boolean folgendesSportjahr) { this.folgendesSportjahr = folgendesSportjahr; }
+    public Ebene getEbene() { return ebene; }
+    public void setEbene(Ebene ebene) { this.ebene = ebene; }
+
+    /** Sportjahr, nach dem die Altersklassen ermittelt werden (SpO 0.1.5 und 0.7.1). */
+    public int getSportjahr() {
+        return de.apollon.domain.klassen.Klassenermittlung.sportjahr(datum, folgendesSportjahr);
+    }
     public boolean isMannschaften() { return mannschaften; }
     public String getMannschaftsregel() { return mannschaftsregel; }
     public boolean isVereinsmannschaften() { return vereinsmannschaften; }

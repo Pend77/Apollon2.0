@@ -47,10 +47,13 @@ class PfeilwertungTest {
 
     @Test
     void pruefung() {
-        assertTrue(Pfeilwertung.pruefe(Turniertyp.HALLE, List.of("10", "m"), 30).isEmpty());
-        assertFalse(Pfeilwertung.pruefe(Turniertyp.HALLE, List.of("X"), 30).isEmpty());
-        assertFalse(Pfeilwertung.pruefe(Turniertyp.DREI_D, List.of("9"), 48).isEmpty());
-        assertEquals(1, Pfeilwertung.pruefe(Turniertyp.FELD, List.of("6", "6", "6", "6"), 3).size());
+        var halle = de.apollon.domain.planung.Rundenvorgabe.fuer(Turniertyp.HALLE, 2,
+                de.apollon.domain.model.Bogenart.RECURVE, de.apollon.domain.model.Altersklasse.HERREN, false, null);
+        assertTrue(Pfeilwertung.pruefe(halle, List.of("10", "m")).isEmpty());
+        assertFalse(Pfeilwertung.pruefe(halle, List.of("X")).isEmpty());
+        var dreiD = de.apollon.domain.planung.Rundenvorgabe.fuer(Turniertyp.DREI_D, 2,
+                de.apollon.domain.model.Bogenart.RECURVE, de.apollon.domain.model.Altersklasse.HERREN, false, null);
+        assertFalse(Pfeilwertung.pruefe(dreiD, List.of("9")).isEmpty());
     }
 
     /** Aus Pfeilen berechnete Ergebnisse sind immer plausibel. */
@@ -61,11 +64,5 @@ class PfeilwertungTest {
         var a = Pfeilwertung.werte(Turniertyp.HALLE, dreissig);
         assertTrue(Plausibilitaet.pruefe(a.ergebnis(), 30, Turniertyp.HALLE.schema()).isEmpty());
         assertEquals(270, a.ergebnis().ringe());
-    }
-
-    @Test
-    void tastaturJeTyp() {
-        assertEquals("X", Pfeilwertung.werte(Turniertyp.FREILUFT).get(0));
-        assertEquals(List.of("11", "10", "8", "5", "M"), Pfeilwertung.werte(Turniertyp.DREI_D));
     }
 }

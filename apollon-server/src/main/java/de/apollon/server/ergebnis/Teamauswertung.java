@@ -1,0 +1,156 @@
+package de.apollon.server.ergebnis;
+
+import de.apollon.domain.finale.Teamfinale;
+import de.apollon.domain.finale.Wettbewerb;
+import de.apollon.domain.mannschaft.Mannschaftsergebnis;
+import de.apollon.domain.mannschaft.Mannschaftsregel;
+import de.apollon.domain.mannschaft.Mannschaftswertung;
+import de.apollon.domain.model.Altersklasse;
+import de.apollon.domain.model.Ergebnis;
+import de.apollon.domain.wertung.Platzierung;
+import de.apollon.domain.wertung.Rangliste;
+import de.apollon.domain.wertung.Wertungseintrag;
+import de.apollon.server.teilnehmer.Mannschaft;
+import de.apollon.server.teilnehmer.MannschaftRepository;
+import de.apollon.server.teilnehmer.Teilnehmer;
+import de.apollon.server.turnier.Klasse;
+import de.apollon.server.turnier.Turnier;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * Mannschaftsergebnisse für Mannschafts- und Mixed-Finale (06_Umsetzung_Review Aufgabe 7, docs/02_Wizards.md W7).
+ * Gemeinsame Quelle für Wizard 6 (Gleichstände), Wizard 7 (Setzliste) und die Ergebnisliste.
+ */
+@Service
+@Transactional(readOnly = true)
+public class Teamauswertung {
+
+    /**
+     * Ein Team mit seinem Ergebnis.
+     *
+     * @param summe    null, wenn das Team geplatzt ist oder noch Ergebnisse fehlen
+     * @param gewertet Zahl der gewerteten Schützen, 0 ohne Summe
+     */
+    public record Team(Mannschaft mannschaft, Ergebnis summe, int gewertet) {
+        public String id() {
+            return String.valueOf(mannschaft.getId());
+        }
+    }
+
+    /**
+     * Ein Mannschafts- oder Mixed-Wettbewerb.
+     *
+     * @param klasse  bei Mannschaft die Klasse, beim Mixed die Klasse der Männer (Anker für Finalbaum und Auslosung)
+     * @param fehlend Mitglieder, deren Ergebnis noch fehlt
+     */
+    public record Wettkampf(Wettbewerb wettbewerb, Klasse klasse, String name, List<Team> teams, int fehlend) {
+        public boolean vollstaendig() {
+            return fehlend == 0 && !teams.isEmpty();
+        }
+
+        public List<Team> gewertet() {
+            return teams.stream().filter(x -> x.summe() != null).toList();
+        }
+
+        /** Teams, die am Finale teilnehmen dürfen (SpO 6.5.3.3, {@link Teamfinale#finalfaehig}). */
+        public List<Team> finalfaehig() {
+            return gewertet().stream().filter(x -> Teamfinale.finalfaehig(wettbewerb, x.gewertet())).toList();
+        }
+
+        /** Gewertete Teams, die nicht finalfähig sind, z. B. Zweiermannschaften der freien Regel. */
+        public int nichtFinalfaehig() {
+            return gewertet().size() - finalfaehig().size();
+        }
+    }
+
+    private final MannschaftRepository mannschaften;
+
+    public Teamauswertung(MannschaftRepository mannschaften) {
+        this.mannschaften = mannschaften;
+    }
+
+    /** true, wenn im Turnier Mannschafts- und Mixed-Finale geschossen werden (SpO 6.5.3.3: nur im Freien). */
+    public static boolean aktiv(Turnier t) {
+        return t.isFinale() && t.isMannschaften() && Teamfinale.moeglich(t.getTyp());
+    }
+
+    /** Alle Wettbewerbe des Turniers: je Klasse mit gemeldeten Mannschaften, je Mixed-Anker mit gebildeten Teams. */
+    public List<Wettkampf> wettkaempfe(Turnier t, Map<Long, Auswertung.Stand> staende) {
+        if (!aktiv(t)) return List.of();
+        List<Wettkampf> out = new ArrayList<>();
+        Map<Klasse, List<Mannschaft>> teams = new LinkedHashMap<>();
+        t.getKlassen().forEach(k -> teams.put(k, new ArrayList<>()));
+        mannschaften.alleImTurnier(t.getId()).stream().filter(m -> !m.isAutomatisch())
+                .forEach(m -> teams.computeIfAbsent(m.getKlasse(), k -> new ArrayList<>()).add(m));
+        teams.forEach((k, liste) -> {
+            if (!liste.isEmpty()) out.add(wettkampf(t, Wettbewerb.MANNSCHAFT, k, k.getName() + " Mannschaft", liste, staende));
+        });
+        Map<Klasse, List<Mannschaft>> mixed = new LinkedHashMap<>();
+        mannschaften.mixedImTurnier(t.getId()).forEach(m -> mixed.computeIfAbsent(m.getKlasse(), k -> new ArrayList<>()).add(m));
+        mixed.forEach((k, liste) -> out.add(wettkampf(t, Wettbewerb.MIXED, k, mixedName(k), liste, staende)));
+        return out;
+    }
+
+    public Optional<Wettkampf> wettkampf(Turnier t, Klasse k, Wettbewerb w, Map<Long, Auswertung.Stand> staende) {
+        return wettkaempfe(t, staende).stream()
+                .filter(x -> x.wettbewerb() == w && x.klasse().getId().equals(k.getId())).findFirst();
+    }
+
+    /** "Recurve Mixed", bei Jugendlichen und Älteren mit Altersklasse, z. B. "Recurve Junioren Mixed". */
+    public static String mixedName(Klasse maenner) {
+        Altersklasse ak = maenner.getAltersklasse();
+        return maenner.getBogenart().bezeichnung()
+                + (ak == Altersklasse.HERREN ? "" : " " + ak.bezeichnung(de.apollon.domain.model.Geschlecht.MAENNLICH))
+                + " Mixed";
+    }
+
+    private Wettkampf wettkampf(Turnier t, Wettbewerb w, Klasse k, String name, List<Mannschaft> liste,
+                                Map<Long, Auswertung.Stand> staende) {
+        List<Team> teams = new ArrayList<>();
+        int fehlend = 0;
+        for (Mannschaft m : liste) {
+            List<Teilnehmer> mitglieder = m.getMitglieder().stream()
+                    .filter(x -> !x.isAbmeldungMannschaft() && staende.containsKey(x.getId())).toList();
+            fehlend += (int) mitglieder.stream().filter(x -> !staende.get(x.getId()).vollstaendig()).count();
+            Mannschaftsergebnis e = ergebnis(t, w, mitglieder, staende);
+            teams.add(e == null || e.geplatzt() ? new Team(m, null, 0) : new Team(m, e.summe(), e.gewertet().size()));
+        }
+        return new Wettkampf(w, k, name, teams, fehlend);
+    }
+
+    /**
+     * Mannschaft: Wertung nach der Regel des Turniers (SpO 0.7.2.2 oder frei). Mixed: Frau und Mann zählen beide
+     * (SpO 6.5.3.3.2).
+     */
+    private static Mannschaftsergebnis ergebnis(Turnier t, Wettbewerb w, List<Teilnehmer> mitglieder, Map<Long, Auswertung.Stand> staende) {
+        Mannschaftsregel regel = w == Wettbewerb.MIXED ? Mannschaftsregel.MIXED : t.getMannschaftsregel() == null ? Mannschaftsregel.SPO : Mannschaftsregel.vonSchluessel(t.getMannschaftsregel());
+        if (mitglieder.size() < regel.minSchuetzen() || mitglieder.size() > regel.maxSchuetzen()) return null;
+        return Mannschaftswertung.werte(mitglieder.stream().map(x -> {
+            Auswertung.Stand s = staende.get(x.getId());
+            return new Mannschaftswertung.Mitglied(String.valueOf(x.getId()), s.vollstaendig() ? s.summe() : null);
+        }).toList(), regel, t.getTyp().schema());
+    }
+
+    /** Stechen oder Los wurden für eine andere Summe gesetzt als die aktuelle (06_Umsetzung_Review Aufgabe 4). */
+    public static boolean ueberholt(Wettkampf w) {
+        return w.teams().stream().anyMatch(x -> x.mannschaft().gleichstandUeberholt(x.summe()));
+    }
+
+    /** Wertungseinträge der finalfähigen Teams für Setzliste, Stechen und Los. */
+    public static List<Wertungseintrag> eintraege(Wettkampf w, boolean ohneEntscheidung) {
+        return w.finalfaehig().stream().map(x -> new Wertungseintrag(x.id(), x.summe(),
+                ohneEntscheidung ? 0 : x.mannschaft().getStechen(), ohneEntscheidung ? 0 : x.mannschaft().getLos())).toList();
+    }
+
+    /** Rangliste der gewerteten Teams mit Setzposition für die Finaltabelle. */
+    public static List<Platzierung> rangliste(Turnier t, Wettkampf w, boolean ohneEntscheidung) {
+        return Rangliste.berechne(t.getTyp().schema(), eintraege(w, ohneEntscheidung));
+    }
+}

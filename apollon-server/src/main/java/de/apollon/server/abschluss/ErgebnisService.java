@@ -3,6 +3,8 @@ package de.apollon.server.abschluss;
 import de.apollon.domain.export.CsvExport;
 import de.apollon.domain.export.ExportVorlage;
 import de.apollon.domain.finale.Endplatzierung;
+import de.apollon.domain.finale.Wettbewerb;
+import de.apollon.server.ergebnis.Teamauswertung;
 import de.apollon.domain.mannschaft.Mannschaftsergebnis;
 import de.apollon.domain.mannschaft.Mannschaftsregel;
 import de.apollon.domain.mannschaft.Mannschaftswertung;
@@ -48,8 +50,12 @@ public class ErgebnisService {
     public record Mitglied(String name, Integer ringe, boolean gestrichen) {
     }
 
+    /** @param ausFinale Platz aus dem Mannschafts- oder Mixed-Finale */
     public record MannschaftZeile(Integer platz, String name, String verein, List<Mitglied> mitglieder, Integer ringe,
-                                  Integer zaehler1, Integer zaehler2, boolean geplatzt) {
+                                  Integer zaehler1, Integer zaehler2, boolean geplatzt, Long id, boolean ausFinale) {
+        MannschaftZeile mitPlatz(Integer neu, boolean finale) {
+            return new MannschaftZeile(neu, name, verein, mitglieder, ringe, zaehler1, zaehler2, geplatzt, id, finale);
+        }
     }
 
     public record MannschaftListe(String titel, List<MannschaftZeile> zeilen) {
@@ -110,7 +116,7 @@ public class ErgebnisService {
         }
         return new Ergebnisse(t.getName(), t.getGesamttitel(), t.getTyp().bezeichnung(), t.getDatum(), t.getOrt(),
                 t.getTyp().schema().zaehler1(), t.getTyp().schema().zaehler2(), t.getDurchgaenge(), t.isMeisterschaft(),
-                t.isAbgeschlossen(), klassen, t.isMannschaften() ? mannschaftslisten(t, staende) : List.of(), quali);
+                t.isAbgeschlossen(), klassen, t.isMannschaften() ? mannschaftslisten(t, staende, durchgang == null) : List.of(), quali);
     }
 
     /**
@@ -126,12 +132,26 @@ public class ErgebnisService {
         return new Quali(k.getName(), k.getQualiRinge(), k.getQualiAnzahl(), namen);
     }
 
-    /** Mannschaftswertung je Klasse. Automatische Vereinsmannschaften bilden eine eigene Liste je Bogenart. */
-    private List<MannschaftListe> mannschaftslisten(Turnier t, Map<Long, Auswertung.Stand> staende) {
+    /** Zeilen einer Mannschaftsliste mit Klasse und Wettbewerb, damit die Plätze aus dem Finale passen. */
+    private record Gruppe(Klasse klasse, Wettbewerb wettbewerb, List<MannschaftZeile> zeilen) {
+    }
+
+    /**
+     * Mannschaftswertung je Klasse. Automatische Vereinsmannschaften bilden eine eigene Liste je Bogenart,
+     * Mixed-Teams eine je Bogenart und Altersklasse. Gibt es ein Mannschafts- oder Mixed-Finale, kommen die Plätze
+     * daraus wie beim Einzel (docs/02_Wizards.md W7).
+     *
+     * @param mitFinale false für Listen einer einzelnen Startgruppe
+     */
+    private List<MannschaftListe> mannschaftslisten(Turnier t, Map<Long, Auswertung.Stand> staende, boolean mitFinale) {
         Wertungsschema schema = t.getTyp().schema();
-        Map<String, List<MannschaftZeile>> gruppen = new LinkedHashMap<>();
-        for (Mannschaft m : mannschaften.alleImTurnier(t.getId())) {
-            Mannschaftsregel regel = m.isAutomatisch() || t.getMannschaftsregel() == null
+        Map<String, Gruppe> gruppen = new LinkedHashMap<>();
+        List<Mannschaft> alle = new ArrayList<>(mannschaften.alleImTurnier(t.getId()));
+        alle.addAll(mannschaften.mixedImTurnier(t.getId()));
+        for (Mannschaft m : alle) {
+            boolean mixed = m.getArt() == Mannschaft.Art.MIXED;
+            Mannschaftsregel regel = mixed ? Mannschaftsregel.MIXED
+                    : m.isAutomatisch() || t.getMannschaftsregel() == null
                     ? Mannschaftsregel.SPO : Mannschaftsregel.vonSchluessel(t.getMannschaftsregel());
             List<Teilnehmer> mitglieder = m.getMitglieder().stream().filter(x -> !x.isAbmeldungMannschaft()).toList();
             if (mitglieder.isEmpty() || mitglieder.size() > regel.maxSchuetzen()) continue;
@@ -147,15 +167,17 @@ public class ErgebnisService {
                 return new Mitglied(x.anzeigename(), s != null && s.vollstaendig() ? s.summe().ringe() : null,
                         e.gestrichen().contains(String.valueOf(x.getId())));
             }).toList();
-            String gruppe = m.isAutomatisch() ? "Vereinsmannschaften " + m.getKlasse().getBogenart().bezeichnung() : m.getKlasse().getName();
-            gruppen.computeIfAbsent(gruppe, g -> new ArrayList<>()).add(new MannschaftZeile(null, m.getName(),
-                    m.getVerein() == null ? null : m.getVerein().getName(), mz,
-                    e.geplatzt() ? null : e.summe().ringe(), e.geplatzt() ? null : e.summe().zaehler1(),
-                    e.geplatzt() ? null : e.summe().zaehler2(), e.geplatzt()));
+            String titel = mixed ? Teamauswertung.mixedName(m.getKlasse())
+                    : m.isAutomatisch() ? "Vereinsmannschaften " + m.getKlasse().getBogenart().bezeichnung() : m.getKlasse().getName();
+            Wettbewerb w = mixed ? Wettbewerb.MIXED : m.isAutomatisch() ? null : Wettbewerb.MANNSCHAFT;
+            gruppen.computeIfAbsent(titel, g -> new Gruppe(m.getKlasse(), w, new ArrayList<>())).zeilen().add(
+                    new MannschaftZeile(null, m.getName(), m.getVerein() == null ? null : m.getVerein().getName(), mz,
+                            e.geplatzt() ? null : e.summe().ringe(), e.geplatzt() ? null : e.summe().zaehler1(),
+                            e.geplatzt() ? null : e.summe().zaehler2(), e.geplatzt(), m.getId(), false));
         }
         List<MannschaftListe> out = new ArrayList<>();
-        gruppen.forEach((titel, zeilen) -> {
-            List<MannschaftZeile> sortiert = new ArrayList<>(zeilen);
+        gruppen.forEach((titel, g) -> {
+            List<MannschaftZeile> sortiert = new ArrayList<>(g.zeilen());
             Comparator<MannschaftZeile> c = (a, b) -> {
                 if (a.geplatzt() != b.geplatzt()) return a.geplatzt() ? 1 : -1;
                 if (a.geplatzt()) return 0;
@@ -167,10 +189,38 @@ public class ErgebnisService {
                 MannschaftZeile z = sortiert.get(i);
                 Integer platz = z.geplatzt() ? null
                         : (i > 0 && c.compare(sortiert.get(i - 1), z) == 0 ? mitPlatz.get(i - 1).platz() : i + 1);
-                mitPlatz.add(new MannschaftZeile(platz, z.name(), z.verein(), z.mitglieder(), z.ringe(), z.zaehler1(), z.zaehler2(), z.geplatzt()));
+                mitPlatz.add(z.mitPlatz(platz, false));
             }
-            out.add(new MannschaftListe(titel, mitPlatz));
+            Map<Long, Integer> finalPlaetze = mitFinale && g.wettbewerb() != null && Teamauswertung.aktiv(t)
+                    ? finale.finalPlaetze(g.klasse(), g.wettbewerb()) : Map.of();
+            out.add(new MannschaftListe(titel, finalPlaetze.isEmpty() ? mitPlatz : mitFinalplaetzen(mitPlatz, finalPlaetze)));
         });
+        return out;
+    }
+
+    /**
+     * Wie {@link Endplatzierung}: Wer im Finale war, bekommt den Platz von dort. Verlierer derselben Runde werden
+     * in der Reihenfolge der Qualifikation durchnummeriert.
+     */
+    private static List<MannschaftZeile> mitFinalplaetzen(List<MannschaftZeile> quali, Map<Long, Integer> finalPlaetze) {
+        List<MannschaftZeile> out = new ArrayList<>();
+        int imFinale = finalPlaetze.size();
+        for (MannschaftZeile z : quali) {
+            Integer f = finalPlaetze.get(z.id());
+            // Wer im Stechen um den Finaleinzug ausschied, teilte den Quali-Platz mit einem Finalisten
+            Integer platz = f != null ? f : z.platz() == null ? null : Math.max(z.platz(), imFinale + 1);
+            out.add(z.mitPlatz(platz, f != null));
+        }
+        out.sort(Comparator.comparing(MannschaftZeile::platz, Comparator.nullsLast(Comparator.<Integer>naturalOrder())));
+        for (int i = 0; i < out.size(); ) {
+            MannschaftZeile z = out.get(i);
+            int j = i + 1;
+            if (z.ausFinale()) {
+                while (j < out.size() && out.get(j).ausFinale() && z.platz().equals(out.get(j).platz())) j++;
+                for (int k = i + 1; k < j; k++) out.set(k, out.get(k).mitPlatz(z.platz() + (k - i), true));
+            }
+            i = j;
+        }
         return out;
     }
 

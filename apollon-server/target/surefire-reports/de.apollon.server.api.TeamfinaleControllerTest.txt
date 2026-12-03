@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: de.apollon.server.api.TeamfinaleControllerTest
+-------------------------------------------------------------------------------
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.417 s -- in de.apollon.server.api.TeamfinaleControllerTest

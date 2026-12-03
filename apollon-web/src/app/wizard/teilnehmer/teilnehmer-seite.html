@@ -65,7 +65,7 @@
                     @for (h of t.hinweise; track h) { <br /><span class="hinweistext">{{ h }}</span> }
                   </td>
                   <td>{{ t.verein }}</td>
-                  <td>{{ t.klasse }}@if (t.auflage) {<span class="leise">, {{ t.auflage }}</span>}@if (t.mannschaft) {<br /><span class="leise">Mannschaft {{ t.mannschaft }}</span>}</td>
+                  <td>{{ t.klasse }}@if (t.hoehergemeldet) {<span class="leise">, höher gemeldet</span>}@if (t.auflage) {<span class="leise">, {{ t.auflage }}</span>}@if (t.mannschaft) {<br /><span class="leise">Mannschaft {{ t.mannschaft }}</span>}</td>
                   @if (l.durchgaenge > 1) { <td>{{ t.durchgang }}.</td> }
                   <td>{{ t.startplatz ?? '' }}</td>
                   <td><button type="button" class="knopf zweitrangig klein" (click)="bearbeitet.set(t)">Ändern</button></td>
@@ -126,6 +126,19 @@
                 }
               </div>
             </div>
+          }
+          @if (b.hoehermeldungWahl.length || b.hoehergemeldet) {
+            <label class="feld">
+              <span>Ist {{ b.vorname }} für {{ l.sportjahr }} höher gemeldet?
+                <app-info text="Wer höher gemeldet ist, startet ein ganzes Sportjahr lang in der gemeldeten Klasse, auch mit anderem Bogen (Sportordnung 0.7.1.1)." />
+              </span>
+              <select (change)="hoehermelden(b, wert($event))">
+                <option value="" [selected]="!b.hoehergemeldet">Nein</option>
+                @for (k of b.hoehermeldungWahl; track k.wert) {
+                  <option [value]="k.wert" [selected]="b.hoehergemeldet === k.wert">Ja, {{ k.text }}</option>
+                }
+              </select>
+            </label>
           }
           <label class="feld">
             <span>Verein</span>

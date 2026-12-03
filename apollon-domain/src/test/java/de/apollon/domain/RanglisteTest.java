@@ -63,6 +63,51 @@ class RanglisteTest {
         assertTrue(Gleichstandspruefung.stechen(k, 0).isEmpty());
     }
 
+    /** Setzt die Antwort "Wer kommt weiter?" als Stechwerte in die Einträge. */
+    private static List<Wertungseintrag> gestochen(List<Wertungseintrag> k, Gleichstandsfall f, java.util.Set<String> weiter) {
+        Map<String, Integer> w = Gleichstandspruefung.stechenWerte(
+                f.beteiligte().stream().map(Wertungseintrag::id).toList(), weiter);
+        return k.stream().map(x -> w.containsKey(x.id()) ? x.mitStechen(w.get(x.id())) : x).toList();
+    }
+
+    private static List<Wertungseintrag> klasse(int vorne, int gleich, int ringe) {
+        List<Wertungseintrag> k = new java.util.ArrayList<>();
+        for (int i = 1; i <= vorne; i++) k.add(e("v" + i, 600 - i, 0, 0));
+        // Unterschiedliche Zähler: das Stechen entscheidet trotzdem allein über das Weiterkommen
+        for (int i = 1; i <= gleich; i++) k.add(e("g" + i, ringe, 20 - i, 0));
+        k.add(e("hinten", 400, 0, 0));
+        return k;
+    }
+
+    @Test
+    void dreiGleicheAufPlatzAchtBisZehnStechenUmEinenPlatz() {
+        // SpO 6.4.3.1.1: Das Stechen entscheidet nur, wer weiterkommt
+        List<Wertungseintrag> k = klasse(7, 3, 550);
+        Gleichstandsfall f = Gleichstandspruefung.stechen(k, 8).get(0);
+        assertEquals(1, f.plaetze());
+        assertEquals(3, f.beteiligte().size());
+        List<Wertungseintrag> neu = gestochen(k, f, java.util.Set.of("g3"));
+        assertTrue(Gleichstandspruefung.stechen(neu, 8).get(0).erledigt());
+        List<Platzierung> p = Rangliste.berechne(H, neu);
+        assertEquals("g3", p.get(7).eintrag().id());
+        // Die beiden Ausgeschiedenen bleiben untereinander nach Zählern geordnet
+        assertEquals(List.of("g1", "g2"), List.of(p.get(8).eintrag().id(), p.get(9).eintrag().id()));
+    }
+
+    @Test
+    void vierGleicheAufPlatzSiebenBisZehnStechenUmZweiPlaetze() {
+        List<Wertungseintrag> k = klasse(6, 4, 550);
+        Gleichstandsfall f = Gleichstandspruefung.stechen(k, 8).get(0);
+        assertEquals(2, f.plaetze());
+        // Nur einer weiter: noch nicht erledigt
+        assertFalse(Gleichstandspruefung.stechen(gestochen(k, f, java.util.Set.of("g4")), 8).get(0).erledigt());
+        List<Wertungseintrag> neu = gestochen(k, f, java.util.Set.of("g4", "g2"));
+        assertTrue(Gleichstandspruefung.stechen(neu, 8).get(0).erledigt());
+        List<Platzierung> p = Rangliste.berechne(H, neu);
+        // Weitergekommen auf 7 und 8, untereinander nach Zählern: g2 vor g4
+        assertEquals(List.of("g2", "g4", "g1", "g3"), p.subList(6, 10).stream().map(x -> x.eintrag().id()).toList());
+    }
+
     @Test
     void losNurBeiVoelligGleichenWerten() {
         List<Wertungseintrag> k = List.of(e("63D", 550, 10, 5), e("70B", 550, 10, 5), e("73B", 550, 12, 5));

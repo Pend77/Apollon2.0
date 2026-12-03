@@ -31,10 +31,40 @@ public final class Finaltabelle {
     /** Erlaubte Größen eines Finalfelds (SpO 6.1 Klassen). */
     public static final List<Integer> GROESSEN = List.of(4, 8, 16, 32);
 
-    /** Vorschlag in Wizard 1 Schritt 5. Keine SpO-Vorgabe, sondern übliche Größe bei Vereinsturnieren. */
-    public static final int GROESSE_VORSCHLAG = 8;
+    /**
+     * Vorschlag in Wizard 1 Schritt 5 als Obergrenze. Beim Anlegen ist die Teilnehmerzahl unbekannt, deshalb
+     * "so viele wie passen". Die tatsächliche Größe folgt aus {@link #vorschlag}. Keine SpO-Vorgabe.
+     */
+    public static final int GROESSE_VORSCHLAG = 32;
 
     private Finaltabelle() {
+    }
+
+    /**
+     * Vorschlag nach Teilnehmerzahl (04_Offene_Fragen Nr. 12): die größte erlaubte Größe, die weder über der
+     * Zahl der Schützen mit Ergebnis noch über der Obergrenze aus Wizard 1 liegt. Keine SpO-Vorgabe.
+     *
+     * @return 0, wenn keine Größe passt (weniger als 4 Schützen)
+     */
+    public static int vorschlag(int hoechstens, int schuetzen) {
+        int out = 0;
+        for (int g : GROESSEN) if (g <= hoechstens && g <= schuetzen) out = g;
+        return out;
+    }
+
+    /**
+     * Tatsächliche Größe des Finalfelds. Das Büro kann den Vorschlag ändern (Nr. 12). Passt keine Größe, aber es
+     * sind mindestens zwei Schützen da, entscheidet das Büro, ob mit Freilosen geschossen wird (Nr. 11).
+     *
+     * @param hoechstens Obergrenze aus Wizard 1, 0 = kein Finale in dieser Klasse
+     * @param festgelegt vom Büro gewählte Größe oder null
+     * @return Größe, 0 für kein Finale, null wenn das Büro noch entscheiden muss
+     */
+    public static Integer effektiv(int hoechstens, Integer festgelegt, int schuetzen) {
+        if (hoechstens <= 0 || schuetzen < 2) return 0;
+        if (festgelegt != null) return festgelegt;
+        int v = vorschlag(hoechstens, schuetzen);
+        return v > 0 ? v : null;
     }
 
     /** Wizard 1 Schritt 5: 0 heißt kein Finale in dieser Klasse. */

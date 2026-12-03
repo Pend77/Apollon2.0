@@ -1,10 +1,12 @@
 package de.apollon.server.ergebnis;
 
 import de.apollon.domain.model.Turniertyp;
+import de.apollon.domain.planung.Rundenvorgabe;
 import de.apollon.domain.planung.Startplatz;
 import de.apollon.domain.planung.Umgruppierung;
 import de.apollon.domain.wertung.Pfeilwertung;
 import de.apollon.domain.wertung.Plausibilitaet;
+import de.apollon.server.teilnehmer.Auflagen;
 import de.apollon.server.teilnehmer.Teilnehmer;
 import de.apollon.server.teilnehmer.TeilnehmerRepository;
 import de.apollon.server.turnier.Turnier;
@@ -44,7 +46,12 @@ public class EingabeService {
     public record DistanzWert(int distanz, int ringe, int zaehler1, int zaehler2, List<String> pfeile, int version) {
     }
 
+    /**
+     * Ein Schütze auf der Scheibe mit seiner Rundenvorgabe. Auf einer Scheibe sind die Werte normalerweise gleich,
+     * nach Nachmeldungen oder Umsetzen aber nicht zwingend (z. B. 40er und Spot).
+     */
     public record Schuetze(long teilnehmerId, char position, String name, String klasse, int distanzen,
+                           int pfeileProDistanz, int pfeileProPasse, List<String> pfeilwerte, String auflage,
                            List<DistanzWert> ergebnisse) {
     }
 
@@ -106,7 +113,7 @@ public class EingabeService {
         }
         if (heute != 0) laufend = heute;
         return new Uebersicht(t.getId(), t.getName(), t.getTyp(), t.getTyp().schema().zaehler1(), t.getTyp().schema().zaehler2(),
-                t.getDistanzen(), t.getTyp().pfeileProDistanz(), t.getTyp().pfeileProPasse(), Pfeilwertung.werte(t.getTyp()), wort(t), laufend == 0 ? 1 : laufend, dgs);
+                t.getDistanzen(), t.getTyp().pfeileProDistanz(), t.getTyp().pfeileProPasse(), standardWerte(t), wort(t), laufend == 0 ? 1 : laufend, dgs);
     }
 
     @Transactional(readOnly = true)
@@ -119,11 +126,15 @@ public class EingabeService {
                 .map(Auswertung.Stand::teilnehmer)
                 .filter(x -> x.getDurchgang() == durchgang && Objects.equals(x.getScheibe(), scheibe))
                 .sorted(Comparator.comparing(Teilnehmer::getPosition))
-                .map(x -> new Schuetze(x.getId(), x.getPosition(), x.anzeigename(), x.getKlasse().getName(),
-                        Auswertung.distanzen(x),
-                        roh.getOrDefault(x.getId(), List.of()).stream().sorted(Comparator.comparingInt(Ergebnis::getDistanz))
-                                .map(e -> new DistanzWert(e.getDistanz(), e.wert().ringe(), e.wert().zaehler1(),
-                                        e.wert().zaehler2(), e.pfeile(), e.getVersion())).toList()))
+                .map(x -> {
+                    Rundenvorgabe r = Auflagen.rundenvorgabe(x);
+                    return new Schuetze(x.getId(), x.getPosition(), x.anzeigename(), x.getKlasse().getName(),
+                            r.distanzen(), r.pfeileProDistanz(), r.pfeileProPasse(), r.werte(),
+                            r.auflage() == null ? null : r.auflage().kurz(),
+                            roh.getOrDefault(x.getId(), List.of()).stream().sorted(Comparator.comparingInt(Ergebnis::getDistanz))
+                                    .map(e -> new DistanzWert(e.getDistanz(), e.wert().ringe(), e.wert().zaehler1(),
+                                            e.wert().zaehler2(), e.pfeile(), e.getVersion())).toList());
+                })
                 .toList();
         if (schuetzen.isEmpty()) {
             throw new IllegalArgumentException("Auf " + wort(t) + " " + scheibe + " schießt in der " + durchgang + ". Startgruppe niemand.");
@@ -138,7 +149,6 @@ public class EingabeService {
     public ScheibeDaten speichern(long turnierId, int durchgang, int scheibe, int distanz, List<Eintrag> eintraege,
                                   String geraet, boolean nurRinge) {
         Turnier t = turnier(turnierId);
-        int pfeile = t.getTyp().pfeileProDistanz();
         Map<Long, Ergebnis> vorhanden = new HashMap<>();
         ergebnisse.imTurnier(turnierId).stream().filter(e -> e.getDistanz() == distanz)
                 .forEach(e -> vorhanden.put(e.getTeilnehmer().getId(), e));
@@ -150,12 +160,14 @@ public class EingabeService {
             if (x.getDurchgang() != durchgang || !Objects.equals(x.getScheibe(), scheibe)) {
                 throw new IllegalArgumentException(x.anzeigename() + " schießt nicht auf dieser " + wort(t) + ".");
             }
-            if (distanz < 1 || distanz > Auswertung.distanzen(x)) {
+            Rundenvorgabe r = Auflagen.rundenvorgabe(x);
+            if (distanz < 1 || distanz > r.distanzen()) {
                 throw new IllegalArgumentException(x.anzeigename() + " schießt keinen " + distanz + ". Durchgang.");
             }
+            int pfeile = r.pfeileProDistanz();
             List<String> m;
             if (e.pfeile() != null && !e.pfeile().isEmpty()) {
-                m = Pfeilwertung.pruefe(t.getTyp(), e.pfeile(), pfeile);
+                m = Pfeilwertung.pruefe(r, e.pfeile());
             } else {
                 var wert = wert(e, nurRinge);
                 m = nurRinge ? Plausibilitaet.pruefeNurRinge(wert.ringe(), pfeile, t.getTyp().schema())
@@ -227,6 +239,12 @@ public class EingabeService {
         return uebersicht(turnierId).durchgaenge().get(durchgang - 1).scheiben().stream()
                 .filter(s -> s.nummer() > scheibe && s.status() != Status.FERTIG)
                 .map(ScheibeStatus::nummer).findFirst().orElse(null);
+    }
+
+    /** Tastatur für die Übersicht: Werte der Standardauflage. Je Schütze gelten die Werte aus {@link Schuetze}. */
+    private static List<String> standardWerte(Turnier t) {
+        return Rundenvorgabe.fuer(t.getTyp(), t.getDistanzen(), de.apollon.domain.model.Bogenart.RECURVE,
+                de.apollon.domain.model.Altersklasse.HERREN, t.isMeisterschaft(), null).werte();
     }
 
     private static de.apollon.domain.model.Ergebnis wert(Eintrag e, boolean nurRinge) {

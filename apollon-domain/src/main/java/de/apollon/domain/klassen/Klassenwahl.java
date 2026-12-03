@@ -9,19 +9,19 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Wizard 2: Wird die ermittelte Klasse im Turnier nicht angeboten, schlägt das Programm die nächsthöhere vor
- * (docs/02_Wizards.md W2). Jüngere dürfen in einer älteren Klasse starten, Ältere in der Herren- bzw. Damenklasse
- * (Apollon Handbuch 18.1, {@link Klassenermittlung#alterPasstZuKlasse}).
+ * Wizard 2: Wird die ermittelte Klasse im Turnier nicht angeboten, schlägt das Programm eine andere vor
+ * (docs/02_Wizards.md W2). SpO 0.7.1.1 (Teil 0 S. 21): Der Schütze darf in die nach dem Schema nächsthöhere
+ * Wettkampfklasse. Ist auch diese nicht ausgeschrieben, kann er die leistungsstärkste Klasse wählen (Herren
+ * bzw. Damen). Die Festschreibung der Jugend gilt nicht, wenn keine Jugendklasse ausgeschrieben ist (S. 22).
+ * Das ist eine eigene Regel und nicht dasselbe wie die Höhermeldung ({@link Hoehermeldung}).
  */
 public final class Klassenwahl {
 
-    /** Wohin ein Schütze ausweichen darf, in dieser Reihenfolge. */
+    /** Wohin ein Schütze ausweichen darf, in dieser Reihenfolge: nächsthöhere Klasse, dann die leistungsstärkste. */
     private static final Map<Altersklasse, List<Altersklasse>> AUSWEICHEN = Map.of(
-            Altersklasse.SCHUELER_C, List.of(Altersklasse.SCHUELER_B, Altersklasse.SCHUELER_A, Altersklasse.JUGEND,
-                    Altersklasse.JUNIOREN, Altersklasse.HERREN),
-            Altersklasse.SCHUELER_B, List.of(Altersklasse.SCHUELER_A, Altersklasse.JUGEND, Altersklasse.JUNIOREN,
-                    Altersklasse.HERREN),
-            Altersklasse.SCHUELER_A, List.of(Altersklasse.JUGEND, Altersklasse.JUNIOREN, Altersklasse.HERREN),
+            Altersklasse.SCHUELER_C, List.of(Altersklasse.SCHUELER_B, Altersklasse.HERREN),
+            Altersklasse.SCHUELER_B, List.of(Altersklasse.SCHUELER_A, Altersklasse.HERREN),
+            Altersklasse.SCHUELER_A, List.of(Altersklasse.JUGEND, Altersklasse.HERREN),
             Altersklasse.JUGEND, List.of(Altersklasse.JUNIOREN, Altersklasse.HERREN),
             Altersklasse.JUNIOREN, List.of(Altersklasse.HERREN),
             Altersklasse.HERREN, List.of(),

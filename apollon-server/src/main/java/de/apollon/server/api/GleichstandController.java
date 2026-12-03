@@ -23,7 +23,8 @@ class GleichstandController {
         this.service = service;
     }
 
-    record StechAnfrage(int klasse, List<Long> reihenfolge) {
+    /** @param weiter die Schützen, die das Stechen gewonnen haben und ins Finale kommen */
+    record StechAnfrage(int klasse, List<Long> weiter, de.apollon.domain.finale.Wettbewerb wettbewerb) {
     }
 
     @GetMapping
@@ -33,13 +34,29 @@ class GleichstandController {
 
     @PostMapping("/stechen")
     Uebersicht stechen(@PathVariable long turnierId, @RequestBody StechAnfrage a) {
-        return service.stechen(turnierId, a.klasse(), a.reihenfolge());
+        return service.stechen(turnierId, a.klasse(), a.weiter(), a.wettbewerb());
+    }
+
+    /** groesse: 4, 8, 16, 32, 0 = kein Finale, leer = zurück zum Vorschlag nach Teilnehmerzahl. */
+    record GroessenAnfrage(int klasse, Integer groesse) {
+    }
+
+    @PostMapping("/finalgroesse")
+    Uebersicht finalgroesse(@PathVariable long turnierId, @RequestBody GroessenAnfrage a) {
+        return service.finalgroesse(turnierId, a.klasse(), a.groesse());
     }
 
     @PostMapping("/losen")
     Uebersicht losen(@PathVariable long turnierId, @RequestParam int klasse,
-                     @RequestParam(defaultValue = "false") boolean wiederholen) {
-        return service.losen(turnierId, klasse, wiederholen);
+                     @RequestParam(defaultValue = "false") boolean wiederholen,
+                     @RequestParam(defaultValue = "EINZEL") de.apollon.domain.finale.Wettbewerb wettbewerb) {
+        return service.losen(turnierId, klasse, wiederholen, wettbewerb);
+    }
+
+    /** Je Verein, Bogenart und Altersklasse die beste Frau und der beste Mann (docs/02_Wizards.md W7). */
+    @PostMapping("/mixed")
+    Uebersicht mixed(@PathVariable long turnierId) {
+        return service.mixedBilden(turnierId);
     }
 
     @PostMapping("/vereinsmannschaften")

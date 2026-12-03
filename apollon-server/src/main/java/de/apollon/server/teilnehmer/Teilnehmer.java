@@ -62,6 +62,19 @@ public class Teilnehmer {
     @Column(nullable = false)
     private int los;
 
+    /**
+     * Summe, die beim Setzen von Stechen oder Los galt. Weicht die aktuelle Summe davon ab, ist die Entscheidung
+     * überholt (06_Umsetzung_Review Aufgabe 4). null = keine Entscheidung.
+     */
+    @Column(name = "gleichstand_ringe")
+    private Integer gleichstandRinge;
+
+    @Column(name = "gleichstand_zaehler1")
+    private Integer gleichstandZaehler1;
+
+    @Column(name = "gleichstand_zaehler2")
+    private Integer gleichstandZaehler2;
+
     @Version
     private int version;
 
@@ -115,6 +128,21 @@ public class Teilnehmer {
     }
     public void setStechen(int stechen) { this.stechen = stechen; }
     public void setLos(int los) { this.los = los; }
+
+    /** Merkt die Summe, für die Stechen oder Los entschieden wurden. null löscht den Bezug. */
+    public void gleichstandBezugSetzen(de.apollon.domain.model.Ergebnis summe) {
+        this.gleichstandRinge = summe == null ? null : summe.ringe();
+        this.gleichstandZaehler1 = summe == null ? null : summe.zaehler1();
+        this.gleichstandZaehler2 = summe == null ? null : summe.zaehler2();
+    }
+
+    /** true, wenn Stechen oder Los gesetzt sind, aber für eine andere Summe als die aktuelle. */
+    public boolean gleichstandUeberholt(de.apollon.domain.model.Ergebnis aktuell) {
+        if (stechen == 0 && los == 0) return false;
+        if (gleichstandRinge == null) return false;
+        return aktuell == null || aktuell.ringe() != gleichstandRinge || aktuell.zaehler1() != gleichstandZaehler1
+                || aktuell.zaehler2() != gleichstandZaehler2;
+    }
 
     public Startplatz startplatz() {
         return scheibe == null || position == null ? null : new Startplatz(scheibe, position);

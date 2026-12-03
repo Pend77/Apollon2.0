@@ -105,7 +105,7 @@ public class ZettelService {
                     Werte zettel = elektronisch ? Werte.von(e.zettel()) : null;
                     Werte tablet = zettel != null ? Werte.von(e.wert()) : null;
                     return new Zeile(x.getId(), x.getPosition(), x.anzeigename(), x.getKlasse().getName(),
-                            elektronisch && e.fertig(t.getTyp().pfeileProDistanz()), zettel, tablet,
+                            elektronisch && e.fertig(de.apollon.server.teilnehmer.Auflagen.rundenvorgabe(x).pfeileProDistanz()), zettel, tablet,
                             zettel == null ? null : zettel.equals(tablet));
                 }).toList();
         if (zeilen.isEmpty()) {
@@ -137,7 +137,7 @@ public class ZettelService {
                 continue;
             }
             var wert = new de.apollon.domain.model.Ergebnis(z.ringe(), z.zaehler1() == null ? 0 : z.zaehler1(), z.zaehler2() == null ? 0 : z.zaehler2());
-            Plausibilitaet.pruefe(wert, t.getTyp().pfeileProDistanz(), t.getTyp().schema())
+            Plausibilitaet.pruefe(wert, de.apollon.server.teilnehmer.Auflagen.rundenvorgabe(x).pfeileProDistanz(), t.getTyp().schema())
                     .forEach(m -> fehler.add(x.anzeigename() + ": " + m));
         }
         if (!fehler.isEmpty()) throw new IllegalArgumentException(String.join(" ", fehler));

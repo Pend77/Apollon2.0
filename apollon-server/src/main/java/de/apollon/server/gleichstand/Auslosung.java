@@ -39,6 +39,10 @@ public class Auslosung {
     @Column(nullable = false)
     private boolean wiederholung;
 
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(nullable = false)
+    private de.apollon.domain.finale.Wettbewerb wettbewerb = de.apollon.domain.finale.Wettbewerb.EINZEL;
+
     protected Auslosung() {
     }
 
@@ -48,6 +52,12 @@ public class Auslosung {
         this.ergebnis = ergebnis;
         this.wiederholung = wiederholung;
         this.ausgelostAm = LocalDateTime.now();
+    }
+
+    public Auslosung(Turnier turnier, Klasse klasse, de.apollon.domain.finale.Wettbewerb wettbewerb, String ergebnis,
+                     boolean wiederholung) {
+        this(turnier, klasse, ergebnis, wiederholung);
+        this.wettbewerb = wettbewerb;
     }
 
     public LocalDateTime getAusgelostAm() { return ausgelostAm; }

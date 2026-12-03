@@ -28,6 +28,7 @@ Höhermeldung in eine leistungsstärkere Klasse ist möglich und gilt ein Sportj
 ## Entfernungen und Auflagen
 
 Halle (6.4.1.2.1, S. 296): 60 Pfeile auf 18 m. Schüler C 10 m 80 cm (Empfehlung, 30 Pfeile). Schüler B 18 m 80 cm (Empfehlung). Schüler A 60 cm, Compound 60-cm-Spot. Jugend und Senioren Recurve 40 cm oder Las Vegas. Blankbogen 40 cm. Alle anderen vertikale Dreifachauflage, außerhalb von Meisterschaften auch 40 cm.
+Abweichungen nach Entscheidung des Anwenders (04_Offene_Fragen Nr. 8 und 18): Compound schießt immer Spot. Langbogen steht nicht in der Tabelle, der Veranstalter wählt 40, 60 oder 80 cm.
 
 Freiluft (6.5.1.2.1, S. 302): 72 Pfeile. Schüler C 15 m 80 cm (36 Pfeile, Empfehlung). Schüler B 25 m 80 cm (Empfehlung). Schüler A Recurve 40 m 122 cm, Compound 40 m 80-cm-Spots, Blank 30 m 122 cm. Jugend Recurve 60 m. Blankbogen 50 m 122 cm. Compound 50 m 80-cm-6-Ring. Recurve Junioren, Herren, Damen 70 m. Master 60 m. Senioren 50 m.
 
@@ -36,6 +37,49 @@ Feld (6.6.2, S. 313): 24 Scheiben mit je 3 Pfeilen, 12 bekannt und 12 unbekannt.
 3D (6.7.2, 6.7.7.2, S. 321 und 323): 24 Ziele, 2 Pfeile je Ziel, beide zählen. Zonen 11, 10, 8, 5. Gruppen zu 4, mindestens 3, höchstens 6 (6.7.8.2).
 
 Höchstens 4 Schützen je Scheibe in Halle und Freiluft (6.3.2.3).
+
+## Wertungszonen der Auflagen (nachgelesen am 03.12.2026)
+
+| Auflage | Zonen | Fundstelle |
+|---|---|---|
+| 40, 60, 80 cm Halle, 122 und 80 cm im Freien | 10 bis 1, im Freien innere 10 als X | 6.3.6.1 |
+| 60-cm-Spot (Compound Schüler A Halle) | 10 bis 6, X zählt 10 ("Wertungszonen 6-10", "5 Ringe (10-6)") | 6.4.1.2.1 und 6.4.1.2.3, S. 296 und 298 |
+| Vertikale Dreifachauflage | 10 bis 6, außerhalb der blauen Zone M | 6.4.1.2.2, S. 297, und 6.3.6.3.2, S. 294 |
+| 80-cm-6-Ring im Freien | X, 10 bis 5 | 6.5.1.2.1, S. 302 |
+| Las-Vegas-Dreifachauflage | in der SpO keine Ringangabe gefunden. Angenommen wie die vertikale Dreifachauflage 10 bis 6 | 6.4.1.2.1 nennt nur den Namen |
+| 80-cm-Spots im Freien | in der SpO keine Ringangabe gefunden. Angenommen wie 6-Ring: X, 10 bis 5 | 6.5.1.2.1 nennt nur den Namen |
+| Feld | 6 bis 1 | 6.6.1.3, S. 312 |
+| 3D | 11, 10, 8, 5 | 6.7.7.2, S. 323 |
+
+Feld: 72 Pfeile, je 3 auf 24 Scheiben, 12 bekannt und 12 unbekannt (6.6.2, S. 313). 3D: je 2 Pfeile auf 24 Ziele (6.7.2, S. 321).
+Pflockfarben: Die Tabellen in 6.6.1.1 (S. 311) und 6.7.1.2 (S. 320) nennen Entfernungen je Pflock. Die Zuordnung der Klassen zu den Farben ließ sich aus dem Text nicht sicher lesen, sie fehlt noch.
+
+## Sportjahr und Klassenwechsel (Teil 0, nachgelesen am 03.12.2026)
+
+- 0.1.5 (Teil 0 S. 3): "Das Sportjahr entspricht dem Kalenderjahr." Landesverbände dürfen Meisterschaften unterhalb der Landesmeisterschaft bis zu drei Monate vor Beginn des Sportjahres schießen lassen. Eine eigene Hallenregel gibt es nicht.
+- 0.7.1 (S. 20): Berechnungszeitraum für die Altersklasse ist das Sportjahr.
+- 0.7.1.1 (S. 21 und 22): Höhermeldung wird zu Beginn des Sportjahres über den Verein an den Landesverband erklärt und bindet für die Dauer eines Sportjahres in allen Wettbewerben. Getrennt wird nur nach Sparte (Bogen, Auflage, übrige), nicht nach Bogenart.
+- 0.1.5 verlangt für die Klassen des folgenden Sportjahres eine Meisterschaft unterhalb der Landesmeisterschaft. Deshalb hat das Turnier eine Ebene (Verein, Kreis, Bezirk, Land, Deutsche Meisterschaft). Erlaubt und vorgeschlagen wird das folgende Sportjahr nur unterhalb der Landesmeisterschaft von Oktober bis Dezember, für alle Turnierarten (`Klassenermittlung.folgendesSportjahrErlaubt`).
+
+### Höhermeldung nach der Grafik in 0.7.1.1 (nachgelesen am 03.12.2026)
+
+Teil 0 S. 21 beginnt 0.7.1.1 mit "Die Schüler- und Jugendklassen sind festgeschrieben." Die Grafik "Leistungsstärkere Wettkampfklassen" steht auf Teil 0 S. 22. Sie gilt für alle Disziplinen und nennt die Klassen Junioren, Herren I bis V und Damen I bis V. Für Bogen gibt es nach 6.1.2 (S. 274) nur Herren, Master und Senioren, also Herren I = Herren, Herren II = Master, Herren III = Senioren. Teil 6 hat keine eigene Regel zur Höhermeldung (6.1.2 geprüft).
+
+| Von Klasse | Nach Klasse | Fundstelle |
+|---|---|---|
+| Schüler C, B, A | keine Höhermeldung (festgeschrieben) | 0.7.1.1, S. 21 und 22 |
+| Jugend | keine Höhermeldung (festgeschrieben) | 0.7.1.1, S. 21 und 22 |
+| Junioren | Herren bzw. Damen | Grafik S. 22, Pfeil Junioren zu Herren I |
+| Master | Herren bzw. Damen | Grafik S. 22, ein Pfeil von Herren II zu I |
+| Senioren | Master oder Herren bzw. Damen | Grafik S. 22, zwei Pfeile von Herren III |
+| Herren, Damen | keine (leistungsstärkste Klasse) | Grafik S. 22 |
+
+Nicht erlaubt sind damit zum Beispiel Jugend zu Junioren und Junioren zu Master. Umgesetzt in `klassen/Hoehermeldung`.
+
+### Klasse nicht ausgeschrieben (0.7.1.1, S. 21)
+
+Eigene Regel, nicht dasselbe wie die Höhermeldung: Ist eine Klasse nicht ausgeschrieben, darf jeder Schütze in die nach dem Schema nächsthöhere bzw. leistungsstärkere Klasse. Ist auch diese nicht ausgeschrieben, kann die leistungsstärkste Klasse gewählt werden. Die Festschreibung der Jugend gilt nicht, wenn keine Jugendklasse ausgeschrieben ist (S. 22). Umgesetzt in `klassen/Klassenwahl`: erst die nächsthöhere Klasse (Schüler C zu B, B zu A, A zu Jugend, Jugend zu Junioren, Junioren zu Herren, Senioren zu Master, Master zu Herren), sonst Herren bzw. Damen. Früher wurden alle Klassen dazwischen versucht, das steht nicht in der SpO.
+Mannschaften: Starten Schützen in einer leistungsstärkeren Klasse, wird ihr Einzelergebnis in der Klasse gewertet, der sie tatsächlich angehören (S. 21). Noch nicht umgesetzt.
 
 ## Wertung
 
@@ -53,15 +97,19 @@ Höchstens 4 Schützen je Scheibe in Halle und Freiluft (6.3.2.3).
 
 Danach gleichwertig, gleicher Platz. In Halle und Freiluft entscheidet nur für die Rangfolge in der Finaltabelle das Los.
 Um den letzten Finalplatz wird gestochen, alle ergebnisgleichen unabhängig von den Zählern. Ein Pfeil, näher am Zentrum gewinnt.
+Geht es um mehrere Plätze, gewinnen so viele, wie Plätze frei sind (6.4.3.1.1, S. 300, und 6.5.3.1.1, S. 305). Das Stechen entscheidet nur, wer weiterkommt. Die Reihenfolge danach richtet sich weiter nach den Zählern und für die Setzposition nach dem Los.
 
 ## Finale (nur Halle und Freiluft)
 
 - Recurve, Blank: Satzsystem, 3 Pfeile je Satz, 2 Punkte Sieg, 1 Punkt Gleichstand, max. 5 Sätze, Sieg bei 6 (6.4.3.2.5).
 - Compound: 5 Passen zu 3 Pfeilen kumulativ (6.4.3.2.6).
 - Gleichstand nach dem Match: Stechen mit einem Pfeil. Sieger erhält einen Satzpunkt.
+- Im Finale besteht eine Mannschaft aus 3 Schützen, ein Mixed-Team aus einer Frau und einem Mann (6.5.3.3). Eine Zweiermannschaft der freien Regel bleibt in der Mannschaftswertung, schießt aber kein Finale (`Teamfinale.finalfaehig`).
 - Mannschaft Recurve: 3 Schützen, Satz 6 Pfeile, max. 4 Sätze, Sieg bei 5. Mixed: Frau und Mann, Satz 4 Pfeile (6.5.3.3).
 - Mannschaft Compound: 4 Passen kumulativ, Team 6 Pfeile, Mixed 4 Pfeile je Passe (6.5.3.3.5, S. 308).
 - Stechen Mannschaft: ein Pfeil je Teammitglied, bei Gleichstand der Pfeil näher am Zentrum (6.5.3.3.8, S. 309).
+- Mannschafts- und Mixed-Finale gibt es nur im Freien. Teil 6.4 (Halle) kennt nur Einzelfinale, einen Abschnitt 6.4.3.3 gibt es nicht.
+- Mixed Team: eine Frau und ein Mann (6.5.3.3.2). Wie das Paar gebildet wird und wie viele Mannschaften ins Finale kommen, steht nicht in Teil 6. Gesetzt wird nach der Finaltabelle im Anhang (6.5.3.3.3).
 - Finaltabelle im Anhang (S. 329 Freiluft, S. 330 Halle). 1/16-Finale von oben: 1-32, 17-16, 9-24, 25-8, 5-28, 21-12, 13-20, 29-4, 3-30, 19-14, 11-22, 27-6, 7-26, 23-10, 15-18, 31-2. Paarung n schießt auf Scheibe n.
 - Feld und 3D haben keine Finalrunden.
 

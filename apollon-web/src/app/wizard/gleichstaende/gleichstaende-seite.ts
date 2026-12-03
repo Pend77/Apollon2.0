@@ -19,13 +19,35 @@ export class GleichstaendeSeite {
   protected readonly turnier = computed(() => Number(this.id()));
   protected readonly u = signal<GleichstandUebersicht | null>(null);
   protected readonly fehler = signal<string | null>(null);
-  /** Reihenfolge im Stechen je Klasse, Sieger zuerst. */
-  protected readonly reihenfolge = signal<Record<number, Beteiligter[]>>({});
+  /** Wer im Stechen weiterkommt, je Klasse (IDs). */
+  protected readonly weiter = signal<Record<string, number[]>>({});
   /** Klasse, deren Stechzettel gerade gedruckt wird. */
-  protected readonly druck = signal<number | null>(null);
+  protected readonly druck = signal<string | null>(null);
+
+  /** Eindeutig je Klasse und Wettbewerb (Einzel, Mannschaft, Mixed). */
+  protected schluessel(k: KlassenStand): string {
+    return `${k.nummer}|${k.wettbewerb}`;
+  }
+
+  /** "Schützen" beim Einzel, sonst "Mannschaften". */
+  protected wer(k: KlassenStand): string {
+    return k.wettbewerb === 'EINZEL' ? 'Schützen' : 'Mannschaften';
+  }
 
   protected readonly offeneKlassen = computed(() =>
-    (this.u()?.klassen ?? []).filter((k) => k.vollstaendig && k.faelle.some((f) => !f.erledigt)).length);
+    (this.u()?.klassen ?? []).filter((k) => k.vollstaendig && (k.groesseFrage || k.faelle.some((f) => !f.erledigt))).length);
+
+  /** Erlaubte Größen des Finalfelds (SpO 6.1). */
+  protected readonly groessen = [4, 8, 16, 32];
+
+  protected async groesseWaehlen(k: KlassenStand, wert: string): Promise<void> {
+    const groesse = wert === '' ? null : Number(wert);
+    await this.ausfuehren(this.api.finalgroesse(this.turnier(), k.nummer, groesse));
+  }
+
+  protected wert(e: Event): string {
+    return (e.target as HTMLSelectElement).value;
+  }
 
   constructor() {
     effect(() => {
@@ -43,29 +65,33 @@ export class GleichstaendeSeite {
     }
   }
 
-  protected platzImStechen(k: KlassenStand, b: Beteiligter): number {
-    return (this.reihenfolge()[k.nummer] ?? []).findIndex((x) => x.id === b.id) + 1;
+  protected gewaehlt(k: KlassenStand, b: Beteiligter): boolean {
+    return (this.weiter()[this.schluessel(k)] ?? []).includes(b.id);
+  }
+
+  protected anzahlGewaehlt(k: KlassenStand): number {
+    return (this.weiter()[this.schluessel(k)] ?? []).length;
   }
 
   protected antippen(k: KlassenStand, b: Beteiligter): void {
-    const bisher = this.reihenfolge()[k.nummer] ?? [];
-    const neu = bisher.some((x) => x.id === b.id) ? bisher.filter((x) => x.id !== b.id) : [...bisher, b];
-    this.reihenfolge.set({ ...this.reihenfolge(), [k.nummer]: neu });
-  }
-
-  protected zuruecksetzen(k: KlassenStand): void {
-    this.reihenfolge.set({ ...this.reihenfolge(), [k.nummer]: [] });
+    const bisher = this.weiter()[this.schluessel(k)] ?? [];
+    const neu = bisher.includes(b.id) ? bisher.filter((x) => x !== b.id) : [...bisher, b.id];
+    this.weiter.set({ ...this.weiter(), [this.schluessel(k)]: neu });
   }
 
   protected async stechenSpeichern(k: KlassenStand): Promise<void> {
-    const r = (this.reihenfolge()[k.nummer] ?? []).map((b) => b.id);
-    await this.ausfuehren(this.api.stechen(this.turnier(), k.nummer, r));
-    this.zuruecksetzen(k);
+    await this.ausfuehren(this.api.stechen(this.turnier(), k.nummer, this.weiter()[this.schluessel(k)] ?? [], k.wettbewerb));
+    this.weiter.set({ ...this.weiter(), [this.schluessel(k)]: [] });
   }
 
   protected async losen(k: KlassenStand, wiederholen: boolean): Promise<void> {
     if (wiederholen && !confirm('Die Auslosung darf nur einmal wiederholt werden, zum Beispiel wenn beim ersten Mal etwas schiefging. Wirklich neu losen?')) return;
-    await this.ausfuehren(this.api.losen(this.turnier(), k.nummer, wiederholen));
+    await this.ausfuehren(this.api.losen(this.turnier(), k.nummer, wiederholen, k.wettbewerb));
+  }
+
+  protected async mixed(): Promise<void> {
+    if (this.u()?.mixedGebildet && !confirm('Die bisher gebildeten Mixed-Teams werden ersetzt. Weiter?')) return;
+    await this.ausfuehren(this.api.mixed(this.turnier()));
   }
 
   protected async vereinsmannschaften(): Promise<void> {
@@ -74,16 +100,16 @@ export class GleichstaendeSeite {
   }
 
   protected drucken(k: KlassenStand): void {
-    this.druck.set(k.nummer);
+    this.druck.set(this.schluessel(k));
     setTimeout(() => {
       window.print();
       this.druck.set(null);
     });
   }
 
-  /** Ergebnis des Stechens, Sieger zuerst. */
+  /** Ergebnis des Stechens: wer weiterkommt (Stechwert 2, siehe Gleichstandspruefung.WEITER). */
   protected geklaert(liste: Beteiligter[]): string {
-    return [...liste].sort((a, b) => b.stechen - a.stechen).map((b, i) => `${i + 1}. ${b.name}`).join(', ');
+    return this.namen(liste.filter((b) => b.stechen === 2));
   }
 
   protected namen(liste: Beteiligter[]): string {

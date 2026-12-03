@@ -30,7 +30,7 @@ class TeilnehmerRegelnTest {
         assertFalse(v.ausgewichen());
     }
 
-    /** Handbuch 18.1: Jüngere starten in der nächsthöheren angebotenen Klasse. */
+    /** SpO 0.7.1.1: Die Festschreibung der Jugend gilt nicht, wenn keine Jugendklasse ausgeschrieben ist. */
     @Test
     void jugendOhneJugendklasseGehtZuDenJunioren() {
         var v = Klassenwahl.vorschlag(k(Altersklasse.JUGEND, Geschlecht.WEIBLICH), Geschlecht.WEIBLICH,
@@ -51,6 +51,15 @@ class TeilnehmerRegelnTest {
         var v = Klassenwahl.vorschlag(k(Altersklasse.SENIOREN, Geschlecht.MAENNLICH), Geschlecht.MAENNLICH,
                 Set.of(k(Altersklasse.MASTER, Geschlecht.MAENNLICH), k(Altersklasse.HERREN, Geschlecht.MAENNLICH)));
         assertEquals(k(Altersklasse.MASTER, Geschlecht.MAENNLICH), v.klasse().orElseThrow());
+    }
+
+    /** SpO 0.7.1.1: nächsthöhere Klasse, ist auch diese nicht ausgeschrieben, die leistungsstärkste. */
+    @Test
+    void ohneNaechsthoehereKlasseDieLeistungsstaerkste() {
+        var v = Klassenwahl.vorschlag(k(Altersklasse.SCHUELER_C, Geschlecht.GEMISCHT), Geschlecht.WEIBLICH,
+                Set.of(k(Altersklasse.SCHUELER_A, Geschlecht.WEIBLICH), k(Altersklasse.HERREN, Geschlecht.WEIBLICH)));
+        assertEquals(k(Altersklasse.HERREN, Geschlecht.WEIBLICH), v.klasse().orElseThrow());
+        assertTrue(v.ausgewichen());
     }
 
     @Test

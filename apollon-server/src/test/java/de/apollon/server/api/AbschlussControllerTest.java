@@ -32,7 +32,7 @@ class AbschlussControllerTest {
     @BeforeEach
     void vorbereiten() throws Exception {
         t = TestTurnier.mit(mvc, """
-                {"name":"Abschlusstest","typ":"HALLE","datum":"2027-01-16","distanzen":1,"meisterschaft":true,
+                {"name":"Abschlusstest","typ":"HALLE","datum":"2027-01-16","distanzen":1,"meisterschaft":true,"ebene":"LAND",
                  "klassen":[{"bogenart":"RECURVE","altersklasse":"HERREN","geschlecht":"MAENNLICH"}],
                  "meisterschaftsdaten":{"startgeld":10,"qualiRinge":275,"qualiAnzahl":2}}
                 """, """

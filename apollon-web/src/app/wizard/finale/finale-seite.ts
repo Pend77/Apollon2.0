@@ -10,6 +10,9 @@ interface Bearbeitung {
   match: MatchDaten;
   a: string[];
   b: string[];
+  /** Teams: Pfeile im Stechen je Mitglied. */
+  stechenA: string[];
+  stechenB: string[];
 }
 
 /** Wizard 7 "Finale" (docs/02_Wizards.md W7). Ersetzt das separate Final Apollon. */
@@ -28,7 +31,12 @@ export class FinaleSeite {
   protected readonly fehler = signal<string | null>(null);
   protected readonly dialogFehler = signal<string | null>(null);
   protected readonly bearbeitung = signal<Bearbeitung | null>(null);
-  protected readonly druck = signal<number | null>(null);
+  protected readonly druck = signal<string | null>(null);
+
+  /** Eindeutig je Klasse und Wettbewerb. */
+  protected schluessel(k: KlassenFinale): string {
+    return `${k.nummer}|${k.wettbewerb}`;
+  }
 
   constructor() {
     effect(() => {
@@ -49,7 +57,7 @@ export class FinaleSeite {
   }
 
   protected async erstellen(k: KlassenFinale): Promise<void> {
-    await this.ausfuehren(this.api.erstellen(this.turnier(), k.nummer));
+    await this.ausfuehren(this.api.erstellen(this.turnier(), k.nummer, k.wettbewerb));
   }
 
   protected oeffnen(k: KlassenFinale, m: MatchDaten): void {
@@ -58,10 +66,11 @@ export class FinaleSeite {
     const a = Array.from({ length: zeilen }, (_, i) => m.passenA[i]?.toString() ?? '');
     const b = Array.from({ length: zeilen }, (_, i) => m.passenB[i]?.toString() ?? '');
     this.dialogFehler.set(null);
-    this.bearbeitung.set({ klasse: k, match: m, a, b });
+    const leer = (alt: number[]) => Array.from({ length: k.stechenPfeile }, (_, i) => alt[i]?.toString() ?? '');
+    this.bearbeitung.set({ klasse: k, match: m, a, b, stechenA: leer(m.stechenA), stechenB: leer(m.stechenB) });
   }
 
-  protected setze(seite: 'a' | 'b', i: number, wert: string): void {
+  protected setze(seite: 'a' | 'b' | 'stechenA' | 'stechenB', i: number, wert: string): void {
     const b = this.bearbeitung();
     if (!b) return;
     const liste = [...b[seite]];
@@ -70,9 +79,20 @@ export class FinaleSeite {
   }
 
   /** Speichert alle ausgefüllten Passen. Unvollständige Zeilen (nur eine Seite) werden nicht gesendet. */
+  /** Summe der Stechpfeile eines Teams, null solange nicht alle eingetragen sind. */
+  protected stechSumme(werte: string[]): number | null {
+    if (!werte.length || werte.some((w) => w === '')) return null;
+    return werte.reduce((s, w) => s + Number(w), 0);
+  }
+
   protected async speichern(stechen: Seite | null = null): Promise<void> {
     const b = this.bearbeitung();
     if (!b) return;
+    const team = b.klasse.stechenPfeile > 0 && b.match.status === 'STECHEN_NOETIG';
+    if (team && (this.stechSumme(b.stechenA) === null || this.stechSumme(b.stechenB) === null)) {
+      this.dialogFehler.set('Bitte für jedes Teammitglied die Ringe seines Stechpfeils eintragen.');
+      return;
+    }
     const a: number[] = [];
     const bb: number[] = [];
     for (let i = 0; i < b.a.length; i++) {
@@ -85,10 +105,12 @@ export class FinaleSeite {
       bb.push(+b.b[i]);
     }
     try {
-      const klassen = await firstValueFrom(this.api.passen(this.turnier(), b.match, a, bb, stechen));
+      const klassen = await firstValueFrom(this.api.passen(this.turnier(), b.match, a, bb, stechen,
+        team ? b.stechenA.map(Number) : null, team ? b.stechenB.map(Number) : null));
       this.klassen.set(klassen);
-      const neu = klassen.find((k) => k.nummer === b.klasse.nummer)?.runden.flatMap((r) => r.matches).find((m) => m.id === b.match.id);
-      if (neu && neu.status === 'LAEUFT') this.oeffnen(klassen.find((k) => k.nummer === b.klasse.nummer)!, neu);
+      const klasse = klassen.find((k) => this.schluessel(k) === this.schluessel(b.klasse));
+      const neu = klasse?.runden.flatMap((r) => r.matches).find((m) => m.id === b.match.id);
+      if (neu && neu.status === 'LAEUFT') this.oeffnen(klasse!, neu);
       else if (neu && neu.status === 'STECHEN_NOETIG') this.bearbeitung.set({ ...b, match: neu });
       else this.bearbeitung.set(null);
     } catch (e) {
@@ -97,7 +119,7 @@ export class FinaleSeite {
   }
 
   protected drucken(k: KlassenFinale): void {
-    this.druck.set(k.nummer);
+    this.druck.set(this.schluessel(k));
     setTimeout(() => {
       window.print();
       this.druck.set(null);

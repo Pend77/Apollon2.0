@@ -78,9 +78,9 @@ class GleichstandControllerTest {
                 .andExpect(jsonPath("$.klassen[0].faelle[?(@.art == 'LOS')].beteiligte[*].name", containsInAnyOrder("Bert B", "Carl C")));
         mvc.perform(get(t.basis + "/ablauf")).andExpect(jsonPath("$.stationen[5].ampel").value("GELB"));
 
-        // "Wer hat gewonnen?": Fritz vor Dora vor Egon
+        // "Wer kommt weiter?": ein Platz ist frei, Fritz gewinnt das Stechen
         mvc.perform(post(t.basis + "/gleichstaende/stechen").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"klasse\":1,\"reihenfolge\":[" + t.ids.get("Fritz") + "," + t.ids.get("Dora") + "," + t.ids.get("Egon") + "]}"))
+                        .content("{\"klasse\":1,\"weiter\":[" + t.ids.get("Fritz") + "]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.klassen[0].faelle[?(@.art == 'STECHEN')].erledigt").value(true))
                 .andExpect(jsonPath("$.klassen[0].faelle[?(@.art == 'LOS')]", hasSize(1)));
@@ -105,13 +105,100 @@ class GleichstandControllerTest {
         mvc.perform(get(t.basis + "/ablauf")).andExpect(jsonPath("$.stationen[5].ampel").value("GRUEN"));
     }
 
+    /** 04_Offene_Fragen Nr. 12: Vorschlag 4 bei 6 Schützen. Wählt das Büro 8, gibt es kein Stechen mehr. */
     @Test
-    void stechenBrauchtAlleBeteiligten() throws Exception {
+    void bueroAendertFinalgroesse() throws Exception {
         alleErgebnisse();
+        mvc.perform(get(t.basis + "/gleichstaende"))
+                .andExpect(jsonPath("$.klassen[0].finalgroesse").value(4))
+                .andExpect(jsonPath("$.klassen[0].groesseGeaendert").value(false));
+        mvc.perform(post(t.basis + "/gleichstaende/finalgroesse").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"klasse\":1,\"groesse\":8}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.klassen[0].finalgroesse").value(8))
+                .andExpect(jsonPath("$.klassen[0].groesseGeaendert").value(true))
+                .andExpect(jsonPath("$.klassen[0].faelle[?(@.art == 'STECHEN')]", hasSize(0)));
+        // zurück zum Vorschlag
+        mvc.perform(post(t.basis + "/gleichstaende/finalgroesse").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"klasse\":1,\"groesse\":null}"))
+                .andExpect(jsonPath("$.klassen[0].finalgroesse").value(4));
+    }
+
+    /** SpO 6.4.3.1.1: Es kommen so viele weiter, wie Plätze frei sind. Hier ist es einer. */
+    @Test
+    void stechenBrauchtGenauSoVieleWiePlaetzeFrei() throws Exception {
+        alleErgebnisse();
+        mvc.perform(get(t.basis + "/gleichstaende"))
+                .andExpect(jsonPath("$.klassen[0].faelle[?(@.art == 'STECHEN')].plaetze").value(1));
         mvc.perform(post(t.basis + "/gleichstaende/stechen").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"klasse\":1,\"reihenfolge\":[" + t.ids.get("Fritz") + "," + t.ids.get("Dora") + "]}"))
+                        .content("{\"klasse\":1,\"weiter\":[" + t.ids.get("Fritz") + "," + t.ids.get("Dora") + "]}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail", containsString("genau einmal")));
+                .andExpect(jsonPath("$.detail", containsString("genau 1 Schützen")));
+        mvc.perform(post(t.basis + "/gleichstaende/stechen").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"klasse\":1,\"weiter\":[" + t.ids.get("Anton") + "]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail", containsString("beteiligt")));
+    }
+
+    private void stechenFritz() throws Exception {
+        mvc.perform(post(t.basis + "/gleichstaende/stechen").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"klasse\":1,\"weiter\":[" + t.ids.get("Fritz") + "]}"))
+                .andExpect(status().isOk());
+    }
+
+    /** 06_Umsetzung_Review Aufgabe 4: Ein korrigiertes Ergebnis macht das Stechen ungültig. */
+    @Test
+    void korrekturNachStechenOeffnetDenFallWieder() throws Exception {
+        alleErgebnisse();
+        stechenFritz();
+        mvc.perform(post(t.basis + "/gleichstaende/losen?klasse=1")).andExpect(status().isOk());
+        t.ergebnis("Dora", 1, 270, 2, 26);
+        mvc.perform(get(t.basis + "/gleichstaende"))
+                .andExpect(jsonPath("$.klassen[0].hinweis", containsString("Ein Ergebnis wurde nach Stechen oder Los geändert. Bitte neu klären.")))
+                .andExpect(jsonPath("$.klassen[0].faelle[?(@.art == 'STECHEN')].erledigt").value(false))
+                .andExpect(jsonPath("$.klassen[0].faelle[?(@.art == 'STECHEN')].beteiligte[*].stechen", containsInAnyOrder(0, 0, 0)))
+                .andExpect(jsonPath("$.klassen[0].faelle[?(@.art == 'LOS')].erledigt").value(false));
+        mvc.perform(get(t.basis + "/ablauf")).andExpect(jsonPath("$.stationen[5].ampel").value("GELB"));
+        mvc.perform(post(t.basis + "/finale/1/erstellen"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail", containsString("Gleichstände klären")));
+        // Neu stechen räumt die alte Entscheidung auf
+        stechenFritz();
+        mvc.perform(get(t.basis + "/gleichstaende"))
+                .andExpect(jsonPath("$.klassen[0].hinweis").doesNotExist())
+                .andExpect(jsonPath("$.klassen[0].faelle[?(@.art == 'STECHEN')].erledigt").value(true));
+    }
+
+    @Test
+    void korrekturBeiUnbeteiligtemLaesstLosStehen() throws Exception {
+        alleErgebnisse();
+        stechenFritz();
+        mvc.perform(post(t.basis + "/gleichstaende/losen?klasse=1")).andExpect(status().isOk());
+        t.ergebnis("Anton", 1, 289, 19, 11);
+        mvc.perform(get(t.basis + "/gleichstaende"))
+                .andExpect(jsonPath("$.klassen[0].hinweis").doesNotExist())
+                .andExpect(jsonPath("$.klassen[0].faelle[?(@.art == 'STECHEN')].erledigt").value(true))
+                .andExpect(jsonPath("$.klassen[0].faelle[?(@.art == 'LOS')].erledigt").value(true));
+    }
+
+    @Test
+    void nachFinalbeginnBleibtAllesUndEsGibtEineWarnung() throws Exception {
+        alleErgebnisse();
+        stechenFritz();
+        mvc.perform(post(t.basis + "/gleichstaende/losen?klasse=1")).andExpect(status().isOk());
+        String u = mvc.perform(post(t.basis + "/finale/1/erstellen")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        Number match = JsonPath.read(u, "$[0].runden[0].matches[0].id");
+        Number version = JsonPath.read(u, "$[0].runden[0].matches[0].version");
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(t.basis + "/finale/match/" + match)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"passenA\":[28],\"passenB\":[27],\"stechenSieger\":null,\"version\":" + version + "}"))
+                .andExpect(status().isOk());
+        t.ergebnis("Fritz", 1, 270, 0, 30);
+        mvc.perform(get(t.basis + "/gleichstaende"))
+                .andExpect(jsonPath("$.klassen[0].hinweis", containsString("Das Finale hat schon begonnen")))
+                .andExpect(jsonPath("$.klassen[0].faelle[?(@.art == 'STECHEN')].erledigt").value(true))
+                .andExpect(jsonPath("$.klassen[0].faelle[?(@.art == 'LOS')].erledigt").value(true));
     }
 
     @Test

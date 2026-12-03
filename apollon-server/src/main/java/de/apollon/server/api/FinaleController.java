@@ -24,7 +24,12 @@ class FinaleController {
         this.service = service;
     }
 
-    record PassenAnfrage(List<Integer> passenA, List<Integer> passenB, Seite stechenSieger, int version) {
+    /**
+     * @param stechenSieger Einzel: Sieger des Stechens. Teams: wessen Pfeil näher am Zentrum liegt, nur bei gleicher Summe
+     * @param stechenA      Teams: Pfeile im Stechen je Mitglied (SpO 6.5.3.3.8)
+     */
+    record PassenAnfrage(List<Integer> passenA, List<Integer> passenB, Seite stechenSieger, List<Integer> stechenA,
+                         List<Integer> stechenB, int version) {
     }
 
     @GetMapping
@@ -33,13 +38,15 @@ class FinaleController {
     }
 
     @PostMapping("/{klasse}/erstellen")
-    List<KlassenFinale> erstellen(@PathVariable long turnierId, @PathVariable int klasse) {
-        return service.erstellen(turnierId, klasse);
+    List<KlassenFinale> erstellen(@PathVariable long turnierId, @PathVariable int klasse,
+                                  @org.springframework.web.bind.annotation.RequestParam(defaultValue = "EINZEL")
+                                  de.apollon.domain.finale.Wettbewerb wettbewerb) {
+        return service.erstellen(turnierId, klasse, wettbewerb);
     }
 
     @PutMapping("/match/{matchId}")
     List<KlassenFinale> passen(@PathVariable long turnierId, @PathVariable long matchId, @RequestBody PassenAnfrage a) {
         return service.passen(turnierId, matchId, a.passenA() == null ? List.of() : a.passenA(),
-                a.passenB() == null ? List.of() : a.passenB(), a.stechenSieger(), a.version());
+                a.passenB() == null ? List.of() : a.passenB(), a.stechenSieger(), a.stechenA(), a.stechenB(), a.version());
     }
 }

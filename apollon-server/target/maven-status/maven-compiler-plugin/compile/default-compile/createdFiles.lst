@@ -13,11 +13,14 @@ de\apollon\server\planung\ScheibenplanService.class
 de\apollon\server\teilnehmer\TeilnehmerImport.class
 de\apollon\server\api\EingabeController$SpeicherAnfrage.class
 de\apollon\server\teilnehmer\Teilnehmer.class
+de\apollon\server\api\GleichstandController$GroessenAnfrage.class
 de\apollon\server\api\TeilnehmerController$AuflageWahl.class
 de\apollon\server\ergebnis\EingabeService$Status.class
 de\apollon\server\ergebnis\ZettelService$BlattDaten.class
+de\apollon\server\finale\FinaleService$Gegner.class
 de\apollon\server\druck\DruckService$MannschaftDaten.class
 de\apollon\server\api\TurnierWizardController$KlassenAngabe.class
+de\apollon\server\api\TurnierWizardController$EbeneWahl.class
 de\apollon\server\ergebnis\ZettelService$Eintrag.class
 de\apollon\server\teilnehmer\TeilnehmerService$MoeglicheDublette.class
 de\apollon\server\ablauf\FortschrittService.class
@@ -26,6 +29,7 @@ de\apollon\server\web\StartHinweis.class
 de\apollon\server\api\QrController.class
 de\apollon\server\finale\FinaleService$Runde.class
 de\apollon\server\planung\ScheibenplanService$Plan.class
+db\migration\V14__teamfinale.class
 de\apollon\server\teilnehmer\Auflagen.class
 de\apollon\server\finale\FinaleService$MatchDaten.class
 de\apollon\server\stamm\Verein.class
@@ -42,11 +46,15 @@ de\apollon\server\api\TurnierWizardController$AnlageAnfrage.class
 de\apollon\server\ergebnis\EingabeService$Eintrag.class
 de\apollon\server\gleichstand\Auslosung.class
 de\apollon\server\api\TeilnehmerController$MannschaftZeile.class
+de\apollon\server\api\TeilnehmerController$KlassenWahl.class
 de\apollon\server\ergebnis\Auswertung.class
 de\apollon\server\api\TurnierWizardController.class
+de\apollon\server\ergebnis\Teamauswertung.class
 de\apollon\server\api\MonitorController$Monitor.class
 de\apollon\server\stamm\SchuetzeRepository.class
+de\apollon\server\ergebnis\Teamauswertung$Team.class
 de\apollon\server\gleichstand\GleichstandService.class
+de\apollon\server\api\TeilnehmerController$HoehermeldungAnfrage.class
 de\apollon\server\api\TurnierDaten$KlasseDaten.class
 de\apollon\server\gleichstand\GleichstandService$Uebersicht.class
 de\apollon\server\web\SpaWeiterleitung.class
@@ -93,6 +101,7 @@ de\apollon\server\teilnehmer\TeilnehmerService.class
 de\apollon\server\planung\ScheibenplanService$Verteilung.class
 de\apollon\server\planung\ScheibenplanService$Scheibe.class
 de\apollon\server\druck\DruckService$TurnierKopf.class
+de\apollon\server\ergebnis\Teamauswertung$Wettkampf.class
 de\apollon\server\api\PlausibilitaetController$Anfrage.class
 de\apollon\server\api\TeilnehmerController$TeilnehmerZeile.class
 de\apollon\server\ergebnis\EingabeService$DistanzWert.class
@@ -106,6 +115,7 @@ de\apollon\server\planung\ScheibenplanService$Material.class
 de\apollon\server\finale\FinaleService$Endplatz.class
 de\apollon\server\finale\FinaleService$KlassenFinale.class
 de\apollon\server\gleichstand\GleichstandService$Beteiligter.class
+de\apollon\server\api\TurnierWizardController$SportjahrVorschlag.class
 de\apollon\server\api\TeilnehmerController$MannschaftAnfrage.class
 de\apollon\server\api\ScheibenplanController$SetzAnfrage.class
 de\apollon\server\ergebnis\ZettelService$Status.class
@@ -130,6 +140,7 @@ de\apollon\server\ergebnis\ZettelService$Blatt.class
 de\apollon\server\api\TurnierWizardController$TerminAngabe.class
 de\apollon\server\turnier\Klasse.class
 de\apollon\server\turnier\Turnier$Termin.class
+de\apollon\server\stamm\Hoehermeldung.class
 de\apollon\server\api\ScheibenplanController$ErstellAnfrage.class
 de\apollon\server\abschluss\ErgebnisService$Mitglied.class
 de\apollon\server\stamm\VereinRepository.class
@@ -138,6 +149,9 @@ de\apollon\server\finale\FinalmatchRepository.class
 de\apollon\server\api\ZettelController$Entscheidung.class
 de\apollon\server\ApollonApplication.class
 de\apollon\server\ergebnis\ZettelService$Werte.class
+de\apollon\server\teilnehmer\Mannschaft$Art.class
 de\apollon\server\api\TurnierDaten$DurchgangDaten.class
 de\apollon\server\ergebnis\ZettelService.class
+de\apollon\server\abschluss\ErgebnisService$Gruppe.class
+de\apollon\server\stamm\HoehermeldungRepository.class
 de\apollon\server\abschluss\ErgebnisService$KlassenListe.class

@@ -1,11 +1,18 @@
 package de.apollon.server.teilnehmer;
 
 import de.apollon.domain.klassen.Dubletten;
+import de.apollon.domain.klassen.Hoehermeldung;
 import de.apollon.domain.klassen.Klassenermittlung;
 import de.apollon.domain.klassen.Klassenschluessel;
 import de.apollon.domain.klassen.Klassenwahl;
+import de.apollon.domain.model.Altersklasse;
 import de.apollon.domain.model.Bogenart;
 import de.apollon.domain.model.Geschlecht;
+import de.apollon.domain.finale.Wettbewerb;
+import de.apollon.domain.mannschaft.Mannschaftsregel;
+import de.apollon.server.ergebnis.ErgebnisRepository;
+import de.apollon.server.finale.FinalmatchRepository;
+import de.apollon.server.stamm.HoehermeldungRepository;
 import de.apollon.server.stamm.Schuetze;
 import de.apollon.server.stamm.SchuetzeRepository;
 import de.apollon.server.stamm.Verein;
@@ -58,9 +65,17 @@ public class TeilnehmerService {
     private final MannschaftRepository mannschaften;
     private final SchuetzeRepository schuetzen;
     private final VereinRepository vereine;
+    private final HoehermeldungRepository hoehermeldungen;
+    private final ErgebnisRepository ergebnisse;
+    private final FinalmatchRepository finalmatches;
 
     public TeilnehmerService(TurnierRepository turniere, TeilnehmerRepository teilnehmer,
-                             MannschaftRepository mannschaften, SchuetzeRepository schuetzen, VereinRepository vereine) {
+                             MannschaftRepository mannschaften, SchuetzeRepository schuetzen, VereinRepository vereine,
+                             HoehermeldungRepository hoehermeldungen, ErgebnisRepository ergebnisse,
+                             FinalmatchRepository finalmatches) {
+        this.ergebnisse = ergebnisse;
+        this.finalmatches = finalmatches;
+        this.hoehermeldungen = hoehermeldungen;
         this.turniere = turniere;
         this.teilnehmer = teilnehmer;
         this.mannschaften = mannschaften;
@@ -78,8 +93,15 @@ public class TeilnehmerService {
     }
 
     Klassenvorschlag klassenvorschlag(Turnier t, Bogenart bogen, Geschlecht geschlecht, LocalDate geburtsdatum) {
+        return klassenvorschlag(t, bogen, geschlecht, geburtsdatum, null);
+    }
+
+    /** @param hoehergemeldet Höhermeldung des Schützen für das Sportjahr des Turniers oder null (SpO 0.7.1.1) */
+    Klassenvorschlag klassenvorschlag(Turnier t, Bogenart bogen, Geschlecht geschlecht, LocalDate geburtsdatum,
+                                      Altersklasse hoehergemeldet) {
         if (bogen == null || geschlecht == null) return new Klassenvorschlag(null, null, null, null);
-        Klassenschluessel ermittelt = Klassenermittlung.standard().ermittle(bogen, geschlecht, geburtsdatum, t.getDatum());
+        Klassenschluessel ermittelt = Klassenermittlung.standard()
+                .ermittle(bogen, geschlecht, geburtsdatum, t.getSportjahr(), hoehergemeldet);
         Set<Klassenschluessel> angeboten = t.getKlassen().stream().map(Klasse::schluessel).collect(Collectors.toSet());
         Klassenwahl.Vorschlag v = Klassenwahl.vorschlag(ermittelt, geschlecht, angeboten);
         String hinweis = null;
@@ -184,8 +206,9 @@ public class TeilnehmerService {
         Schuetze s = tn.getSchuetze();
         Turnier t = tn.getTurnier();
         if (s.getGeburtsdatum() != null) {
-            int alter = Klassenermittlung.alterImSportjahr(s.getGeburtsdatum(), t.getDatum());
+            int alter = Klassenermittlung.alterImSportjahr(s.getGeburtsdatum(), t.getSportjahr());
             if (!Klassenermittlung.alterPasstZuKlasse(alter, tn.getKlasse().getAltersklasse())
+                    && tn.getKlasse().getAltersklasse() != hoehermeldung(s, t)
                     && !jungerInAeltererKlasse(alter, tn.getKlasse())) {
                 h.add("Das Alter passt nicht zur Klasse " + tn.getKlasse().getName() + ".");
             }
@@ -199,6 +222,127 @@ public class TeilnehmerService {
         }
         if (tn.isAbmeldungEinzel()) h.add("Abgemeldet.");
         return h;
+    }
+
+    /** Höhermeldung des Schützen für das Sportjahr des Turniers oder null. */
+    public Altersklasse hoehermeldung(Schuetze s, Turnier t) {
+        if (s.getId() == null) return null;
+        return hoehermeldungen.findBySchuetzeIdAndSportjahr(s.getId(), t.getSportjahr())
+                .map(de.apollon.server.stamm.Hoehermeldung::getAltersklasse).orElse(null);
+    }
+
+    /** Altersklasse nach Alter, ohne Höhermeldung. Ohne Geburtsdatum null. */
+    public static Altersklasse altersklasseNachAlter(Schuetze s, Turnier t) {
+        if (s.getGeburtsdatum() == null) return null;
+        return Klassenermittlung.altersklasse(Klassenermittlung.alterImSportjahr(s.getGeburtsdatum(), t.getSportjahr()));
+    }
+
+    /** Altersklassen, in die der Schütze höher gemeldet werden kann (SpO 0.7.1.1). */
+    public static List<Altersklasse> hoehermeldungWahl(Schuetze s, Turnier t) {
+        Altersklasse eigene = altersklasseNachAlter(s, t);
+        if (eigene == null) return List.of();
+        return java.util.Arrays.stream(Altersklasse.values()).filter(a -> Hoehermeldung.istHoeher(eigene, a)).toList();
+    }
+
+    /**
+     * "Ist der Schütze für dieses Sportjahr höher gemeldet?" SpO 0.7.1.1: Die Höhermeldung gilt ein Sportjahr lang
+     * in allen Wettbewerben, deshalb wechseln alle Starts des Schützen in diesem Turnier die Klasse.
+     * Ein Wechsel der Klasse löscht den Startplatz.
+     * Erst laufen alle Prüfungen, dann wird gespeichert (06_Umsetzung_Review Aufgabe 9):
+     * SpO 0.7.1.1 sieht die Erklärung zu Beginn des Sportjahres vor, nach dem ersten Ergebnis wird nichts mehr
+     * verschoben. SpO 0.7.2.2: Alle Schützen einer Mannschaft starten in derselben Klasse.
+     *
+     * @param altersklasse null = nicht höher gemeldet
+     */
+    public void hoehermeldungSetzen(long turnierId, long teilnehmerId, Altersklasse altersklasse) {
+        Turnier t = turnier(turnierId);
+        Teilnehmer tn = laden(turnierId, teilnehmerId);
+        Schuetze s = tn.getSchuetze();
+        int sportjahr = t.getSportjahr();
+        if (altersklasse != null && !hoehermeldungWahl(s, t).contains(altersklasse)) {
+            throw new IllegalArgumentException(s.getGeburtsdatum() == null
+                    ? "Für eine Höhermeldung wird das Geburtsdatum gebraucht."
+                    : altersklasse.bezeichnung(s.getGeschlecht()) + " ist für " + s.getVorname()
+                    + " keine höhere Klasse.");
+        }
+        // 1. Prüfen, welche Starts wohin wechseln
+        java.util.Map<Teilnehmer, Klasse> wechsel = new java.util.LinkedHashMap<>();
+        for (Teilnehmer x : teilnehmer.alleImTurnier(turnierId)) {
+            if (!x.getSchuetze().getId().equals(s.getId())) continue;
+            Klasse alt = x.getKlasse();
+            Klassenvorschlag v = klassenvorschlag(t, alt.getBogenart(), s.getGeschlecht(), s.getGeburtsdatum(), altersklasse);
+            if (v.klasseNummer() == null) throw new IllegalArgumentException(v.hinweis());
+            Klasse neu = t.klasse(v.klasseNummer());
+            if (neu.getId().equals(alt.getId())) continue;
+            pruefeWechsel(t, x, alt, neu);
+            pruefeDublette(t, s, neu, x.getId());
+            wechsel.put(x, neu);
+        }
+        // 2. Speichern
+        var vorhanden = hoehermeldungen.findBySchuetzeIdAndSportjahr(s.getId(), sportjahr);
+        if (altersklasse == null) {
+            vorhanden.ifPresent(hoehermeldungen::delete);
+        } else {
+            vorhanden.ifPresentOrElse(h -> h.setAltersklasse(altersklasse),
+                    () -> hoehermeldungen.save(new de.apollon.server.stamm.Hoehermeldung(s, sportjahr, altersklasse)));
+        }
+        wechsel.forEach((x, neu) -> {
+            Klasse alt = x.getKlasse();
+            x.setKlasse(neu);
+            x.startplatzLoeschen();
+            if (neu.getDurchgang() != null) x.setDurchgang(neu.getDurchgang());
+            if (x.getAuflage() != null && !Auflagen.wahl(x).contains(x.getAuflage())) x.setAuflage(null);
+            // Stechen und Los galten für die alte Klasse, die Setzlisten beider Klassen stimmen nicht mehr
+            x.setStechen(0);
+            x.setLos(0);
+            x.gleichstandBezugSetzen(null);
+            setzungVerworfen(alt);
+            setzungVerworfen(neu);
+        });
+    }
+
+    /** Ein Start darf die Klasse nur vor dem ersten Ergebnis, vor dem Finale und außerhalb fester Teams wechseln. */
+    private void pruefeWechsel(Turnier t, Teilnehmer x, Klasse alt, Klasse neu) {
+        String name = x.anzeigename();
+        if (ergebnisse.countByTeilnehmerId(x.getId()) > 0) {
+            throw new IllegalArgumentException("Für " + name + " sind schon Ergebnisse erfasst. "
+                    + "Die Höhermeldung lässt sich nur vor dem ersten Ergebnis ändern.");
+        }
+        for (Klasse k : List.of(alt, neu)) {
+            if (finaleBegonnen(t, k)) {
+                throw new IllegalArgumentException("Das Finale von " + k.getName()
+                        + " hat schon begonnen. Die Höhermeldung lässt sich nicht mehr ändern.");
+            }
+        }
+        Mannschaftsregel regel = t.getMannschaftsregel() == null ? Mannschaftsregel.SPO
+                : Mannschaftsregel.vonSchluessel(t.getMannschaftsregel());
+        for (Mannschaft m : mannschaften.mitMitglied(x.getId())) {
+            if (m.isAutomatisch()) continue;
+            boolean mixed = m.getArt() == Mannschaft.Art.MIXED;
+            if (mixed || regel.gleicheKlasse()) {
+                throw new IllegalArgumentException(name + " steht in " + (mixed ? "dem Mixed-Team " : "der Mannschaft ")
+                        + m.getName() + ". Bitte zuerst aus " + (mixed ? "dem Team" : "der Mannschaft") + " nehmen."
+                        + (mixed ? " Die Mixed-Teams danach in Wizard 6 neu bilden." : ""));
+            }
+        }
+    }
+
+    /** Einzel, Mannschaft oder Mixed dieser Klasse begonnen. Mixed hängt an der Klasse der Männer. */
+    private boolean finaleBegonnen(Turnier t, Klasse k) {
+        if (finalmatches.begonnen(k.getId(), Wettbewerb.EINZEL) || finalmatches.begonnen(k.getId(), Wettbewerb.MANNSCHAFT)) {
+            return true;
+        }
+        return t.getKlassen().stream().filter(m -> m.getBogenart() == k.getBogenart()
+                        && m.getAltersklasse() == k.getAltersklasse() && m.getGeschlecht() == Geschlecht.MAENNLICH)
+                .anyMatch(m -> finalmatches.begonnen(m.getId(), Wettbewerb.MIXED));
+    }
+
+    /** Noch nicht begonnene Finalmatches der Klasse löschen, Wizard 7 erstellt sie neu. */
+    private void setzungVerworfen(Klasse k) {
+        for (Wettbewerb w : Wettbewerb.values()) {
+            var m = finalmatches.derKlasse(k.getId(), w);
+            if (!m.isEmpty()) finalmatches.deleteAll(m);
+        }
     }
 
     /** Jüngere dürfen in einer älteren Klasse starten, das ist kein Fehler. */
@@ -280,7 +424,7 @@ public class TeilnehmerService {
         Bogenart bogen = a.bogen() != null ? a.bogen() : s.getBogenart();
         if (bogen == null) throw new IllegalArgumentException("Mit welchem Bogen schießt " + s.getVorname() + "?");
         Klassenvorschlag v = klassenvorschlag(t, bogen, s.getGeschlecht(),
-                a.geburtsdatum() != null ? a.geburtsdatum() : s.getGeburtsdatum());
+                a.geburtsdatum() != null ? a.geburtsdatum() : s.getGeburtsdatum(), hoehermeldung(s, t));
         if (v.klasseNummer() == null) throw new IllegalArgumentException(v.hinweis());
         return t.klasse(v.klasseNummer());
     }

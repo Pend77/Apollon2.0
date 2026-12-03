@@ -153,7 +153,7 @@ class EingabeControllerTest {
         mvc.perform(put(basis + "/eingabe/1/1").contentType(MediaType.APPLICATION_JSON).content(
                         "{\"distanz\":2,\"eintraege\":[{\"teilnehmerId\":" + a + ",\"pfeile\":[\"X\"]}]}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail", containsString("\"X\" gibt es hier nicht")));
+                .andExpect(jsonPath("$.detail", containsString("Eine X gibt es auf der Auflage 40er nicht")));
     }
 
     /** Auch bei elektronischer Erfassung wird der Zettel am Laptop erfasst und verglichen. */

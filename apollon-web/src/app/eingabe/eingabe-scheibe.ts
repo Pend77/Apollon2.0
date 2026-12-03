@@ -108,7 +108,8 @@ export class EingabeScheibe {
     if (!z || !u) return;
     let meldungen: string[] = [];
     if (z.ringe !== '' && (this.nurRinge() || (z.zaehler1 !== '' && z.zaehler2 !== ''))) {
-      const r = await firstValueFrom(this.api.pruefen(u.typ, u.pfeileProDistanz, +z.ringe, +(z.zaehler1 || 0),
+      const pfeile = this.daten()?.schuetzen.find((s) => s.teilnehmerId === id)?.pfeileProDistanz ?? u.pfeileProDistanz;
+      const r = await firstValueFrom(this.api.pruefen(u.typ, pfeile, +z.ringe, +(z.zaehler1 || 0),
         +(z.zaehler2 || 0), this.nurRinge())).catch(() => null);
       meldungen = r?.meldungen ?? [];
     }
@@ -138,7 +139,7 @@ export class EingabeScheibe {
   /** Distanz fertig: nächste offene Distanz dieser Scheibe, sonst nächste Scheibe, sonst Übersicht. */
   protected async pfeileFertig(neu: ScheibeDaten): Promise<void> {
     const offen = this.distanzNummern().find((n) => n > this.distanz()
-      && neu.schuetzen.some((x) => x.distanzen >= n && !(x.ergebnisse.find((e) => e.distanz === n)?.pfeile?.length === this.u()?.pfeileProDistanz)));
+      && neu.schuetzen.some((x) => x.distanzen >= n && !(x.ergebnisse.find((e) => e.distanz === n)?.pfeile?.length === x.pfeileProDistanz)));
     if (offen) {
       this.distanzWaehlen(offen);
       return;

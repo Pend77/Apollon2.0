@@ -18,8 +18,9 @@ public record Wettkampfvorgabe(int entfernungMeter, Auflage auflage, int pfeileG
         CM60("60-cm-Auflage"),
         CM60_SPOT("60-cm-Spot"),
         CM40("40-cm-Auflage"),
-        CM40_ODER_LAS_VEGAS("40-cm-Auflage oder Las-Vegas-Dreifachauflage"),
         DREIFACH_VERTIKAL("Vertikale Dreifachauflage"),
+        /** Dreifachauflage im Dreieck, Recurve Jugend und Senioren in der Halle (SpO 6.4.1.2.1). */
+        LAS_VEGAS("Las-Vegas-Dreifachauflage"),
         CM122("122-cm-Auflage"),
         CM80_SPOTS("80-cm-Spots"),
         CM80_6RING("80-cm-6-Ring-Auflage");
@@ -35,6 +36,7 @@ public record Wettkampfvorgabe(int entfernungMeter, Auflage auflage, int pfeileG
             return switch (this) {
                 case CM40 -> "40er";
                 case DREIFACH_VERTIKAL -> "Spot";
+                case LAS_VEGAS -> "Las Vegas";
                 default -> bezeichnung;
             };
         }
@@ -64,12 +66,16 @@ public record Wettkampfvorgabe(int entfernungMeter, Auflage auflage, int pfeileG
             };
         }
         if (b == Bogenart.BLANKBOGEN || b == Bogenart.LANGBOGEN) {
-            // Langbogen steht nicht in der Tabelle, Annahme wie Blankbogen
+            // Langbogen steht nicht in der Tabelle. Vorschlag 40 cm, der Veranstalter wählt (siehe wahl).
             return new Wettkampfvorgabe(18, Auflage.CM40, 60, b == Bogenart.LANGBOGEN);
         }
         if (b == Bogenart.RECURVE && (ak == Altersklasse.JUGEND || ak == Altersklasse.SENIOREN)) {
-            return new Wettkampfvorgabe(18, Auflage.CM40_ODER_LAS_VEGAS, 60, false);
+            // SpO 6.4.1.2.1: 40 cm oder Las Vegas, auch bei Meisterschaften. Vorschlag 40 cm, Wahl siehe wahl().
+            return new Wettkampfvorgabe(18, Auflage.CM40, 60, false);
         }
+        // Entscheidung des Anwenders (04_Offene_Fragen Nr. 18): Compound schießt in der Halle immer Spot,
+        // auch wo SpO 6.4.1.2.1 außerhalb von Meisterschaften 40 cm erlaubt.
+        if (b == Bogenart.COMPOUND) return new Wettkampfvorgabe(18, Auflage.DREIFACH_VERTIKAL, 60, false);
         return new Wettkampfvorgabe(18, meisterschaft ? Auflage.DREIFACH_VERTIKAL : Auflage.CM40, 60, false);
     }
 
@@ -94,15 +100,24 @@ public record Wettkampfvorgabe(int entfernungMeter, Auflage auflage, int pfeileG
 
     /**
      * Welche Auflagen ein Schütze wählen darf, erste ist der Vorschlag.
-     * Halle, Recurve und Compound auf 40 cm: 40er oder Spot (vertikale Dreifachauflage), SpO 6.4.1.2 stellt das frei.
+     * Halle, Recurve Jugend und Senioren: 40er oder Las Vegas, auch bei Meisterschaften (SpO 6.4.1.2.1).
+     * Halle, übrige Recurve auf 40 cm: 40er oder Spot (vertikale Dreifachauflage), SpO 6.4.1.2 stellt das frei.
      * Bei Meisterschaften ist für diese Klassen der Spot Pflicht, dann gibt es keine Wahl.
-     * Alle anderen (Blank, Lang, Schüler, im Freien) haben eine feste Auflage.
+     * Compound schießt immer Spot (Entscheidung des Anwenders, 04_Offene_Fragen Nr. 18).
+     * Langbogen steht nicht in SpO 6.4.1.2.1: der Veranstalter wählt 40, 60 oder 80 cm (04_Offene_Fragen Nr. 8).
+     * Alle anderen (Blank, Schüler, im Freien) haben eine feste Auflage.
      */
     public static java.util.List<Auflage> wahl(Turniertyp typ, Bogenart bogen, Altersklasse ak, boolean meisterschaft) {
         if (typ != Turniertyp.HALLE) return java.util.List.of(fuer(typ, bogen, ak, meisterschaft).auflage());
         Auflage standard = fuer(typ, bogen, ak, meisterschaft).auflage();
-        boolean vierzig = standard == Auflage.CM40 || standard == Auflage.DREIFACH_VERTIKAL || standard == Auflage.CM40_ODER_LAS_VEGAS;
-        if ((bogen != Bogenart.RECURVE && bogen != Bogenart.COMPOUND) || !vierzig) return java.util.List.of(standard);
+        if (bogen == Bogenart.LANGBOGEN && standard == Auflage.CM40) {
+            return java.util.List.of(Auflage.CM40, Auflage.CM60, Auflage.CM80);
+        }
+        if (bogen == Bogenart.RECURVE && (ak == Altersklasse.JUGEND || ak == Altersklasse.SENIOREN)) {
+            return java.util.List.of(Auflage.CM40, Auflage.LAS_VEGAS);
+        }
+        boolean vierzig = standard == Auflage.CM40 || standard == Auflage.DREIFACH_VERTIKAL;
+        if (bogen != Bogenart.RECURVE || !vierzig) return java.util.List.of(standard);
         if (standard == Auflage.DREIFACH_VERTIKAL) return java.util.List.of(Auflage.DREIFACH_VERTIKAL);
         return java.util.List.of(Auflage.CM40, Auflage.DREIFACH_VERTIKAL);
     }

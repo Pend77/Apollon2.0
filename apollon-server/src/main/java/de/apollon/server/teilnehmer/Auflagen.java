@@ -2,6 +2,7 @@ package de.apollon.server.teilnehmer;
 
 import de.apollon.domain.model.Turniertyp;
 import de.apollon.domain.planung.Einheiten;
+import de.apollon.domain.planung.Rundenvorgabe;
 import de.apollon.domain.planung.Wettkampfvorgabe;
 import de.apollon.domain.planung.Wettkampfvorgabe.Auflage;
 import de.apollon.server.turnier.Klasse;
@@ -44,6 +45,13 @@ public final class Auflagen {
         Turnier t = x.getTurnier();
         Klasse k = x.getKlasse();
         return Einheiten.einheit(t.getTyp(), k.getBogenart(), k.getAltersklasse(), t.isMeisterschaft(), effektiv(x));
+    }
+
+    /** Pfeile je Distanz und Passe, Zahl der Distanzen und erlaubte Pfeilwerte dieses Teilnehmers (Fachkern). */
+    public static Rundenvorgabe rundenvorgabe(Teilnehmer x) {
+        Turnier t = x.getTurnier();
+        Klasse k = x.getKlasse();
+        return Rundenvorgabe.fuer(t.getTyp(), t.getDistanzen(), k.getBogenart(), k.getAltersklasse(), t.isMeisterschaft(), effektiv(x));
     }
 
     public static String kurz(Teilnehmer x) {

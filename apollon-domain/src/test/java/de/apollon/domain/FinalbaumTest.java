@@ -36,6 +36,25 @@ class FinalbaumTest {
         assertEquals(false, z.get(4).ausFinale());
     }
 
+    /** 04_Offene_Fragen Nr. 14: Viertelfinal-Verlierer bekommen Platz 5 bis 8 nach ihrer Setzposition aus der Quali. */
+    @Test
+    void verliererEinerRundeNachQualiAufgeloest() {
+        java.util.List<de.apollon.domain.wertung.Platzierung> quali = new java.util.ArrayList<>();
+        String[] ids = {"a", "b", "c", "d", "e", "f", "g", "h", "i"};
+        for (int i = 0; i < ids.length; i++) {
+            quali.add(new de.apollon.domain.wertung.Platzierung(
+                    de.apollon.domain.wertung.Wertungseintrag.von(ids[i], new de.apollon.domain.model.Ergebnis(300 - i, 0, 0)),
+                    i + 1, i + 1, false, ""));
+        }
+        var finale = new java.util.HashMap<String, Integer>();
+        finale.put("e", 1); finale.put("b", 2); finale.put("c", 3); finale.put("h", 4);
+        finale.put("g", 5); finale.put("a", 5); finale.put("f", 5); finale.put("d", 5);
+        var z = de.apollon.domain.finale.Endplatzierung.zusammenfuehren(quali, finale);
+        assertEquals(java.util.List.of("e", "b", "c", "h", "a", "d", "f", "g", "i"),
+                z.stream().map(x -> x.quali().eintrag().id()).toList());
+        assertEquals(java.util.List.of(1, 2, 3, 4, 5, 6, 7, 8, 9), z.stream().map(x -> x.platz()).toList());
+    }
+
     @Test
     void pfeileJePasse() {
         assertEquals(3, de.apollon.domain.model.Turniertyp.HALLE.pfeileProPasse());
