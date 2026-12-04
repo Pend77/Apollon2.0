@@ -46,6 +46,7 @@ export interface ErgebnisZeile {
   ringe: number;
   zaehler1: number;
   zaehler2: number;
+  zaehler3?: number;
   kennzeichen: string;
   ausFinale: boolean;
   vollstaendig: boolean;
@@ -59,6 +60,8 @@ export interface Ergebnisse {
   ort: string | null;
   zaehler1: string;
   zaehler2: string;
+  /** Dritter Zähler des Regelwerks (07 B3), sonst null. */
+  zaehler3?: string | null;
   durchgaenge: number;
   meisterschaft: boolean;
   abgeschlossen: boolean;
@@ -66,7 +69,7 @@ export interface Ergebnisse {
   mannschaften: {
     titel: string;
     zeilen: { platz: number | null; name: string; verein: string | null; mitglieder: { name: string; ringe: number | null; gestrichen: boolean }[];
-      ringe: number | null; zaehler1: number | null; zaehler2: number | null; geplatzt: boolean }[];
+      ringe: number | null; zaehler1: number | null; zaehler2: number | null; zaehler3: number | null; geplatzt: boolean }[];
   }[];
   qualifikation: { klasse: string; qualiRinge: number | null; qualiAnzahl: number | null; namen: string[] }[];
   /** Zeitpunkt der letzten Änderung nach dem ersten Abschluss, sonst null (07 A2). */

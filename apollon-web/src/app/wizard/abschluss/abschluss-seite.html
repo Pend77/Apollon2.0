@@ -38,13 +38,13 @@
           <h3 class="unterueberschrift">{{ k.name }} @if (k.mitFinale) { <small class="leise">Plätze aus dem Finale</small> }</h3>
           <div class="tabelle-rahmen">
             <table class="tabelle">
-              <thead><tr><th>Platz</th><th>Name</th><th>Verein</th><th class="zahl">Ringe</th><th class="zahl">{{ e.zaehler1 }}</th><th class="zahl">{{ e.zaehler2 }}</th><th></th></tr></thead>
+              <thead><tr><th>Platz</th><th>Name</th><th>Verein</th><th class="zahl">Ringe</th><th class="zahl">{{ e.zaehler1 }}</th><th class="zahl">{{ e.zaehler2 }}</th>@if (e.zaehler3) {<th class="zahl">{{ e.zaehler3 }}</th>}<th></th></tr></thead>
               <tbody>
                 @for (z of k.zeilen; track z.teilnehmerId) {
                   <tr>
                     <td>{{ z.platz ?? '' }}</td><td>{{ z.vorname }} {{ z.nachname }}</td><td>{{ z.verein }}</td>
                     <td class="zahl">{{ z.vollstaendig ? z.ringe : 'fehlt' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler1 : '' }}</td>
-                    <td class="zahl">{{ z.vollstaendig ? z.zaehler2 : '' }}</td><td>{{ z.ausFinale ? 'Finale' : z.kennzeichen }}</td>
+                    <td class="zahl">{{ z.vollstaendig ? z.zaehler2 : '' }}</td>@if (e.zaehler3) {<td class="zahl">{{ z.vollstaendig ? z.zaehler3 : '' }}</td>}<td>{{ z.ausFinale ? 'Finale' : z.kennzeichen }}</td>
                   </tr>
                 }
               </tbody>

@@ -15,6 +15,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
@@ -49,16 +51,23 @@ public class ErgebnislistePdf {
             if (e.geaendertNachAbschluss() != null) pdf.absatz(vermerk(e.geaendertNachAbschluss()));
             if (e.klassen().isEmpty() && e.mannschaften().isEmpty()) pdf.absatz("Es gibt noch keine Ergebnisse.");
             for (ErgebnisService.KlassenListe k : e.klassen()) {
-                PdfTabelle tab = new PdfTabelle(k.name(),
-                        zahl("Platz", 5), text("Name", 22), text("Verein", 22), zahl("Durchgänge", 14),
-                        zahl("Ringe", 7), zahl(e.zaehler1(), 6), zahl(e.zaehler2(), 6), text("", 3));
+                // Dritter Zähler nur, wenn das Regelwerk ihn hat (07 B3). Dann wird der Name etwas schmaler.
+                boolean drei = e.zaehler3() != null;
+                List<PdfTabelle.Spalte> spalten = new ArrayList<>(List.of(zahl("Platz", 5), text("Name", drei ? 19 : 22),
+                        text("Verein", drei ? 19 : 22), zahl("Durchgänge", 14), zahl("Ringe", 7),
+                        zahl(e.zaehler1(), 6), zahl(e.zaehler2(), 6)));
+                if (drei) spalten.add(zahl(e.zaehler3(), 6));
+                spalten.add(text("", 3));
+                PdfTabelle tab = new PdfTabelle(k.name(), spalten.toArray(PdfTabelle.Spalte[]::new));
                 for (ErgebnisService.Zeile z : k.zeilen()) {
-                    tab.zeile(z.platz(), z.nachname() + ", " + z.vorname(), z.verein(),
-                            z.distanzen().stream().map(String::valueOf).collect(Collectors.joining(" / ")),
+                    List<Object> werte = new ArrayList<>(java.util.Arrays.asList(z.platz(), z.nachname() + ", " + z.vorname(),
+                            z.verein(), z.distanzen().stream().map(String::valueOf).collect(Collectors.joining(" / ")),
                             z.vollstaendig() ? z.ringe() : null,
                             z.vollstaendig() ? z.zaehler1() : null,
-                            z.vollstaendig() ? z.zaehler2() : null,
-                            z.ausFinale() ? "F" : z.kennzeichen());
+                            z.vollstaendig() ? z.zaehler2() : null));
+                    if (drei) werte.add(z.vollstaendig() ? z.zaehler3() : null);
+                    werte.add(z.ausFinale() ? "F" : z.kennzeichen());
+                    tab.zeile(werte.toArray());
                 }
                 pdf.tabelle(tab);
             }

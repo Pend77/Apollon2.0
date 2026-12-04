@@ -1,6 +1,7 @@
 package de.apollon.domain.wertung;
 
 import de.apollon.domain.model.Ergebnisvergleich;
+import de.apollon.domain.regelwerk.Gleichstandsregel;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -78,6 +79,36 @@ public final class Gleichstandspruefung {
                 Set<Integer> werte = new HashSet<>();
                 boolean erledigt = gruppe.stream().allMatch(e -> e.los() > 0 && werte.add(e.los()));
                 faelle.add(new Gleichstandsfall(Gleichstandsfall.Art.LOS, gruppe, erledigt));
+            }
+            i = j;
+        }
+        return faelle;
+    }
+
+    /**
+     * K.O.-Runde (DFBV 7.1.4 und 7.2): Sind Schützen nach Ringen und allen Zählern gleich, schießen sie eine Passe
+     * auf Spot, danach wird gestochen. Erst dann sind sie gleichrangig (7.1.5).
+     * Annahme: nur um die Plätze 1 bis {@code bisPlatz} (Vorschlag 3, die Medaillen), weil die Platzierung
+     * dahinter nichts entscheidet. Das Ergebnis trägt W6 wie ein Stechen ein ({@link #reihenfolgeZuWerten}).
+     *
+     * @param regel Gleichstandsregel mit {@link Gleichstandsregel.Sonderverfahren#KO_RUNDE}, sonst keine Fälle
+     */
+    public static List<Gleichstandsfall> koRunde(List<Wertungseintrag> klasse, Gleichstandsregel regel, int bisPlatz) {
+        List<Gleichstandsfall> faelle = new ArrayList<>();
+        if (regel.sonderverfahren() != Gleichstandsregel.Sonderverfahren.KO_RUNDE) return faelle;
+        // Gleich heißt hier: gleiche Ringe und Zähler, das Ergebnis der K.O.-Runde zählt nicht mit
+        Comparator<Wertungseintrag> ohneKo = (a, b) -> regel.vergleiche(b.ergebnis(), a.ergebnis());
+        List<Wertungseintrag> sortiert = new ArrayList<>(klasse.stream().filter(Wertungseintrag::hatErgebnis).toList());
+        sortiert.sort(ohneKo);
+        int i = 0;
+        while (i < sortiert.size() && i < bisPlatz) {
+            int j = i + 1;
+            while (j < sortiert.size() && ohneKo.compare(sortiert.get(i), sortiert.get(j)) == 0) j++;
+            if (j - i > 1) {
+                List<Wertungseintrag> gruppe = List.copyOf(sortiert.subList(i, j));
+                Set<Integer> werte = new HashSet<>();
+                boolean erledigt = gruppe.stream().allMatch(e -> e.stechen() > 0 && werte.add(e.stechen()));
+                faelle.add(new Gleichstandsfall(Gleichstandsfall.Art.KO_RUNDE, gruppe, erledigt, j - i));
             }
             i = j;
         }

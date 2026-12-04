@@ -37,6 +37,10 @@ public class Ergebnis {
     @Column(nullable = false)
     private int zaehler2;
 
+    /** Dritter Zähler der Gleichstandsregel (07 B3), beim DSB 0. */
+    @Column(nullable = false)
+    private int zaehler3;
+
     /** Pfeile der Distanz, kommagetrennt. null = nur Summen eingegeben. */
     private String pfeile;
 
@@ -44,6 +48,7 @@ public class Ergebnis {
     @Column(name = "zettel_ringe") private Integer zettelRinge;
     @Column(name = "zettel_zaehler1") private Integer zettelZaehler1;
     @Column(name = "zettel_zaehler2") private Integer zettelZaehler2;
+    @Column(name = "zettel_zaehler3") private Integer zettelZaehler3;
     @Column(name = "zettel_von") private String zettelVon;
     @Column(name = "zettel_am") private LocalDateTime zettelAm;
 
@@ -70,6 +75,7 @@ public class Ergebnis {
         this.ringe = wert.ringe();
         this.zaehler1 = wert.zaehler1();
         this.zaehler2 = wert.zaehler2();
+        this.zaehler3 = wert.zaehler3();
         this.erfasstVon = von;
         this.erfasstAm = LocalDateTime.now();
     }
@@ -98,12 +104,14 @@ public class Ergebnis {
         this.zettelRinge = z.ringe();
         this.zettelZaehler1 = z.zaehler1();
         this.zettelZaehler2 = z.zaehler2();
+        this.zettelZaehler3 = z.zaehler3();
         this.zettelVon = von;
         this.zettelAm = LocalDateTime.now();
     }
 
     public de.apollon.domain.model.Ergebnis zettel() {
-        return zettelRinge == null ? null : new de.apollon.domain.model.Ergebnis(zettelRinge, zettelZaehler1, zettelZaehler2);
+        return zettelRinge == null ? null : new de.apollon.domain.model.Ergebnis(zettelRinge, zettelZaehler1,
+                zettelZaehler2, zettelZaehler3 == null ? 0 : zettelZaehler3);
     }
 
     /** Kontrolle nötig, wenn elektronisch Pfeil für Pfeil erfasst wurde. */
@@ -112,7 +120,7 @@ public class Ergebnis {
     }
 
     public de.apollon.domain.model.Ergebnis wert() {
-        return new de.apollon.domain.model.Ergebnis(ringe, zaehler1, zaehler2);
+        return new de.apollon.domain.model.Ergebnis(ringe, zaehler1, zaehler2, zaehler3);
     }
 
     public Long getId() { return id; }

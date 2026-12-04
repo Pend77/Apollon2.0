@@ -25,11 +25,13 @@ td.z,th.z{text-align:right;font-variant-numeric:tabular-nums}.s{text-decoration:
   teile.push(`<h1>${esc(e.gesamttitel)}</h1><p>Ergebnisliste, ${esc(e.typBezeichnung)}, ${esc(datum(e.datum))}${e.ort ? ', ' + esc(e.ort) : ''}</p>`);
   for (const k of e.klassen) {
     teile.push(`<h2>${esc(k.name)}</h2><table><thead><tr><th>Platz</th><th>Name</th><th>Verein</th><th class="z">Ringe</th>`
-      + `<th class="z">${esc(e.zaehler1)}</th><th class="z">${esc(e.zaehler2)}</th></tr></thead><tbody>`);
+      + `<th class="z">${esc(e.zaehler1)}</th><th class="z">${esc(e.zaehler2)}</th>`
+      + (e.zaehler3 ? `<th class="z">${esc(e.zaehler3)}</th>` : '') + '</tr></thead><tbody>');
     for (const z of k.zeilen) {
       teile.push(`<tr><td>${esc(z.platz)}</td><td>${esc(z.vorname)} ${esc(z.nachname)}</td><td>${esc(z.verein)}</td>`
         + `<td class="z">${z.vollstaendig ? esc(z.ringe) : ''}</td><td class="z">${z.vollstaendig ? esc(z.zaehler1) : ''}</td>`
-        + `<td class="z">${z.vollstaendig ? esc(z.zaehler2) : ''}</td></tr>`);
+        + `<td class="z">${z.vollstaendig ? esc(z.zaehler2) : ''}</td>`
+        + (e.zaehler3 ? `<td class="z">${z.vollstaendig ? esc(z.zaehler3) : ''}</td>` : '') + '</tr>');
     }
     teile.push('</tbody></table>');
   }

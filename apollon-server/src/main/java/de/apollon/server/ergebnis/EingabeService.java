@@ -2,6 +2,8 @@ package de.apollon.server.ergebnis;
 
 import de.apollon.domain.model.Turniertyp;
 import de.apollon.domain.planung.Rundenvorgabe;
+import de.apollon.domain.regelwerk.Eingabeart;
+import de.apollon.domain.wertung.Zonenwertung;
 import de.apollon.domain.planung.Startplatz;
 import de.apollon.domain.planung.Umgruppierung;
 import de.apollon.domain.wertung.Pfeilwertung;
@@ -40,23 +42,36 @@ public class EingabeService {
     public record DurchgangStatus(int nummer, java.time.LocalDate datum, List<ScheibeStatus> scheiben, long fertig) {
     }
 
+    /** zaehler3 nur, wenn das Regelwerk einen dritten Zähler hat (07 B3), sonst null. */
     public record Uebersicht(long turnierId, String turnier, Turniertyp typ, String zaehler1, String zaehler2,
-                             int distanzen, int pfeileProDistanz, int pfeileProPasse, List<String> pfeilwerte,
+                             String zaehler3, Eingabeart eingabeart, List<ZaehlerFeld> zaehlerFelder, int distanzen, int pfeileProDistanz, int pfeileProPasse, List<String> pfeilwerte,
                              String scheibenwort, int laufenderDurchgang,
                              List<DurchgangStatus> durchgaenge) {
     }
 
+    /** Ein Zähler, den die Helfer bei der Eingabe der Summen tippen (Feld 1 bis 3 im Ergebnis). */
+    public record ZaehlerFeld(int feld, String name) {
+        /** Zähler der Gleichstandsregel, die nicht das Programm selbst rechnet (07 B3), in der Reihenfolge der Felder. */
+        public static List<ZaehlerFeld> von(de.apollon.domain.regelwerk.Gleichstandsregel g) {
+            List<ZaehlerFeld> out = new ArrayList<>();
+            for (int f = 1; f <= 3; f++) if (g.eingegeben(f)) out.add(new ZaehlerFeld(f, g.bezeichnung(f)));
+            return out;
+        }
+    }
+
     /** pfeile null = nur Summen erfasst. */
-    public record DistanzWert(int distanz, int ringe, int zaehler1, int zaehler2, List<String> pfeile, int version) {
+    public record DistanzWert(int distanz, int ringe, int zaehler1, int zaehler2, int zaehler3, List<String> pfeile,
+                              int version) {
     }
 
     /**
      * Ein Schütze auf der Scheibe mit seiner Rundenvorgabe. Auf einer Scheibe sind die Werte normalerweise gleich,
      * nach Nachmeldungen oder Umsetzen aber nicht zwingend (z. B. 40er und Spot).
+     * Bei Treffer nach Pfeil (07 B3) stehen in zonen die Tabellen je Durchgang, die letzte gilt für alle weiteren.
      */
     public record Schuetze(long teilnehmerId, char position, String name, String klasse, int distanzen,
                            int pfeileProDistanz, int pfeileProPasse, List<String> pfeilwerte, String auflage,
-                           List<DistanzWert> ergebnisse) {
+                           List<DistanzWert> ergebnisse, Eingabeart eingabeart, List<Zonenwertung> zonen) {
     }
 
     public record ScheibeDaten(int durchgang, int scheibe, List<Schuetze> schuetzen, Integer naechsteScheibe) {
@@ -67,7 +82,8 @@ public class EingabeService {
      * oder ringe mit Zählern (vom Papier übertragen). version null = neues Ergebnis.
      * Ohne Pfeile und ohne Ringe wird für diesen Schützen nichts gespeichert.
      */
-    public record Eintrag(long teilnehmerId, Integer ringe, Integer zaehler1, Integer zaehler2, List<String> pfeile, Integer version) {
+    public record Eintrag(long teilnehmerId, Integer ringe, Integer zaehler1, Integer zaehler2, List<String> pfeile,
+                          Integer version, Integer zaehler3) {
         boolean leer() {
             return ringe == null && (pfeile == null || pfeile.isEmpty());
         }
@@ -119,7 +135,7 @@ public class EingabeService {
         }
         if (heute != 0) laufend = heute;
         return new Uebersicht(t.getId(), t.getName(), t.getTyp(), t.gleichstand().bezeichnung(1), t.gleichstand().bezeichnung(2),
-                t.getDistanzen(), t.runde().pfeileProDistanz(), t.runde().pfeileProPasse(), standardWerte(t), wort(t), laufend == 0 ? 1 : laufend, dgs);
+                t.gleichstand().bezeichnung(3), t.runde().eingabeart(), ZaehlerFeld.von(t.gleichstand()), t.getDistanzen(), t.runde().pfeileProDistanz(), t.runde().pfeileProPasse(), standardWerte(t), wort(t), laufend == 0 ? 1 : laufend, dgs);
     }
 
     @Transactional(readOnly = true)
@@ -139,7 +155,8 @@ public class EingabeService {
                             r.auflage() == null ? null : r.auflage().kurz(),
                             roh.getOrDefault(x.getId(), List.of()).stream().sorted(Comparator.comparingInt(Ergebnis::getDistanz))
                                     .map(e -> new DistanzWert(e.getDistanz(), e.wert().ringe(), e.wert().zaehler1(),
-                                            e.wert().zaehler2(), e.pfeile(), e.getVersion())).toList());
+                                            e.wert().zaehler2(), e.wert().zaehler3(), e.pfeile(), e.getVersion())).toList(),
+                            r.eingabeart(), r.zonen());
                 })
                 .toList();
         if (schuetzen.isEmpty()) {
@@ -177,9 +194,9 @@ public class EingabeService {
             if (e.pfeile() != null && !e.pfeile().isEmpty()) {
                 m = Pfeilwertung.pruefe(r, e.pfeile());
             } else {
-                var wert = wert(e, nurRinge);
-                m = nurRinge ? Plausibilitaet.pruefeNurRinge(wert.ringe(), pfeile, t.getTyp().schema())
-                        : Plausibilitaet.pruefe(wert, pfeile, t.getTyp().schema());
+                var wert = wert(e, nurRinge, distanz, r);
+                m = nurRinge ? Plausibilitaet.pruefeNurRinge(wert.ringe(), pfeile, r)
+                        : Plausibilitaet.pruefe(wert, pfeile, r);
             }
             m.forEach(text -> fehler.add(x.anzeigename() + ": " + text));
             Ergebnis alt = vorhanden.get(x.getId());
@@ -196,7 +213,8 @@ public class EingabeService {
             if (e.leer()) continue;
             boolean mitPfeilen = e.pfeile() != null && !e.pfeile().isEmpty();
             List<String> liste = mitPfeilen ? e.pfeile().stream().map(p -> p.trim().toUpperCase(java.util.Locale.ROOT)).toList() : null;
-            var wert = mitPfeilen ? Pfeilwertung.werte(t.getTyp(), liste).ergebnis() : wert(e, nurRinge);
+            Rundenvorgabe r = Auflagen.rundenvorgabe(teilnehmerRepo.getReferenceById(e.teilnehmerId()));
+            var wert = mitPfeilen ? Pfeilwertung.werte(r, distanz, liste).ergebnis() : wert(e, nurRinge, distanz, r);
             Ergebnis alt = vorhanden.get(e.teilnehmerId());
             if (alt == null) {
                 Teilnehmer x = teilnehmerRepo.getReferenceById(e.teilnehmerId());
@@ -227,6 +245,21 @@ public class EingabeService {
         }
         ergebnisse.flush();
         return scheibe(turnierId, durchgang, scheibe);
+    }
+
+    /**
+     * Prüft Summen beim Tippen nach der Rundenvorgabe des Schützen (07 B3). Ersetzt für die Eingabe die Prüfung
+     * nach dem Turniertyp, damit sie für jedes Regelwerk stimmt.
+     */
+    @Transactional(readOnly = true)
+    public List<String> pruefen(long turnierId, long teilnehmerId, int distanz, Eintrag e, boolean nurRinge) {
+        Teilnehmer x = teilnehmerRepo.findByIdAndTurnierId(teilnehmerId, turnierId)
+                .orElseThrow(() -> new IllegalArgumentException("Diesen Teilnehmer gibt es nicht."));
+        Rundenvorgabe r = Auflagen.rundenvorgabe(x);
+        if (e.ringe() == null) return List.of();
+        var wert = wert(e, nurRinge, distanz, r);
+        return nurRinge ? Plausibilitaet.pruefeNurRinge(wert.ringe(), r.pfeileProDistanz(), r)
+                : Plausibilitaet.pruefe(wert, r.pfeileProDistanz(), r);
     }
 
     /** "Testdaten verwerfen": löscht alle Ergebnisse eines Durchgangs. Die Oberfläche fragt vorher nach. */
@@ -284,9 +317,12 @@ public class EingabeService {
         return t.regeln().rundenvorgabe(runde, t.getDistanzen(), standard, t.isMeisterschaft(), null).werte();
     }
 
-    private static de.apollon.domain.model.Ergebnis wert(Eintrag e, boolean nurRinge) {
-        return new de.apollon.domain.model.Ergebnis(e.ringe(),
-                nurRinge || e.zaehler1() == null ? 0 : e.zaehler1(), nurRinge || e.zaehler2() == null ? 0 : e.zaehler2());
+    /** Summen vom Papier. Zähler, die das Programm selbst kennt (Summe der Jagdrunde, 07 B3), rechnet es selbst. */
+    private static de.apollon.domain.model.Ergebnis wert(Eintrag e, boolean nurRinge, int distanz, Rundenvorgabe r) {
+        var roh = new de.apollon.domain.model.Ergebnis(e.ringe(),
+                nurRinge || e.zaehler1() == null ? 0 : e.zaehler1(), nurRinge || e.zaehler2() == null ? 0 : e.zaehler2(),
+                nurRinge || e.zaehler3() == null ? 0 : e.zaehler3());
+        return r.gleichstand().ergaenze(distanz, roh);
     }
 
     private static String wort(Turnier t) {

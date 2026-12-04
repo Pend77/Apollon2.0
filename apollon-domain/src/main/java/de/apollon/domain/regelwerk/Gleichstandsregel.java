@@ -93,6 +93,45 @@ public record Gleichstandsregel(List<Zaehler> zaehler, boolean stechenVorZaehler
         return Set.of(String.valueOf(erster ? s.wert1() : s.wert2()));
     }
 
+    /**
+     * Zähler einer Distanz aus den einzelnen Pfeilen (07 Aufgabe B3). Zähler, die nur in einer anderen Distanz
+     * zählen, bleiben 0. So ergibt die Summe über alle Distanzen den Wert für die Rangliste.
+     *
+     * @param distanz Nummer der Distanz ab 1
+     * @param pfeile  Pfeilwerte wie gespeichert, z. B. "10", "X", "15X", "M"
+     * @param ringe   Ringe dieser Distanz (für {@link SummeAndererRunde})
+     * @return Zähler für die Felder 1 bis 3 (Index 0 bis 2)
+     */
+    public int[] zaehle(int distanz, List<String> pfeile, int ringe) {
+        int[] z = new int[3];
+        for (Zaehler x : zaehler) {
+            z[x.feld() - 1] = switch (x.kriterium()) {
+                case Anzahl a -> a.nurDistanz() != 0 && a.nurDistanz() != distanz ? 0
+                        : (int) pfeile.stream().map(p -> p.trim().toUpperCase(Locale.ROOT)).filter(a.werte()::contains).count();
+                case AnzahlTreffer t -> (int) pfeile.stream().filter(p -> !p.trim().equalsIgnoreCase("M")).count();
+                case SummeAndererRunde s -> s.distanz() == distanz ? ringe : 0;
+            };
+        }
+        return z;
+    }
+
+    /**
+     * Füllt bei der Eingabe nur der Summen die Zähler, die das Programm selbst kennt ({@link SummeAndererRunde}).
+     * Die übrigen Zähler bleiben wie eingegeben.
+     */
+    public Ergebnis ergaenze(int distanz, Ergebnis e) {
+        int[] z = {e.zaehler1(), e.zaehler2(), e.zaehler3()};
+        for (Zaehler x : zaehler) {
+            if (x.kriterium() instanceof SummeAndererRunde s) z[x.feld() - 1] = s.distanz() == distanz ? e.ringe() : 0;
+        }
+        return new Ergebnis(e.ringe(), z[0], z[1], z[2]);
+    }
+
+    /** true, wenn der Zähler in diesem Feld vom Helfer eingegeben wird (nicht vom Programm gerechnet). */
+    public boolean eingegeben(int feld) {
+        return zaehler.stream().anyMatch(z -> z.feld() == feld && !(z.kriterium() instanceof SummeAndererRunde));
+    }
+
     /** Bezeichnung des Zählers in Feld 1 bis 3 oder null, wenn das Feld nicht belegt ist. */
     public String bezeichnung(int feld) {
         return zaehler.stream().filter(z -> z.feld() == feld).map(Zaehler::bezeichnung).findFirst().orElse(null);

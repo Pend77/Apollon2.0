@@ -30,13 +30,14 @@ class MonitorController {
     }
 
     record Zeile(Integer platz, String name, String verein, int ringe, int zaehler1, int zaehler2,
-                 List<Integer> distanzen, boolean vollstaendig) {
+                 List<Integer> distanzen, boolean vollstaendig, int zaehler3) {
     }
 
     record KlassenTabelle(String klasse, List<Zeile> zeilen) {
     }
 
-    record Monitor(String turnier, Integer durchgang, int durchgaenge, String zaehler1, String zaehler2, long erfasst, long gesamt, List<KlassenTabelle> klassen) {
+    record Monitor(String turnier, Integer durchgang, int durchgaenge, String zaehler1, String zaehler2, long erfasst, long gesamt, List<KlassenTabelle> klassen,
+                   String zaehler3) {
     }
 
     @GetMapping
@@ -51,13 +52,14 @@ class MonitorController {
                 Ergebnis s = r.stand().summe();
                 return new Zeile(r.platzierung().platz(), r.stand().teilnehmer().anzeigename(),
                         r.stand().teilnehmer().getSchuetze().vereinsname(), s.ringe(), s.zaehler1(), s.zaehler2(),
-                        r.stand().distanzen().values().stream().map(Ergebnis::ringe).toList(), r.stand().vollstaendig());
+                        r.stand().distanzen().values().stream().map(Ergebnis::ringe).toList(), r.stand().vollstaendig(), s.zaehler3());
             }).toList();
             // Klassen ohne jedes Ergebnis (z. B. die erst am nächsten Tag schießen) nicht anzeigen
             if (zeilen.stream().anyMatch(z -> !z.distanzen().isEmpty())) klassen.add(new KlassenTabelle(k.getName(), zeilen));
         }
         long gesamt = staende.values().stream().mapToLong(Auswertung.Stand::soll).sum();
         long erfasst = staende.values().stream().mapToLong(s -> s.distanzen().size()).sum();
-        return new Monitor(t.getName(), durchgang, t.getDurchgaenge(), t.gleichstand().bezeichnung(1), t.gleichstand().bezeichnung(2), erfasst, gesamt, klassen);
+        return new Monitor(t.getName(), durchgang, t.getDurchgaenge(), t.gleichstand().bezeichnung(1), t.gleichstand().bezeichnung(2), erfasst, gesamt, klassen,
+                t.gleichstand().bezeichnung(3));
     }
 }

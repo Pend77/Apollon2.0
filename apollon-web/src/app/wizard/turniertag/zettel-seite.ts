@@ -2,14 +2,18 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { fehlertext } from '../../api/turnier-api';
-import { Blatt, BlattDaten, ZettelApi, ZettelUebersicht, ZettelZeile } from '../../api/zettel-api';
+import { Blatt, BlattDaten, Werte, ZettelApi, ZettelUebersicht, ZettelZeile } from '../../api/zettel-api';
+import { ZaehlerFeld } from '../../api/eingabe-api';
 import { Info } from '../shared/info';
 
 interface Eingabe {
   ringe: string;
   zaehler1: string;
   zaehler2: string;
+  zaehler3: string;
 }
+
+type Zaehlerschluessel = 'zaehler1' | 'zaehler2' | 'zaehler3';
 
 /**
  * Zettelkontrolle im Wettkampfbüro: Auch bei elektronischer Erfassung wird jeder Kontroll-Zettel am Laptop erfasst.
@@ -64,8 +68,8 @@ interface Eingabe {
               </div>
               @if (z.zettel && !bearbeiten()[z.teilnehmerId]) {
                 <div class="vergleich">
-                  <span>Zettel: <strong>{{ z.zettel.ringe }}</strong> ({{ z.zettel.zaehler1 }} {{ u()?.zaehler1 }}, {{ z.zettel.zaehler2 }} {{ u()?.zaehler2 }})</span>
-                  <span>Tablet: <strong>{{ z.tablet?.ringe }}</strong> ({{ z.tablet?.zaehler1 }} {{ u()?.zaehler1 }}, {{ z.tablet?.zaehler2 }} {{ u()?.zaehler2 }})</span>
+                  <span>Zettel: <strong>{{ z.zettel.ringe }}</strong> ({{ zaehlerText(z.zettel) }})</span>
+                  <span>Tablet: <strong>{{ z.tablet?.ringe }}</strong> ({{ zaehlerText(z.tablet) }})</span>
                   @if (z.gleich) {
                     <span class="stimmt">stimmt</span>
                   } @else {
@@ -81,12 +85,11 @@ interface Eingabe {
                   <label><span>Ringe</span>
                     <input class="zettelfeld" type="text" inputmode="numeric" maxlength="3" [value]="eingabe()[z.teilnehmerId]?.ringe ?? ''"
                            (input)="setze(z, 'ringe', $any($event.target).value)" (keydown.enter)="naechstesFeld($event)" /></label>
-                  <label><span>{{ u()?.zaehler1 }}</span>
-                    <input class="zettelfeld" type="text" inputmode="numeric" maxlength="2" [value]="eingabe()[z.teilnehmerId]?.zaehler1 ?? ''"
-                           (input)="setze(z, 'zaehler1', $any($event.target).value)" (keydown.enter)="naechstesFeld($event)" /></label>
-                  <label><span>{{ u()?.zaehler2 }}</span>
-                    <input class="zettelfeld" type="text" inputmode="numeric" maxlength="2" [value]="eingabe()[z.teilnehmerId]?.zaehler2 ?? ''"
-                           (input)="setze(z, 'zaehler2', $any($event.target).value)" (keydown.enter)="naechstesFeld($event)" /></label>
+                  @for (f of u()?.zaehlerFelder ?? []; track f.feld) {
+                    <label><span>{{ f.name }}</span>
+                      <input class="zettelfeld" type="text" inputmode="numeric" maxlength="2" [value]="eingabe()[z.teilnehmerId]?.[schluessel(f)] ?? ''"
+                             (input)="setze(z, schluessel(f), $any($event.target).value)" (keydown.enter)="naechstesFeld($event)" /></label>
+                  }
                 </div>
               }
             </div>
@@ -161,7 +164,7 @@ export class ZettelSeite {
   }
 
   protected setze(z: ZettelZeile, feld: keyof Eingabe, wert: string): void {
-    const alt = this.eingabe()[z.teilnehmerId] ?? { ringe: '', zaehler1: '', zaehler2: '' };
+    const alt = this.eingabe()[z.teilnehmerId] ?? { ringe: '', zaehler1: '', zaehler2: '', zaehler3: '' };
     this.eingabe.set({ ...this.eingabe(), [z.teilnehmerId]: { ...alt, [feld]: wert.replace(/\D/g, '') } });
   }
 
@@ -171,6 +174,16 @@ export class ZettelSeite {
     const i = felder.indexOf(ev.target as HTMLInputElement);
     if (i >= 0 && i < felder.length - 1) felder[i + 1].focus();
     else (document.querySelector('.zettel-speichern') as HTMLButtonElement | null)?.focus();
+  }
+
+  protected schluessel(f: ZaehlerFeld): Zaehlerschluessel {
+    return `zaehler${f.feld}`;
+  }
+
+  /** "20 10er, 8 X" mit den Zählern, die vom Zettel abgetippt werden. */
+  protected zaehlerText(w: Werte | null | undefined): string {
+    if (!w) return '';
+    return (this.u()?.zaehlerFelder ?? []).map((f) => `${w[this.schluessel(f)]} ${f.name}`).join(', ');
   }
 
   protected neuEingeben(z: ZettelZeile): void {
@@ -183,7 +196,7 @@ export class ZettelSeite {
     const eintraege = b.zeilen.filter((z) => !z.zettel || this.bearbeiten()[z.teilnehmerId]).map((z) => {
       const e = this.eingabe()[z.teilnehmerId];
       return { teilnehmerId: z.teilnehmerId, ringe: e?.ringe ? +e.ringe : null,
-        zaehler1: e?.zaehler1 ? +e.zaehler1 : 0, zaehler2: e?.zaehler2 ? +e.zaehler2 : 0 };
+        zaehler1: e?.zaehler1 ? +e.zaehler1 : 0, zaehler2: e?.zaehler2 ? +e.zaehler2 : 0, zaehler3: e?.zaehler3 ? +e.zaehler3 : 0 };
     });
     try {
       this.blatt.set(await firstValueFrom(this.api.speichern(this.turnier(), b, eintraege)));

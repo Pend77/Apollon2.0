@@ -81,6 +81,31 @@
                 </div>
               }
             </div>
+          } @else if (f.art === 'KO_RUNDE') {
+            @let fallNr = $index;
+            <div class="fall" [class.erledigt]="f.erledigt">
+              <h3>K.O.-Runde
+                <app-info text="Sind Schützen nach Ringen und allen Zählern gleich, schießen sie eine Passe auf die Spot-Auflage, danach wird gestochen (DFBV 7.2). Erst dann teilen sie sich den Platz." />
+              </h3>
+              <p>{{ namen(f.beteiligte) }}: {{ f.ringe }} Ringe, {{ zaehlerText(f.beteiligte[0]) }}.</p>
+              @if (f.erledigt) {
+                <p class="hinweis erfolg">Geklärt: {{ koErgebnis(f.beteiligte) }}.</p>
+              }
+              <p><strong>In welcher Reihenfolge endete die K.O.-Runde?</strong> Bitte die Schützen vom Besten an antippen.</p>
+              <div class="namenskacheln">
+                @for (b of f.beteiligte; track b.id) {
+                  @let platz = koPlatz(k, fallNr, b);
+                  <button type="button" class="namenskachel" [class.gewaehlt]="platz > 0" (click)="koAntippen(k, fallNr, b)">
+                    @if (platz > 0) { <strong>{{ platz }}.</strong> } {{ b.name }}<span class="leise">{{ b.verein ?? '' }}</span>
+                  </button>
+                }
+              </div>
+              <div class="knopfreihe">
+                <button type="button" class="knopf zweitrangig" (click)="koZuruecksetzen(k, fallNr)">Neu wählen</button>
+                <button type="button" class="knopf haupt" [disabled]="koReihe(k, fallNr).length !== f.beteiligte.length"
+                        (click)="koSpeichern(k, fallNr)">Speichern</button>
+              </div>
+            </div>
           } @else {
             <div class="fall" [class.erledigt]="f.erledigt">
               <h3>Völlig gleich

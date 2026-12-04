@@ -5,6 +5,9 @@ import de.apollon.domain.model.Bogenart;
 import de.apollon.domain.model.Turniertyp;
 import de.apollon.domain.model.Wertungsschema;
 import de.apollon.domain.planung.Wettkampfvorgabe.Auflage;
+import de.apollon.domain.regelwerk.Eingabeart;
+import de.apollon.domain.regelwerk.Gleichstandsregel;
+import de.apollon.domain.wertung.Zonenwertung;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,10 +25,31 @@ import java.util.List;
  * </table>
  * Die Aufteilung von 3D in zwei Runden zu 12 Zielen ist eine Festlegung von Apollon, die SpO nennt nur 24 Ziele.
  *
- * @param auflage tatsächlich geschossene Auflage, null bei Feld und 3D
+ * @param auflage     tatsächlich geschossene Auflage, null bei Feld und 3D
+ * @param schema      Wertungsschema der SpO, nur beim DSB gesetzt (für die Plausibilität), sonst null
+ * @param gleichstand welche Zähler gezählt werden und wie sie entscheiden (07 Aufgabe B3)
+ * @param eingabeart  Pfeilwerte oder Treffer nach Pfeil (07 Aufgabe B3.3)
+ * @param zonen       bei Treffer nach Pfeil die Zonentabelle je Distanz, die letzte gilt für alle weiteren.
+ *                    Sonst leer
  */
 public record Rundenvorgabe(int pfeileProDistanz, int distanzen, int pfeileProPasse, List<String> werte,
-                            Wertungsschema schema, Auflage auflage) {
+                            Wertungsschema schema, Auflage auflage, Gleichstandsregel gleichstand,
+                            Eingabeart eingabeart, List<Zonenwertung> zonen) {
+
+    public Rundenvorgabe {
+        werte = List.copyOf(werte);
+        zonen = List.copyOf(zonen);
+        if (eingabeart == Eingabeart.TREFFER_NACH_PFEIL && zonen.isEmpty()) {
+            throw new IllegalArgumentException("Treffer nach Pfeil braucht eine Zonentabelle");
+        }
+    }
+
+    /** Rundenvorgabe mit Pfeilwerten nach einem Wertungsschema der SpO (DSB). */
+    public Rundenvorgabe(int pfeileProDistanz, int distanzen, int pfeileProPasse, List<String> werte,
+                         Wertungsschema schema, Auflage auflage) {
+        this(pfeileProDistanz, distanzen, pfeileProPasse, werte, schema, auflage, Gleichstandsregel.aus(schema),
+                Eingabeart.PFEILWERTE, List.of());
+    }
 
     public static Rundenvorgabe fuer(Turniertyp typ, int turnierDistanzen, Bogenart bogen, Altersklasse ak,
                                      boolean meisterschaft, Auflage auflage) {
@@ -68,6 +92,17 @@ public record Rundenvorgabe(int pfeileProDistanz, int distanzen, int pfeileProPa
 
     private static void bis(List<String> w, int von, int bis) {
         for (int i = von; i >= bis; i--) w.add(String.valueOf(i));
+    }
+
+    /** Zonentabelle einer Distanz (ab 1) oder null bei Pfeilwerten. */
+    public Zonenwertung zonen(int distanz) {
+        if (zonen.isEmpty()) return null;
+        return zonen.get(Math.min(Math.max(distanz, 1), zonen.size()) - 1);
+    }
+
+    /** Höchster Wert eines Pfeils bzw. eines Ziels. */
+    public int maxProPfeil() {
+        return werte.stream().mapToInt(de.apollon.domain.wertung.Pfeilwertung::ringe).max().orElse(0);
     }
 
     /** Pfeile für das ganze Turnier. */

@@ -1,3 +1,4 @@
+import { ZaehlerFeld } from './eingabe-api';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -17,6 +18,9 @@ export interface ZettelUebersicht {
   scheibenwort: string;
   zaehler1: string;
   zaehler2: string;
+  zaehler3?: string | null;
+  /** Zähler, die vom Zettel abgetippt werden (07 B3). */
+  zaehlerFelder: ZaehlerFeld[];
   startgruppen: number;
   blaetter: Blatt[];
   offen: number;
@@ -28,6 +32,7 @@ export interface Werte {
   ringe: number;
   zaehler1: number;
   zaehler2: number;
+  zaehler3?: number;
 }
 
 export interface ZettelZeile {
@@ -62,7 +67,7 @@ export class ZettelApi {
     return this.http.get<BlattDaten>(`/api/turnier/${turnier}/zettel/${b.startgruppe}/${b.scheibe}/${b.durchgang}`);
   }
 
-  speichern(turnier: number, b: BlattDaten, eintraege: { teilnehmerId: number; ringe: number | null; zaehler1: number | null; zaehler2: number | null }[]): Observable<BlattDaten> {
+  speichern(turnier: number, b: BlattDaten, eintraege: { teilnehmerId: number; ringe: number | null; zaehler1: number | null; zaehler2: number | null; zaehler3?: number | null }[]): Observable<BlattDaten> {
     return this.http.put<BlattDaten>(`/api/turnier/${turnier}/zettel/${b.startgruppe}/${b.scheibe}/${b.durchgang}`, { eintraege });
   }
 

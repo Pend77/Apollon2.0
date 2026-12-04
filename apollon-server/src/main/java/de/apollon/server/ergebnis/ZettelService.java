@@ -31,7 +31,8 @@ public class ZettelService {
     public record Blatt(int startgruppe, int scheibe, int durchgang, Status status, int schuetzen) {
     }
 
-    public record Uebersicht(String scheibenwort, String zaehler1, String zaehler2, int startgruppen, List<Blatt> blaetter,
+    public record Uebersicht(String scheibenwort, String zaehler1, String zaehler2, String zaehler3,
+                             List<EingabeService.ZaehlerFeld> zaehlerFelder, int startgruppen, List<Blatt> blaetter,
                              long offen, long abweichungen, long ok) {
     }
 
@@ -40,16 +41,21 @@ public class ZettelService {
                         Werte zettel, Werte tablet, Boolean gleich) {
     }
 
-    public record Werte(int ringe, int zaehler1, int zaehler2) {
+    public record Werte(int ringe, int zaehler1, int zaehler2, int zaehler3) {
         static Werte von(de.apollon.domain.model.Ergebnis e) {
-            return e == null ? null : new Werte(e.ringe(), e.zaehler1(), e.zaehler2());
+            return e == null ? null : new Werte(e.ringe(), e.zaehler1(), e.zaehler2(), e.zaehler3());
         }
     }
 
     public record BlattDaten(int startgruppe, int scheibe, int durchgang, List<Zeile> zeilen, Blatt naechstesOffenes) {
     }
 
-    public record Eintrag(long teilnehmerId, Integer ringe, Integer zaehler1, Integer zaehler2) {
+    public record Eintrag(long teilnehmerId, Integer ringe, Integer zaehler1, Integer zaehler2, Integer zaehler3) {
+        /** Zettelwerte. Zähler, die das Programm selbst kennt (Summe der Jagdrunde, 07 B3), rechnet es selbst. */
+        de.apollon.domain.model.Ergebnis wert(int distanz, de.apollon.domain.planung.Rundenvorgabe r) {
+            return r.gleichstand().ergaenze(distanz, new de.apollon.domain.model.Ergebnis(ringe,
+                    zaehler1 == null ? 0 : zaehler1, zaehler2 == null ? 0 : zaehler2, zaehler3 == null ? 0 : zaehler3));
+        }
     }
 
     public enum Gilt { ZETTEL, TABLET }
@@ -85,7 +91,8 @@ public class ZettelService {
             blaetter.add(new Blatt(erstes.getTeilnehmer().getDurchgang(), erstes.getTeilnehmer().getScheibe(),
                     erstes.getDistanz(), status(eintrag.getValue()), eintrag.getValue().size()));
         }
-        return new Uebersicht(wort(t), t.gleichstand().bezeichnung(1), t.gleichstand().bezeichnung(2), t.getDurchgaenge(),
+        return new Uebersicht(wort(t), t.gleichstand().bezeichnung(1), t.gleichstand().bezeichnung(2),
+                t.gleichstand().bezeichnung(3), EingabeService.ZaehlerFeld.von(t.gleichstand()), t.getDurchgaenge(),
                 blaetter, blaetter.stream().filter(b -> b.status() == Status.OFFEN).count(),
                 blaetter.stream().filter(b -> b.status() == Status.ABWEICHUNG).count(),
                 blaetter.stream().filter(b -> b.status() == Status.OK).count());
@@ -138,15 +145,15 @@ public class ZettelService {
                 fehler.add(x.anzeigename() + ": Am Tablet ist noch nichts erfasst. Ohne Tablet den Zettel über die Eingabe mit \"Nur Summen\" erfassen.");
                 continue;
             }
-            var wert = new de.apollon.domain.model.Ergebnis(z.ringe(), z.zaehler1() == null ? 0 : z.zaehler1(), z.zaehler2() == null ? 0 : z.zaehler2());
-            Plausibilitaet.pruefe(wert, de.apollon.server.teilnehmer.Auflagen.rundenvorgabe(x).pfeileProDistanz(), t.getTyp().schema())
+            var r = de.apollon.server.teilnehmer.Auflagen.rundenvorgabe(x);
+            Plausibilitaet.pruefe(z.wert(durchgang, r), r.pfeileProDistanz(), r)
                     .forEach(m -> fehler.add(x.anzeigename() + ": " + m));
         }
         if (!fehler.isEmpty()) throw new IllegalArgumentException(String.join(" ", fehler));
         for (Eintrag z : eintraege) {
             if (z.ringe() == null) continue;
-            nachTeilnehmer.get(z.teilnehmerId()).zettelSetzen(new de.apollon.domain.model.Ergebnis(z.ringe(),
-                    z.zaehler1() == null ? 0 : z.zaehler1(), z.zaehler2() == null ? 0 : z.zaehler2()), von);
+            Ergebnis e = nachTeilnehmer.get(z.teilnehmerId());
+            e.zettelSetzen(z.wert(durchgang, de.apollon.server.teilnehmer.Auflagen.rundenvorgabe(e.getTeilnehmer())), von);
         }
         ergebnisse.flush();
         return blatt(turnierId, startgruppe, scheibe, durchgang);

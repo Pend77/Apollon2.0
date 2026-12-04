@@ -6,6 +6,7 @@ de\apollon\domain\PlanungTest.class
 de\apollon\domain\RegelwerkDsbTest.class
 de\apollon\domain\RegelwerkDatenTest.class
 de\apollon\domain\TeamfinaleTest.class
+de\apollon\domain\WertungAllgemeinTest.class
 de\apollon\domain\FinalbaumTest.class
 de\apollon\domain\util\QrCodeTest.class
 de\apollon\domain\EinheitenTest.class

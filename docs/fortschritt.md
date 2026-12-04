@@ -51,3 +51,35 @@ Offene Punkte:
 - Die Spalten `klasse.bogenart` und `klasse.altersklasse` bleiben, bis alle Regelwerke laufen (07 B2.5). Entfernen nur nach Rückfrage.
 - Die W1-Oberfläche schickt weiter nur `typ`. Auswahl von Regelwerk und Runde folgt in B7.
 - `RegelwerkAnlageTest.regelwerkOhneUmsetzungWirdAbgelehnt` nutzt IFAA und wird in B6 angepasst.
+
+## B3: Allgemeine Wertung und Gleichstand
+
+Stand: in Arbeit.
+
+Plan:
+- `Rundenvorgabe` bekommt `Gleichstandsregel`, `Eingabeart` und `Zonenwertung`. `Pfeilwertung.werte(Rundenvorgabe, distanz, pfeile)` zählt nach der Gleichstandsregel, die alte Methode mit `Turniertyp` bleibt für die DSB-Tests.
+- Eingabeart „Treffer nach Pfeil“: je Ziel ein Wert aus der Zonentabelle des Regelwerks (z. B. DBSV Wald `10X` für den 2. Pfeil in der inneren Killzone, `M` für keinen Treffer). Gespeichert wird wie bisher in `ergebnis.pfeile`, Summen und Zettel bleiben gleich. Ein Pfeilwert ist die Zahl am Anfang, `X` allein zählt 10.
+- `SummeAndererRunde` und `Anzahl.nurDistanz`: Der Zähler wird je Distanz gefüllt (nur in der genannten Distanz), so ergibt die Summe über die Distanzen den richtigen Wert.
+- Server: `ergebnis.zaehler3` (V20), Plausibilität und Pfeilwertung über die Rundenvorgabe.
+- W6: `Gleichstandsfall.Art.KO_RUNDE` läuft wie ein Stechen.
+
+Zwischenstand Fachkern (grün, 138 Tests):
+- `wertung/Zonenwertung` (Zonen, Werte je Pfeilnummer), `Pfeilwertung.ringe` liest die Zahl am Anfang, `Pfeilwertung.werte(Rundenvorgabe, distanz, pfeile)`.
+- `Gleichstandsregel.zaehle`, `ergaenze` (Summe der anderen Runde bei Eingabe nur der Summen), `eingegeben(feld)`.
+- `Rundenvorgabe` mit `gleichstand`, `eingabeart`, `zonen` (je Distanz). Der alte Konstruktor bleibt für den DSB.
+- `Plausibilitaet.pruefe(Ergebnis, pfeile, Rundenvorgabe)` und `pruefeNurRinge(..., Rundenvorgabe)`.
+- `Gleichstandsfall.Art.KO_RUNDE`, `Gleichstandspruefung.koRunde(klasse, regel, bisPlatz)`.
+- Tabellen und Gleichstandsregeln für die Tests in `regelwerk/dbsv/DbsvWertung` und `regelwerk/ifaa/IfaaWertung`.
+- Annahmen: K.O.-Runde nur um die Plätze 1 bis 3. IFAA 5er zählen das X mit. IFAA Tierbild ohne Vital. Tierbild-Werte aus dem Text, weil das Bild 6.7.6.7 nicht lesbar ist.
+
+Zwischenstand Server und Oberfläche (Test `WertungAllgemeinEingabeTest` grün):
+- V20: `ergebnis.zaehler3`, `ergebnis.zettel_zaehler3`, `teilnehmer.gleichstand_zaehler3`, `mannschaft.gleichstand_zaehler3`.
+- `EingabeService` und `ZettelService` werten Pfeile und prüfen Summen über die Rundenvorgabe. Die Übersicht nennt `zaehlerFelder` (Name und Feld je Zähler der Gleichstandsregel) und die `eingabeart`, jeder Schütze seine `zonen`.
+- `POST /api/turnier/{id}/eingabe/pruefen` prüft die Summen eines Schützen beim Tippen (ersetzt für die Eingabe die DSB-Prüfung über den Turniertyp).
+- Ergebnisliste, Monitor, PDF und Mannschaften zeigen den dritten Zähler, wenn das Regelwerk einen hat.
+- W6: `POST /api/turnier/{id}/gleichstand/ko-runde` speichert die Reihenfolge einer K.O.-Runde als Stechwerte.
+- Oberfläche: Tastatur „Treffer nach Pfeil“ (erst der Pfeil, dann die Zone), Zählerfelder aus dem Server, Spalte für den dritten Zähler, K.O.-Runde in W6.
+
+Offen nach B3:
+- `PlausibilitaetController` prüft weiter nur nach DSB über den Turniertyp. Die Eingabe nutzt `/eingabe/pruefen`.
+- `Turniertyp` wird noch nicht `@Deprecated` gesetzt, weil `Wettkampfvorgabe` und die DSB-Tests ihn brauchen. Das folgt, wenn B4 bis B6 eigene Rundenvorgaben haben.

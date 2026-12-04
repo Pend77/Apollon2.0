@@ -17,6 +17,11 @@ public record Gleichstandsfall(Art art, List<Wertungseintrag> beteiligte, boolea
         /** Gleiche Ringzahl an der Grenze zum Finaleinzug. Wird geschossen. */
         STECHEN,
         /** Vollständig gleiche Werte. Wird gelost. */
-        LOS
+        LOS,
+        /**
+         * Vollständig gleiche Werte bei einem Regelwerk mit K.O.-Runde (DFBV 7.2). Wird geschossen und wie ein Stechen
+         * eingetragen. Das Ergebnis zählt in der Rangliste nach allen Zählern.
+         */
+        KO_RUNDE
     }
 }

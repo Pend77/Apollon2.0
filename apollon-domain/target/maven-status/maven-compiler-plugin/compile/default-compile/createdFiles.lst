@@ -1,4 +1,5 @@
 de\apollon\domain\export\CsvExport.class
+de\apollon\domain\wertung\Zonenwertung.class
 de\apollon\domain\finale\Matchformat.class
 de\apollon\domain\model\Turniertyp.class
 de\apollon\domain\planung\Scheibenplan$Schuetze.class
@@ -61,6 +62,7 @@ de\apollon\domain\protokoll\Aenderungsart.class
 de\apollon\domain\planung\Wettkampfvorgabe.class
 de\apollon\domain\planung\Scheibenplan.class
 de\apollon\domain\regelwerk\Wettkampfklasse.class
+de\apollon\domain\regelwerk\ifaa\IfaaWertung.class
 de\apollon\domain\util\QrCode$Bits.class
 de\apollon\domain\finale\Endplatzierung$Zeile.class
 de\apollon\domain\planung\Rundenvorgabe.class
@@ -74,6 +76,7 @@ de\apollon\domain\regelwerk\Gleichstandsregel$Zaehler.class
 de\apollon\domain\ablauf\Station.class
 de\apollon\domain\planung\Wettkampfvorgabe$1.class
 de\apollon\domain\model\Bogenart.class
+de\apollon\domain\regelwerk\dbsv\DbsvWertung.class
 de\apollon\domain\planung\Startplatz.class
 de\apollon\domain\planung\Scheibenplan$Belegung.class
 de\apollon\domain\model\Bogenart$1.class

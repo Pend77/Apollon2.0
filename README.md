@@ -121,7 +121,7 @@ Stand je Aufgabe in `docs/fortschritt.md`.
 
 - Erledigt B1: Regelwerk als Begriff im Fachkern (`domain/regelwerk`), der Server fragt alle Regeln über `Regelwerksdefinition`. Bisher nur DSB.
 - Erledigt B2: Runden, Bogenklassen und Altersgruppen als Daten. Turnier und Klasse speichern Regelwerk, Runde, Bogenklasse und Altersgruppe als Schlüssel (V19). W1 und W2 arbeiten mit den Schlüsseln.
-- Offen B3: allgemeine Wertung und Gleichstand, Eingabe „Treffer nach Pfeil“.
+- Erledigt B3: Wertung und Gleichstand allgemein über die Rundenvorgabe. Zähler nach der Gleichstandsregel des Regelwerks, bis zu drei (V20). Eingabe „Treffer nach Pfeil“ mit Zonentabelle, K.O.-Runde in W6.
 - Offen B4 bis B6: World Archery, DBSV, IFAA (DFBV).
 - Offen B7: Auswahl von Regelwerk und Runde in W1.
 

@@ -43,7 +43,7 @@ public class ErgebnisService {
 
     public record Zeile(Integer platz, long teilnehmerId, String vorname, String nachname, String verein, int durchgang,
                         List<Integer> distanzen, int ringe, int zaehler1, int zaehler2, String kennzeichen,
-                        boolean ausFinale, boolean vollstaendig) {
+                        boolean ausFinale, boolean vollstaendig, int zaehler3) {
     }
 
     public record KlassenListe(int nummer, String name, String spoZiffer, boolean mitFinale, List<Zeile> zeilen) {
@@ -54,9 +54,10 @@ public class ErgebnisService {
 
     /** @param ausFinale Platz aus dem Mannschafts- oder Mixed-Finale */
     public record MannschaftZeile(Integer platz, String name, String verein, List<Mitglied> mitglieder, Integer ringe,
-                                  Integer zaehler1, Integer zaehler2, boolean geplatzt, Long id, boolean ausFinale) {
+                                  Integer zaehler1, Integer zaehler2, boolean geplatzt, Long id, boolean ausFinale,
+                                  Integer zaehler3) {
         MannschaftZeile mitPlatz(Integer neu, boolean finale) {
-            return new MannschaftZeile(neu, name, verein, mitglieder, ringe, zaehler1, zaehler2, geplatzt, id, finale);
+            return new MannschaftZeile(neu, name, verein, mitglieder, ringe, zaehler1, zaehler2, geplatzt, id, finale, zaehler3);
         }
     }
 
@@ -70,7 +71,7 @@ public class ErgebnisService {
     public record Ergebnisse(String turnier, String gesamttitel, String typBezeichnung, java.time.LocalDate datum, String ort,
                              String zaehler1, String zaehler2, int durchgaenge, boolean meisterschaft, boolean abgeschlossen,
                              List<KlassenListe> klassen, List<MannschaftListe> mannschaften, List<Quali> qualifikation,
-                             java.time.LocalDateTime geaendertNachAbschluss) {
+                             java.time.LocalDateTime geaendertNachAbschluss, String zaehler3) {
     }
 
     private final TurnierRepository turniere;
@@ -115,7 +116,7 @@ public class ErgebnisService {
                 return new Zeile(z.platz(), x.getId(), x.getSchuetze().getVorname(), x.getSchuetze().getNachname(),
                         x.getSchuetze().vereinsname(), x.getDurchgang(),
                         s.distanzen().values().stream().map(Ergebnis::ringe).toList(), summe.ringe(), summe.zaehler1(),
-                        summe.zaehler2(), z.quali().kennzeichen(), z.ausFinale(), s.vollstaendig());
+                        summe.zaehler2(), z.quali().kennzeichen(), z.ausFinale(), s.vollstaendig(), summe.zaehler3());
             }).toList();
             klassen.add(new KlassenListe(k.getNummer(), k.getName(), k.getSpoZiffer(), !finalPlaetze.isEmpty(), zeilen));
             if (t.isMeisterschaft()) quali.add(quali(k, zeilen));
@@ -123,7 +124,7 @@ public class ErgebnisService {
         return new Ergebnisse(t.getName(), t.getGesamttitel(), t.runde().name(), t.getDatum(), t.getOrt(),
                 t.gleichstand().bezeichnung(1), t.gleichstand().bezeichnung(2), t.getDurchgaenge(), t.isMeisterschaft(),
                 t.isAbgeschlossen(), klassen, t.isMannschaften() ? mannschaftslisten(t, staende, durchgang == null) : List.of(), quali,
-                t.getGeaendertNachAbschluss());
+                t.getGeaendertNachAbschluss(), t.gleichstand().bezeichnung(3));
     }
 
     /**
@@ -180,7 +181,8 @@ public class ErgebnisService {
             gruppen.computeIfAbsent(titel, g -> new Gruppe(m.getKlasse(), w, new ArrayList<>())).zeilen().add(
                     new MannschaftZeile(null, m.getName(), m.getVerein() == null ? null : m.getVerein().getName(), mz,
                             e.geplatzt() ? null : e.summe().ringe(), e.geplatzt() ? null : e.summe().zaehler1(),
-                            e.geplatzt() ? null : e.summe().zaehler2(), e.geplatzt(), m.getId(), false));
+                            e.geplatzt() ? null : e.summe().zaehler2(), e.geplatzt(), m.getId(), false,
+                            e.geplatzt() ? null : e.summe().zaehler3()));
         }
         List<MannschaftListe> out = new ArrayList<>();
         gruppen.forEach((titel, g) -> {
@@ -188,7 +190,8 @@ public class ErgebnisService {
             Comparator<MannschaftZeile> c = (a, b) -> {
                 if (a.geplatzt() != b.geplatzt()) return a.geplatzt() ? 1 : -1;
                 if (a.geplatzt()) return 0;
-                return schema.vergleiche(new Ergebnis(b.ringe(), b.zaehler1(), b.zaehler2()), new Ergebnis(a.ringe(), a.zaehler1(), a.zaehler2()));
+                return schema.vergleiche(new Ergebnis(b.ringe(), b.zaehler1(), b.zaehler2(), b.zaehler3()),
+                        new Ergebnis(a.ringe(), a.zaehler1(), a.zaehler2(), a.zaehler3()));
             };
             sortiert.sort(c);
             List<MannschaftZeile> mitPlatz = new ArrayList<>();

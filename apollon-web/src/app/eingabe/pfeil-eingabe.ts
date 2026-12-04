@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, ou
 import { firstValueFrom } from 'rxjs';
 import { EingabeApi, EingabeUebersicht, Eintrag, geraetename, ScheibeDaten } from '../api/eingabe-api';
 import { fehlertext } from '../api/turnier-api';
-import { Cursor, erstesLeeres, laufendeSummen, ohneLuecken, passe, passeKomplett, passenAnzahl, summe, weiter } from './pfeile';
+import { Cursor, erstesLeeres, laufendeSummen, ohneLuecken, passe, passeKomplett, passenAnzahl, summe, weiter, zonenFuer } from './pfeile';
 
 /**
  * W5 elektronische Erfassung: jeder Pfeil wird eingegeben, Passensumme und Gesamtsumme rechnet das Programm.
@@ -56,12 +56,40 @@ import { Cursor, erstesLeeres, laufendeSummen, ohneLuecken, passe, passeKomplett
     @if (meldung(); as m) { <p class="hinweis erfolg" role="status">{{ m }}</p> }
 
     @if (cursor()) {
-      <div class="tastatur" role="group" aria-label="Pfeilwert">
-        @for (w of tastatur(); track w) {
-          <button type="button" [class]="'taste wert-' + farbe(w)" (click)="tippen(w)">{{ w }}</button>
+      @if (zonen(); as z) {
+        <!-- Treffer nach Pfeil (07 B3): erst der Pfeil, der getroffen hat, dann die Zone -->
+        @if (z.werte.length > 1 && trefferPfeil() === null) {
+          <p class="leise">Mit welchem Pfeil wurde das Ziel getroffen?</p>
+          <div class="tastatur treffer" role="group" aria-label="Pfeil, der getroffen hat">
+            @for (w of z.werte; track $index) {
+              <button type="button" class="taste neutral" (click)="trefferPfeil.set($index + 1)">{{ $index + 1 }}. Pfeil</button>
+            }
+            <button type="button" class="taste wert-m" (click)="tippen('M')">Kein Treffer</button>
+            <button type="button" class="taste loeschen" (click)="loeschen()" aria-label="Ziel löschen">⌫</button>
+          </div>
+        } @else {
+          @let pi = (trefferPfeil() ?? 1) - 1;
+          <p class="leise">Welche Zone hat der {{ pi + 1 }}. Pfeil getroffen?</p>
+          <div class="tastatur treffer" role="group" aria-label="Getroffene Zone">
+            @for (zone of z.zonen; track zone; let zi = $index) {
+              <button type="button" class="taste neutral" (click)="treffer(z.werte[pi][zi])">{{ zone }}: {{ z.werte[pi][zi] }}</button>
+            }
+            @if (z.werte.length > 1) {
+              <button type="button" class="taste" (click)="trefferPfeil.set(null)">Anderer Pfeil</button>
+            } @else {
+              <button type="button" class="taste wert-m" (click)="tippen('M')">Kein Treffer</button>
+            }
+            <button type="button" class="taste loeschen" (click)="loeschen()" aria-label="Ziel löschen">⌫</button>
+          </div>
         }
-        <button type="button" class="taste loeschen" (click)="loeschen()" aria-label="Pfeil löschen">⌫</button>
-      </div>
+      } @else {
+        <div class="tastatur" role="group" aria-label="Pfeilwert">
+          @for (w of tastatur(); track w) {
+            <button type="button" [class]="'taste wert-' + farbe(w)" (click)="tippen(w)">{{ w }}</button>
+          }
+          <button type="button" class="taste loeschen" (click)="loeschen()" aria-label="Pfeil löschen">⌫</button>
+        </div>
+      }
       <div class="eingabe-knoepfe">
         <span class="leise">Volle {{ passenwort() }}n werden automatisch gespeichert.</span>
         <button type="button" class="knopf zweitrangig" [disabled]="speichert()" (click)="speichern()">Jetzt speichern</button>
@@ -110,7 +138,16 @@ export class PfeilEingabe {
     const s = c ? this.daten().schuetzen[c.schuetze] : undefined;
     return s?.pfeilwerte ?? this.u().pfeilwerte;
   });
-  protected readonly passenwort = computed(() => (this.u().typ === 'FELD' || this.u().typ === 'DREI_D' ? 'Ziel' : 'Passe'));
+  /** Zonentabelle des Schützen am Cursor bei Treffer nach Pfeil, sonst null (Tastatur mit Pfeilwerten). */
+  protected readonly zonen = computed(() => {
+    const c = this.cursor();
+    const s = c ? this.daten().schuetzen[c.schuetze] : undefined;
+    return s?.eingabeart === 'TREFFER_NACH_PFEIL' ? zonenFuer(s.zonen, this.distanz()) : null;
+  });
+  /** Gewählter Pfeil bei Treffer nach Pfeil (ab 1), null = noch nicht gewählt. */
+  protected readonly trefferPfeil = signal<number | null>(null);
+  protected readonly passenwort = computed(() =>
+    this.u().typ === 'FELD' || this.u().typ === 'DREI_D' || this.u().eingabeart === 'TREFFER_NACH_PFEIL' ? 'Ziel' : 'Passe');
 
   constructor() {
     // Neue Daten oder andere Distanz: Pfeile übernehmen und an der ersten Lücke weitermachen
@@ -188,9 +225,15 @@ export class PfeilEingabe {
     this.meldung.set(null);
   }
 
+  /** Treffer nach Pfeil: Wert aus der Tabelle eintragen, danach wieder mit der Wahl des Pfeils beginnen. */
+  protected treffer(wert: string): void {
+    this.tippen(wert);
+  }
+
   protected tippen(wert: string): void {
     const c = this.cursor();
     if (!c) return;
+    this.trefferPfeil.set(null);
     const p = this.pfeile().map((l) => [...l]);
     p[c.schuetze][c.pfeil] = wert;
     this.pfeile.set(p);

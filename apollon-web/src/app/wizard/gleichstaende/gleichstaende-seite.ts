@@ -84,6 +84,47 @@ export class GleichstaendeSeite {
     this.weiter.set({ ...this.weiter(), [this.schluessel(k)]: [] });
   }
 
+  /** K.O.-Runde: angetippte Reihenfolge je Klasse und Fall, der Beste zuerst. */
+  private readonly ko = signal<Record<string, number[]>>({});
+
+  protected koReihe(k: KlassenStand, fall: number): number[] {
+    return this.ko()[this.schluessel(k) + '/' + fall] ?? [];
+  }
+
+  /** Platz in der angetippten Reihenfolge, 0 = noch nicht angetippt. */
+  protected koPlatz(k: KlassenStand, fall: number, b: Beteiligter): number {
+    return this.koReihe(k, fall).indexOf(b.id) + 1;
+  }
+
+  protected koAntippen(k: KlassenStand, fall: number, b: Beteiligter): void {
+    const reihe = this.koReihe(k, fall);
+    const neu = reihe.includes(b.id) ? reihe.filter((x) => x !== b.id) : [...reihe, b.id];
+    this.ko.set({ ...this.ko(), [this.schluessel(k) + '/' + fall]: neu });
+  }
+
+  protected koZuruecksetzen(k: KlassenStand, fall: number): void {
+    this.ko.set({ ...this.ko(), [this.schluessel(k) + '/' + fall]: [] });
+  }
+
+  protected async koSpeichern(k: KlassenStand, fall: number): Promise<void> {
+    await this.ausfuehren(this.api.koRunde(this.turnier(), k.nummer, this.koReihe(k, fall)));
+    this.koZuruecksetzen(k, fall);
+  }
+
+  /** "Müller vor Meier" nach dem Ergebnis der K.O.-Runde. */
+  protected koErgebnis(beteiligte: Beteiligter[]): string {
+    return [...beteiligte].sort((a, b) => b.stechen - a.stechen).map((b) => b.name).join(' vor ');
+  }
+
+  /** "20 Treffer, 8 X, 12 5er" mit allen Zählern des Regelwerks. */
+  protected zaehlerText(b: Beteiligter): string {
+    const u = this.u();
+    if (!u) return '';
+    const teile = [`${b.zaehler1} ${u.zaehler1}`, `${b.zaehler2} ${u.zaehler2}`];
+    if (u.zaehler3) teile.push(`${b.zaehler3} ${u.zaehler3}`);
+    return teile.join(', ');
+  }
+
   protected async losen(k: KlassenStand, wiederholen: boolean): Promise<void> {
     if (wiederholen && !confirm('Die Auslosung darf nur einmal wiederholt werden, zum Beispiel wenn beim ersten Mal etwas schiefging. Wirklich neu losen?')) return;
     await this.ausfuehren(this.api.losen(this.turnier(), k.nummer, wiederholen, k.wettbewerb));

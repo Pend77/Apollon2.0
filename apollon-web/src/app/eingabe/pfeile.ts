@@ -9,10 +9,17 @@ export interface Cursor {
   pfeil: number;
 }
 
+/** Wert eines Pfeils. M ist kein Treffer, X allein die Innenzehn. Sonst die Zahl am Anfang ("15X" ist 15). */
 export function ringe(p: string): number {
   if (p === 'M') return 0;
   if (p === 'X') return 10;
-  return Number(p) || 0;
+  return parseInt(p, 10) || 0;
+}
+
+/** Zonentabelle eines Durchgangs (ab 1), die letzte gilt für alle weiteren. */
+export function zonenFuer<T>(zonen: T[], distanz: number): T | null {
+  if (!zonen.length) return null;
+  return zonen[Math.min(Math.max(distanz, 1), zonen.length) - 1];
 }
 
 export function summe(pfeile: (string | undefined)[]): number {

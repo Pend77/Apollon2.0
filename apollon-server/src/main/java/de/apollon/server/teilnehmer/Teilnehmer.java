@@ -75,6 +75,9 @@ public class Teilnehmer {
     @Column(name = "gleichstand_zaehler2")
     private Integer gleichstandZaehler2;
 
+    @Column(name = "gleichstand_zaehler3")
+    private Integer gleichstandZaehler3;
+
     @Version
     private int version;
 
@@ -134,6 +137,7 @@ public class Teilnehmer {
         this.gleichstandRinge = summe == null ? null : summe.ringe();
         this.gleichstandZaehler1 = summe == null ? null : summe.zaehler1();
         this.gleichstandZaehler2 = summe == null ? null : summe.zaehler2();
+        this.gleichstandZaehler3 = summe == null ? null : summe.zaehler3();
     }
 
     /** true, wenn Stechen oder Los gesetzt sind, aber für eine andere Summe als die aktuelle. */
@@ -141,7 +145,8 @@ public class Teilnehmer {
         if (stechen == 0 && los == 0) return false;
         if (gleichstandRinge == null) return false;
         return aktuell == null || aktuell.ringe() != gleichstandRinge || aktuell.zaehler1() != gleichstandZaehler1
-                || aktuell.zaehler2() != gleichstandZaehler2;
+                || aktuell.zaehler2() != gleichstandZaehler2
+                || aktuell.zaehler3() != (gleichstandZaehler3 == null ? 0 : gleichstandZaehler3);
     }
 
     public Startplatz startplatz() {

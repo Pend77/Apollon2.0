@@ -46,6 +46,21 @@ class EingabeController {
                 a.geraet() == null || a.geraet().isBlank() ? "unbekannt" : a.geraet(), a.nurRinge());
     }
 
+    /** Summen eines Schützen beim Tippen prüfen (07 B3), nach seiner Rundenvorgabe. */
+    record PruefAnfrage(long teilnehmerId, int distanz, Integer ringe, Integer zaehler1, Integer zaehler2,
+                        Integer zaehler3, boolean nurRinge) {
+    }
+
+    record PruefAntwort(boolean gueltig, List<String> meldungen) {
+    }
+
+    @PostMapping("/pruefen")
+    PruefAntwort pruefen(@PathVariable long turnierId, @RequestBody PruefAnfrage a) {
+        List<String> m = service.pruefen(turnierId, a.teilnehmerId(), a.distanz(), new Eintrag(a.teilnehmerId(),
+                a.ringe(), a.zaehler1(), a.zaehler2(), null, null, a.zaehler3()), a.nurRinge());
+        return new PruefAntwort(m.isEmpty(), m);
+    }
+
     @DeleteMapping("/{durchgang}")
     Map<String, Integer> verwerfen(@PathVariable long turnierId, @PathVariable int durchgang) {
         return Map.of("geloescht", service.verwerfen(turnierId, durchgang));

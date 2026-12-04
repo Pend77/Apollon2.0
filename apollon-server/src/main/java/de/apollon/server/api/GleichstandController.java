@@ -37,6 +37,15 @@ class GleichstandController {
         return service.stechen(turnierId, a.klasse(), a.weiter(), a.wettbewerb());
     }
 
+    /** @param reihenfolge alle Beteiligten einer K.O.-Runde, der Beste zuerst (DFBV 7.2, 07 B3) */
+    record KoRundeAnfrage(int klasse, List<Long> reihenfolge) {
+    }
+
+    @PostMapping("/ko-runde")
+    Uebersicht koRunde(@PathVariable long turnierId, @RequestBody KoRundeAnfrage a) {
+        return service.koRunde(turnierId, a.klasse(), a.reihenfolge());
+    }
+
     /** groesse: 4, 8, 16, 32, 0 = kein Finale, leer = zurück zum Vorschlag nach Teilnehmerzahl. */
     record GroessenAnfrage(int klasse, Integer groesse) {
     }

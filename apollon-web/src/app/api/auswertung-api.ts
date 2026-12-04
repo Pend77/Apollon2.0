@@ -9,12 +9,13 @@ export interface Beteiligter {
   ringe: number;
   zaehler1: number;
   zaehler2: number;
+  zaehler3?: number;
   stechen: number;
   los: number;
 }
 
 export interface Fall {
-  art: 'STECHEN' | 'LOS';
+  art: 'STECHEN' | 'LOS' | 'KO_RUNDE';
   erledigt: boolean;
   ringe: number;
   /** Beim Stechen: so viele Plätze sind frei, so viele kommen weiter. */
@@ -54,6 +55,7 @@ export interface GleichstandUebersicht {
   vereinsmannschaften: boolean;
   zaehler1: string;
   zaehler2: string;
+  zaehler3?: string | null;
   klassen: KlassenStand[];
   vereinsmannschaftenGebildet: number;
   /** Mixed-Teams können gebildet werden (Finale und Mannschaften im Freien). */
@@ -67,6 +69,11 @@ export class AuswertungApi {
 
   gleichstaende(turnier: number): Observable<GleichstandUebersicht> {
     return this.http.get<GleichstandUebersicht>(`/api/turnier/${turnier}/gleichstaende`);
+  }
+
+  /** K.O.-Runde (DFBV 7.2): alle Beteiligten, der Beste zuerst. */
+  koRunde(turnier: number, klasse: number, reihenfolge: number[]): Observable<GleichstandUebersicht> {
+    return this.http.post<GleichstandUebersicht>(`/api/turnier/${turnier}/gleichstaende/ko-runde`, { klasse, reihenfolge });
   }
 
   stechen(turnier: number, klasse: number, weiter: number[], wettbewerb: Wettbewerb = 'EINZEL'): Observable<GleichstandUebersicht> {

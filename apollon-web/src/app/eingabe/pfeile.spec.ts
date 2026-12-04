@@ -1,4 +1,4 @@
-import { erstesLeeres, laufendeSummen, ohneLuecken, passeKomplett, passensummen, summe, weiter } from './pfeile';
+import { erstesLeeres, laufendeSummen, ohneLuecken, passeKomplett, passensummen, ringe, summe, weiter, zonenFuer } from './pfeile';
 
 describe('Pfeil-Eingabe', () => {
   it('rechnet X als 10 und M als 0', () => {
@@ -34,5 +34,17 @@ describe('Pfeil-Eingabe', () => {
 
   it('rechnet die laufende Gesamtsumme je Passe wie auf dem Schießzettel', () => {
     expect(laufendeSummen(['10', '9', '8', '7', 'M', '6'], 3, 4)).toEqual([27, 40, null, null]);
+  });
+
+  it('liest bei Treffer nach Pfeil die Zahl am Anfang (07 B3)', () => {
+    expect(ringe('15X')).toBe(15);
+    expect(ringe('10X')).toBe(10);
+    expect(summe(['15X', '7', 'M'])).toBe(22);
+  });
+
+  it('nimmt die Zonentabelle des Durchgangs, die letzte gilt für alle weiteren', () => {
+    expect(zonenFuer(['wald', 'jagd'], 1)).toBe('wald');
+    expect(zonenFuer(['wald', 'jagd'], 3)).toBe('jagd');
+    expect(zonenFuer([], 1)).toBeNull();
   });
 });
