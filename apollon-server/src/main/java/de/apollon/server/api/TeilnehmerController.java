@@ -1,6 +1,5 @@
 package de.apollon.server.api;
 
-import de.apollon.domain.model.Bogenart;
 import de.apollon.domain.model.Geschlecht;
 import de.apollon.server.teilnehmer.Mannschaft;
 import de.apollon.server.teilnehmer.MannschaftRepository;
@@ -49,7 +48,7 @@ class TeilnehmerController {
     }
 
     record TeilnehmerZeile(long id, Integer startnummer, String vorname, String nachname, String verein,
-                           Geschlecht geschlecht, LocalDate geburtsdatum, String passnummer, Bogenart bogen,
+                           Geschlecht geschlecht, LocalDate geburtsdatum, String passnummer, String bogen,
                            int klasseNummer, String klasse, int durchgang, String startplatz,
                            boolean abmeldungEinzel, boolean abmeldungMannschaft, String mannschaft, List<String> hinweise,
                            String auflage, List<AuflageWahl> auflagen,
@@ -79,7 +78,7 @@ class TeilnehmerController {
                  int durchgaenge, boolean meisterschaft, int sportjahr) {
     }
 
-    record AenderAnfrage(String vorname, String nachname, String verein, Bogenart bogen, Geschlecht geschlecht,
+    record AenderAnfrage(String vorname, String nachname, String verein, String bogen, Geschlecht geschlecht,
                          LocalDate geburtsdatum, String passnummer, Integer klasseNummer, Integer durchgang,
                          Boolean abmeldungEinzel, Boolean abmeldungMannschaft,
                          de.apollon.domain.planung.Wettkampfvorgabe.Auflage auflage) {
@@ -111,7 +110,7 @@ class TeilnehmerController {
 
     @GetMapping("/klassenvorschlag")
     @Transactional(readOnly = true)
-    TeilnehmerService.Klassenvorschlag klassenvorschlag(@PathVariable long turnierId, @RequestParam Bogenart bogen,
+    TeilnehmerService.Klassenvorschlag klassenvorschlag(@PathVariable long turnierId, @RequestParam String bogen,
                                                        @RequestParam Geschlecht geschlecht,
                                                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate geburtsdatum) {
         return service.klassenvorschlag(turnierId, bogen, geschlecht, geburtsdatum);
@@ -171,7 +170,7 @@ class TeilnehmerController {
     private TeilnehmerZeile zeile(Teilnehmer tn, String mannschaft) {
         var s = tn.getSchuetze();
         return new TeilnehmerZeile(tn.getId(), tn.getStartnummer(), s.getVorname(), s.getNachname(), s.vereinsname(),
-                s.getGeschlecht(), s.getGeburtsdatum(), s.getPassnummer(), tn.getKlasse().getBogenart(),
+                s.getGeschlecht(), s.getGeburtsdatum(), s.getPassnummer(), tn.getKlasse().getBogenklasse(),
                 tn.getKlasse().getNummer(), tn.getKlasse().getName(), tn.getDurchgang(),
                 tn.startplatz() == null ? null : tn.startplatz().toString(),
                 tn.isAbmeldungEinzel(), tn.isAbmeldungMannschaft(), mannschaft, service.hinweise(tn),

@@ -4,6 +4,7 @@ de\apollon\server\api\AbschlussControllerTest.class
 de\apollon\server\api\ScheibenplanControllerTest.class
 de\apollon\server\api\FinaleControllerTest.class
 de\apollon\server\api\PdfControllerTest.class
+de\apollon\server\api\RegelwerkAnlageTest.class
 de\apollon\server\api\MeisterschaftAblaufTest.class
 de\apollon\server\api\EingabeControllerTest.class
 de\apollon\server\api\SportjahrTest.class

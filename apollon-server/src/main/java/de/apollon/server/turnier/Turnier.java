@@ -1,7 +1,6 @@
 package de.apollon.server.turnier;
 
 import de.apollon.domain.finale.Finaltabelle;
-import de.apollon.domain.klassen.Klassenschluessel;
 import de.apollon.domain.mannschaft.Mannschaftsregel;
 import de.apollon.domain.model.Ebene;
 import de.apollon.domain.model.Turniertyp;
@@ -9,6 +8,7 @@ import de.apollon.domain.regelwerk.Gleichstandsregel;
 import de.apollon.domain.regelwerk.Regelwerk;
 import de.apollon.domain.regelwerk.Regelwerksdefinition;
 import de.apollon.domain.regelwerk.Runde;
+import de.apollon.domain.regelwerk.Wettkampfklasse;
 import de.apollon.domain.regelwerk.dsb.DsbRegelwerk;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -46,6 +46,10 @@ public class Turnier {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Turniertyp typ;
+
+    /** Schlüssel der Runde im Regelwerk (07 Aufgabe B2). Der Typ ist ihre Grundform. */
+    @Column(nullable = false, length = 20)
+    private String runde;
 
     @Column(nullable = false)
     private LocalDate datum;
@@ -115,12 +119,21 @@ public class Turnier {
     protected Turnier() {
     }
 
+    /** Turnier nach DSB-Sportordnung. */
     public Turnier(String name, Turniertyp typ, LocalDate datum) {
+        this(name, Regelwerk.DSB, DsbRegelwerk.runde(typ), datum);
+    }
+
+    /** Turnier nach einem Regelwerk und einer seiner Runden (07 Aufgabe B2). */
+    public Turnier(String name, Regelwerk regelwerk, Runde runde, LocalDate datum) {
+        regelwerk.definition().runde(runde.schluessel());
         this.name = name;
-        this.typ = typ;
+        this.regelwerk = regelwerk;
+        this.runde = runde.schluessel();
+        this.typ = runde.grundform();
         this.datum = datum;
         this.durchgaenge = 1;
-        this.distanzen = typ.standardDistanzen();
+        this.distanzen = runde.standardDistanzen();
         this.mannschaften = true;
         this.gesamttitel = name;
     }
@@ -134,7 +147,7 @@ public class Turnier {
     public Regelwerksdefinition regeln() { return regelwerk.definition(); }
 
     /** Die Runde des Turniers im Regelwerk. */
-    public Runde runde() { return DsbRegelwerk.runde(typ); }
+    public Runde runde() { return regeln().runde(runde); }
 
     /** Gleichstandsregel der Runde. */
     public Gleichstandsregel gleichstand() { return regeln().gleichstand(runde()); }
@@ -171,10 +184,6 @@ public class Turnier {
                 .orElseThrow(() -> new IllegalArgumentException("Diese Klasse gibt es im Turnier nicht."));
     }
 
-    public java.util.Optional<Klasse> klasse(Klassenschluessel s) {
-        return klassen.stream().filter(k -> k.schluessel().equals(s)).findFirst();
-    }
-
     public java.util.Optional<Klasse> klasse(de.apollon.domain.regelwerk.Klassenkennung k) {
         return klassen.stream().filter(x -> x.kennung().equals(k)).findFirst();
     }
@@ -196,8 +205,9 @@ public class Turnier {
         if (durchgaenge < 1 || durchgaenge > Turniertyp.MAX_DURCHGAENGE) {
             throw new IllegalArgumentException("Startgruppen 1 bis " + Turniertyp.MAX_DURCHGAENGE);
         }
-        if (distanzen < 1 || distanzen > typ.maxDistanzen()) {
-            throw new IllegalArgumentException("Durchgänge je Startgruppe 1 bis " + typ.maxDistanzen() + " bei " + typ.bezeichnung());
+        Runde r = runde();
+        if (distanzen < 1 || distanzen > r.maxDistanzen()) {
+            throw new IllegalArgumentException("Durchgänge je Startgruppe 1 bis " + r.maxDistanzen() + " bei " + r.name());
         }
         if (termine.size() > durchgaenge) {
             throw new IllegalArgumentException("Es gibt mehr Termine als Startgruppen.");
@@ -221,8 +231,8 @@ public class Turnier {
     }
 
     public void setOptionen(boolean meisterschaft, boolean finale, boolean rekorde, boolean mannschaften) {
-        if (finale && !typ.finaleMoeglich()) {
-            throw new IllegalArgumentException("Bei " + typ.bezeichnung() + " gibt es kein Finale.");
+        if (finale && !runde().finaleMoeglich()) {
+            throw new IllegalArgumentException("Bei " + runde().name() + " gibt es kein Finale.");
         }
         this.meisterschaft = meisterschaft;
         this.finale = finale;
@@ -230,26 +240,26 @@ public class Turnier {
         this.mannschaften = mannschaften;
     }
 
-    public void klasseHinzufuegen(Klassenschluessel k, int finalgroesse) {
+    public void klasseHinzufuegen(Wettkampfklasse k, int finalgroesse) {
         klasseHinzufuegen(k, finalgroesse, null);
     }
 
     /**
      * Wizard 1 Schritt 5. Die Finalgröße zählt nur, wenn ein Finale geschossen wird.
+     * Die Klasse muss im Katalog des Regelwerks für die Runde stehen (07 Aufgabe B2).
      *
      * @param durchgang in welchem Durchgang die Klasse schießt, null = frei
      */
-    public void klasseHinzufuegen(Klassenschluessel k, int finalgroesse, Integer durchgang) {
+    public void klasseHinzufuegen(Wettkampfklasse k, int finalgroesse, Integer durchgang) {
         Finaltabelle.pruefeGroesse(finalgroesse);
         if (durchgang != null && (durchgang < 1 || durchgang > durchgaenge)) {
-            throw new IllegalArgumentException(k.bezeichnung() + ": Das Turnier hat nur " + durchgaenge
+            throw new IllegalArgumentException(k.name() + ": Das Turnier hat nur " + durchgaenge
                     + (durchgaenge == 1 ? " Startgruppe." : " Startgruppen."));
         }
-        if (klassen.stream().anyMatch(v -> v.getBogenart() == k.bogen() && v.getAltersklasse() == k.altersklasse()
-                && v.getGeschlecht() == k.geschlecht())) {
-            throw new IllegalArgumentException("Die Klasse " + k.bezeichnung() + " ist doppelt gewählt.");
+        if (klassen.stream().anyMatch(v -> v.kennung().equals(k.kennung()))) {
+            throw new IllegalArgumentException("Die Klasse " + k.name() + " ist doppelt gewählt.");
         }
-        klassen.add(new Klasse(this, klassen.size() + 1, k, k.spoZiffer(typ).orElse(null), finale ? finalgroesse : 0,
+        klassen.add(new Klasse(this, klassen.size() + 1, k, finale ? finalgroesse : 0,
                 durchgaenge > 1 ? durchgang : null));
     }
 

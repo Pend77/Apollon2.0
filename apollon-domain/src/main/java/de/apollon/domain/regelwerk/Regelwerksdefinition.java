@@ -37,6 +37,27 @@ public interface Regelwerksdefinition {
     /** Alle Bogenklassen des Regelwerks über alle Runden. */
     List<Bogenklasse> bogenklassen();
 
+    /**
+     * Bogenklasse aus einem freien Text, etwa einer Importzeile (07 Aufgabe B2). Erst genau Schlüssel, Kürzel oder Name,
+     * dann ein eindeutiger Namensanfang, zuletzt ein eindeutiger Anfangsbuchstabe (wie bisher "r" für Recurve).
+     * Groß- und Kleinschreibung zählt nicht.
+     */
+    default Optional<Bogenklasse> bogenklasseAusText(String text) {
+        if (text == null || text.isBlank()) return Optional.empty();
+        String t = text.trim().toLowerCase(java.util.Locale.GERMAN);
+        List<Bogenklasse> alle = bogenklassen();
+        var genau = alle.stream().filter(b -> t.equals(b.schluessel().toLowerCase(java.util.Locale.GERMAN))
+                || t.equals(b.kuerzel().toLowerCase(java.util.Locale.GERMAN))
+                || t.equals(b.name().toLowerCase(java.util.Locale.GERMAN))).findFirst();
+        if (genau.isPresent()) return genau;
+        List<Bogenklasse> anfang = alle.stream()
+                .filter(b -> b.name().toLowerCase(java.util.Locale.GERMAN).startsWith(t)).toList();
+        if (anfang.size() == 1) return Optional.of(anfang.get(0));
+        List<Bogenklasse> buchstabe = alle.stream()
+                .filter(b -> Character.toLowerCase(b.name().charAt(0)) == t.charAt(0)).toList();
+        return buchstabe.size() == 1 ? Optional.of(buchstabe.get(0)) : Optional.empty();
+    }
+
     default Bogenklasse bogenklasse(String schluessel) {
         return bogenklassen().stream().filter(b -> b.schluessel().equals(schluessel)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Die Bogenklasse " + schluessel + " gibt es bei "

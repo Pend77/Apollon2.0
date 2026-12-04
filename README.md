@@ -115,6 +115,16 @@ Bisher kann jedes Gerät im WLAN alles aufrufen, auch die Wizards. Ziel:
 - Einheitliche Abstände, Schriftgrößen und Knöpfe in allen Wizards, Darstellung auf Tablet und Handy, Druckansichten.
 - Wappen einbinden, wahlweise von Verein, Kreis, Bezirk und Landesverband (Startseite, Monitor, Drucksachen, Urkunden).
 
+### Regelwerke (07_Neue_Anforderungen Phase B)
+
+Stand je Aufgabe in `docs/fortschritt.md`.
+
+- Erledigt B1: Regelwerk als Begriff im Fachkern (`domain/regelwerk`), der Server fragt alle Regeln über `Regelwerksdefinition`. Bisher nur DSB.
+- Erledigt B2: Runden, Bogenklassen und Altersgruppen als Daten. Turnier und Klasse speichern Regelwerk, Runde, Bogenklasse und Altersgruppe als Schlüssel (V19). W1 und W2 arbeiten mit den Schlüsseln.
+- Offen B3: allgemeine Wertung und Gleichstand, Eingabe „Treffer nach Pfeil“.
+- Offen B4 bis B6: World Archery, DBSV, IFAA (DFBV).
+- Offen B7: Auswahl von Regelwerk und Runde in W1.
+
 ### Weitere Bausteine (aus 04_Offene_Fragen)
 
 - Erledigt (07_Neue_Anforderungen A1): Der Server erzeugt PDF mit OpenPDF, die Schrift Liberation Sans ist eingebettet. Bausteine in `server/pdf` (Kopf, Fußzeile mit Seite x von y, Tabellen, QR-Code als Vektor). Bisher nur die Ergebnisliste (`/api/turnier/{id}/pdf/ERGEBNISLISTE`, Knopf in der Druckansicht).

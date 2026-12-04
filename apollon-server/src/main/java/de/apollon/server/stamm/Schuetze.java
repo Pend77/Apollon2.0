@@ -1,7 +1,6 @@
 package de.apollon.server.stamm;
 
 import de.apollon.domain.klassen.Dubletten;
-import de.apollon.domain.model.Bogenart;
 import de.apollon.domain.model.Geschlecht;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -43,9 +42,8 @@ public class Schuetze {
     @JoinColumn(name = "verein_id")
     private Verein verein;
 
-    /** Zuletzt geschossene Bogenart, Vorschlag bei der Übernahme. */
-    @Enumerated(EnumType.STRING)
-    private Bogenart bogenart;
+    /** Schlüssel der zuletzt geschossenen Bogenklasse, Vorschlag bei der Übernahme (07 Aufgabe B2). */
+    private String bogenart;
 
     @Column(name = "zuletzt_am")
     private LocalDate zuletztAm;
@@ -72,7 +70,7 @@ public class Schuetze {
     public void setPassnummer(String passnummer) { this.passnummer = passnummer == null || passnummer.isBlank() ? null : passnummer.trim(); }
     public void setVerein(Verein verein) { this.verein = verein; }
 
-    public void gestartet(Bogenart bogen, LocalDate am) {
+    public void gestartet(String bogen, LocalDate am) {
         this.bogenart = bogen;
         if (zuletztAm == null || am.isAfter(zuletztAm)) this.zuletztAm = am;
     }
@@ -88,7 +86,7 @@ public class Schuetze {
     public LocalDate getGeburtsdatum() { return geburtsdatum; }
     public String getPassnummer() { return passnummer; }
     public Verein getVerein() { return verein; }
-    public Bogenart getBogenart() { return bogenart; }
+    public String getBogenart() { return bogenart; }
     public LocalDate getZuletztAm() { return zuletztAm; }
     public String vereinsname() { return verein == null ? null : verein.getName(); }
 }

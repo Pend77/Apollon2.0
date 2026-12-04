@@ -2,6 +2,7 @@ package de.apollon.server.api;
 
 import de.apollon.domain.model.Ebene;
 import de.apollon.domain.model.Turniertyp;
+import de.apollon.domain.regelwerk.Regelwerk;
 import de.apollon.server.turnier.Turnier;
 
 import java.math.BigDecimal;
@@ -16,13 +17,15 @@ record TurnierDaten(Long id, String name, Turniertyp typ, String typBezeichnung,
                     String mannschaftsregel, boolean vereinsmannschaften, int wizardSchritt,
                     List<DurchgangDaten> durchgangsplan, List<KlasseDaten> klassen,
                     String einladung, String bankverbindung, String startkarte, boolean abgeschlossen,
-                    int sportjahr, boolean folgendesSportjahr, Ebene ebene) {
+                    int sportjahr, boolean folgendesSportjahr, Ebene ebene,
+                    Regelwerk regelwerk, String regelwerkBezeichnung, String runde) {
 
     record DurchgangDaten(int nummer, String titel, String titelZettel, LocalDate datum, LocalDateTime startzeit) {
     }
 
     record KlasseDaten(int nummer, String name, String spoZiffer, Integer durchgang, int finalgroesse, BigDecimal startgeld,
-                       Integer qualiRinge, Integer qualiAnzahl) {
+                       Integer qualiRinge, Integer qualiAnzahl, String bogenklasse, String altersgruppe,
+                       de.apollon.domain.model.Geschlecht geschlecht) {
     }
 
     static TurnierDaten von(Turnier t) {
@@ -33,8 +36,10 @@ record TurnierDaten(Long id, String name, Turniertyp typ, String typBezeichnung,
                 t.getDurchgangsplan().stream().map(d -> new DurchgangDaten(d.getNummer(), d.getTitel(),
                         d.getTitelZettel(), d.getDatum(), d.getStartzeit())).toList(),
                 t.getKlassen().stream().map(k -> new KlasseDaten(k.getNummer(), k.getName(), k.getSpoZiffer(), k.getDurchgang(),
-                        k.getFinalEinzel(), k.getStartgeld(), k.getQualiRinge(), k.getQualiAnzahl())).toList(),
+                        k.getFinalEinzel(), k.getStartgeld(), k.getQualiRinge(), k.getQualiAnzahl(),
+                        k.getBogenklasse(), k.getAltersgruppe(), k.getGeschlecht())).toList(),
                 t.getEinladungText(), t.getBankverbindung(), t.getStartkartenText(), t.isAbgeschlossen(),
-                t.getSportjahr(), t.isFolgendesSportjahr(), t.getEbene());
+                t.getSportjahr(), t.isFolgendesSportjahr(), t.getEbene(),
+                t.getRegelwerk(), t.getRegelwerk().bezeichnung(), t.runde().schluessel());
     }
 }

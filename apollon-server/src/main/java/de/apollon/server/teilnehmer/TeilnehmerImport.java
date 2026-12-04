@@ -1,6 +1,6 @@
 package de.apollon.server.teilnehmer;
 
-import de.apollon.domain.model.Bogenart;
+import de.apollon.domain.regelwerk.Regelwerksdefinition;
 import de.apollon.domain.model.Geschlecht;
 import de.apollon.server.teilnehmer.TeilnehmerService.Angaben;
 
@@ -42,7 +42,7 @@ final class TeilnehmerImport {
     private TeilnehmerImport() {
     }
 
-    static List<Zeile> lies(String text) {
+    static List<Zeile> lies(String text, Regelwerksdefinition regeln) {
         List<String> zeilen = text.lines().filter(z -> !z.isBlank()).toList();
         if (zeilen.isEmpty()) throw new IllegalArgumentException("Die Datei ist leer.");
         char trenner = trennzeichen(zeilen.get(0));
@@ -67,7 +67,7 @@ final class TeilnehmerImport {
             try {
                 out.add(new Zeile(z + 1, new Angaben(
                         wert(w, spalte, "vorname"), wert(w, spalte, "nachname"), wert(w, spalte, "verein"),
-                        bogen(wert(w, spalte, "bogen")), geschlecht(wert(w, spalte, "geschlecht")),
+                        bogen(wert(w, spalte, "bogen"), regeln), geschlecht(wert(w, spalte, "geschlecht")),
                         datum(wert(w, spalte, "geburtsdatum")), wert(w, spalte, "pass"), null,
                         durchgang(wert(w, spalte, "durchgang")), null), null));
             } catch (IllegalArgumentException e) {
@@ -110,15 +110,11 @@ final class TeilnehmerImport {
         return w.get(i);
     }
 
-    static Bogenart bogen(String s) {
+    /** Schlüssel der Bogenklasse aus dem Text der Importzeile (07 Aufgabe B2). */
+    static String bogen(String s, Regelwerksdefinition regeln) {
         if (s == null) return null;
-        String b = s.toLowerCase(Locale.GERMAN);
-        if (b.startsWith("r")) return Bogenart.RECURVE;
-        if (b.startsWith("c")) return Bogenart.COMPOUND;
-        if (b.startsWith("b")) return Bogenart.BLANKBOGEN;
-        if (b.startsWith("l")) return Bogenart.LANGBOGEN;
-        if (b.startsWith("t")) return Bogenart.TRADITIONELL;
-        throw new IllegalArgumentException("Bogen \"" + s + "\" ist unbekannt.");
+        return regeln.bogenklasseAusText(s).map(b -> b.schluessel())
+                .orElseThrow(() -> new IllegalArgumentException("Bogen \"" + s + "\" ist unbekannt."));
     }
 
     static Geschlecht geschlecht(String s) {

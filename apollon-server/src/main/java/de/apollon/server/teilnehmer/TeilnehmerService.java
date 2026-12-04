@@ -6,7 +6,6 @@ import de.apollon.domain.klassen.Dubletten;
 import de.apollon.domain.regelwerk.Klassenkennung;
 
 import de.apollon.domain.model.Altersklasse;
-import de.apollon.domain.model.Bogenart;
 import de.apollon.domain.model.Geschlecht;
 import de.apollon.domain.finale.Wettbewerb;
 import de.apollon.domain.mannschaft.Mannschaftsregel;
@@ -36,10 +35,10 @@ import java.util.stream.Collectors;
 public class TeilnehmerService {
 
     /** Angaben zu einem Teilnehmer, aus der Eingabe, dem Stamm oder einer Importzeile. */
-    public record Angaben(String vorname, String nachname, String verein, Bogenart bogen, Geschlecht geschlecht,
+    public record Angaben(String vorname, String nachname, String verein, String bogen, Geschlecht geschlecht,
                           LocalDate geburtsdatum, String passnummer, Integer klasseNummer, Integer durchgang,
                           Long schuetzeId, de.apollon.domain.planung.Wettkampfvorgabe.Auflage auflage) {
-        public Angaben(String vorname, String nachname, String verein, Bogenart bogen, Geschlecht geschlecht,
+        public Angaben(String vorname, String nachname, String verein, String bogen, Geschlecht geschlecht,
                        LocalDate geburtsdatum, String passnummer, Integer klasseNummer, Integer durchgang, Long schuetzeId) {
             this(vorname, nachname, verein, bogen, geschlecht, geburtsdatum, passnummer, klasseNummer, durchgang, schuetzeId, null);
         }
@@ -90,21 +89,21 @@ public class TeilnehmerService {
     }
 
     @Transactional(readOnly = true)
-    public Klassenvorschlag klassenvorschlag(long turnierId, Bogenart bogen, Geschlecht geschlecht, LocalDate geburtsdatum) {
+    public Klassenvorschlag klassenvorschlag(long turnierId, String bogen, Geschlecht geschlecht, LocalDate geburtsdatum) {
         return klassenvorschlag(turnier(turnierId), bogen, geschlecht, geburtsdatum);
     }
 
-    Klassenvorschlag klassenvorschlag(Turnier t, Bogenart bogen, Geschlecht geschlecht, LocalDate geburtsdatum) {
+    Klassenvorschlag klassenvorschlag(Turnier t, String bogen, Geschlecht geschlecht, LocalDate geburtsdatum) {
         return klassenvorschlag(t, bogen, geschlecht, geburtsdatum, null);
     }
 
     /** @param hoehergemeldet Höhermeldung des Schützen für das Sportjahr des Turniers oder null (SpO 0.7.1.1) */
-    Klassenvorschlag klassenvorschlag(Turnier t, Bogenart bogen, Geschlecht geschlecht, LocalDate geburtsdatum,
+    Klassenvorschlag klassenvorschlag(Turnier t, String bogen, Geschlecht geschlecht, LocalDate geburtsdatum,
                                       Altersklasse hoehergemeldet) {
         if (bogen == null || geschlecht == null) return new Klassenvorschlag(null, null, null, null);
         var regeln = t.regeln();
         Set<Klassenkennung> angeboten = t.getKlassen().stream().map(Klasse::kennung).collect(Collectors.toSet());
-        var v = regeln.klassenvorschlag(t.runde(), bogen.name(), geschlecht, geburtsdatum, t.getDatum(),
+        var v = regeln.klassenvorschlag(t.runde(), bogen, geschlecht, geburtsdatum, t.getDatum(),
                 t.isFolgendesSportjahr(), hoehergemeldet == null ? null : hoehergemeldet.name(), angeboten);
         String ermittelt = regeln.klasse(t.runde(), v.ermittelt()).name();
         String hinweis = null;
@@ -140,7 +139,7 @@ public class TeilnehmerService {
         if (!trotzDublette) pruefeDublette(t, s, k, null);
         Teilnehmer neu = new Teilnehmer(t, s, k, durchgang(a.durchgang(), k));
         if (a.auflage() != null) neu.setAuflage(pruefeAuflage(t, k, a.auflage()));
-        s.gestartet(k.getBogenart(), t.getDatum());
+        s.gestartet(k.getBogenklasse(), t.getDatum());
         if (s.getId() == null) schuetzen.save(s);
         return teilnehmer.save(neu);
     }
@@ -198,7 +197,7 @@ public class TeilnehmerService {
     public List<ImportZeile> importieren(long turnierId, String text, boolean nurPruefen) {
         List<ImportZeile> out = new ArrayList<>();
         var vorher = nurPruefen ? null : protokoll.bild(turnierId);
-        for (TeilnehmerImport.Zeile z : TeilnehmerImport.lies(text)) {
+        for (TeilnehmerImport.Zeile z : TeilnehmerImport.lies(text, turnier(turnierId).regeln())) {
             if (z.fehler() != null) {
                 out.add(new ImportZeile(z.nummer(), null, null, "FEHLER", z.fehler()));
                 continue;
@@ -298,7 +297,7 @@ public class TeilnehmerService {
         for (Teilnehmer x : teilnehmer.alleImTurnier(turnierId)) {
             if (!x.getSchuetze().getId().equals(s.getId())) continue;
             Klasse alt = x.getKlasse();
-            Klassenvorschlag v = klassenvorschlag(t, alt.getBogenart(), s.getGeschlecht(), s.getGeburtsdatum(), altersklasse);
+            Klassenvorschlag v = klassenvorschlag(t, alt.getBogenklasse(), s.getGeschlecht(), s.getGeburtsdatum(), altersklasse);
             if (v.klasseNummer() == null) throw new IllegalArgumentException(v.hinweis());
             Klasse neu = t.klasse(v.klasseNummer());
             if (neu.getId().equals(alt.getId())) continue;
@@ -443,7 +442,13 @@ public class TeilnehmerService {
 
     private Klasse klasseWaehlen(Turnier t, Angaben a, Schuetze s) {
         if (a.klasseNummer() != null) return t.klasse(a.klasseNummer());
-        Bogenart bogen = a.bogen() != null ? a.bogen() : s.getBogenart();
+        String gewaehlt = a.bogen() != null ? a.bogen() : s.getBogenart();
+        String bogen = gewaehlt;
+        // Der Bogen aus dem Stamm kann aus einem anderen Regelwerk stammen
+        if (bogen != null && t.regeln().bogenklassen(t.runde()).stream().noneMatch(b -> b.schluessel().equals(gewaehlt))) {
+            if (a.bogen() != null) throw new IllegalArgumentException("Den Bogen " + bogen + " gibt es bei " + t.runde().name() + " nicht.");
+            bogen = null;
+        }
         if (bogen == null) throw new IllegalArgumentException("Mit welchem Bogen schießt " + s.getVorname() + "?");
         Klassenvorschlag v = klassenvorschlag(t, bogen, s.getGeschlecht(),
                 a.geburtsdatum() != null ? a.geburtsdatum() : s.getGeburtsdatum(), hoehermeldung(s, t));

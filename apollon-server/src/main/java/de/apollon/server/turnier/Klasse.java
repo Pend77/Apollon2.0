@@ -1,9 +1,11 @@
 package de.apollon.server.turnier;
 
-import de.apollon.domain.klassen.Klassenschluessel;
 import de.apollon.domain.model.Altersklasse;
 import de.apollon.domain.model.Bogenart;
 import de.apollon.domain.model.Geschlecht;
+import de.apollon.domain.regelwerk.Klassenkennung;
+import de.apollon.domain.regelwerk.Regelwerk;
+import de.apollon.domain.regelwerk.Wettkampfklasse;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -17,7 +19,11 @@ import jakarta.persistence.ManyToOne;
 
 import java.math.BigDecimal;
 
-/** Eine im Turnier angebotene Wettkampfklasse (Wizard 1 Schritt 5 und 7). */
+/**
+ * Eine im Turnier angebotene Wettkampfklasse (Wizard 1 Schritt 5 und 7).
+ * Die Klasse ist über Regelwerk, Runde, Bogenklasse und Altersgruppe als Schlüssel beschrieben (07 Aufgabe B2).
+ * Die Spalten bogenart und altersklasse sind nur noch beim DSB gefüllt und werden später entfernt.
+ */
 @Entity
 public class Klasse {
 
@@ -40,14 +46,30 @@ public class Klasse {
     private String nameMannschaft;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private Regelwerk regelwerk;
+
+    @Column(nullable = false, length = 20)
+    private String runde;
+
+    @Column(nullable = false, length = 20)
+    private String bogenklasse;
+
+    @Column(nullable = false, length = 20)
+    private String altersgruppe;
+
+    /** Nur beim DSB gefüllt, veraltet. Gilt {@link #bogenklasse}. */
+    @Enumerated(EnumType.STRING)
     private Bogenart bogenart;
 
+    /** Nur beim DSB gefüllt, veraltet. Gilt {@link #altersgruppe}. */
     @Enumerated(EnumType.STRING)
     private Altersklasse altersklasse;
 
     @Enumerated(EnumType.STRING)
     private Geschlecht geschlecht;
 
+    /** Klassennummer des Regelwerks: beim DSB die SpO-Ziffer, sonst das Kürzel (04_Offene_Fragen Nr. 24). */
     @Column(name = "spo_ziffer")
     private String spoZiffer;
 
@@ -76,16 +98,23 @@ public class Klasse {
     protected Klasse() {
     }
 
-    Klasse(Turnier turnier, int nummer, Klassenschluessel k, String spoZiffer, int finalEinzel, Integer durchgang) {
+    Klasse(Turnier turnier, int nummer, Wettkampfklasse w, int finalEinzel, Integer durchgang) {
+        Klassenkennung k = w.kennung();
         this.durchgang = durchgang;
         this.turnier = turnier;
         this.nummer = nummer;
-        this.name = k.bezeichnung();
-        this.nameMannschaft = k.bezeichnung();
-        this.bogenart = k.bogen();
-        this.altersklasse = k.altersklasse();
+        this.name = w.name();
+        this.nameMannschaft = w.name();
+        this.regelwerk = turnier.getRegelwerk();
+        this.runde = turnier.runde().schluessel();
+        this.bogenklasse = k.bogenklasse();
+        this.altersgruppe = k.altersgruppe();
         this.geschlecht = k.geschlecht();
-        this.spoZiffer = spoZiffer;
+        if (regelwerk == Regelwerk.DSB) {
+            this.bogenart = Bogenart.valueOf(k.bogenklasse());
+            this.altersklasse = Altersklasse.valueOf(k.altersgruppe());
+        }
+        this.spoZiffer = w.nummer();
         this.finalEinzel = finalEinzel;
     }
 
@@ -95,29 +124,25 @@ public class Klasse {
         this.qualiAnzahl = qualiAnzahl;
     }
 
-    public Klassenschluessel schluessel() {
-        return new Klassenschluessel(bogenart, altersklasse, geschlecht);
-    }
-
     /** Regelwerksneutrale Kennung (07 Aufgabe B1). */
-    public de.apollon.domain.regelwerk.Klassenkennung kennung() {
-        return new de.apollon.domain.regelwerk.Klassenkennung(bogenart.name(), altersklasse.name(), geschlecht);
+    public Klassenkennung kennung() {
+        return new Klassenkennung(bogenklasse, altersgruppe, geschlecht);
     }
 
     public Turnier getTurnier() { return turnier; }
 
     /** Gleiche Bogenklasse und Altersgruppe, Geschlecht egal (Mixed-Teams). */
     public boolean gleicheGruppe(Klasse o) {
-        var a = kennung();
-        var b = o.kennung();
-        return a.bogenklasse().equals(b.bogenklasse()) && a.altersgruppe().equals(b.altersgruppe());
+        return bogenklasse.equals(o.bogenklasse) && altersgruppe.equals(o.altersgruppe);
     }
 
     public Long getId() { return id; }
     public int getNummer() { return nummer; }
     public String getName() { return name; }
-    public Bogenart getBogenart() { return bogenart; }
-    public Altersklasse getAltersklasse() { return altersklasse; }
+    public Regelwerk getRegelwerk() { return regelwerk; }
+    public String getRunde() { return runde; }
+    public String getBogenklasse() { return bogenklasse; }
+    public String getAltersgruppe() { return altersgruppe; }
     public Geschlecht getGeschlecht() { return geschlecht; }
     public String getSpoZiffer() { return spoZiffer; }
     public int getFinalEinzel() { return finalEinzel; }
