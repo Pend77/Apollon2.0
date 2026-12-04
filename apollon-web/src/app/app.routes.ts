@@ -9,6 +9,7 @@ import { ScheibenplanWizard } from './wizard/scheibenplan/scheibenplan-wizard';
 import { TeilnehmerSeite } from './wizard/teilnehmer/teilnehmer-seite';
 import { TurnierAnlegen } from './wizard/turnier-anlegen/turnier-anlegen';
 import { AbschlussSeite } from './wizard/abschluss/abschluss-seite';
+import { AenderungenSeite } from './wizard/abschluss/aenderungen-seite';
 import { Druckansicht } from './druck/druckansicht';
 import { DruckenSeite } from './wizard/drucken/drucken-seite';
 import { FinaleSeite } from './wizard/finale/finale-seite';
@@ -29,10 +30,13 @@ export const routes: Routes = [
   { path: 'turnier/:id/finale', component: FinaleSeite, title: 'Finale' },
   { path: 'turnier/:id/drucken', component: DruckenSeite, title: 'Drucken' },
   { path: 'turnier/:id/abschluss', component: AbschlussSeite, title: 'Abschluss' },
+  { path: 'turnier/:id/aenderungen', component: AenderungenSeite, title: 'Änderungen' },
   { path: 'druck/:id/:dokument', component: Druckansicht, title: 'Druck' },
   { path: 'eingabe', component: EingabeStart, title: 'Ergebnisse eingeben' },
   { path: 'eingabe/:id', component: EingabeScheiben, title: 'Ergebnisse eingeben' },
   { path: 'eingabe/:id/:durchgang/:scheibe', component: EingabeScheibe, title: 'Ergebnisse eingeben' },
   { path: 'monitor/:id', component: Monitor, title: 'Monitor' },
+  /** Entwurf des Designsystems zur Freigabe (07 A3) */
+  { path: 'entwurf', loadComponent: () => import('./entwurf/entwurf-seite').then((m) => m.EntwurfSeite), title: 'Entwurf Design' },
   { path: '**', redirectTo: '' },
 ];

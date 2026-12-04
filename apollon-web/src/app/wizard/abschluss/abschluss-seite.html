@@ -5,6 +5,10 @@
 
   @if (e(); as e) {
     @if (e.abgeschlossen) { <p class="hinweis erfolg">Das Turnier ist abgeschlossen.</p> }
+    @if (e.geaendertNachAbschluss) {
+      <p class="hinweis warnung">Nach dem Abschluss geändert am {{ vermerk(e.geaendertNachAbschluss) }} Uhr. Die Ergebnisliste trägt dazu einen Vermerk.
+        <a [routerLink]="['/turnier', turnier(), 'aenderungen']">Was wurde geändert?</a></p>
+    }
     @if (fehlend()) { <p class="hinweis warnung">Es fehlen noch {{ fehlend() }} Ergebnisse.</p> }
 
     <!-- 1 Ergebnislisten prüfen -->
@@ -121,9 +125,11 @@
     <section class="karte">
       <h2>{{ e.meisterschaft ? 5 : 4 }}. Sichern und abschließen</h2>
       <p>Die Sicherung enthält alle Turniere und den Schützenstamm in einer Datei. Am besten auf einem USB-Stick aufbewahren.</p>
-      <p class="leise">Abgeschlossene Turniere lassen sich löschen. Die Schützen bleiben im Schützenstamm erhalten.</p>
+      <p class="leise">Abgeschlossene Turniere lassen sich löschen. Die Schützen bleiben im Schützenstamm erhalten. Das Änderungsprotokoll wird vorher als PDF-Datei im Datenordner gespeichert.</p>
       <div class="knopfreihe">
         <a class="knopf zweitrangig" [href]="'/api/turnier/' + turnier() + '/sicherung'" download>Sicherung herunterladen</a>
+        <a class="knopf zweitrangig" [routerLink]="['/turnier', turnier(), 'aenderungen']">Änderungsprotokoll ansehen</a>
+        <a class="knopf zweitrangig" target="_blank" rel="noopener" [href]="'/api/turnier/' + turnier() + '/pdf/AENDERUNGEN'">Änderungsprotokoll als PDF</a>
         @if (e.abgeschlossen) {
           <button type="button" class="knopf link" (click)="abschliessen(false)">Wieder öffnen</button>
           <button type="button" class="knopf link" (click)="loeschen()">Turnier löschen</button>

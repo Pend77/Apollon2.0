@@ -15,13 +15,25 @@ public class MannschaftService {
 
     private final TeilnehmerService teilnehmerService;
     private final MannschaftRepository mannschaften;
+    private final de.apollon.server.protokoll.AenderungService protokoll;
 
-    public MannschaftService(TeilnehmerService teilnehmerService, MannschaftRepository mannschaften) {
+    public MannschaftService(TeilnehmerService teilnehmerService, MannschaftRepository mannschaften,
+                             de.apollon.server.protokoll.AenderungService protokoll) {
         this.teilnehmerService = teilnehmerService;
         this.mannschaften = mannschaften;
+        this.protokoll = protokoll;
     }
 
+    /** Nach dem ersten Ergebnis protokolliert (07 A2). */
     public Mannschaft anlegen(long turnierId, String name, List<Long> teilnehmerIds) {
+        var vorher = protokoll.bild(turnierId);
+        Mannschaft m = anlegenOhneProtokoll(turnierId, name, teilnehmerIds);
+        mannschaften.flush();
+        protokoll.vergleiche(teilnehmerService.turnier(turnierId), vorher);
+        return m;
+    }
+
+    private Mannschaft anlegenOhneProtokoll(long turnierId, String name, List<Long> teilnehmerIds) {
         Turnier t = teilnehmerService.turnier(turnierId);
         if (!t.isMannschaften()) throw new IllegalArgumentException("In diesem Turnier gibt es keine Mannschaftswertung.");
         if (teilnehmerIds == null || teilnehmerIds.isEmpty()) {
@@ -43,7 +55,10 @@ public class MannschaftService {
     }
 
     public void loeschen(long turnierId, long id) {
+        var vorher = protokoll.bild(turnierId);
         mannschaften.delete(mannschaften.findByIdAndTurnierId(id, turnierId)
                 .orElseThrow(() -> new IllegalArgumentException("Diese Mannschaft gibt es nicht.")));
+        mannschaften.flush();
+        protokoll.vergleiche(teilnehmerService.turnier(turnierId), vorher);
     }
 }

@@ -22,6 +22,8 @@ Die Originale liegen eine Ebene höher: `../Apollon_11_4.mdb`, `../Benutzeranlei
 | `docs/03_Architektur.md` | Betrieb, Module, Technikentscheidungen, Datenmodell |
 | `docs/04_Offene_Fragen.md` | Entschiedenes und noch Offenes |
 | `docs/05_SpO_Regeln.md` | Verbindliche Regeln der SpO 2027 mit Fundstellen |
+| `docs/07_Neue_Anforderungen.md` | Neue Anforderungen vom 04.12.2026 als Aufgaben in Phasen A bis J, mit offenen Entscheidungen |
+| `docs/08_Regelwerke.md` | Regeln von World Archery, DBSV und IFAA (DFBV) mit Fundstellen, Grundlage für Phase B |
 
 ## Befehle
 
@@ -61,7 +63,8 @@ Der Server lauscht auf `0.0.0.0:8080`. Die H2-Datenbank liegt in `~/ApollonNeu/d
 - Java 21, Spring Boot 3.3 (Parent im Wurzel-POM), Maven Multi-Modul, H2 im Dateimodus, Flyway
 - Angular 22 in `apollon-web` (Standalone, Signals, OnPush, eigenes CSS ohne UI-Bibliothek). Eigenes Maven-Modul: `frontend-maven-plugin` baut nach `apollon-web/target/classes/static`, der Server bindet das JAR ein, Spring Boot liefert `classpath:/static` aus. Reihenfolge im Reactor: domain, web, server.
 - H2 läuft mit `WRITE_DELAY=0`. Ohne das gingen bei hartem Abbruch die letzten Eingaben verloren (nachgestellt). Nicht entfernen.
-- Später: OpenPDF (PDF), Apache POI (Excel), Jackcess (Import der .mdb), Auslieferung per `jpackage`
+- OpenPDF 3 (Paket `org.openpdf.text`, nicht mehr `com.lowagie`) mit `openpdf-fonts-extra` für die eingebettete Schrift Liberation Sans
+- Später: Apache POI (Excel), Jackcess (Import der .mdb). Auslieferung per `jpackage`
 
 Zusammenspiel der Module:
 
@@ -70,11 +73,14 @@ Zusammenspiel der Module:
 - Server-Tests sind `@SpringBootTest` mit MockMvc und überschreiben `spring.datasource.url` auf H2 im Speicher. So läuft auch dort das echte Flyway-Schema. `TestTurnier` baut ein Turnier über die echte API bis zum Turniertag auf. Antworten mit `getContentAsString(UTF_8)` lesen, sonst werden Umlaute falsch.
 - Gleichzeitige Eingabe: `Ergebnis` und `Finalmatch` haben `@Version`, der Client schickt die gelesene Version mit. Konflikte werden zu 409 mit verständlichem Text.
 - `web/SpaWeiterleitung` leitet die Angular-Routen (`/eingabe`, `/turnier/**`, `/monitor/**`, `/druck/**`) auf `index.html`. `/eingabe`, `/monitor` und `/druck` zeigen keine Kopfleiste.
+- Designsystem (Aufgabe A3, Entwurf): `apollon-web/src/design.css` mit Token und Bausteinen, alles unter der Klasse `.ds`, damit die alten Seiten mit `styles.css` unberührt bleiben. Angular-Bausteine in `src/app/design` (`ds-segment`, `ds-schalter`, `ds-ring`, `ds-blatt`), Icons als eigene SVG-Dateien in `public/icons`, eingefärbt per CSS-Maske (`ds-icon i-<name>`). Seitenleiste oder Tab-Leiste per Container-Abfrage auf `.ds-app`. Kontrasttabelle in `apollon-web/README.md`, neue Farben dort nachrechnen. Die Entwurfsseite `/entwurf` (lazy geladen, ohne Kopfleiste) fällt nach der Umstellung weg.
 - Drucksachen (W4, W8) sind Angular-Seiten unter `/druck/:id/:dokument` mit Druck-CSS. PDF entsteht über den Druckdialog des Browsers. Neue Angular-Hauptrouten müssen dort und in `app.routes.ts` ergänzt werden.
+- PDF aus dem Server (Aufgabe A1): `GET /api/turnier/{id}/pdf/{dokument}` (`api/PdfController`), bisher nur `ERGEBNISLISTE` (mit `?durchgang=n`), andere Dokumente geben 400. Bausteine in `server/pdf`: `PdfDokument.erzeuge(Kopf, inhalt)` setzt A4 mit Kopf (Titel, Untertitel, optional Logo) und Fußzeile "Seite x von y, Stand". Es setzt zweimal, damit die Gesamtseitenzahl als echter Text im PDF steht. `PdfTabelle` wiederholt Titel und Spaltenköpfe auf jeder Seite, `PdfQr` zeichnet `util/QrCode` als Vektor, `PdfSchrift` bettet Liberation Sans ein (Umlaute). Inhalte je Dokument als eigener Service, z. B. `abschluss/ErgebnislistePdf`, die Daten kommen aus denselben Services wie die Druckansicht. Tests lesen den Text mit `PdfTextExtractor` zurück. Die Druckansicht der Ergebnisliste hat einen Knopf "Als PDF-Datei öffnen". Weitere Dokumente: `AENDERUNGEN` (quer, mit `?art=` und `?person=`). `PdfDokument.erzeuge(kopf, true, inhalt)` setzt A4 quer.
+- Änderungshistorie (Aufgabe A2, Paket `server/protokoll`, Fachregeln in `domain/protokoll`): Tabelle `aenderung` (V16) ohne Fremdschlüssel, jeder Eintrag trägt eine SHA-256-Prüfsumme über seine Felder und die des Vorgängers (`Pruefkette`). `GET /api/turnier/{id}/aenderungen` liefert Einträge und Prüfung, es gibt bewusst keinen Weg zum Ändern oder Löschen. Die Dienste rufen `AenderungService.protokolliere(...)` selbst auf, keine JPA-Listener und kein Envers. Für Teilnehmer, Startplätze und Mannschaften vergleicht `bild(turnierId)` vorher und `vergleiche(t, vorher)` nachher, wer neue Felder protokollieren will, ergänzt sie dort. Protokolliert wird erst ab dem ersten Ergebnis. Begründung und Bestätigung kommen als Header `X-Apollon-Grund` (URL-kodiert) und `X-Apollon-Bestaetigt`, `Aenderungskontext` (Filter) legt sie mit Adresse und Rolle des Geräts in ein ThreadLocal. Fehlt die Begründung, antwortet der Server mit 428 und `begruendung` (`BEGRUENDUNG` oder `BESTAETIGUNG`). Der Interceptor `wizard/shared/begruendung.ts` fragt dann im Dialog und schickt die Anfrage noch einmal, keine Seite braucht dafür eigenen Code. `ergebnis_protokoll` bleibt, alte Einträge hat V17 (Java-Migration) übernommen. Die nächste Migration ist V18, auch wenn 07 B1 `V17__regelwerk.sql` nennt.
 - Wizards im Frontend: Die Oberfläche sammelt alle Schritte in einem Entwurf (reine Funktionen in `entwurf.ts`, im localStorage gemerkt) und speichert erst im letzten Schritt mit einem POST. Vorschläge (Klassen, Mannschaftsregel, Finalgrößen) holt sie vom Server, damit keine Fachregel in Angular steht.
 - Schema nur über Flyway (`db/migration/V<n>__name.sql`). Ausnahme: Java-Migration unter `apollon-server/src/main/java/db/migration/`, nur wenn SQL nicht reicht (Beispiel V14, Unique-Schlüssel ohne festen Namen). Die Nummern laufen über SQL und Java gemeinsam. Hibernate steht auf `ddl-auto: validate`, jede Entity-Änderung braucht also eine neue Migration. Bestehende Migrationen nie ändern.
 - Monitor und Eingabe-Übersicht aktualisieren sich per Abfrage alle 10 bis 15 Sekunden. Server-Sent Events sind laut Architektur geplant.
-- Neue Fremdbibliotheken (npm oder Maven) nur nach Rückfrage. OpenPDF ist freigegeben (docs/04_Offene_Fragen.md 16), aber noch nicht eingebunden. Der QR-Code ist selbst gebaut und mit einem echten Handy getestet (Punkt 17).
+- Neue Fremdbibliotheken (npm oder Maven) nur nach Rückfrage. OpenPDF und `openpdf-fonts-extra` sind freigegeben (docs/04_Offene_Fragen.md 16) und eingebunden. Apache POI (Nr. 27) und die SVG-Dateien von `flag-icons` (Nr. 26) sind am 04.12.2026 freigegeben. Der QR-Code ist selbst gebaut und mit einem echten Handy getestet (Punkt 17).
 
 ## Stand
 
@@ -82,9 +88,9 @@ Alle acht Wizards sind gebaut und im Browser durchgeklickt. Alle offenen Fragen 
 
 | Modul | Stand |
 |---|---|
-| `apollon-domain` | Fachkern, 111 Tests. Regeln der SpO stehen nur hier. Eigener QR-Kodierer in `util/QrCode`. |
-| `apollon-server` | Flyway V1 bis V15 (V14 als Java-Migration `db/migration/V14__teamfinale.java`, weil H2 den alten Unique-Schlüssel von `finalmatch` ohne festen Namen anlegt), alle Wizard-APIs, Zettelkontrolle, Monitor, CSV-Export, Vollsicherung, Löschen, `/api/qr.svg`. 64 Tests. |
-| `apollon-web` | Startseite, Ablaufleiste, W1 bis W8, Helfer-Eingabe, Monitor, Druckansichten. 20 Tests. |
+| `apollon-domain` | Fachkern, 121 Tests. Regeln der SpO stehen nur hier. Eigener QR-Kodierer in `util/QrCode`. Begründungspflicht und Prüfkette in `protokoll`. |
+| `apollon-server` | Flyway V1 bis V17 (V14 und V17 als Java-Migration, V14 weil H2 den alten Unique-Schlüssel von `finalmatch` ohne festen Namen anlegt, V17 übernimmt das alte Ergebnisprotokoll mit Prüfsummen), alle Wizard-APIs, Zettelkontrolle, Monitor, CSV-Export, Vollsicherung, Löschen, `/api/qr.svg`, Ergebnisliste und Änderungsprotokoll als PDF (`server/pdf`), Änderungshistorie (`server/protokoll`). 75 Tests. |
+| `apollon-web` | Startseite, Ablaufleiste, W1 bis W8, Helfer-Eingabe, Monitor, Druckansichten, Seite Änderungen, Begründungsdialog. Entwurf des Designsystems unter `/entwurf`. 34 Tests. |
 
 **Begriffe (wichtig, Code und Oberfläche weichen ab):**
 
@@ -114,6 +120,9 @@ Fachliche Eckpunkte aus Rückmeldungen des Anwenders:
 - Sportjahr = Kalenderjahr (SpO 0.1.5). `turnier.folgendes_sportjahr` schaltet auf die Klassen des nächsten Jahres. Erlaubt und vorgeschlagen nur unterhalb der Landesmeisterschaft von Oktober bis Dezember (`turnier.ebene`, `model.Ebene`, bei Meisterschaft Pflicht, ältere Meisterschaften NULL). Höhermeldung je Schütze und Sportjahr (`hoehermeldung`, Sparte Bogen, nicht je Bogenart) geht der Altersregel vor und wird in W2 gesetzt. Erlaubt nur nach der Grafik in 0.7.1.1: Junioren zu Herren, Master zu Herren, Senioren zu Master oder Herren, Schüler und Jugend nie (Tabelle in `docs/05_SpO_Regeln.md`). Im Turnier nur vor dem ersten Ergebnis, vor Finalbeginn und nicht in einer Mannschaft nach SpO oder einem Mixed-Team (`TeilnehmerService.hoehermeldungSetzen`). Ist eine Klasse nicht angeboten, schlägt `Klassenwahl` die nächsthöhere vor, sonst Herren bzw. Damen (eigene Regel in 0.7.1.1).
 - Mannschafts- und Mixed-Finale (`finale.Wettbewerb` EINZEL, MANNSCHAFT, MIXED) gibt es nur im Freien mit Finale und Mannschaften (`finale.Teamfinale`, SpO 6.5.3.3). `ergebnis/Teamauswertung` liefert die Teams und ihre Summen für W6, W7 und die Ergebnisliste. Größe 4, 8 oder 16 nach Zahl der gewerteten Teams, unter 4 kein Finale. Automatische Vereinsmannschaften schießen kein Finale. Finalfähig sind nur Teams mit genau 3 (Mixed 2) gewerteten Schützen (`Teamfinale.finalfaehig`, `Teamauswertung.Wettkampf.finalfaehig`), Zweiermannschaften der freien Regel bleiben nur in der Ergebnisliste. W6 meldet das in `KlassenStand.ohneFinale`, nicht in `hinweis` (der sperrt das Erstellen in W7). Mixed-Teams sind `Mannschaft` mit `art = MIXED` (`mannschaft.Mixedbildung`: beste Frau und bester Mann je Verein, Bogen und Altersklasse, gruppiert nach Vereins-ID wie auch `Vereinsmannschaften`, Anker ist die Klasse der Männer) und erscheinen nicht in `alleImTurnier`. `finalmatch`, `auslosung` und die Stech- und Losfelder der Mannschaft tragen den Wettbewerb. Stechen im Teamfinale: ein Pfeil je Mitglied, die Summe gewinnt, bei Gleichheit der Pfeil näher am Zentrum.
 - Nach jedem Durchgang wird eine Ergebnisliste ausgehängt (`/druck/:id/ERGEBNISLISTE?durchgang=n`), live gibt es `/monitor/:id`.
+- Aushang (04 Nr. 33): Drucken oder PDF der Ergebnisliste fragt „Wird diese Liste ausgehängt?“, Ja schreibt `aushang` (Startgruppe oder NULL für die Gesamtliste). Begründung (04 Nr. 34, `Begruendungspflicht.stufe`) nur bei Korrekturen einer ausgehängten Startgruppe und nur für Arten mit Wirkung auf die Ergebnisliste (`Aenderungsart.wirktAufErgebnisliste`, nicht Startplatz, Auflage, Zettel). Nach dem Abschluss braucht jede Änderung Begründung und Bestätigung, auch das Wiederöffnen. Die erste Änderung nach dem Abschluss setzt `turnier.geaendert_nach_abschluss`, Ergebnisliste und W8 zeigen dann einen Vermerk.
+- Filter „Person“ im Änderungsprotokoll ist der betroffene Schütze (`aenderung.betrifft`, 04 Nr. 35). Gerät ist „Laptop“ (Zugriff von 127.0.0.1) oder Rolle und Adresse im WLAN.
+- Löschen eines Turniers schreibt vorher das Änderungsprotokoll als PDF nach `<datenverzeichnis>/protokolle` (04 Nr. 36), sonst wird nicht gelöscht. Tests setzen deshalb `apollon.datenverzeichnis=target/testdaten/...`.
 
 ## Regeln für die Arbeit
 
@@ -128,7 +137,7 @@ Fachliche Eckpunkte aus Rückmeldungen des Anwenders:
 
 1. Mit einer Person testen, die noch nie ein Turnier ausgewertet hat, und auf einem echten Tablet.
 2. W1 nachträglich ändern können (Station 1 zeigt bisher nur die Einstellungen). Logo in Schritt 2.
-3. Bald: Drucksachen als PDF mit OpenPDF. Urkunden und Startkarten nach den Berichten der .mdb.
+3. Aufgaben aus `docs/07_Neue_Anforderungen.md` in der dortigen Reihenfolge. A1 (PDF mit OpenPDF, Ergebnisliste) und A2 (Änderungshistorie) sind erledigt. A3 (Designsystem): Der Entwurf unter `/entwurf` wartet auf die Freigabe durch den Anwender, erst danach alle Seiten umstellen. Die übrigen Drucksachen folgen als PDF in den Aufgaben, die sie brauchen. Urkunden und Startkarten nach den Berichten der .mdb.
 4. Meldekette Kreis, Bezirk, Land, DSB: Ergebnisse exportieren, mehrere untere Meisterschaften importieren, Qualifikationsringzahl je Klasse aus den Plätzen ermitteln (ersetzt Apollon Quali).
 5. Import der .mdb mit allen Turnieren. Vereinsmannschaften mit einstellbaren Klassengruppen. Feld und 3D nach Pflockfarbe (Tabelle aus der SpO fehlt noch).
 6. Weitere fehlende Teile: Export-Wizard mit eigenen Spalten, Rekorde, Landesverbände und LV-Abrechnung, Ländervergleich, Anbindung bogenfax.de (Format unklar).

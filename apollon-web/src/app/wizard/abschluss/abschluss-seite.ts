@@ -83,14 +83,20 @@ export class AbschlussSeite {
 
   protected async loeschen(): Promise<void> {
     const name = this.e()?.turnier ?? '';
-    if (!confirm(`Soll das Turnier "${name}" endgültig gelöscht werden? Alle Teilnahmen, Ergebnisse und Finals dieses Turniers gehen verloren. Die Schützen bleiben im Schützenstamm. Vorher am besten eine Sicherung herunterladen.`)) return;
-    if (!confirm('Wirklich löschen? Das lässt sich nicht rückgängig machen.')) return;
     try {
-      await firstValueFrom(this.api.loeschen(this.turnier()));
+      const { ordner } = await firstValueFrom(this.api.protokollordner(this.turnier()));
+      if (!confirm(`Soll das Turnier "${name}" endgültig gelöscht werden? Alle Teilnahmen, Ergebnisse und Finals dieses Turniers gehen verloren. Die Schützen bleiben im Schützenstamm. Vorher am besten eine Sicherung herunterladen.\n\nDas Änderungsprotokoll wird vorher als PDF-Datei im Ordner ${ordner} gespeichert.`)) return;
+      if (!confirm('Wirklich löschen? Das lässt sich nicht rückgängig machen.')) return;
+      const { protokoll } = await firstValueFrom(this.api.loeschen(this.turnier()));
+      if (protokoll) alert(`Das Turnier ist gelöscht. Das Änderungsprotokoll liegt hier:\n${protokoll}`);
       await this.router.navigate(['/']);
     } catch (e) {
       this.fehler.set(fehlertext(e));
     }
+  }
+
+  protected vermerk(zeitpunkt: string): string {
+    return new Date(zeitpunkt).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
   }
 
   protected wert(ev: Event): string {

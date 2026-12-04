@@ -74,9 +74,37 @@ public class FinaleService {
     private final Auswertung auswertung;
     private final Teamauswertung teams;
     private final GleichstandService gleichstaende;
+    private final de.apollon.server.protokoll.AenderungService protokoll;
+
+    /** "Recurve Herren, Mixed, Runde 2 Match 3" */
+    private static String matchName(Finalmatch m) {
+        return m.getKlasse().getName() + (m.getWettbewerb() == Wettbewerb.EINZEL ? "" : ", " + m.getWettbewerb().bezeichnung())
+                + (m.getRunde() == 0 ? ", Bronze" : ", Runde " + m.getRunde() + " Match " + m.getNummer());
+    }
+
+    private static String gegner(Teilnehmer x, de.apollon.server.teilnehmer.Mannschaft mannschaft) {
+        if (mannschaft != null) return mannschaft.getName();
+        return x == null ? "frei" : x.anzeigename();
+    }
+
+    /** "Müller 28 27 gegen Becker 26 29, Stechen A". null, solange nichts eingetragen ist. */
+    private static String matchstand(Finalmatch m) {
+        if (m.getPassenA().isEmpty() && m.getPassenB().isEmpty()) return null;
+        String s = gegner(m.getTeilnehmerA(), m.getMannschaftA()) + " " + passen(m.getPassenA()) + " gegen "
+                + gegner(m.getTeilnehmerB(), m.getMannschaftB()) + " " + passen(m.getPassenB());
+        if (m.getStechenSieger() != null) s += ", Stechen gewinnt " + (m.getStechenSieger() == Seite.A
+                ? gegner(m.getTeilnehmerA(), m.getMannschaftA()) : gegner(m.getTeilnehmerB(), m.getMannschaftB()));
+        return s;
+    }
+
+    private static String passen(List<Integer> p) {
+        return p.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(" "));
+    }
 
     public FinaleService(TurnierRepository turniere, FinalmatchRepository matches, Auswertung auswertung,
-                         Teamauswertung teams, GleichstandService gleichstaende) {
+                         Teamauswertung teams, GleichstandService gleichstaende,
+                         de.apollon.server.protokoll.AenderungService protokoll) {
+        this.protokoll = protokoll;
         this.turniere = turniere;
         this.matches = matches;
         this.auswertung = auswertung;
@@ -133,6 +161,8 @@ public class FinaleService {
         if (alt.stream().anyMatch(Finalmatch::begonnen)) {
             throw new IllegalArgumentException("Das Finale von " + stand.name() + " hat schon begonnen.");
         }
+        protokoll.protokolliere(t, de.apollon.domain.protokoll.Aenderungsart.FINALE, k.getId(), stand.name(), null,
+                "Finalbaum", alt.isEmpty() ? null : "bisheriger Finalbaum", "neu erstellt");
         matches.deleteAll(alt);
         matches.flush();
 
@@ -229,7 +259,10 @@ public class FinaleService {
         }
         Matchwertung.Matchstand s = Matchwertung.werte(f, passenA, passenB, stechen);
         boolean entschieden = s.status() == Matchwertung.Status.ENTSCHIEDEN;
+        String vorher = matchstand(m);
         m.setPassen(passenA, passenB, entschieden ? stechen : null);
+        protokoll.protokolliere(turnier(turnierId), de.apollon.domain.protokoll.Aenderungsart.FINALE, m.getId(),
+                matchName(m), null, "Passen", vorher, matchstand(m));
         m.setStechenPfeile(entschieden && mitPfeilen ? stechenA : null, entschieden && mitPfeilen ? stechenB : null);
         m.setSieger(s.sieger());
         if (alterSieger != null && alterSieger != s.sieger()) {

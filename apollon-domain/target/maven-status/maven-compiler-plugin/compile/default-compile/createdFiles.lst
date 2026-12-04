@@ -8,6 +8,7 @@ de\apollon\domain\model\Turniertyp.class
 de\apollon\domain\planung\Scheibenplan$Schuetze.class
 de\apollon\domain\finale\Endplatzierung.class
 de\apollon\domain\planung\Umgruppierung$Eintrag.class
+de\apollon\domain\protokoll\Aenderungsart.class
 de\apollon\domain\planung\Wettkampfvorgabe.class
 de\apollon\domain\mannschaft\Mannschaftsergebnis.class
 de\apollon\domain\planung\Scheibenplan.class
@@ -22,6 +23,7 @@ de\apollon\domain\util\Namen.class
 de\apollon\domain\ablauf\Ablaufleiste.class
 de\apollon\domain\klassen\Klassenermittlung.class
 de\apollon\domain\planung\Scheibenplan$Plan.class
+de\apollon\domain\protokoll\Begruendungspflicht$Fehlt.class
 de\apollon\domain\planung\Wettkampfvorgabe$Auflage.class
 de\apollon\domain\model\Geschlecht.class
 de\apollon\domain\ablauf\Station.class
@@ -30,15 +32,18 @@ de\apollon\domain\planung\Wettkampfvorgabe$1.class
 de\apollon\domain\model\Bogenart.class
 de\apollon\domain\mannschaft\Vereinsmannschaften.class
 de\apollon\domain\planung\Startplatz.class
+de\apollon\domain\protokoll\Begruendungspflicht.class
 de\apollon\domain\mannschaft\Mannschaftsergebnis$Status.class
 de\apollon\domain\planung\Scheibenplan$Belegung.class
 de\apollon\domain\model\Bogenart$1.class
+de\apollon\domain\protokoll\Pruefkette.class
 de\apollon\domain\planung\Einheiten.class
 de\apollon\domain\planung\Umgruppierung.class
 de\apollon\domain\wertung\Rangliste.class
 de\apollon\domain\klassen\Klassenwahl.class
 de\apollon\domain\klassen\Dubletten$Person.class
 de\apollon\domain\model\Wertungsschema.class
+de\apollon\domain\protokoll\Pruefkette$Glied.class
 de\apollon\domain\mannschaft\Vereinsmannschaften$Kandidat.class
 de\apollon\domain\finale\Wettbewerb.class
 de\apollon\domain\klassen\KlassenKatalog.class
@@ -60,6 +65,7 @@ de\apollon\domain\export\ExportVorlage$Spalte.class
 de\apollon\domain\mannschaft\Mixedbildung.class
 de\apollon\domain\wertung\Wertungseintrag.class
 de\apollon\domain\mannschaft\Mannschaftswertung.class
+de\apollon\domain\protokoll\Begruendungspflicht$Stufe.class
 de\apollon\domain\finale\Matchwertung$Matchstand.class
 de\apollon\domain\ablauf\Ablaufleiste$Ampel.class
 de\apollon\domain\finale\Finalbaum$Ziel.class

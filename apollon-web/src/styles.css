@@ -568,3 +568,23 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
 .qr-karte small { font-size: 7pt; color: #444; word-break: break-all; }
 .zetteltabelle tr.passenende td, .ze-tabelle tr.passenende td { border-bottom-width: 2px; }
 select.klein { min-height: 40px; width: auto; font-size: 0.85rem; }
+
+/* Dialoge (Begründung, Aushang). Auf dem Tablet über die ganze Breite */
+.dialog-hintergrund {
+  position: fixed; inset: 0; z-index: 100; background: rgba(29, 36, 48, 0.45);
+  display: flex; align-items: center; justify-content: center; padding: 1rem;
+}
+.dialog {
+  background: var(--farbe-flaeche); border-radius: var(--radius); padding: 1.25rem 1.5rem;
+  width: 100%; max-width: 34rem; display: flex; flex-direction: column; gap: 0.75rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+.dialog h2 { margin: 0; }
+.dialog p { margin: 0; }
+.dialog textarea { font: inherit; padding: 0.6rem; border: 1px solid var(--farbe-rand); border-radius: 8px; }
+.vermerk { border: 1px solid var(--ampel-gelb); background: #fff7e0; border-radius: 8px; padding: 0.5rem 0.75rem; }
+@media print {
+  .dialog-hintergrund { display: none; }
+  .vermerk { border: 1px solid #000; background: none; }
+}
+.tabelle tr.gebrochen td { background: var(--farbe-fehler-hell); }

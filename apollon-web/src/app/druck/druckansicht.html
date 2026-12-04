@@ -1,10 +1,26 @@
 <div class="druckleiste">
   <span>{{ titel() }}</span>
   <button type="button" class="knopf haupt" (click)="drucken()">Drucken oder als PDF speichern</button>
+  @if (pdfLink()) {
+    <button type="button" class="knopf zweitrangig" (click)="pdfOeffnen()">Als PDF-Datei öffnen</button>
+  }
   <button type="button" class="knopf zweitrangig" (click)="schliessen()">Schließen</button>
 </div>
 
 @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
+
+@if (aushangFrage()) {
+  <div class="dialog-hintergrund">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="aushang-titel">
+      <h2 id="aushang-titel">Wird diese Liste ausgehängt?</h2>
+      <p class="leise">Ist die Liste ausgehängt, braucht jede spätere Korrektur dieser Ergebnisse eine Begründung. Sie steht dann im Änderungsprotokoll.</p>
+      <div class="knopfreihe">
+        <button type="button" class="knopf haupt" (click)="aushangAntwort(true)">Ja, sie wird ausgehängt</button>
+        <button type="button" class="knopf zweitrangig" (click)="aushangAntwort(false)">Nein, nur zum Ansehen</button>
+      </div>
+    </div>
+  </div>
+}
 
 @if (d(); as d) {
   <div class="druckseite" [class]="'druckseite dok-' + dokument().toLowerCase()">
@@ -206,6 +222,7 @@
               </p>
               <p class="klein">Stand {{ jetzt }}</p>
             </header>
+            @if (e.geaendertNachAbschluss) { <p class="vermerk">{{ vermerk(e.geaendertNachAbschluss) }}</p> }
             @for (k of e.klassen; track k.nummer) {
               <h2>{{ k.name }}</h2>
               <table class="drucktabelle">

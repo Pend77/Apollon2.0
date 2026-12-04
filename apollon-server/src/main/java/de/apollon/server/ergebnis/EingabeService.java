@@ -6,6 +6,10 @@ import de.apollon.domain.planung.Startplatz;
 import de.apollon.domain.planung.Umgruppierung;
 import de.apollon.domain.wertung.Pfeilwertung;
 import de.apollon.domain.wertung.Plausibilitaet;
+import de.apollon.domain.protokoll.Aenderungsart;
+import de.apollon.server.protokoll.Aenderung;
+import de.apollon.server.protokoll.AenderungService;
+import de.apollon.server.protokoll.Aenderungskontext;
 import de.apollon.server.teilnehmer.Auflagen;
 import de.apollon.server.teilnehmer.Teilnehmer;
 import de.apollon.server.teilnehmer.TeilnehmerRepository;
@@ -74,9 +78,11 @@ public class EingabeService {
     private final ErgebnisRepository ergebnisse;
     private final ErgebnisProtokollRepository protokoll;
     private final Auswertung auswertung;
+    private final AenderungService aenderungen;
 
     public EingabeService(TurnierRepository turniere, TeilnehmerRepository teilnehmerRepo, ErgebnisRepository ergebnisse,
-                          ErgebnisProtokollRepository protokoll, Auswertung auswertung) {
+                          ErgebnisProtokollRepository protokoll, Auswertung auswertung, AenderungService aenderungen) {
+        this.aenderungen = aenderungen;
         this.turniere = turniere;
         this.teilnehmerRepo = teilnehmerRepo;
         this.ergebnisse = ergebnisse;
@@ -149,6 +155,8 @@ public class EingabeService {
     public ScheibeDaten speichern(long turnierId, int durchgang, int scheibe, int distanz, List<Eintrag> eintraege,
                                   String geraet, boolean nurRinge) {
         Turnier t = turnier(turnierId);
+        // "unbekannt" setzt der Controller ohne Gerätenamen, dann bleibt "Laptop" oder die Adresse
+        if (!"unbekannt".equals(geraet)) Aenderungskontext.rolle(geraet);
         Map<Long, Ergebnis> vorhanden = new HashMap<>();
         ergebnisse.imTurnier(turnierId).stream().filter(e -> e.getDistanz() == distanz)
                 .forEach(e -> vorhanden.put(e.getTeilnehmer().getId(), e));
@@ -195,11 +203,21 @@ public class EingabeService {
                 Ergebnis neu = new Ergebnis(x, distanz, wert, geraet);
                 if (mitPfeilen) neu.setzePfeile(liste, wert, geraet);
                 ergebnisse.save(neu);
+                // Nach dem Abschluss braucht auch ein neues Ergebnis Begründung und Bestätigung (07 A2)
+                if (t.isAbgeschlossen()) {
+                    aenderungen.protokolliere(t, Aenderungsart.ERGEBNIS, neu.getId(), betrifft(x), x.getDurchgang(),
+                            distanz + ". Durchgang", null, text(wert, liste));
+                }
             } else if (!alt.wert().equals(wert) || !java.util.Objects.equals(alt.pfeile(), liste)) {
                 // Korrektur einer schon gespeicherten Zahl wird protokolliert. Neue Pfeile einer laufenden Distanz nicht.
                 boolean nurErgaenzt = mitPfeilen && alt.pfeile() != null && liste.size() > alt.pfeile().size()
                         && liste.subList(0, alt.pfeile().size()).equals(alt.pfeile());
-                if (!nurErgaenzt) protokoll.save(new ErgebnisProtokoll(alt.getId(), alt.wert(), wert, geraet));
+                if (!nurErgaenzt) {
+                    protokoll.save(new ErgebnisProtokoll(alt.getId(), alt.wert(), wert, geraet));
+                    Teilnehmer x = alt.getTeilnehmer();
+                    aenderungen.protokolliere(t, Aenderungsart.ERGEBNIS, alt.getId(), betrifft(x), x.getDurchgang(),
+                            distanz + ". Durchgang", text(alt.wert(), alt.pfeile()), text(wert, liste));
+                }
                 if (mitPfeilen) alt.setzePfeile(liste, wert, geraet);
                 else {
                     alt.setzen(wert, geraet);
@@ -213,8 +231,24 @@ public class EingabeService {
 
     /** "Testdaten verwerfen": löscht alle Ergebnisse eines Durchgangs. Die Oberfläche fragt vorher nach. */
     public int verwerfen(long turnierId, int durchgang) {
-        turnier(turnierId);
+        Turnier t = turnier(turnierId);
+        long anzahl = ergebnisse.imTurnier(turnierId).stream().filter(e -> e.getTeilnehmer().getDurchgang() == durchgang).count();
+        if (anzahl > 0) {
+            aenderungen.protokolliere(t, Aenderungsart.ERGEBNIS, null, durchgang + ". Startgruppe", durchgang,
+                    "Alle Ergebnisse verworfen", anzahl + " Ergebnisse", null);
+        }
         return ergebnisse.loescheDurchgang(turnierId, durchgang);
+    }
+
+    /** "Müller, Jürgen" */
+    static String betrifft(Teilnehmer x) {
+        return x.getSchuetze().getNachname() + ", " + x.getSchuetze().getVorname();
+    }
+
+    /** "281 Ringe (20/8), Pfeile X 10 9 ..." */
+    static String text(de.apollon.domain.model.Ergebnis wert, List<String> pfeile) {
+        String s = Aenderung.ergebnistext(wert.ringe(), wert.zaehler1(), wert.zaehler2());
+        return pfeile == null || pfeile.isEmpty() ? s : s + ", Pfeile " + String.join(" ", pfeile);
     }
 
     /**
@@ -232,7 +266,9 @@ public class EingabeService {
         List<Umgruppierung.Eintrag> eintraege = imDurchgang.stream().map(s -> new Umgruppierung.Eintrag(
                 String.valueOf(s.teilnehmer().getId()), s.teilnehmer().getKlasse().getName(), s.distanzen().get(1))).toList();
         Map<String, Startplatz> neu = Umgruppierung.nachErgebnis(eintraege, proGruppe, 1);
+        var vorher = aenderungen.bild(turnierId);
         imDurchgang.forEach(s -> s.teilnehmer().setStartplatz(neu.get(String.valueOf(s.teilnehmer().getId()))));
+        aenderungen.vergleiche(t, vorher);
     }
 
     private Integer naechste(long turnierId, int durchgang, int scheibe) {

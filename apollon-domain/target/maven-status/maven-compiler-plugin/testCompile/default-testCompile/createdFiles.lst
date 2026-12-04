@@ -10,6 +10,7 @@ de\apollon\domain\EinheitenTest.class
 de\apollon\domain\KlassenermittlungTest.class
 de\apollon\domain\FinaleTest.class
 de\apollon\domain\AblaufTest.class
+de\apollon\domain\AenderungsprotokollTest.class
 de\apollon\domain\ExportTest.class
 de\apollon\domain\PfeilwertungTest.class
 de\apollon\domain\RanglisteTest.class

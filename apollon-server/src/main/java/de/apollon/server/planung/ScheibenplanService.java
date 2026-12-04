@@ -50,10 +50,13 @@ public class ScheibenplanService {
 
     private final TurnierRepository turniere;
     private final TeilnehmerRepository teilnehmer;
+    private final de.apollon.server.protokoll.AenderungService protokoll;
 
-    public ScheibenplanService(TurnierRepository turniere, TeilnehmerRepository teilnehmer) {
+    public ScheibenplanService(TurnierRepository turniere, TeilnehmerRepository teilnehmer,
+                               de.apollon.server.protokoll.AenderungService protokoll) {
         this.turniere = turniere;
         this.teilnehmer = teilnehmer;
+        this.protokoll = protokoll;
     }
 
     @Transactional(readOnly = true)
@@ -110,6 +113,13 @@ public class ScheibenplanService {
      * @param durchgang null = alle Durchgänge
      */
     public Plan erstellen(long turnierId, Integer durchgang, int proScheibe, Verteilung verteilung, Long zufallsSamen) {
+        var vorher = protokoll.bild(turnierId);
+        Plan p = erstellenOhneProtokoll(turnierId, durchgang, proScheibe, verteilung, zufallsSamen);
+        protokoll.vergleiche(turnier(turnierId), vorher);
+        return p;
+    }
+
+    private Plan erstellenOhneProtokoll(long turnierId, Integer durchgang, int proScheibe, Verteilung verteilung, Long zufallsSamen) {
         Turnier t = turnier(turnierId);
         if (proScheibe < 1 || proScheibe > t.getTyp().maxSchuetzenProScheibe()) {
             throw new IllegalArgumentException("Je " + wort(t) + " sind 1 bis " + t.getTyp().maxSchuetzenProScheibe()
@@ -146,6 +156,13 @@ public class ScheibenplanService {
 
     /** Setzt einen Schützen von Hand. Ist der Platz belegt, wird getauscht. Ohne Scheibe wird der Platz frei. */
     public Plan setzen(long turnierId, long teilnehmerId, Integer scheibe, Character position) {
+        var vorher = protokoll.bild(turnierId);
+        Plan p = setzenOhneProtokoll(turnierId, teilnehmerId, scheibe, position);
+        protokoll.vergleiche(turnier(turnierId), vorher);
+        return p;
+    }
+
+    private Plan setzenOhneProtokoll(long turnierId, long teilnehmerId, Integer scheibe, Character position) {
         Turnier t = turnier(turnierId);
         Teilnehmer x = teilnehmer.findByIdAndTurnierId(teilnehmerId, turnierId)
                 .orElseThrow(() -> new IllegalArgumentException("Diesen Teilnehmer gibt es nicht."));

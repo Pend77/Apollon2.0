@@ -11,7 +11,9 @@ import de.apollon.domain.mannschaft.Mannschaftswertung;
 import de.apollon.domain.model.Ergebnis;
 import de.apollon.domain.model.Wertungsschema;
 import de.apollon.domain.wertung.Platzierung;
+import de.apollon.domain.protokoll.Aenderungsart;
 import de.apollon.server.ergebnis.Auswertung;
+import de.apollon.server.protokoll.AenderungService;
 import de.apollon.server.finale.FinaleService;
 import de.apollon.server.teilnehmer.Mannschaft;
 import de.apollon.server.teilnehmer.MannschaftRepository;
@@ -64,9 +66,11 @@ public class ErgebnisService {
     public record Quali(String klasse, Integer qualiRinge, Integer qualiAnzahl, List<String> namen) {
     }
 
+    /** @param geaendertNachAbschluss letzte Änderung nach dem ersten Abschluss, Vermerk auf der Ergebnisliste (07 A2) */
     public record Ergebnisse(String turnier, String gesamttitel, String typBezeichnung, java.time.LocalDate datum, String ort,
                              String zaehler1, String zaehler2, int durchgaenge, boolean meisterschaft, boolean abgeschlossen,
-                             List<KlassenListe> klassen, List<MannschaftListe> mannschaften, List<Quali> qualifikation) {
+                             List<KlassenListe> klassen, List<MannschaftListe> mannschaften, List<Quali> qualifikation,
+                             java.time.LocalDateTime geaendertNachAbschluss) {
     }
 
     private final TurnierRepository turniere;
@@ -74,9 +78,11 @@ public class ErgebnisService {
     private final FinaleService finale;
     private final MannschaftRepository mannschaften;
     private final JdbcTemplate jdbc;
+    private final AenderungService protokoll;
 
     public ErgebnisService(TurnierRepository turniere, Auswertung auswertung, FinaleService finale,
-                           MannschaftRepository mannschaften, JdbcTemplate jdbc) {
+                           MannschaftRepository mannschaften, JdbcTemplate jdbc, AenderungService protokoll) {
+        this.protokoll = protokoll;
         this.turniere = turniere;
         this.auswertung = auswertung;
         this.finale = finale;
@@ -116,7 +122,8 @@ public class ErgebnisService {
         }
         return new Ergebnisse(t.getName(), t.getGesamttitel(), t.getTyp().bezeichnung(), t.getDatum(), t.getOrt(),
                 t.getTyp().schema().zaehler1(), t.getTyp().schema().zaehler2(), t.getDurchgaenge(), t.isMeisterschaft(),
-                t.isAbgeschlossen(), klassen, t.isMannschaften() ? mannschaftslisten(t, staende, durchgang == null) : List.of(), quali);
+                t.isAbgeschlossen(), klassen, t.isMannschaften() ? mannschaftslisten(t, staende, durchgang == null) : List.of(), quali,
+                t.getGeaendertNachAbschluss());
     }
 
     /**
@@ -270,8 +277,21 @@ public class ErgebnisService {
         return ziel;
     }
 
+    /**
+     * Abschließen braucht keine Begründung. Wieder öffnen ist eine Änderung nach dem Abschluss und braucht
+     * Begründung und Bestätigung (07 A2).
+     */
     public void abschliessen(long turnierId, boolean abgeschlossen) {
-        turnier(turnierId).setAbgeschlossen(abgeschlossen);
+        Turnier t = turnier(turnierId);
+        if (t.isAbgeschlossen() == abgeschlossen) return;
+        if (abgeschlossen) {
+            protokoll.protokolliereOhnePruefung(t, Aenderungsart.ABSCHLUSS, t.getId(), "Turnier", "Abschluss",
+                    "offen", "abgeschlossen", null);
+        } else {
+            protokoll.protokolliere(t, Aenderungsart.ABSCHLUSS, t.getId(), "Turnier", null, "Abschluss",
+                    "abgeschlossen", "wieder geöffnet");
+        }
+        t.setAbgeschlossen(abgeschlossen);
     }
 
     private Turnier turnier(long id) {

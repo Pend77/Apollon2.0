@@ -76,6 +76,14 @@ public class Turnier {
     @Column(nullable = false)
     private boolean abgeschlossen;
 
+    /** Erster Abschluss. Ab dann bekommt die Ergebnisliste bei Änderungen einen Vermerk (07 A2). */
+    @Column(name = "abgeschlossen_am")
+    private java.time.LocalDateTime abgeschlossenAm;
+
+    /** Letzte Änderung nach dem ersten Abschluss, für den Vermerk "geändert am" auf der Ergebnisliste. */
+    @Column(name = "geaendert_nach_abschluss")
+    private java.time.LocalDateTime geaendertNachAbschluss;
+
     /** Letzter erreichter Schritt in Wizard 1, damit ein Abbruch fortgesetzt werden kann. */
     @Column(name = "wizard_schritt")
     private int wizardSchritt = 1;
@@ -259,7 +267,13 @@ public class Turnier {
     }
 
     public boolean isAbgeschlossen() { return abgeschlossen; }
-    public void setAbgeschlossen(boolean abgeschlossen) { this.abgeschlossen = abgeschlossen; }
+    public void setAbgeschlossen(boolean abgeschlossen) {
+        this.abgeschlossen = abgeschlossen;
+        if (abgeschlossen && abgeschlossenAm == null) abgeschlossenAm = java.time.LocalDateTime.now();
+    }
+    public java.time.LocalDateTime getAbgeschlossenAm() { return abgeschlossenAm; }
+    public java.time.LocalDateTime getGeaendertNachAbschluss() { return geaendertNachAbschluss; }
+    public void geaendertNachAbschluss(java.time.LocalDateTime wann) { this.geaendertNachAbschluss = wann; }
 
     public void setWizardSchritt(int schritt) { this.wizardSchritt = Math.max(this.wizardSchritt, schritt); }
 }

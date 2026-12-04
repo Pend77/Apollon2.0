@@ -9,7 +9,7 @@ const ERGEBNISSE: Ergebnisse = {
     zeilen: [{ platz: 1, teilnehmerId: 1, vorname: 'Max', nachname: '<script>alert(1)</script>', verein: 'BSC & Co',
       durchgang: 1, distanzen: [280], ringe: 280, zaehler1: 14, zaehler2: 12, kennzeichen: '', ausFinale: false, vollstaendig: true }],
   }],
-  mannschaften: [], qualifikation: [],
+  mannschaften: [], qualifikation: [], geaendertNachAbschluss: null,
 };
 
 describe('Ergebnisliste als HTML', () => {

@@ -51,6 +51,16 @@ final class TestTurnier {
 
     /** Trägt ein Ergebnis ein. Werte: Ringe, Zähler 1, Zähler 2. */
     void ergebnis(String vorname, int distanz, int ringe, int z1, int z2) throws Exception {
+        ergebnisMit(vorname, distanz, ringe, z1, z2, null, false).andExpect(status().isOk());
+    }
+
+    /**
+     * Wie {@link #ergebnis}, aber mit Begründung und Bestätigung (07 A2) und ohne Prüfung der Antwort.
+     *
+     * @param grund null = ohne Begründung
+     */
+    org.springframework.test.web.servlet.ResultActions ergebnisMit(String vorname, int distanz, int ringe, int z1, int z2,
+                                                                  String grund, boolean bestaetigt) throws Exception {
         long id = ids.get(vorname);
         String plan = json(basis + "/teilnehmer");
         String platz = JsonPath.<List<String>>read(plan, "$.teilnehmer[?(@.id == " + id + ")].startplatz").get(0);
@@ -58,9 +68,11 @@ final class TestTurnier {
         String daten = json(basis + "/eingabe/1/" + scheibe);
         List<Integer> versionen = JsonPath.read(daten, "$.schuetzen[?(@.teilnehmerId == " + id + ")].ergebnisse[?(@.distanz == " + distanz + ")].version");
         String version = versionen.isEmpty() ? "null" : String.valueOf(versionen.get(0));
-        mvc.perform(put(basis + "/eingabe/1/" + scheibe).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"distanz\":" + distanz + ",\"eintraege\":[{\"teilnehmerId\":" + id + ",\"ringe\":" + ringe
-                                + ",\"zaehler1\":" + z1 + ",\"zaehler2\":" + z2 + ",\"version\":" + version + "}]}"))
-                .andExpect(status().isOk());
+        var anfrage = put(basis + "/eingabe/1/" + scheibe).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"distanz\":" + distanz + ",\"eintraege\":[{\"teilnehmerId\":" + id + ",\"ringe\":" + ringe
+                        + ",\"zaehler1\":" + z1 + ",\"zaehler2\":" + z2 + ",\"version\":" + version + "}]}");
+        if (grund != null) anfrage.header("X-Apollon-Grund", java.net.URLEncoder.encode(grund, StandardCharsets.UTF_8));
+        if (bestaetigt) anfrage.header("X-Apollon-Bestaetigt", "true");
+        return mvc.perform(anfrage);
     }
 }

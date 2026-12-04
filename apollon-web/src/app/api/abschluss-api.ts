@@ -69,6 +69,8 @@ export interface Ergebnisse {
       ringe: number | null; zaehler1: number | null; zaehler2: number | null; geplatzt: boolean }[];
   }[];
   qualifikation: { klasse: string; qualiRinge: number | null; qualiAnzahl: number | null; namen: string[] }[];
+  /** Zeitpunkt der letzten Änderung nach dem ersten Abschluss, sonst null (07 A2). */
+  geaendertNachAbschluss: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -89,12 +91,51 @@ export class AbschlussApi {
     return this.http.get<Ergebnisse>(`/api/turnier/${turnier}/ergebnisse`, { params });
   }
 
-  /** Nur abgeschlossene Turniere. Schützenstamm und Vereine bleiben erhalten. */
-  loeschen(turnier: number): Observable<void> {
-    return this.http.delete<void>(`/api/turnier/${turnier}`);
+  /**
+   * Nur abgeschlossene Turniere. Schützenstamm und Vereine bleiben erhalten.
+   * Vorher sichert der Server das Änderungsprotokoll als PDF und meldet den Pfad, null ohne Einträge.
+   */
+  loeschen(turnier: number): Observable<{ protokoll: string | null }> {
+    return this.http.delete<{ protokoll: string | null }>(`/api/turnier/${turnier}`);
+  }
+
+  /** Ordner, in den das Änderungsprotokoll beim Löschen geschrieben wird. */
+  protokollordner(turnier: number): Observable<{ ordner: string }> {
+    return this.http.get<{ ordner: string }>(`/api/turnier/${turnier}/protokollordner`);
+  }
+
+  /** "Wird diese Liste ausgehängt?" Ja. Ohne Startgruppe gilt es für die Gesamtliste. */
+  aushang(turnier: number, durchgang: number | null): Observable<void> {
+    const params: Record<string, number> = {};
+    if (durchgang) params['durchgang'] = durchgang;
+    return this.http.post<void>(`/api/turnier/${turnier}/aushang`, null, { params });
+  }
+
+  aenderungen(turnier: number): Observable<Protokoll> {
+    return this.http.get<Protokoll>(`/api/turnier/${turnier}/aenderungen`);
   }
 
   abschliessen(turnier: number, abgeschlossen: boolean): Observable<void> {
     return this.http.post<void>(`/api/turnier/${turnier}/abschliessen`, null, { params: { abgeschlossen } });
   }
+}
+
+/** Ein Eintrag im Änderungsprotokoll (07 A2). Werte als Text, null heißt leer. */
+export interface Aenderungseintrag {
+  id: number;
+  zeitpunkt: string;
+  geraet: string;
+  art: string;
+  artBezeichnung: string;
+  betrifft: string | null;
+  feld: string | null;
+  alt: string | null;
+  neu: string | null;
+  grund: string | null;
+}
+
+export interface Protokoll {
+  pruefung: { unveraendert: boolean; ersterBruch: number | null; eintraege: number; text: string };
+  eintraege: Aenderungseintrag[];
+  aushaenge: { durchgang: number | null; zeitpunkt: string; geraet: string }[];
 }

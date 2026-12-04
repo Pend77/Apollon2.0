@@ -42,6 +42,18 @@ class Fehlerbehandlung {
                 "Ein anderes Gerät hat das gerade geändert. Bitte die Seite neu laden und noch einmal eingeben.");
     }
 
+    /**
+     * Eine Änderung braucht eine Begründung (07 A2). Die Oberfläche erkennt das an {@code begruendung}, fragt
+     * "Warum wird das geändert?" und schickt die Anfrage mit der Antwort noch einmal.
+     */
+    @ExceptionHandler(de.apollon.domain.protokoll.Begruendungspflicht.Fehlt.class)
+    ProblemDetail begruendung(de.apollon.domain.protokoll.Begruendungspflicht.Fehlt e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.PRECONDITION_REQUIRED, e.getMessage());
+        p.setProperty("begruendung", e.stufe().name());
+        p.setProperty("frage", de.apollon.domain.protokoll.Begruendungspflicht.FRAGE);
+        return p;
+    }
+
     @ExceptionHandler(NichtGefunden.class)
     ProblemDetail nichtGefunden(NichtGefunden e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());

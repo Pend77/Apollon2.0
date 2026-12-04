@@ -20,7 +20,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Wizard 4 und 8: Drucksachen, Ergebnislisten, Mannschaftswertung, Quali, CSV und Abschluss. */
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:wizard48;DB_CLOSE_DELAY=-1")
+@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:wizard48;DB_CLOSE_DELAY=-1",
+        "apollon.datenverzeichnis=target/testdaten/abschluss"})
 @AutoConfigureMockMvc
 class AbschlussControllerTest {
 
@@ -57,7 +58,7 @@ class AbschlussControllerTest {
         mvc.perform(post(t.basis + "/abschliessen")).andExpect(status().isOk());
         mvc.perform(get(t.basis + "/teilnehmer")).andExpect(status().isOk());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(t.basis))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isOk());
         mvc.perform(get(t.basis + "/ablauf")).andExpect(status().isNotFound());
         mvc.perform(get("/api/stamm/schuetzen?suche=Anton")).andExpect(jsonPath("$[0].vorname").value("Anton"));
     }

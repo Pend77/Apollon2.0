@@ -58,9 +58,11 @@ public class ZettelService {
     private final TeilnehmerRepository teilnehmerRepo;
     private final ErgebnisRepository ergebnisse;
     private final ErgebnisProtokollRepository protokoll;
+    private final de.apollon.server.protokoll.AenderungService aenderungen;
 
     public ZettelService(TurnierRepository turniere, TeilnehmerRepository teilnehmerRepo, ErgebnisRepository ergebnisse,
-                         ErgebnisProtokollRepository protokoll) {
+                         ErgebnisProtokollRepository protokoll, de.apollon.server.protokoll.AenderungService aenderungen) {
+        this.aenderungen = aenderungen;
         this.turniere = turniere;
         this.teilnehmerRepo = teilnehmerRepo;
         this.ergebnisse = ergebnisse;
@@ -160,12 +162,19 @@ public class ZettelService {
                 .findFirst().orElseThrow(() -> new IllegalArgumentException("Dieses Ergebnis gibt es nicht."));
         if (e.zettel() == null) throw new IllegalArgumentException("Für diesen Schützen ist noch kein Zettel erfasst.");
         Teilnehmer x = e.getTeilnehmer();
+        de.apollon.server.protokoll.Aenderungskontext.rolle(von);
         if (gilt == Gilt.ZETTEL) {
+            aenderungen.protokolliere(x.getTurnier(), de.apollon.domain.protokoll.Aenderungsart.ERGEBNIS, e.getId(),
+                    EingabeService.betrifft(x), x.getDurchgang(), durchgang + ". Durchgang, Zettel gilt",
+                    EingabeService.text(e.wert(), e.pfeile()), EingabeService.text(e.zettel(), null));
             protokoll.save(new ErgebnisProtokoll(e.getId(), e.wert(), e.zettel(), von + " (Zettel gilt)"));
             e.setzen(e.zettel(), von);
             e.ohnePfeile();
             e.zettelSetzen(e.wert(), von);
         } else {
+            aenderungen.protokolliere(x.getTurnier(), de.apollon.domain.protokoll.Aenderungsart.ZETTEL, e.getId(),
+                    EingabeService.betrifft(x), x.getDurchgang(), durchgang + ". Durchgang, Tablet gilt, Zettel berichtigt",
+                    EingabeService.text(e.zettel(), null), EingabeService.text(e.wert(), null));
             protokoll.save(new ErgebnisProtokoll(e.getId(), e.zettel(), e.wert(), von + " (Tablet gilt, Zettel berichtigt)"));
             e.zettelSetzen(e.wert(), von);
         }

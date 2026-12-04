@@ -68,11 +68,13 @@ public class TeilnehmerService {
     private final HoehermeldungRepository hoehermeldungen;
     private final ErgebnisRepository ergebnisse;
     private final FinalmatchRepository finalmatches;
+    private final de.apollon.server.protokoll.AenderungService protokoll;
 
     public TeilnehmerService(TurnierRepository turniere, TeilnehmerRepository teilnehmer,
                              MannschaftRepository mannschaften, SchuetzeRepository schuetzen, VereinRepository vereine,
                              HoehermeldungRepository hoehermeldungen, ErgebnisRepository ergebnisse,
-                             FinalmatchRepository finalmatches) {
+                             FinalmatchRepository finalmatches, de.apollon.server.protokoll.AenderungService protokoll) {
+        this.protokoll = protokoll;
         this.ergebnisse = ergebnisse;
         this.finalmatches = finalmatches;
         this.hoehermeldungen = hoehermeldungen;
@@ -119,7 +121,16 @@ public class TeilnehmerService {
         return new Klassenvorschlag(k.getNummer(), k.getName(), ermittelt.bezeichnung(), hinweis, Auflagen.wahl(t, k));
     }
 
+    /** Nachmeldung nach dem ersten Ergebnis wird protokolliert (07 A2). */
     public Teilnehmer anlegen(long turnierId, Angaben a, boolean trotzDublette) {
+        var vorher = protokoll.bild(turnierId);
+        Teilnehmer neu = anlegenOhneProtokoll(turnierId, a, trotzDublette);
+        teilnehmer.flush();
+        protokoll.vergleiche(neu.getTurnier(), vorher);
+        return neu;
+    }
+
+    private Teilnehmer anlegenOhneProtokoll(long turnierId, Angaben a, boolean trotzDublette) {
         Turnier t = turnier(turnierId);
         Schuetze s = schuetzeFinden(a);
         pruefePflicht(t, a, s);
@@ -133,7 +144,15 @@ public class TeilnehmerService {
         return teilnehmer.save(neu);
     }
 
+    /** Jede Änderung nach dem ersten Ergebnis wird protokolliert, nach dem Aushang mit Begründung (07 A2). */
     public Teilnehmer aendern(long turnierId, long id, Angaben a, Boolean abmeldungEinzel, Boolean abmeldungMannschaft) {
+        var vorher = protokoll.bild(turnierId);
+        Teilnehmer tn = aendernOhneProtokoll(turnierId, id, a, abmeldungEinzel, abmeldungMannschaft);
+        protokoll.vergleiche(tn.getTurnier(), vorher);
+        return tn;
+    }
+
+    private Teilnehmer aendernOhneProtokoll(long turnierId, long id, Angaben a, Boolean abmeldungEinzel, Boolean abmeldungMannschaft) {
         Turnier t = turnier(turnierId);
         Teilnehmer tn = laden(turnierId, id);
         Schuetze s = tn.getSchuetze();
@@ -159,9 +178,13 @@ public class TeilnehmerService {
 
     /** Löscht den Teilnehmer mit seinen Ergebnissen. Der Schütze bleibt im Stamm. */
     public void loeschen(long turnierId, long id) {
+        var vorher = protokoll.bild(turnierId);
         Teilnehmer tn = laden(turnierId, id);
+        Turnier t = tn.getTurnier();
         for (Mannschaft m : mannschaften.mitMitglied(id)) m.mitgliedEntfernen(tn);
         teilnehmer.delete(tn);
+        teilnehmer.flush();
+        protokoll.vergleiche(t, vorher);
     }
 
     public record ImportZeile(int zeile, String name, String klasse, String status, String meldung) {
@@ -173,6 +196,7 @@ public class TeilnehmerService {
      */
     public List<ImportZeile> importieren(long turnierId, String text, boolean nurPruefen) {
         List<ImportZeile> out = new ArrayList<>();
+        var vorher = nurPruefen ? null : protokoll.bild(turnierId);
         for (TeilnehmerImport.Zeile z : TeilnehmerImport.lies(text)) {
             if (z.fehler() != null) {
                 out.add(new ImportZeile(z.nummer(), null, null, "FEHLER", z.fehler()));
@@ -181,7 +205,7 @@ public class TeilnehmerService {
             Angaben a = z.angaben();
             String name = (a.vorname() == null ? "" : a.vorname()) + " " + (a.nachname() == null ? "" : a.nachname());
             try {
-                Teilnehmer tn = anlegen(turnierId, a, false);
+                Teilnehmer tn = anlegenOhneProtokoll(turnierId, a, false);
                 out.add(new ImportZeile(z.nummer(), name.trim(), tn.getKlasse().getName(), "OK", null));
             } catch (MoeglicheDublette e) {
                 out.add(new ImportZeile(z.nummer(), name.trim(), null, "DUBLETTE", e.getMessage()));
@@ -191,6 +215,9 @@ public class TeilnehmerService {
         }
         if (nurPruefen) {
             org.springframework.transaction.interceptor.TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+        } else {
+            teilnehmer.flush();
+            protokoll.vergleiche(turnier(turnierId), vorher);
         }
         return out;
     }

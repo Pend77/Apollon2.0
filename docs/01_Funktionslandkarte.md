@@ -68,7 +68,7 @@ Legende Spalte "Neu":
 | Nur Ringe eingeben (10.1) | W5 Option | |
 | Ergebniseingabe Feld und 3D je Gruppe mit 6er/5er bzw. 11er/10er (10.2) | W5 | |
 | Check1 Statusreport grau, rot, grün (10.2) | W5 | Dauerhafte Fortschrittsanzeige "x von y Scheiben fertig". |
-| Kontrollfeld Ergebnis korrigieren (11) | W5 | Jede Korrektur wird protokolliert. |
+| Kontrollfeld Ergebnis korrigieren (11) | W5 | Jede Korrektur wird protokolliert. Hängt die Liste der Startgruppe schon aus, fragt Apollon „Warum wird das geändert?“. |
 | Stechen und Los eintragen (11, 16.1) | W6 | System erkennt die Fälle selbst. Stechen wird abgefragt, Los entscheidet das Programm per Zufall. |
 | Terminal-Buttons (12) | ENTFÄLLT | Eingabe direkt im Browser. |
 | Umgruppieren Feld für 2. Tag, Rücksetzen (20) | W5 Feld | Automatisch nach Rangliste Tag 1, danach manuell anpassbar. Rücksetzen bleibt. |
@@ -77,7 +77,7 @@ Legende Spalte "Neu":
 
 | Apollon (Kapitel) | Neu | Bemerkung |
 |---|---|---|
-| Ergebnislisten je Klasse, je Durchgang, gesamt, Einzel und Mannschaft (13, 13.1) | W8 | Eine Liste mit Filtern statt drei Buttons. |
+| Ergebnislisten je Klasse, je Durchgang, gesamt, Einzel und Mannschaft (13, 13.1) | W8 | Eine Liste mit Filtern statt drei Buttons. Als PDF-Datei aus dem Server (gesamt oder je Startgruppe) oder über den Druckdialog des Browsers. |
 | Kennzeichen DR für Rekord (13.1) | AUTO | |
 | Score und Monitorausgabe (13.1) | W5 Monitor | Live-Anzeige im Browser. Ersetzt Apollon Monitor. |
 | Liste bis Platz für Siegerehrung (13.1) | W8 | |
@@ -90,6 +90,9 @@ Legende Spalte "Neu":
 | Stechen und Losen prüfen, Stechzettel (16.1) | W6 | |
 | Übergabe an Final Apollon, Zusatzklassen, Mixed (16.2) | W7 | Finale ist integriert. Keine Übergabe mehr. |
 | Archiv auslagern und laden, XML (17) | W8 + ST | Vollsicherung als eine Datei. Import der alten Archiv-XML für die Migration. |
+| NEU Änderungsprotokoll (07 A2) | W8 Seite „Änderungen“ | Jede Änderung ab dem ersten Ergebnis mit Zeitpunkt, Gerät, vorher, nachher und Begründung. Filter nach Art und Schütze, als PDF. Gegen nachträgliche Änderung durch eine Prüfsummenkette gesichert. Beim Löschen des Turniers bleibt es als PDF im Datenordner. |
+| NEU Designsystem (07 A3) | `/entwurf`, später alle Seiten | Entwurf zur Freigabe: helle und dunkle Farben, große Titel, gruppierte Listen, Segmentsteuerung, Schalter, Blatt, Fortschrittsring. Ablaufleiste als Seitenleiste am Laptop und als Tab-Leiste am Tablet, Monitor mit eigenem dunklem Thema. |
+| NEU Aushang der Ergebnisliste (07 A2) | W4 und W8 Druckansicht | Beim Drucken fragt Apollon „Wird diese Liste ausgehängt?“. Danach brauchen Korrekturen eine Begründung, nach dem Abschluss zusätzlich eine Bestätigung und die Ergebnisliste trägt einen Vermerk. |
 
 ## 6. Meisterschaftsfunktionen
 

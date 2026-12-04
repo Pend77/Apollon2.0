@@ -13,7 +13,9 @@ import de.apollon.domain.wertung.Gleichstandspruefung;
 import de.apollon.domain.wertung.Platzierung;
 import de.apollon.domain.wertung.Rangliste;
 import de.apollon.domain.wertung.Wertungseintrag;
+import de.apollon.domain.protokoll.Aenderungsart;
 import de.apollon.server.ergebnis.Auswertung;
+import de.apollon.server.protokoll.AenderungService;
 import de.apollon.server.finale.Finalmatch;
 import de.apollon.server.finale.FinalmatchRepository;
 import de.apollon.server.teilnehmer.Mannschaft;
@@ -80,9 +82,24 @@ public class GleichstandService {
     private final MannschaftRepository mannschaften;
     private final Teamauswertung teams;
     private final SecureRandom zufall = new SecureRandom();
+    private final AenderungService protokoll;
+
+    /**
+     * Führt eine Entscheidung aus und protokolliert jede Änderung an Teilnehmern und Mannschaften (Stechen, Los,
+     * Mannschaften). Nach dem Aushang braucht das Ändern einer schon getroffenen Entscheidung eine Begründung (07 A2).
+     */
+    private <T> T mitProtokoll(long turnierId, java.util.function.Supplier<T> aktion) {
+        AenderungService.Bild vorher = protokoll.bild(turnierId);
+        T ergebnis = aktion.get();
+        mannschaften.flush();
+        protokoll.vergleiche(turnier(turnierId), vorher);
+        return ergebnis;
+    }
 
     public GleichstandService(TurnierRepository turniere, Auswertung auswertung, AuslosungRepository auslosungen,
-                              FinalmatchRepository finalmatches, MannschaftRepository mannschaften, Teamauswertung teams) {
+                              FinalmatchRepository finalmatches, MannschaftRepository mannschaften, Teamauswertung teams,
+                              AenderungService protokoll) {
+        this.protokoll = protokoll;
         this.teams = teams;
         this.turniere = turniere;
         this.auswertung = auswertung;
@@ -108,6 +125,10 @@ public class GleichstandService {
      * Es müssen genau so viele weiterkommen, wie Finalplätze frei sind.
      */
     public Uebersicht stechen(long turnierId, int klasseNummer, List<Long> weiter) {
+        return mitProtokoll(turnierId, () -> stechenEinzel(turnierId, klasseNummer, weiter));
+    }
+
+    private Uebersicht stechenEinzel(long turnierId, int klasseNummer, List<Long> weiter) {
         Turnier t = turnier(turnierId);
         Klasse k = t.klasse(klasseNummer);
         pruefeFinaleNichtBegonnen(k);
@@ -147,6 +168,8 @@ public class GleichstandService {
         Klasse k = t.klasse(klasseNummer);
         if (k.getFinalEinzel() <= 0) throw new IllegalArgumentException("In " + k.getName() + " ist kein Finale vorgesehen.");
         pruefeFinaleNichtBegonnen(k);
+        protokoll.protokolliere(t, Aenderungsart.FINALGROESSE, k.getId(), k.getName(), null, "Finalgröße",
+                finalgroesseText(k.getFinalFestgelegt()), finalgroesseText(groesse));
         k.setFinalFestgelegt(groesse);
         setzungVerworfen(k);
         return uebersicht(turnierId);
@@ -158,6 +181,16 @@ public class GleichstandService {
      * @param wiederholen einmal erlaubt, solange das Finale nicht begonnen hat
      */
     public Uebersicht losen(long turnierId, int klasseNummer, boolean wiederholen) {
+        return mitProtokoll(turnierId, () -> losenEinzel(turnierId, klasseNummer, wiederholen));
+    }
+
+    /** null = Vorschlag nach Teilnehmerzahl, dann gibt es noch keinen festgelegten Wert. */
+    private static String finalgroesseText(Integer groesse) {
+        if (groesse == null) return null;
+        return groesse == 0 ? "kein Finale" : groesse + " Schützen";
+    }
+
+    private Uebersicht losenEinzel(long turnierId, int klasseNummer, boolean wiederholen) {
         Turnier t = turnier(turnierId);
         Klasse k = t.klasse(klasseNummer);
         pruefeFinaleNichtBegonnen(k);
@@ -203,6 +236,10 @@ public class GleichstandService {
      * Annahme: je Bogenart über alle Altersklassen, 3 Schützen je Mannschaft. Vorher automatisch gebildete werden ersetzt.
      */
     public Uebersicht vereinsmannschaftenBilden(long turnierId) {
+        return mitProtokoll(turnierId, () -> vereinsmannschaftenBildenOhneProtokoll(turnierId));
+    }
+
+    private Uebersicht vereinsmannschaftenBildenOhneProtokoll(long turnierId) {
         Turnier t = turnier(turnierId);
         if (!t.isVereinsmannschaften()) {
             throw new IllegalArgumentException("Vereinsmannschaften wurden beim Anlegen des Turniers nicht gewählt.");
@@ -310,6 +347,10 @@ public class GleichstandService {
     /** "Wer kommt weiter?" für Mannschaft oder Mixed. Bei EINZEL wie {@link #stechen(long, int, List)}. */
     public Uebersicht stechen(long turnierId, int klasseNummer, List<Long> weiter, Wettbewerb w) {
         if (w == null || w == Wettbewerb.EINZEL) return stechen(turnierId, klasseNummer, weiter);
+        return mitProtokoll(turnierId, () -> stechenTeam(turnierId, klasseNummer, weiter, w));
+    }
+
+    private Uebersicht stechenTeam(long turnierId, int klasseNummer, List<Long> weiter, Wettbewerb w) {
         Turnier t = turnier(turnierId);
         Teamauswertung.Wettkampf wk = wettkampf(t, t.klasse(klasseNummer), w);
         pruefeFinaleNichtBegonnen(wk);
@@ -339,6 +380,10 @@ public class GleichstandService {
     /** Auslosung für Mannschaft oder Mixed. Bei EINZEL wie {@link #losen(long, int, boolean)}. */
     public Uebersicht losen(long turnierId, int klasseNummer, boolean wiederholen, Wettbewerb w) {
         if (w == null || w == Wettbewerb.EINZEL) return losen(turnierId, klasseNummer, wiederholen);
+        return mitProtokoll(turnierId, () -> losenTeam(turnierId, klasseNummer, wiederholen, w));
+    }
+
+    private Uebersicht losenTeam(long turnierId, int klasseNummer, boolean wiederholen, Wettbewerb w) {
         Turnier t = turnier(turnierId);
         Teamauswertung.Wettkampf wk = wettkampf(t, t.klasse(klasseNummer), w);
         pruefeFinaleNichtBegonnen(wk);
@@ -381,6 +426,10 @@ public class GleichstandService {
      * ({@link Mixedbildung}). Ersetzt die bisher gebildeten Teams, solange kein Mixed-Finale begonnen hat.
      */
     public Uebersicht mixedBilden(long turnierId) {
+        return mitProtokoll(turnierId, () -> mixedBildenOhneProtokoll(turnierId));
+    }
+
+    private Uebersicht mixedBildenOhneProtokoll(long turnierId) {
         Turnier t = turnier(turnierId);
         if (!Teamauswertung.aktiv(t)) {
             throw new IllegalArgumentException("Mixed-Finale gibt es nur im Freien, wenn Finale und Mannschaften gewählt sind.");

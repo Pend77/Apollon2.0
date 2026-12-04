@@ -33,11 +33,23 @@ class AbschlussController {
         this.loeschen = loeschen;
     }
 
-    /** Nur abgeschlossene Turniere. Schützenstamm und Vereine bleiben. */
+    /**
+     * Nur abgeschlossene Turniere. Schützenstamm und Vereine bleiben.
+     *
+     * @return {@code protokoll}: Pfad des gesicherten Änderungsprotokolls oder null
+     */
     @org.springframework.web.bind.annotation.DeleteMapping
-    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
-    void loeschen(@PathVariable long turnierId) {
-        loeschen.loeschen(turnierId);
+    java.util.Map<String, String> loeschen(@PathVariable long turnierId) {
+        var pfad = loeschen.loeschen(turnierId);
+        var antwort = new java.util.HashMap<String, String>();
+        antwort.put("protokoll", pfad == null ? null : pfad.toString());
+        return antwort;
+    }
+
+    /** Wohin das Änderungsprotokoll beim Löschen geschrieben wird, für den Löschdialog. */
+    @GetMapping("/protokollordner")
+    java.util.Map<String, String> protokollordner(@PathVariable long turnierId) {
+        return java.util.Map.of("ordner", loeschen.protokollOrdner().toString());
     }
 
     @GetMapping("/druck")

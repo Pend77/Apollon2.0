@@ -11,6 +11,10 @@
     <artifactId>apollon-server</artifactId>
     <name>Apollon Neu Server</name>
 
+    <properties>
+        <openpdf.version>3.0.7</openpdf.version>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>de.apollon</groupId>
@@ -45,7 +49,18 @@
             <artifactId>h2</artifactId>
             <scope>runtime</scope>
         </dependency>
-        <!-- später: com.github.librepdf:openpdf (PDF), org.apache.poi:poi-ooxml (Excel), com.healthmarketscience.jackcess:jackcess (MDB-Import) -->
+        <!-- PDF (docs/04_Offene_Fragen.md Nr. 16). fonts-extra bringt Liberation Sans (SIL OFL) zum Einbetten mit. -->
+        <dependency>
+            <groupId>com.github.librepdf</groupId>
+            <artifactId>openpdf</artifactId>
+            <version>${openpdf.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.github.librepdf</groupId>
+            <artifactId>openpdf-fonts-extra</artifactId>
+            <version>${openpdf.version}</version>
+        </dependency>
+        <!-- später: org.apache.poi:poi-ooxml (Excel), com.healthmarketscience.jackcess:jackcess (MDB-Import) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

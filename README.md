@@ -12,10 +12,12 @@ Offline-Anwendung mit Spring Boot und Angular. Bedienung über Wizards, auch fü
 | `docs/03_Architektur.md` | Betriebsbild, Module, Technikentscheidungen, Datenmodell | Entwurf |
 | `docs/04_Offene_Fragen.md` | Entscheidungen und daraus folgende Aufgaben | alle Fragen am 03.12.2026 entschieden |
 | `docs/05_SpO_Regeln.md` | Alle für Apollon relevanten Regeln der SpO 2027 mit Fundstellen | Referenz |
-| `docs/06_Umsetzung_Review.md` | Anweisungen zur Umsetzung der Reviews gegen die SpO | Aufgaben 1 bis 7 erledigt, 8 bis 12 offen |
-| `apollon-domain/` | Fachkern ohne Framework: Klassen, Plausibilität, Rangliste nach SpO-Gleichstandsregeln, Stechen, Los per Zufall für die Setzliste, Mannschaften, Finalmatches und Finaltabelle nach SpO-Anhang, Entfernung und Auflage je Klasse, Scheibenplan, Umgruppieren Feld, CSV-Export nach Vorlage, QR-Kodierer | kompiliert, 107 Tests grün |
-| `apollon-server/` | Spring Boot: H2-Datei-DB, Flyway V1 bis V14, alle Wizard-APIs, Zettelkontrolle, Monitor, CSV-Export, Vollsicherung, Löschen, QR-Codes, Einzel-, Mannschafts- und Mixed-Finale | kompiliert, 57 Tests grün |
-| `apollon-web/` | Angular: Startseite, Ablaufleiste, Wizards W1 bis W8, Helfer-Eingabe, Monitor, Druckansichten | 19 Tests grün |
+| `docs/06_Umsetzung_Review.md` | Anweisungen zur Umsetzung der Reviews gegen die SpO | Aufgaben 1 bis 12 erledigt |
+| `docs/07_Neue_Anforderungen.md` | Neue Anforderungen vom 04.12.2026 als Aufgaben in den Phasen A bis J | A1 und A2 erledigt, A3 Entwurf wartet auf Freigabe |
+| `docs/08_Regelwerke.md` | Regeln von World Archery, DBSV und IFAA (DFBV) mit Fundstellen | Referenz |
+| `apollon-domain/` | Fachkern ohne Framework: Klassen, Plausibilität, Rangliste nach SpO-Gleichstandsregeln, Stechen, Los per Zufall für die Setzliste, Mannschaften, Finalmatches und Finaltabelle nach SpO-Anhang, Entfernung und Auflage je Klasse, Scheibenplan, Umgruppieren Feld, CSV-Export nach Vorlage, QR-Kodierer, Begründungspflicht und Prüfkette des Änderungsprotokolls | kompiliert, 121 Tests grün |
+| `apollon-server/` | Spring Boot: H2-Datei-DB, Flyway V1 bis V17, alle Wizard-APIs, Zettelkontrolle, Monitor, CSV-Export, Vollsicherung, Löschen, QR-Codes, Einzel-, Mannschafts- und Mixed-Finale, Ergebnisliste und Änderungsprotokoll als PDF mit OpenPDF, Änderungshistorie mit Prüfsummen | kompiliert, 75 Tests grün |
+| `apollon-web/` | Angular: Startseite, Ablaufleiste, Wizards W1 bis W8, Helfer-Eingabe, Monitor, Druckansichten, Änderungsprotokoll, Begründungsdialog | 27 Tests grün |
 
 ## Starten
 
@@ -108,12 +110,17 @@ Bisher kann jedes Gerät im WLAN alles aufrufen, auch die Wizards. Ziel:
 
 ### Design
 
+- Entwurf fertig (07_Neue_Anforderungen A3): Designsystem im Stil von Apple in `apollon-web/src/design.css` mit Bausteinen in `src/app/design`. Zum Anschauen `/entwurf` öffnen (Startseite, Turnier mit Ablaufleiste, Wizard-Schritt, Tablet-Eingabe, Monitor, Bausteine, hell und dunkel, Laptop und Tablet).
+- Offen zu A3: Freigabe durch den Anwender. Danach alle Seiten umstellen, `styles.css` auf die neuen Token zurückführen und die Seite `/entwurf` entfernen.
 - Einheitliche Abstände, Schriftgrößen und Knöpfe in allen Wizards, Darstellung auf Tablet und Handy, Druckansichten.
 - Wappen einbinden, wahlweise von Verein, Kreis, Bezirk und Landesverband (Startseite, Monitor, Drucksachen, Urkunden).
 
 ### Weitere Bausteine (aus 04_Offene_Fragen)
 
-- Drucksachen als PDF mit OpenPDF (Nr. 16, freigegeben).
+- Erledigt (07_Neue_Anforderungen A1): Der Server erzeugt PDF mit OpenPDF, die Schrift Liberation Sans ist eingebettet. Bausteine in `server/pdf` (Kopf, Fußzeile mit Seite x von y, Tabellen, QR-Code als Vektor). Bisher nur die Ergebnisliste (`/api/turnier/{id}/pdf/ERGEBNISLISTE`, Knopf in der Druckansicht).
+- Erledigt (07_Neue_Anforderungen A2): Änderungshistorie ab dem ersten Ergebnis mit Prüfsummenkette, Seite „Änderungen“ in W8 mit Filter nach Art und Schütze und als PDF. Beim Drucken der Ergebnisliste fragt Apollon nach dem Aushang, danach brauchen Korrekturen eine Begründung, nach dem Abschluss zusätzlich eine Bestätigung. Beim Löschen eines Turniers bleibt das Protokoll als PDF im Datenordner.
+- Offen zu A2: Änderungen am Schützenstamm außerhalb eines Turniers werden nicht protokolliert. Das Löschen des letzten Eintrags direkt in der Datenbank erkennt die Prüfkette nicht.
+- Offen: die übrigen Drucksachen als PDF, jeweils in der Aufgabe, die sie braucht (Zettel mit QR-Code D2, Gemeldetenliste E3, Rekordliste F3).
 - Urkunden und Startkarten nach den Berichten der `Apollon_11_4.mdb` (Nr. 4).
 - Import der `.mdb` mit allen Turnieren über Jackcess (Nr. 6).
 - Meldekette Kreis, Bezirk, Land, DSB mit Qualifikationsringzahl je Klasse, ersetzt Apollon Quali (Nr. 3).

@@ -70,6 +70,12 @@ export class Druckansicht {
   protected readonly jetzt = new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
   protected readonly titel = computed(() => DOKUMENT_TITEL[this.dokument()] ?? 'Druck');
   protected readonly bisPlatz = computed(() => Math.max(1, Number(this.bis()) || 3));
+  /** PDF-Datei aus dem Server, bisher nur für die Ergebnisliste. */
+  protected readonly pdfLink = computed(() => {
+    if (this.dokument() !== 'ERGEBNISLISTE') return null;
+    const dg = Number(this.durchgang()) || null;
+    return `/api/turnier/${this.id()}/pdf/ERGEBNISLISTE${dg ? '?durchgang=' + dg : ''}`;
+  });
 
   constructor() {
     effect(() => {
@@ -92,8 +98,42 @@ export class Druckansicht {
     }
   }
 
+  /** Offene Frage "Wird diese Liste ausgehängt?" und was danach passieren soll (04 Nr. 33). */
+  protected readonly aushangFrage = signal<'drucken' | 'pdf' | null>(null);
+
   protected drucken(): void {
-    window.print();
+    if (this.dokument() === 'ERGEBNISLISTE') this.aushangFrage.set('drucken');
+    else window.print();
+  }
+
+  protected pdfOeffnen(): void {
+    this.aushangFrage.set('pdf');
+  }
+
+  /**
+   * Ja merkt sich den Aushang. Ab dann braucht jede Korrektur dieser Startgruppe eine Begründung.
+   * Das PDF öffnet sich sofort, sonst hält der Browser das neue Fenster für ungewollt.
+   */
+  protected async aushangAntwort(ja: boolean): Promise<void> {
+    const was = this.aushangFrage();
+    this.aushangFrage.set(null);
+    const link = this.pdfLink();
+    if (was === 'pdf' && link) window.open(link, '_blank', 'noopener');
+    if (ja) {
+      try {
+        await firstValueFrom(this.api.aushang(Number(this.id()), Number(this.durchgang()) || null));
+      } catch (e) {
+        this.fehler.set(fehlertext(e));
+        return;
+      }
+    }
+    // Nach dem Schließen des Dialogs, damit er nicht mitgedruckt wird
+    if (was === 'drucken') setTimeout(() => window.print());
+  }
+
+  protected vermerk(zeitpunkt: string): string {
+    const d = new Date(zeitpunkt);
+    return `Nach dem Abschluss geändert am ${d.toLocaleDateString('de-DE')} um ${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr. Die Änderungen stehen im Änderungsprotokoll.`;
   }
 
   /** Die Druckansicht öffnet sich in einem eigenen Tab. Ohne Tab-Historie zurück zur Übersicht. */

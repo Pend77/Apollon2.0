@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { BegruendungDialog } from './wizard/shared/begruendung';
 
 /** Helfer-Eingabe und Monitor zeigen keine Kopfleiste, damit niemand versehentlich in die Verwaltung gerät. */
-const OHNE_KOPF = /^\/(eingabe|monitor|druck)(\/|$)/;
+const OHNE_KOPF = /^\/(eingabe|monitor|druck|entwurf)(\/|$)/;
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink],
+  imports: [RouterOutlet, RouterLink, BegruendungDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (mitKopf()) {
@@ -19,6 +20,7 @@ const OHNE_KOPF = /^\/(eingabe|monitor|druck)(\/|$)/;
     <main>
       <router-outlet />
     </main>
+    <app-begruendung-dialog />
   `,
 })
 export class App {
