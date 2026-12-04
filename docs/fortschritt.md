@@ -191,3 +191,18 @@ Offen nach B6:
 - W1 schlägt bei IFAA noch die Mannschaftsregel des DSB vor, das folgt mit B7.
 - K.O.-Runde der IFAA läuft über den Ablauf aus B3 (Reihenfolge eintragen), eine Passe auf Spot ist nur Hinweis.
 - Leistungsklassen A, B, C der IFAA bewusst nicht umgesetzt (07 B6 Punkt 10).
+
+## B7: Auswahl in W1
+
+Stand: erledigt, committet als „B7: Auswahl in W1“. Alles grün: Fachkern 174, Server 96, Oberfläche 38 Tests. Im Browser noch nicht durchgeklickt.
+
+Zwischenstand Server (Test `RegelwerkAuswahlTest` grün, bestehende W1-Tests unverändert grün):
+- `GET /api/wizard/turnier/regelwerke` mit DSB als Vorschlag. `/typen?regelwerk=` liefert die Runden des Regelwerks mit Schlüssel, Hinweis, Einheit der Entfernung und Parcours. Ohne Angabe wie bisher der DSB.
+- `/klassenauswahl/{typ}?regelwerk=&runde=&ebene=` liefert Katalog und Finalgrößen des Regelwerks, je Klasse den Namen der Altersgruppe und den Hinweis, dazu `hinweise` für Bogenklassen, die die Runde nicht anbietet (WA Langbogen und Traditional im Feld).
+- `/mannschaftsregeln` und `/vorschlag/sportjahr` nehmen Regelwerk und Runde. Ohne Angabe der Mannschaftsregel gilt die des Regelwerks (`Mannschaftsregel.schluessel`, IFAA nach Sportordnung).
+
+Zwischenstand Oberfläche (38 Tests grün):
+- W1 Schritt 1 fragt zuerst „Nach welchen Regeln wird geschossen?“ (Karten je Regelwerk, Vorschlag DSB), dann „Welche Runde wird geschossen?“ mit den Runden des Regelwerks. Hinweis der Runde und Entfernungen in Yards stehen an der Karte.
+- Der Entwurf merkt Regelwerk und Runde (`regelwerkWaehlen`, `klassenSchluessel` mit Regelwerk und Runde) und holt Klassen, Finalgrößen, Mannschaftsregel und Sportjahr mit beiden vom Server. Schritt 5 zeigt die Hinweise zu nicht angebotenen Bogenklassen, Schritt 8 das Regelwerk.
+- Begründung für das folgende Sportjahr kommt vom Server (`SportjahrVorschlag.begruendung`, DSB und DBSV).
+- W2: Höhermeldung nur beim DSB (seit B4). Bei den anderen Regelwerken wählt das Büro die ältere Klasse je Start über die Klasse des Teilnehmers, W2 vermerkt „Startet in diesem Turnier in einer älteren Klasse.“ (Test `RegelwerkAuswahlTest.aeltereKlasseGiltJeStart`).

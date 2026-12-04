@@ -321,7 +321,8 @@ public class Turnier {
             this.vereinsmannschaften = false;
             return;
         }
-        String schluessel = regel == null ? Mannschaftsregel.vorschlag(meisterschaft) : regel;
+        // Ohne Angabe die Regel des Regelwerks (07 Aufgabe B7, beim DSB SpO 0.7.2.2 bei Meisterschaft, sonst frei)
+        String schluessel = regel == null ? Mannschaftsregel.schluessel(regeln().mannschaft(runde(), meisterschaft)) : regel;
         Mannschaftsregel.vonSchluessel(schluessel);
         this.mannschaftsregel = schluessel;
         this.vereinsmannschaften = vereinsmannschaften;

@@ -112,11 +112,13 @@ de\apollon\server\abschluss\ErgebnisService$GesamtPlatz.class
 de\apollon\server\api\GleichstandController$GroessenAnfrage.class
 de\apollon\server\api\KlasseneroeffnungController$Bestaetigung.class
 de\apollon\server\api\KlasseneroeffnungController.class
+de\apollon\server\api\TurnierWizardController$RegelwerkWahl.class
 de\apollon\server\api\EingabeController$PruefAnfrage.class
 de\apollon\server\protokoll\AenderungService$AushangInfo.class
 de\apollon\server\protokoll\AenderungService$Objektbild.class
 de\apollon\server\ergebnis\ZettelService$BlattDaten.class
 de\apollon\server\finale\FinaleService$Gegner.class
+de\apollon\server\api\TurnierWizardController$1.class
 de\apollon\server\druck\DruckService$MannschaftDaten.class
 de\apollon\server\api\TurnierWizardController$KlassenAngabe.class
 de\apollon\server\api\TurnierWizardController$EbeneWahl.class

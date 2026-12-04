@@ -246,6 +246,10 @@ public class TeilnehmerService {
             if (!t.regeln().alterPasst(s.getGeburtsdatum(), t.getDatum(), t.isFolgendesSportjahr(), ag)
                     && !(hoeher != null && hoeher.name().equals(ag))) {
                 h.add("Das Alter passt nicht zur Klasse " + tn.getKlasse().getName() + ".");
+            } else if (t.getRegelwerk() != de.apollon.domain.regelwerk.Regelwerk.DSB
+                    && !ag.equals(altersgruppeNachAlter(s, t))) {
+                // DBSV und DFBV: Die Wahl einer älteren Klasse gilt nur für diesen Start (07 Aufgabe B7.4)
+                h.add("Startet in diesem Turnier in einer älteren Klasse.");
             }
         } else if (t.isMeisterschaft()) {
             h.add("Geburtsdatum fehlt.");

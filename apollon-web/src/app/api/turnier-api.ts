@@ -4,6 +4,15 @@ import { Observable } from 'rxjs';
 
 export type Turniertyp = 'HALLE' | 'FREILUFT' | 'FELD' | 'DREI_D';
 export type Ampel = 'GRAU' | 'GELB' | 'GRUEN';
+/** Regelwerk eines Turniers (07 Phase B). */
+export type Regelwerk = 'DSB' | 'WA' | 'DBSV' | 'IFAA';
+
+export interface RegelwerkWahl {
+  schluessel: Regelwerk;
+  bezeichnung: string;
+  beschreibung: string;
+  vorgeschlagen: boolean;
+}
 
 export interface TypVorschlag {
   typ: Turniertyp;
@@ -16,6 +25,13 @@ export interface TypVorschlag {
   zaehler2: string;
   finaleMoeglich: boolean;
   maxDurchgaenge: number;
+  regelwerk?: Regelwerk;
+  /** Schlüssel der Runde im Regelwerk, z. B. "FLINT". */
+  runde?: string;
+  hinweis?: string | null;
+  /** "m" oder "yd". */
+  entfernungEinheit?: string;
+  parcours?: boolean;
 }
 
 export interface KlassenVorschlag {
@@ -25,12 +41,19 @@ export interface KlassenVorschlag {
   geschlecht: string;
   bezeichnung: string;
   spoZiffer: string | null;
+  bogenklasse?: string;
+  altersgruppe?: string;
+  /** Name der Altersgruppe für beide Geschlechter, z. B. "Damen und Herren". */
+  altersgruppeBezeichnung?: string;
+  hinweis?: string | null;
 }
 
 export interface KlassenAuswahl {
   klassen: KlassenVorschlag[];
   finalgroessen: number[];
   finalgroesseVorschlag: number;
+  /** Hinweise zu Bogenklassen, die die Runde nicht anbietet. */
+  hinweise?: string[];
 }
 
 export interface RegelVorschlag {
@@ -64,6 +87,8 @@ export interface KlassenAngabe {
 export interface AnlageAnfrage {
   name: string;
   typ: Turniertyp;
+  regelwerk?: Regelwerk;
+  runde?: string | null;
   datum: string;
   ort: string;
   veranstalter: string;
@@ -106,6 +131,8 @@ export interface SportjahrVorschlag {
   sportjahr: number;
   folgendesSportjahr: boolean;
   folgendes: number;
+  /** Warum das folgende Sportjahr erlaubt ist. */
+  begruendung?: string | null;
 }
 
 export interface TurnierDaten {
@@ -154,24 +181,32 @@ const WIZARD = '/api/wizard/turnier';
 export class TurnierApi {
   private readonly http = inject(HttpClient);
 
-  typen(): Observable<TypVorschlag[]> {
-    return this.http.get<TypVorschlag[]>(`${WIZARD}/typen`);
+  regelwerke(): Observable<RegelwerkWahl[]> {
+    return this.http.get<RegelwerkWahl[]>(`${WIZARD}/regelwerke`);
   }
 
-  klassenauswahl(typ: Turniertyp, meisterschaft: boolean): Observable<KlassenAuswahl> {
-    return this.http.get<KlassenAuswahl>(`${WIZARD}/klassenauswahl/${typ}`, { params: { meisterschaft } });
+  typen(regelwerk: Regelwerk = 'DSB'): Observable<TypVorschlag[]> {
+    return this.http.get<TypVorschlag[]>(`${WIZARD}/typen`, { params: { regelwerk } });
   }
 
-  mannschaftsregeln(meisterschaft: boolean): Observable<RegelVorschlag[]> {
-    return this.http.get<RegelVorschlag[]>(`${WIZARD}/mannschaftsregeln`, { params: { meisterschaft } });
+  klassenauswahl(typ: Turniertyp, meisterschaft: boolean, regelwerk: Regelwerk = 'DSB', runde: string | null = null): Observable<KlassenAuswahl> {
+    const params: Record<string, string | boolean> = runde ? { meisterschaft, regelwerk, runde } : { meisterschaft, regelwerk };
+    return this.http.get<KlassenAuswahl>(`${WIZARD}/klassenauswahl/${typ}`, { params });
+  }
+
+  mannschaftsregeln(meisterschaft: boolean, regelwerk: Regelwerk = 'DSB', runde: string | null = null): Observable<RegelVorschlag[]> {
+    const params: Record<string, string | boolean> = runde ? { meisterschaft, regelwerk, runde } : { meisterschaft, regelwerk };
+    return this.http.get<RegelVorschlag[]>(`${WIZARD}/mannschaftsregeln`, { params });
   }
 
   ebenen(): Observable<EbeneWahl[]> {
     return this.http.get<EbeneWahl[]>(`${WIZARD}/ebenen`);
   }
 
-  sportjahrvorschlag(datum: string, ebene: Ebene | null): Observable<SportjahrVorschlag> {
-    const params: Record<string, string> = ebene ? { datum, ebene } : { datum };
+  sportjahrvorschlag(datum: string, ebene: Ebene | null, regelwerk: Regelwerk = 'DSB', runde: string | null = null): Observable<SportjahrVorschlag> {
+    const params: Record<string, string> = { datum, regelwerk };
+    if (ebene) params['ebene'] = ebene;
+    if (runde) params['runde'] = runde;
     return this.http.get<SportjahrVorschlag>(`${WIZARD}/vorschlag/sportjahr`, { params });
   }
 

@@ -125,7 +125,7 @@ Stand je Aufgabe in `docs/fortschritt.md`.
 - Erledigt B4: World Archery mit 18 m, 72 Pfeilen, 1440 Runde (frei), Feld und 3D. Klassen nach dem Jahr des Geburtstags, Kürzel wie `RU18W`, Pflöcke im Feld und 3D, Finale bis 104 mit Freilosen, Feld- und 3D-Finale über Ziele.
 - Erledigt B5: DBSV mit 144er, 720er, 900er, Halle, Feld, Wald, FeWa und 3D. Vorgaben je Durchgang (FeWa), Klasseneröffnung in W3, Finale im Parcours über alle Bogenklassen nach Bogenfaktor, Einspruchsfrist auf der Ergebnisliste, Mannschaften nach Altersstufe.
 - Erledigt B6: IFAA nach der DFBV-Sportordnung mit Halle, Flint, Feld, Jagd, Tierbild, 3D Drei-Pfeil, Hunter, Doppelhunter, Field Hunter mixed und International. Alter am ersten Wettkampftag, ältere Klasse wählbar, Entfernungen in Yards, Gleichstand nach Treffern, Mixed Mannschaft mit Multiplikator und Limit für den Meistertitel im Fachkern, Kennzeichen Gaststarter.
-- Offen B7: Auswahl von Regelwerk und Runde in W1.
+- Erledigt B7: W1 fragt zuerst nach dem Regelwerk, dann nach der Runde. Klassen, Finalgrößen, Mannschaftsregel und Sportjahr kommen mit dem Regelwerk vom Server. Höhermeldung nur beim DSB, ältere Klasse bei DBSV und IFAA je Start.
 
 ### Weitere Bausteine (aus 04_Offene_Fragen)
 

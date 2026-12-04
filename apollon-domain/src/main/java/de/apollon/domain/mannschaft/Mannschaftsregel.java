@@ -49,6 +49,12 @@ public record Mannschaftsregel(String bezeichnung, int minSchuetzen, int maxSchu
         return meisterschaft ? "SPO" : "APOLLON";
     }
 
+    /** Schlüssel einer Regel, z. B. "SPO". */
+    public static String schluessel(Mannschaftsregel regel) {
+        return ALLE.entrySet().stream().filter(e -> e.getValue().equals(regel)).map(Map.Entry::getKey).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Diese Art, Mannschaften zu bilden, gibt es nicht."));
+    }
+
     public static Mannschaftsregel vonSchluessel(String schluessel) {
         Mannschaftsregel r = ALLE.get(schluessel);
         if (r == null) throw new IllegalArgumentException("Diese Art, Mannschaften zu bilden, gibt es nicht.");

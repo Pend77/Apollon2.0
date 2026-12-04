@@ -1,4 +1,4 @@
-import { AnlageAnfrage, Ebene, KlassenVorschlag, Turniertyp, TypVorschlag } from '../../api/turnier-api';
+import { AnlageAnfrage, Ebene, KlassenVorschlag, Regelwerk, Turniertyp, TypVorschlag } from '../../api/turnier-api';
 
 /**
  * Zwischenstand von Wizard 1. Wird bei jeder Eingabe im Browser gemerkt,
@@ -21,6 +21,10 @@ export interface Termin {
 
 export interface Entwurf {
   schritt: number;
+  /** Regelwerk, Vorschlag DSB (07 Aufgabe B7). */
+  regelwerk: Regelwerk;
+  /** Schlüssel der Runde im Regelwerk. null = die Runde des DSB zur Turnierart. */
+  runde: string | null;
   typ: Turniertyp;
   name: string;
   nameGeaendert: boolean;
@@ -57,7 +61,7 @@ export interface Entwurf {
 export const SPEICHER_SCHLUESSEL = 'apollon.wizard1.entwurf';
 
 export const SCHRITTE = [
-  { nummer: 1, frage: 'Welche Art Turnier wird geschossen?' },
+  { nummer: 1, frage: 'Nach welchen Regeln und welche Runde wird geschossen?' },
   { nummer: 2, frage: 'Wie heißt das Turnier?' },
   { nummer: 3, frage: 'Wie läuft das Turnier ab?' },
   { nummer: 4, frage: 'Was gehört zum Turnier dazu?' },
@@ -88,6 +92,8 @@ export function neuerEntwurf(heute: Date = new Date()): Entwurf {
   const datum = naechsterSamstag(heute);
   return {
     schritt: 1,
+    regelwerk: 'DSB',
+    runde: null,
     typ: 'HALLE',
     name: namensvorschlag('Halle', datum),
     nameGeaendert: false,
@@ -140,10 +146,21 @@ export function typWaehlen(e: Entwurf, t: TypVorschlag): Entwurf {
   return {
     ...e,
     typ: t.typ,
+    runde: t.runde ?? null,
     distanzen: t.standardDistanzen,
     finale: t.finaleMoeglich ? e.finale : false,
     name: e.nameGeaendert ? e.name : namensvorschlag(t.bezeichnung, e.datum),
   };
+}
+
+/**
+ * Anderes Regelwerk: Runde, Klassen, Mannschaftsregel und Sportjahr kommen neu vom Server.
+ * Die Runde setzt danach typWaehlen.
+ */
+export function regelwerkWaehlen(e: Entwurf, regelwerk: Regelwerk): Entwurf {
+  if (e.regelwerk === regelwerk) return e;
+  return { ...e, regelwerk, runde: null, klassenFuer: null, klassen: [], mannschaftsregel: null,
+    folgendesSportjahr: false, sportjahrGewaehlt: false };
 }
 
 /** Anzahl Durchgänge ändern, ohne eingetragene Termine zu verlieren. Neue Durchgänge beginnen am Turniertag. */
@@ -168,7 +185,7 @@ export function klassenSetzen(e: Entwurf, schluessel: string, vorschlaege: Klass
 }
 
 export function klassenSchluessel(e: Entwurf): string {
-  return `${e.typ}|${e.meisterschaft}`;
+  return `${e.regelwerk}|${e.runde ?? e.typ}|${e.meisterschaft}`;
 }
 
 /** Fehler, die vor dem Weiter direkt angezeigt werden. Alle anderen Prüfungen macht der Server. */
@@ -194,6 +211,8 @@ export function anfrage(e: Entwurf): AnlageAnfrage {
   return {
     name: e.name.trim(),
     typ: e.typ,
+    regelwerk: e.regelwerk,
+    runde: e.runde,
     datum: e.datum,
     ort: e.ort,
     veranstalter: e.veranstalter,
