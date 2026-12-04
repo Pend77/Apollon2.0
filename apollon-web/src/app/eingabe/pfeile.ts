@@ -107,3 +107,29 @@ export function laufendeSummen(pfeile: (string | undefined)[], proPasse: number,
     return gesamt;
   });
 }
+
+/** Vorgabe eines Schützen in einem Durchgang. */
+export interface Durchgangsvorgabe<Z> {
+  pfeile: number;
+  pfeileProPasse: number;
+  pfeilwerte: string[];
+  /** Zonentabelle bei Treffer nach Pfeil, sonst null (Tastatur mit Pfeilwerten). */
+  zonen: Z | null;
+}
+
+/**
+ * Vorgabe eines Schützen im Durchgang (ab 1). Weichen die Durchgänge ab (DBSV FeWa), gilt der Eintrag aus
+ * jeDistanz, sonst die Vorgabe des Schützen.
+ */
+export function vorgabeFuer<Z>(s: {
+  pfeileProDistanz: number; pfeileProPasse: number; pfeilwerte: string[]; eingabeart: string; zonen: Z[];
+  jeDistanz?: { distanz: number; pfeile: number; pfeileProPasse: number; pfeilwerte: string[]; eingabeart: string; zonen: Z | null }[];
+}, distanz: number): Durchgangsvorgabe<Z> {
+  const d = s.jeDistanz?.length ? zonenFuer(s.jeDistanz, distanz) : null;
+  if (d) {
+    return { pfeile: d.pfeile, pfeileProPasse: d.pfeileProPasse, pfeilwerte: d.pfeilwerte,
+      zonen: d.eingabeart === 'TREFFER_NACH_PFEIL' ? d.zonen : null };
+  }
+  return { pfeile: s.pfeileProDistanz, pfeileProPasse: s.pfeileProPasse, pfeilwerte: s.pfeilwerte,
+    zonen: s.eingabeart === 'TREFFER_NACH_PFEIL' ? zonenFuer(s.zonen, distanz) : null };
+}

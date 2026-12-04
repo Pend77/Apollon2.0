@@ -116,3 +116,31 @@ Offen nach B4:
 - Mannschaften im Feld und 3D nach WA (je ein Schütze jeder Bogenart) und deren Finale.
 - Bei weniger als 16 Schützen im Feld fragt W6 nach der Größe (Book 2 lässt dann alle ins Finale).
 - Hinweis zum Langbogen im Feld erscheint im Fachkern (`hinweis`), die Anzeige in W1 kommt mit B7.
+
+## B5: DBSV
+
+Stand: erledigt, committet als „B5: DBSV“.
+
+Fachkern (grün, 162 Tests):
+- `regelwerk/dbsv/DbsvRegelwerk` mit 144er (auch halbe und Short Metric), 720er, 900er, Halle 18 und 25 m, Feld, Wald, FeWa und 3D Wald und Jagd. Bogenklassen Rc, Cu, Cb, Bb, Jb, Lb, Pb, Kb. Altersklassen U10 bis Ü65 nach dem Alter im Sportjahr, höhere Klasse erlaubt. Kürzel wie `Rc-U15-w`, `Rc-D`, `Rc-H`.
+- FeWa aus WKO Teil 9 gelesen und in 08 ergänzt.
+- `Rundenvorgabe.jeDistanz` und `distanz(n)`: Vorgaben je Distanz (144er: andere Auflage und die erste Entfernung in Passen zu 3 Pfeilen, FeWa: erst Feldziele, dann Waldziele, 3D: Waldrunde und Jagdrunde). `Pfeilwertung.werte` nimmt die Vorgabe der Distanz.
+- Sportjahr nach WKO 1.9 auf jeder Ebene (`folgendesSportjahrErlaubt`).
+- Klasseneröffnung (WKO 1.11.2): `Regelwerksdefinition.klasseneroeffnung(runde, meldungen, regel)` liefert `Eroeffnungsvorschlag` (Aufrücken, anderes Geschlecht, kein Ziel, Wildcard bei anderer Entfernung oder Auflage). Mindestzahlen über `Klasseneroeffnung`, einstellbar.
+- Finale im Parcours über alle Bogenklassen: `DbsvFinale` (Bogenfaktor, Frauen mal 1,1, Setzliste der 16 Besten ab U18). Die Paarung der WKO ist das 1/8-Finale der `Finaltabelle`. `Matchformat.DBSV_FELD` und `DBSV_TIER` (4 Pfeile, einer je Stand). Pflock Weiß ergänzt.
+
+Server und Oberfläche (Test `DbsvTurnierTest` grün):
+- Vorgabe je Durchgang im Server: `EingabeService` prüft und speichert mit `Rundenvorgabe.distanz(n)`, `Schuetze.jeDistanz` liefert der Eingabe Pfeilzahl, Werte und Zonen je Durchgang. `Auswertung` und `ZettelService` zählen die Pfeile je Durchgang.
+- Oberfläche: `vorgabeFuer` in `eingabe/pfeile.ts` (mit Test), Pfeil-Eingabe und Scheibenseite nehmen die Werte des Durchgangs.
+- Klasseneröffnung: V21 (`turnier.eroeffnung_mindestens`, `_jugend`, NULL = Vorgabe), `Turnier.eroeffnung()` (nur bei Meisterschaft), `teilnehmer/KlasseneroeffnungService` und `/api/turnier/{id}/eroeffnung` (Übersicht, Mindestzahlen, Bestätigen setzt alle Schützen der Klasse um, protokolliert). W3 Schritt 1 zeigt die Vorschläge und die Mindestzahlen.
+- Finale über alle Bogenklassen: `Wettbewerb.GESAMT`, `Turnier.gesamtfinale()` (Finalregel `DBSV_PARCOURS`), `ergebnis/Gesamtfinale` (Setzliste über `DbsvFinale`, Anker ist die erste Klasse). W6 zeigt statt der Klassenfinale einen Eintrag „Finale aller Bogenklassen“ ohne Stechen, W7 erstellt den Baum mit dem Parcoursformat. Die Ergebnisliste hat einen eigenen Abschnitt mit den Finalplätzen. `DbsvFinale.groesse`: 16, bei weniger die größte volle Größe (Annahme).
+- Einspruchsfrist: `Regelwerksdefinition.einspruchsfrist()` (DBSV 15 Minuten, WKO 1.10.4). Ergebnisliste und PDF zeigen das Ende ab dem ersten Aushang dieser Liste, vorher den allgemeinen Satz. Die Druckansicht lädt nach dem Aushang neu und öffnet das PDF erst danach.
+- Mannschaften: `Regelwerksdefinition.mannschaftsgruppe` und `mannschaftsgruppeFehler` (DSB dieselbe Klasse, DBSV Bogenklasse, Altersstufe und Einheit, im Parcours nur die Bogenklasse, WKO 1.13 und 7.1.3). `MannschaftService` prüft die Gruppe und hängt die Mannschaft an die erste Klasse der Gruppe. `Klasseneroeffnung.mannschaftswertung`: Bei einer DBSV-Meisterschaft unter 3 gewerteten Mannschaften steht die Liste ohne Plätze und mit Vermerk. Mannschaftsfinale ab 4 stand schon in der Finalregel.
+- `DbsvTurnierTest`: FeWa mit eigener Eingabe je Durchgang, Klasseneröffnung mit Bestätigung und eigener Mindestzahl, Feldfinale über alle Bogenklassen nach Bogenfaktor, Einspruchsfrist nach dem Aushang.
+
+Offen nach B5:
+- Gleichstand an der Grenze des Gesamtfinales: Reihenfolge nach gewichtetem, dann ungewichtetem Ergebnis, dann Zählern (Annahme). Kein Stechen in W6.
+- Mannschaftsnamen in der Ergebnisliste zeigen die Ankerklasse, bei DBSV also z. B. „Rc-D“ für Damen und Herren gemeinsam.
+- Wildcard bei der Klasseneröffnung ist nur ein Hinweis, das Büro setzt die zwei Besten in W2 um.
+
+Annahmen B5 (im Javadoc von `DbsvRegelwerk`): siehe dort. U12 schießt die 144er Runde wie im Zweitagesturnier, U10 wie im Eintagesturnier. 900er U10 und U12 wie U15. Pflock U10 Gelb, Wald und 3D wie Feld. FeWa ohne die X der Waldziele. Vorgeschaltete Meisterschaft im Parcours ab September. Mindestzahl der Jugend auch für U10.

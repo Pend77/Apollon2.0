@@ -41,6 +41,39 @@ public interface Regelwerksdefinition {
         return null;
     }
 
+    /**
+     * Klassen mit zu wenigen Meldungen bei einer Meisterschaft und was mit ihnen geschieht (DBSV WKO 1.11.2).
+     * Leer, wenn das Regelwerk jede Klasse eröffnet.
+     *
+     * @param meldungen Meldungen je angebotener Klasse
+     * @param regel     Mindestzahlen, vom Büro einstellbar (Landesverbände dürfen abweichen, WKO 1.10.3)
+     */
+    default java.util.List<Eroeffnungsvorschlag> klasseneroeffnung(Runde runde, java.util.Map<Klassenkennung, Integer> meldungen,
+                                                                  Klasseneroeffnung regel) {
+        return java.util.List.of();
+    }
+
+    /**
+     * Wie lange nach dem ersten Aushang der Ergebnisliste Einspruch erhoben werden kann. Leer, wenn das Regelwerk
+     * keine Frist auf die Liste schreibt.
+     */
+    default java.util.Optional<java.time.Duration> einspruchsfrist() {
+        return java.util.Optional.empty();
+    }
+
+    /**
+     * Schlüssel der Mannschaftsgruppe: Alle Schützen einer Mannschaft brauchen denselben. Standard ist dieselbe
+     * Wettkampfklasse (DSB SpO 0.7.2.2).
+     */
+    default String mannschaftsgruppe(Runde runde, Klassenkennung k, boolean meisterschaft) {
+        return k.bogenklasse() + "|" + k.altersgruppe() + "|" + k.geschlecht();
+    }
+
+    /** Meldung, wenn eine Mannschaft Schützen verschiedener Gruppen enthält. */
+    default String mannschaftsgruppeFehler() {
+        return "Alle Schützen müssen in derselben Wettkampfklasse starten (SpO 0.7.2.2).";
+    }
+
     /** Pflock im Feld und im 3D, leer auf der Scheibe oder wenn das Regelwerk keine Pflöcke kennt. */
     default Optional<Pflock> pflock(Runde runde, Klassenkennung k) {
         return Optional.empty();

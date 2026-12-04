@@ -74,6 +74,12 @@ export interface Ergebnisse {
   qualifikation: { klasse: string; qualiRinge: number | null; qualiAnzahl: number | null; namen: string[] }[];
   /** Zeitpunkt der letzten Änderung nach dem ersten Abschluss, sonst null (07 A2). */
   geaendertNachAbschluss: string | null;
+  /** Einspruchsfrist nach dem ersten Aushang in Minuten, null ohne Frist (DBSV WKO 1.10.4). */
+  einspruchMinuten?: number | null;
+  /** Ende der Frist, null solange die Liste nicht ausgehängt ist. */
+  einspruchBis?: string | null;
+  /** Plätze im Finale aller Bogenklassen (DBSV Parcours). */
+  gesamtfinale?: { platz: number; name: string; verein: string | null; klasse: string }[];
 }
 
 @Injectable({ providedIn: 'root' })

@@ -13,6 +13,32 @@
   >
     @switch (schritt()) {
       @case (1) {
+        @if (eroeffnung(); as e) {
+          @if (e.aktiv) {
+            <section class="eroeffnung">
+              <h3>Haben alle Klassen genug Meldungen?</h3>
+              <div class="zeile">
+                <span>Ab wie vielen Meldungen?</span>
+                <input type="number" min="1" [value]="e.mindestens" aria-label="Mindestzahl Meldungen"
+                       (change)="mindestzahlAendern(false, $any($event.target).value)" />
+                <span>Jugend (U12 bis U21)</span>
+                <input type="number" min="1" [value]="e.mindestensJugend" aria-label="Mindestzahl Meldungen Jugend"
+                       (change)="mindestzahlAendern(true, $any($event.target).value)" />
+                <app-info [text]="'Vorgabe der Wettkampfordnung (1.11.2): ' + e.vorgabe + ', Jugend ' + e.vorgabeJugend + '. Landesverbände dürfen abweichen.'" />
+              </div>
+              @for (v of e.vorschlaege; track v.klasseNummer) {
+                <p class="hinweis warnung">
+                  <strong>{{ v.klasse }}:</strong> {{ v.text }}
+                  @if (v.zusammenlegen) {
+                    <button type="button" (click)="zusammenlegen(v)">In {{ v.ziel }} starten lassen</button>
+                  }
+                </p>
+              } @empty {
+                <p class="hinweis">Ja, jede Klasse hat genug Meldungen.</p>
+              }
+            </section>
+          }
+        }
         <div class="auswahlknoepfe gross" role="radiogroup" aria-label="Schützen pro Scheibe">
           @for (n of anzahlen(); track n) {
             <button type="button" role="radio" [attr.aria-checked]="proScheibe() === n" [class.an]="proScheibe() === n"

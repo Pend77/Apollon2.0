@@ -39,6 +39,29 @@ export interface Scheibenplan {
   durchgaenge: DurchgangPlan[];
 }
 
+/** Vorschlag der Klasseneröffnung (DBSV WKO 1.11.2). zusammenlegen = mit einem Klick übernehmbar. */
+export interface Eroeffnungsvorschlag {
+  klasseNummer: number;
+  klasse: string;
+  meldungen: number;
+  mindestens: number;
+  art: 'AUFRUECKEN' | 'ANDERES_GESCHLECHT' | 'KEIN_ZIEL';
+  zielNummer: number | null;
+  ziel: string | null;
+  wildcard: boolean;
+  zusammenlegen: boolean;
+  text: string;
+}
+
+export interface Eroeffnung {
+  aktiv: boolean;
+  mindestens: number;
+  mindestensJugend: number;
+  vorgabe: number;
+  vorgabeJugend: number;
+  vorschlaege: Eroeffnungsvorschlag[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class PlanungApi {
   private readonly http = inject(HttpClient);
@@ -49,6 +72,18 @@ export class PlanungApi {
 
   erstellen(turnier: number, proScheibe: number, verteilung: Verteilung, durchgang: number | null = null): Observable<Scheibenplan> {
     return this.http.post<Scheibenplan>(`/api/turnier/${turnier}/scheibenplan/erstellen`, { proScheibe, verteilung, durchgang });
+  }
+
+  eroeffnung(turnier: number): Observable<Eroeffnung> {
+    return this.http.get<Eroeffnung>(`/api/turnier/${turnier}/eroeffnung`);
+  }
+
+  mindestzahlen(turnier: number, mindestens: number | null, mindestensJugend: number | null): Observable<Eroeffnung> {
+    return this.http.put<Eroeffnung>(`/api/turnier/${turnier}/eroeffnung/mindestzahlen`, { mindestens, mindestensJugend });
+  }
+
+  eroeffnungBestaetigen(turnier: number, klasseNummer: number): Observable<Eroeffnung> {
+    return this.http.post<Eroeffnung>(`/api/turnier/${turnier}/eroeffnung/bestaetigen`, { klasseNummer });
   }
 
   setzen(turnier: number, teilnehmerId: number, scheibe: number | null, position: string | null): Observable<Scheibenplan> {

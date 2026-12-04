@@ -71,7 +71,22 @@ public class EingabeService {
      */
     public record Schuetze(long teilnehmerId, char position, String name, String klasse, int distanzen,
                            int pfeileProDistanz, int pfeileProPasse, List<String> pfeilwerte, String auflage,
-                           List<DistanzWert> ergebnisse, Eingabeart eingabeart, List<Zonenwertung> zonen) {
+                           List<DistanzWert> ergebnisse, Eingabeart eingabeart, List<Zonenwertung> zonen,
+                           List<DistanzVorgabe> jeDistanz) {
+    }
+
+    /** Vorgabe eines Durchgangs, falls die Durchgänge sich unterscheiden (DBSV FeWa, 07 B5). */
+    public record DistanzVorgabe(int distanz, int pfeile, int pfeileProPasse, List<String> pfeilwerte,
+                                 Eingabeart eingabeart, Zonenwertung zonen) {
+        static List<DistanzVorgabe> von(Rundenvorgabe r) {
+            if (r.jeDistanz().isEmpty()) return List.of();
+            List<DistanzVorgabe> out = new ArrayList<>();
+            for (int d = 1; d <= r.distanzen(); d++) {
+                Rundenvorgabe v = r.distanz(d);
+                out.add(new DistanzVorgabe(d, v.pfeileProDistanz(), v.pfeileProPasse(), v.werte(), v.eingabeart(), v.zonen(1)));
+            }
+            return out;
+        }
     }
 
     public record ScheibeDaten(int durchgang, int scheibe, List<Schuetze> schuetzen, Integer naechsteScheibe) {
@@ -156,7 +171,7 @@ public class EingabeService {
                             roh.getOrDefault(x.getId(), List.of()).stream().sorted(Comparator.comparingInt(Ergebnis::getDistanz))
                                     .map(e -> new DistanzWert(e.getDistanz(), e.wert().ringe(), e.wert().zaehler1(),
                                             e.wert().zaehler2(), e.wert().zaehler3(), e.pfeile(), e.getVersion())).toList(),
-                            r.eingabeart(), r.zonen());
+                            r.eingabeart(), r.zonen(), DistanzVorgabe.von(r));
                 })
                 .toList();
         if (schuetzen.isEmpty()) {
@@ -189,6 +204,7 @@ public class EingabeService {
             if (distanz < 1 || distanz > r.distanzen()) {
                 throw new IllegalArgumentException(x.anzeigename() + " schießt keinen " + distanz + ". Durchgang.");
             }
+            r = r.distanz(distanz);
             int pfeile = r.pfeileProDistanz();
             List<String> m;
             if (e.pfeile() != null && !e.pfeile().isEmpty()) {
@@ -255,7 +271,7 @@ public class EingabeService {
     public List<String> pruefen(long turnierId, long teilnehmerId, int distanz, Eintrag e, boolean nurRinge) {
         Teilnehmer x = teilnehmerRepo.findByIdAndTurnierId(teilnehmerId, turnierId)
                 .orElseThrow(() -> new IllegalArgumentException("Diesen Teilnehmer gibt es nicht."));
-        Rundenvorgabe r = Auflagen.rundenvorgabe(x);
+        Rundenvorgabe r = Auflagen.rundenvorgabe(x).distanz(distanz);
         if (e.ringe() == null) return List.of();
         var wert = wert(e, nurRinge, distanz, r);
         return nurRinge ? Plausibilitaet.pruefeNurRinge(wert.ringe(), r.pfeileProDistanz(), r)

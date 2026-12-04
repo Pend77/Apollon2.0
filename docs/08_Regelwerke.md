@@ -283,7 +283,16 @@ Gleichstand (8.5.5): mehr 15er einschließlich 15X, dann mehr X, dann gleichrang
 
 ### FeWa (WKO Teil 9)
 
-Kombinierte Feld- und Waldrunde. Neu in 2026. Aufbau und Wertung in 9.2.5 und 9.4. Vor dem Bau lesen, vermutlich Feld- und Waldwertung gemischt.
+Kombinierte Feld- und Waldrunde, am PDF gelesen (Teil 9, Seiten 1 bis 12). Alle Ziele auf unbekannte Entfernung.
+
+- Eine Einheit hat vier Stände mit Feldauflagen 80, 60, 40 und 20 cm und Tierbildern der Kategorien 1 bis 4 im Wechsel (9, Einleitung). Qualifikation und DM 24 Stände, außer DM auch 12, die nach dem ersten Durchgang geändert werden (9.2).
+- Klassen und Bogenklassen wie Teil 1 und 2 (9.1.1, 9.1.2). Mannschaften je Bogenklasse, U-Klassen dürfen bei den Erwachsenen mitschießen (9.1.3).
+- Pflöcke wie im Feld (9.2.2).
+- Passen zu 3 Pfeilen (9.3.2).
+- Feldziele: alle Pfeile zählen, 6 bis 1 (9.4.2). Waldziele: der erste zählende Treffer wie in der Waldrunde, 15X, 10X, 5X, 15, 10, 5, 12, 7, 2 (9.4.1.2).
+- Gleichstand (9.4.5): Feldauflagen mehr 5er und 6er, dann mehr 6er. Waldauflagen mehr 15er einschließlich 15X, dann mehr X. Danach gleichrangig. In welcher Reihenfolge Feld- und Waldzähler gelten, sagt der Text nicht. Apollon nimmt Feld vor Wald und kann nur drei Zähler führen, die X der Waldziele fehlen (Annahme).
+- Finale über alle Bogenklassen ab U18 wie im Feld (9.5), Stände mit 20er und 40er Auflagen und Tieren der Kategorien 1 und 2 (9.5.2).
+- Apollon erfasst die 12 Feldziele als 1. Durchgang und die 12 Waldziele als 2. Durchgang (Annahme, weil Feld- und Waldziele verschieden eingegeben werden).
 
 ### 3D Wald- und Jagdrunde (WKO Teil 10)
 

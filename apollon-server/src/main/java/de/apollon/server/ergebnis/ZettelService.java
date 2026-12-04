@@ -114,7 +114,7 @@ public class ZettelService {
                     Werte zettel = elektronisch ? Werte.von(e.zettel()) : null;
                     Werte tablet = zettel != null ? Werte.von(e.wert()) : null;
                     return new Zeile(x.getId(), x.getPosition(), x.anzeigename(), x.getKlasse().getName(),
-                            elektronisch && e.fertig(de.apollon.server.teilnehmer.Auflagen.rundenvorgabe(x).pfeileProDistanz()), zettel, tablet,
+                            elektronisch && e.fertig(de.apollon.server.teilnehmer.Auflagen.rundenvorgabe(x).distanz(durchgang).pfeileProDistanz()), zettel, tablet,
                             zettel == null ? null : zettel.equals(tablet));
                 }).toList();
         if (zeilen.isEmpty()) {
@@ -145,7 +145,7 @@ public class ZettelService {
                 fehler.add(x.anzeigename() + ": Am Tablet ist noch nichts erfasst. Ohne Tablet den Zettel über die Eingabe mit \"Nur Summen\" erfassen.");
                 continue;
             }
-            var r = de.apollon.server.teilnehmer.Auflagen.rundenvorgabe(x);
+            var r = de.apollon.server.teilnehmer.Auflagen.rundenvorgabe(x).distanz(durchgang);
             Plausibilitaet.pruefe(z.wert(durchgang, r), r.pfeileProDistanz(), r)
                     .forEach(m -> fehler.add(x.anzeigename() + ": " + m));
         }

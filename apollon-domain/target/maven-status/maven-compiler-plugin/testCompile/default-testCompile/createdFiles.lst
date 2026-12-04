@@ -5,6 +5,7 @@ de\apollon\domain\PlausibilitaetTest.class
 de\apollon\domain\PlanungTest.class
 de\apollon\domain\RegelwerkDsbTest.class
 de\apollon\domain\RegelwerkDatenTest.class
+de\apollon\domain\RegelwerkDbsvTest.class
 de\apollon\domain\TeamfinaleTest.class
 de\apollon\domain\WertungAllgemeinTest.class
 de\apollon\domain\FinalbaumTest.class

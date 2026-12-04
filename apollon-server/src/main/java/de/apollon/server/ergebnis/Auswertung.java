@@ -79,15 +79,17 @@ public class Auswertung {
     /** Stand aller nicht abgemeldeten Teilnehmer, nach Teilnehmer-ID. */
     public Map<Long, Stand> staende(long turnierId) {
         List<Teilnehmer> alle = teilnehmer.alleImTurnier(turnierId);
-        Map<Long, Integer> proDistanz = new HashMap<>();
-        alle.forEach(x -> proDistanz.put(x.getId(), Auflagen.rundenvorgabe(x).pfeileProDistanz()));
+        Map<Long, de.apollon.domain.planung.Rundenvorgabe> vorgabe = new HashMap<>();
+        alle.forEach(x -> vorgabe.put(x.getId(), Auflagen.rundenvorgabe(x)));
         Map<Long, Map<Integer, Ergebnis>> jeTeilnehmer = new HashMap<>();
         Map<Long, java.util.Set<Integer>> unfertig = new HashMap<>();
         for (var e : ergebnisse.imTurnier(turnierId)) {
             long id = e.getTeilnehmer().getId();
             jeTeilnehmer.computeIfAbsent(id, k -> new TreeMap<>()).put(e.getDistanz(), e.wert());
             // Pfeilzahl je Teilnehmer, nicht die des ersten im Turnier
-            if (!e.fertig(proDistanz.getOrDefault(id, Integer.MAX_VALUE))) {
+            var r = vorgabe.get(id);
+            // Pfeilzahl je Durchgang, z. B. DBSV FeWa (07 B5)
+            if (!e.fertig(r == null ? Integer.MAX_VALUE : r.distanz(e.getDistanz()).pfeileProDistanz())) {
                 unfertig.computeIfAbsent(id, k -> new java.util.HashSet<>()).add(e.getDistanz());
             }
         }

@@ -49,6 +49,7 @@ public class ErgebnislistePdf {
         PdfDokument.Kopf kopf = new PdfDokument.Kopf(e.gesamttitel(), untertitel(t, e, durchgang), null, LocalDateTime.now());
         return PdfDokument.erzeuge(kopf, pdf -> {
             if (e.geaendertNachAbschluss() != null) pdf.absatz(vermerk(e.geaendertNachAbschluss()));
+            if (e.einspruchMinuten() != null) pdf.absatz(einspruch(e.einspruchMinuten(), e.einspruchBis()));
             if (e.klassen().isEmpty() && e.mannschaften().isEmpty()) pdf.absatz("Es gibt noch keine Ergebnisse.");
             for (ErgebnisService.KlassenListe k : e.klassen()) {
                 // Dritter Zähler nur, wenn das Regelwerk ihn hat (07 B3). Dann wird der Name etwas schmaler.
@@ -79,8 +80,21 @@ public class ErgebnislistePdf {
                 }
                 pdf.tabelle(tab);
             }
+            if (!e.gesamtfinale().isEmpty()) {
+                PdfTabelle tab = new PdfTabelle("Finale aller Bogenklassen",
+                        zahl("Platz", 5), text("Name", 35), text("Verein", 35), text("Klasse", 25));
+                e.gesamtfinale().forEach(g -> tab.zeile(g.platz(), g.name(), g.verein(), g.klasse()));
+                pdf.tabelle(tab);
+            }
             pdf.hinweis("F = Platz aus dem Finale, S = Stechen, L = Los (nur für die Setzliste).");
         });
+    }
+
+    /** Ende der Einspruchsfrist auf Seite 1 (DBSV WKO 1.10.4). Gleicher Text wie in der Druckansicht. */
+    static String einspruch(int minuten, LocalDateTime bis) {
+        return bis == null
+                ? "Einsprüche sind bis " + minuten + " Minuten nach dem Aushang möglich."
+                : "Einsprüche sind bis " + UHRZEIT.format(bis) + " Uhr möglich (" + minuten + " Minuten nach dem ersten Aushang).";
     }
 
     /** Vermerk nach Änderungen am abgeschlossenen Turnier (07 A2). Gleicher Text wie in der Druckansicht. */

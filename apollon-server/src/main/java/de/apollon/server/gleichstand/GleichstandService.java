@@ -115,6 +115,7 @@ public class GleichstandService {
         Turnier t = turnier(turnierId);
         Map<Long, Auswertung.Stand> staende = auswertung.staende(turnierId);
         List<KlassenStand> klassen = new ArrayList<>(finalklassen(t).stream().map(k -> stand(t, k, staende)).toList());
+        if (t.gesamtfinale() && !t.getKlassen().isEmpty()) klassen.add(gesamtStand(t, staende));
         teams.wettkaempfe(t, staende).forEach(w -> klassen.add(teamStand(t, w)));
         int gebildet = (int) mannschaften.alleImTurnier(turnierId).stream().filter(Mannschaft::isAutomatisch).count();
         return new Uebersicht(t.isFinale(), t.isVereinsmannschaften(), t.gleichstand().bezeichnung(1),
@@ -549,8 +550,24 @@ public class GleichstandService {
             ueberholteZuruecksetzen(turnierId, klasseNummer);
             return;
         }
+        // Das Finale aller Bogenklassen kennt kein Stechen und kein Los
+        if (w == Wettbewerb.GESAMT) return;
         Turnier t = turnier(turnierId);
         teams.wettkampf(t, t.klasse(klasseNummer), w, auswertung.staende(turnierId)).ifPresent(this::ueberholteZuruecksetzen);
+    }
+
+    /**
+     * Finale über alle Bogenklassen (DBSV WKO 7.5). Setzliste nach Bogenfaktor, Gleichstände regelt die Reihenfolge
+     * in {@link de.apollon.server.ergebnis.Gesamtfinale}, deshalb gibt es hier keine Fälle.
+     */
+    private KlassenStand gesamtStand(Turnier t, Map<Long, Auswertung.Stand> staende) {
+        Klasse anker = de.apollon.server.ergebnis.Gesamtfinale.anker(t);
+        var g = de.apollon.server.ergebnis.Gesamtfinale.stand(t, staende);
+        boolean vollstaendig = !g.startberechtigt().isEmpty() && g.fehlend() == 0;
+        return new KlassenStand(anker.getNummer(), "Finale aller Bogenklassen", vollstaendig ? g.groesse() : 0,
+                de.apollon.domain.regelwerk.dbsv.DbsvFinale.GROESSE, g.startberechtigt().size(), false, false, vollstaendig,
+                g.fehlend(), List.of(), List.of(), false, finalmatches.begonnen(anker.getId(), Wettbewerb.GESAMT), null,
+                Wettbewerb.GESAMT, null);
     }
 
     /** Wie {@link #stand} für Mannschaft und Mixed. Größe nach Zahl der gewerteten Teams (Teamfinale.groesse). */
@@ -619,6 +636,8 @@ public class GleichstandService {
     private List<Klasse> finalklassen(Turnier t) {
         if (t.gleichstand().sonderverfahren() == Gleichstandsregel.Sonderverfahren.KO_RUNDE) return t.getKlassen();
         if (!t.isFinale() || !t.runde().finaleMoeglich()) return List.of();
+        // DBSV Parcours: kein Finale je Klasse, sondern eines über alle Bogenklassen (gesamtStand)
+        if (t.gesamtfinale()) return List.of();
         return t.getKlassen().stream().filter(k -> k.getFinalEinzel() > 0).toList();
     }
 

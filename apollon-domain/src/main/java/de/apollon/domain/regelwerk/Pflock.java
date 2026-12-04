@@ -6,6 +6,8 @@ package de.apollon.domain.regelwerk;
  */
 public enum Pflock {
     GELB("Gelb"),
+    /** DBSV WKO 7.2.2. */
+    WEISS("Weiß"),
     BLAU("Blau"),
     ROT("Rot");
 

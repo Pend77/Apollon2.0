@@ -1,4 +1,4 @@
-import { erstesLeeres, laufendeSummen, ohneLuecken, passeKomplett, passensummen, ringe, summe, weiter, zonenFuer } from './pfeile';
+import { erstesLeeres, laufendeSummen, ohneLuecken, passeKomplett, passensummen, ringe, summe, weiter, zonenFuer, vorgabeFuer } from './pfeile';
 
 describe('Pfeil-Eingabe', () => {
   it('rechnet X als 10 und M als 0', () => {
@@ -46,5 +46,16 @@ describe('Pfeil-Eingabe', () => {
     expect(zonenFuer(['wald', 'jagd'], 1)).toBe('wald');
     expect(zonenFuer(['wald', 'jagd'], 3)).toBe('jagd');
     expect(zonenFuer([], 1)).toBeNull();
+  });
+
+  it('nimmt je Durchgang die eigene Vorgabe (DBSV FeWa)', () => {
+    const s = { pfeileProDistanz: 36, pfeileProPasse: 3, pfeilwerte: ['6', 'M'], eingabeart: 'PFEILWERTE', zonen: [] as string[],
+      jeDistanz: [
+        { distanz: 1, pfeile: 36, pfeileProPasse: 3, pfeilwerte: ['6', 'M'], eingabeart: 'PFEILWERTE', zonen: null },
+        { distanz: 2, pfeile: 12, pfeileProPasse: 1, pfeilwerte: [], eingabeart: 'TREFFER_NACH_PFEIL', zonen: 'wald' }] };
+    expect(vorgabeFuer(s, 1)).toEqual({ pfeile: 36, pfeileProPasse: 3, pfeilwerte: ['6', 'M'], zonen: null });
+    expect(vorgabeFuer(s, 2).zonen).toBe('wald');
+    expect(vorgabeFuer(s, 2).pfeile).toBe(12);
+    expect(vorgabeFuer({ ...s, jeDistanz: [] }, 2).pfeile).toBe(36);
   });
 });

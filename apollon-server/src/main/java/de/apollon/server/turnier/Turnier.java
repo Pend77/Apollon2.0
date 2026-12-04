@@ -76,6 +76,12 @@ public class Turnier {
     private String mannschaftsregel;
     private boolean vereinsmannschaften;
 
+    /** Mindestzahl Meldungen für die Klasseneröffnung, null = Vorgabe des Regelwerks (07 Aufgabe B5). */
+    @Column(name = "eroeffnung_mindestens")
+    private Integer eroeffnungMindestens;
+    @Column(name = "eroeffnung_mindestens_jugend")
+    private Integer eroeffnungMindestensJugend;
+
     @Column(name = "einladung_text")
     private String einladungText;
     private String bankverbindung;
@@ -151,6 +157,33 @@ public class Turnier {
 
     /** Gleichstandsregel der Runde. */
     public Gleichstandsregel gleichstand() { return regeln().gleichstand(runde()); }
+
+    /**
+     * Mindestzahlen für die Klasseneröffnung. Nur bei Meisterschaften (DBSV WKO 1.11.2), eigene Werte des Turniers
+     * gehen der Vorgabe des Regelwerks vor.
+     */
+    public de.apollon.domain.regelwerk.Klasseneroeffnung eroeffnung() {
+        if (!meisterschaft) return de.apollon.domain.regelwerk.Klasseneroeffnung.KEINE;
+        var v = regeln().eroeffnung();
+        if (!v.aktiv()) return v;
+        return new de.apollon.domain.regelwerk.Klasseneroeffnung(
+                eroeffnungMindestens != null ? eroeffnungMindestens : v.mindestens(),
+                eroeffnungMindestensJugend != null ? eroeffnungMindestensJugend : v.mindestensJugend(), v.mannschaften());
+    }
+
+    public void setEroeffnung(Integer mindestens, Integer mindestensJugend) {
+        if ((mindestens != null && mindestens < 1) || (mindestensJugend != null && mindestensJugend < 1)) {
+            throw new IllegalArgumentException("Ab wie vielen Meldungen wird eine Klasse eröffnet? Bitte mindestens 1 angeben.");
+        }
+        this.eroeffnungMindestens = mindestens;
+        this.eroeffnungMindestensJugend = mindestensJugend;
+    }
+
+    /** true, wenn statt eines Finales je Klasse eines über alle Bogenklassen geschossen wird (DBSV Parcours, 07 B5). */
+    public boolean gesamtfinale() {
+        return finale && regeln().finale(runde(), de.apollon.domain.finale.Wettbewerb.EINZEL)
+                .map(f -> f.art() == de.apollon.domain.regelwerk.Finalregel.Art.DBSV_PARCOURS).orElse(false);
+    }
 
     /** Erlaubte Größen des Einzelfinales nach dem Regelwerk (07 Aufgabe B4, WA bis 104 mit Freilosen). */
     public java.util.List<Integer> finalgroessen() {

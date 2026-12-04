@@ -67,6 +67,7 @@ public final class Pfeilwertung {
      * @param distanz Nummer der Distanz ab 1 (für Zähler, die nur in einer Distanz gelten)
      */
     public static Auswertung werte(Rundenvorgabe r, int distanz, List<String> pfeile) {
+        r = r.distanz(distanz);
         int ringe = 0;
         int passe = 0;
         List<Integer> passen = new ArrayList<>();

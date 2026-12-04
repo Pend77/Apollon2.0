@@ -223,6 +223,7 @@
               <p class="klein">Stand {{ jetzt }}</p>
             </header>
             @if (e.geaendertNachAbschluss) { <p class="vermerk">{{ vermerk(e.geaendertNachAbschluss) }}</p> }
+            @if (e.einspruchMinuten) { <p class="vermerk">{{ einspruch(e.einspruchMinuten, e.einspruchBis ?? null) }}</p> }
             @for (k of e.klassen; track k.nummer) {
               <h2>{{ k.name }}</h2>
               <table class="drucktabelle">
@@ -230,6 +231,17 @@
                 <tbody>
                   @for (z of k.zeilen; track z.teilnehmerId) {
                     <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.nachname }}, {{ z.vorname }}</td><td>{{ z.verein }}</td><td class="zahl">{{ z.distanzen.join(' / ') }}</td><td class="zahl">{{ z.vollstaendig ? z.ringe : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler1 : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler2 : '' }}</td>@if (e.zaehler3) {<td class="zahl">{{ z.vollstaendig ? z.zaehler3 : '' }}</td>}<td>{{ z.ausFinale ? 'F' : z.kennzeichen }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            }
+            @if (e.gesamtfinale?.length) {
+              <h2>Finale aller Bogenklassen</h2>
+              <table class="drucktabelle">
+                <thead><tr><th>Platz</th><th>Name</th><th>Verein</th><th>Klasse</th></tr></thead>
+                <tbody>
+                  @for (g of e.gesamtfinale; track g.platz + g.name) {
+                    <tr><td>{{ g.platz }}</td><td>{{ g.name }}</td><td>{{ g.verein }}</td><td>{{ g.klasse }}</td></tr>
                   }
                 </tbody>
               </table>

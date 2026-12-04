@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { EingabeApi, EingabeSchuetze, EingabeUebersicht, geraetename, ScheibeDaten, ZaehlerFeld } from '../api/eingabe-api';
+import { vorgabeFuer } from './pfeile';
 
 import { fehlertext } from '../api/turnier-api';
 import { PfeilEingabe } from './pfeil-eingabe';
@@ -154,7 +155,7 @@ export class EingabeScheibe {
   /** Distanz fertig: nächste offene Distanz dieser Scheibe, sonst nächste Scheibe, sonst Übersicht. */
   protected async pfeileFertig(neu: ScheibeDaten): Promise<void> {
     const offen = this.distanzNummern().find((n) => n > this.distanz()
-      && neu.schuetzen.some((x) => x.distanzen >= n && !(x.ergebnisse.find((e) => e.distanz === n)?.pfeile?.length === x.pfeileProDistanz)));
+      && neu.schuetzen.some((x) => x.distanzen >= n && !(x.ergebnisse.find((e) => e.distanz === n)?.pfeile?.length === vorgabeFuer(x, n).pfeile)));
     if (offen) {
       this.distanzWaehlen(offen);
       return;

@@ -24,7 +24,7 @@ export interface Fall {
 }
 
 /** Einzel, Mannschaft oder Mixed (Mannschaft und Mixed nur im Freien). */
-export type Wettbewerb = 'EINZEL' | 'MANNSCHAFT' | 'MIXED';
+export type Wettbewerb = 'EINZEL' | 'MANNSCHAFT' | 'MIXED' | 'GESAMT';
 
 export interface KlassenStand {
   nummer: number;

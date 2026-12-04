@@ -128,7 +128,8 @@ public class FinaleService {
         alle.forEach(k -> staende.put(schluessel(k.nummer(), k.wettbewerb()), k));
         List<KlassenFinale> out = new ArrayList<>();
         for (Klasse k : t.getKlassen()) {
-            if (k.getFinalEinzel() <= 0) continue;
+            // DBSV Parcours: nur das Finale aller Bogenklassen (kommt unten als eigener Wettbewerb)
+            if (k.getFinalEinzel() <= 0 || t.gesamtfinale()) continue;
             GleichstandService.KlassenStand stand = staende.get(schluessel(k.getNummer(), Wettbewerb.EINZEL));
             // Das Büro hat in Wizard 6 "kein Finale" gewählt, oder es sind zu wenige Schützen da
             if (stand != null && stand.vollstaendig() && !stand.groesseFrage() && stand.finalgroesse() == 0) continue;
@@ -173,6 +174,7 @@ public class FinaleService {
         if (groesse <= 0) {
             throw new IllegalArgumentException(wb == Wettbewerb.EINZEL
                     ? "In " + k.getName() + " wird kein Finale geschossen."
+                    : wb == Wettbewerb.GESAMT ? "Für ein Finale braucht es mindestens 4 Schützen ab U18."
                     : "Für ein Finale in " + stand.name() + " braucht es mindestens 4 gewertete Mannschaften.");
         }
         Map<Integer, Gegner> setzliste = setzliste(t, k, wb, groesse);
@@ -319,6 +321,12 @@ public class FinaleService {
     private Map<Integer, Gegner> setzliste(Turnier t, Klasse k, Wettbewerb w, int groesse) {
         Map<Integer, Gegner> out = new HashMap<>();
         Map<Long, Auswertung.Stand> staende = auswertung.staende(t.getId());
+        if (w == Wettbewerb.GESAMT) {
+            // Über alle Bogenklassen nach Bogenfaktor (DBSV WKO 7.5)
+            List<Auswertung.Stand> setz = de.apollon.server.ergebnis.Gesamtfinale.stand(t, staende).setzliste();
+            for (int i = 0; i < Math.min(groesse, setz.size()); i++) out.put(i + 1, new Gegner(setz.get(i).teilnehmer(), null));
+            return out;
+        }
         if (w == Wettbewerb.EINZEL) {
             auswertung.rangliste(t, k, staende, true).stream()
                     .filter(r -> r.platzierung().setzposition() != null && r.platzierung().setzposition() <= groesse)
@@ -355,7 +363,7 @@ public class FinaleService {
         boolean fertig = finale.map(m -> m.getSieger() != null).orElse(false) && bronze.map(m -> m.getSieger() != null).orElse(true);
         String name = stand != null ? stand.name() : k.getName();
         return new KlassenFinale(k.getNummer(), name, w, groesse, f.satzsystem(), f.pfeileProPasse(), f.maxPassen(),
-                w == Wettbewerb.EINZEL ? 0 : Teamfinale.mitglieder(w), !alle.isEmpty(), nichtBereit(stand), runden,
+                w == Wettbewerb.EINZEL || w == Wettbewerb.GESAMT ? 0 : Teamfinale.mitglieder(w), !alle.isEmpty(), nichtBereit(stand), runden,
                 platzierung, fertig, stand == null ? null : stand.hinweis(), f.parcours());
     }
 

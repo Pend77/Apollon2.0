@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { DurchgangPlan, PlanungApi, Scheibenplan, Verteilung } from '../../api/planung-api';
+import { DurchgangPlan, Eroeffnung, Eroeffnungsvorschlag, PlanungApi, Scheibenplan, Verteilung } from '../../api/planung-api';
 import { fehlertext } from '../../api/turnier-api';
 import { Info } from '../shared/info';
 import { WizardRahmen } from '../shared/wizard-rahmen';
@@ -36,6 +36,8 @@ export class ScheibenplanWizard {
   protected readonly auswahl = signal<Auswahl | null>(null);
   protected readonly fehler = signal<string[]>([]);
   protected readonly beschaeftigt = signal(false);
+  /** Klasseneröffnung nach Meldeschluss (DBSV), null = noch nicht geladen. */
+  protected readonly eroeffnung = signal<Eroeffnung | null>(null);
 
   protected readonly schritte = [1, 2, 3, 4];
   protected readonly fragen: Record<number, string> = {
@@ -76,6 +78,7 @@ export class ScheibenplanWizard {
     try {
       const p = await firstValueFrom(this.api.plan(this.turnier()));
       this.plan.set(p);
+      if (start) this.eroeffnung.set(await firstValueFrom(this.api.eroeffnung(this.turnier())));
       if (start) {
         this.proScheibe.set(p.proScheibeVorschlag);
         // Gibt es schon einen Plan, gleich zur Vorschau
@@ -83,6 +86,34 @@ export class ScheibenplanWizard {
       }
     } catch (e) {
       this.fehler.set([fehlertext(e)]);
+    }
+  }
+
+  /** Das Büro übernimmt den Vorschlag: alle Schützen der Klasse starten in der Zielklasse. */
+  protected async zusammenlegen(v: Eroeffnungsvorschlag): Promise<void> {
+    if (!confirm(`Alle aus ${v.klasse} starten in der Klasse ${v.ziel}. Ihre Startplätze werden frei. Übernehmen?`)) return;
+    try {
+      this.eroeffnung.set(await firstValueFrom(this.api.eroeffnungBestaetigen(this.turnier(), v.klasseNummer)));
+      this.fehler.set([]);
+      await this.laden();
+    } catch (e) {
+      this.fehler.set([fehlertext(e)]);
+    }
+  }
+
+  /** Eigene Mindestzahl, leer = Vorgabe des Regelwerks. */
+  protected async mindestzahlAendern(jugend: boolean, wert: string): Promise<void> {
+    const e = this.eroeffnung();
+    if (!e) return;
+    const n = wert.trim() === '' ? null : Number(wert);
+    // Der andere Wert bleibt eigen, wenn er von der Vorgabe abweicht
+    const mindestens = jugend ? (e.mindestens === e.vorgabe ? null : e.mindestens) : n;
+    const mindestensJugend = jugend ? n : (e.mindestensJugend === e.vorgabeJugend ? null : e.mindestensJugend);
+    try {
+      this.eroeffnung.set(await firstValueFrom(this.api.mindestzahlen(this.turnier(), mindestens, mindestensJugend)));
+      this.fehler.set([]);
+    } catch (err) {
+      this.fehler.set([fehlertext(err)]);
     }
   }
 

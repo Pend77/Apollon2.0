@@ -588,3 +588,8 @@ select.klein { min-height: 40px; width: auto; font-size: 0.85rem; }
   .vermerk { border: 1px solid #000; background: none; }
 }
 .tabelle tr.gebrochen td { background: var(--farbe-fehler-hell); }
+
+/* W3: Klasseneröffnung (DBSV) */
+.eroeffnung { margin-bottom: 1.5rem; }
+.eroeffnung .zeile input { max-width: 80px; }
+.eroeffnung .hinweis button { margin-left: 0.5rem; }

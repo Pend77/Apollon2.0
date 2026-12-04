@@ -432,7 +432,7 @@ public final class WaRegelwerk implements Regelwerksdefinition {
         if (runde.disziplin() == Disziplin.DREI_D) return Matchformat.PARCOURS_3D;
         boolean compound = COMPOUND.equals(bogenklasse);
         return switch (wettbewerb) {
-            case EINZEL -> compound ? Matchformat.EINZEL_KUMULATIV : Matchformat.EINZEL_SATZ;
+            case EINZEL, GESAMT -> compound ? Matchformat.EINZEL_KUMULATIV : Matchformat.EINZEL_SATZ;
             case MANNSCHAFT -> compound ? Matchformat.TEAM_KUMULATIV : Matchformat.TEAM_SATZ;
             case MIXED -> compound ? Matchformat.MIXED_KUMULATIV : Matchformat.MIXED_SATZ;
         };

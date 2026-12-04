@@ -13,7 +13,7 @@
     @for (k of u.klassen; track schluessel(k)) {
       <section class="karte" [class.druck-aus]="druck() !== null && druck() !== schluessel(k)">
         <h2>{{ k.name }}
-          <small class="leise">{{ k.finalgroesse ? 'Finale mit ' + k.finalgroesse + (k.wettbewerb === 'EINZEL' ? '' : ' Mannschaften') : k.groesseFrage ? 'Finale offen' : 'kein Finale' }}</small>
+          <small class="leise">{{ k.finalgroesse ? 'Finale mit ' + k.finalgroesse + (k.wettbewerb === 'EINZEL' || k.wettbewerb === 'GESAMT' ? '' : ' Mannschaften') : k.groesseFrage ? 'Finale offen' : 'kein Finale' }}</small>
         </h2>
         @if (k.hinweis) { <div class="hinweis warnung" role="alert"><p>{{ k.hinweis }}</p></div> }
         @if (k.ohneFinale) { <p class="hinweis">{{ k.ohneFinale }}</p> }
@@ -29,6 +29,11 @@
               <button type="button" class="knopf haupt" (click)="groesseWaehlen(k, '4')">Ja, mit Freilos</button>
             </div>
           </div>
+        } @else if (k.wettbewerb === 'GESAMT') {
+          <p class="leise">{{ k.schuetzen }} Schützen ab U18 aus allen Bogenklassen.
+            {{ k.finalgroesse ? 'Die besten ' + k.finalgroesse + ' schießen das Finale.' : 'Für ein Finale braucht es mindestens 4.' }}
+            <app-info text="Gesetzt wird nach dem Ergebnis mal Bogenfaktor, bei Frauen zusätzlich mal 1,1 (WKO 7.5.1). Bei gleichem Wert entscheidet das höhere Ergebnis ohne Faktor." />
+          </p>
         } @else if (k.wettbewerb !== 'EINZEL') {
           <p class="leise">{{ k.schuetzen }} Mannschaften werden gewertet.
             {{ k.finalgroesse ? 'Die besten ' + k.finalgroesse + ' schießen das Finale.' : 'Für ein Finale braucht es mindestens 4.' }}

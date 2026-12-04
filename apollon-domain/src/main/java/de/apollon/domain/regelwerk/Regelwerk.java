@@ -26,13 +26,14 @@ public enum Regelwerk {
 
     /** true, wenn Apollon dieses Regelwerk schon kennt. */
     public boolean verfuegbar() {
-        return this == DSB || this == WA;
+        return this == DSB || this == WA || this == DBSV;
     }
 
     public Regelwerksdefinition definition() {
         return switch (this) {
             case DSB -> DsbRegelwerk.INSTANZ;
             case WA -> de.apollon.domain.regelwerk.wa.WaRegelwerk.INSTANZ;
+            case DBSV -> de.apollon.domain.regelwerk.dbsv.DbsvRegelwerk.INSTANZ;
             default -> throw new IllegalArgumentException("Das Regelwerk " + bezeichnung + " kennt Apollon noch nicht.");
         };
     }

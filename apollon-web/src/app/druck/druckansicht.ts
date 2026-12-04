@@ -118,17 +118,32 @@ export class Druckansicht {
     const was = this.aushangFrage();
     this.aushangFrage.set(null);
     const link = this.pdfLink();
-    if (was === 'pdf' && link) window.open(link, '_blank', 'noopener');
+    // Fenster sofort öffnen, sonst hält der Browser es für ungewollt. Die Adresse folgt nach dem Aushang,
+    // damit das PDF schon das Ende der Einspruchsfrist enthält.
+    const fenster = was === 'pdf' && link ? window.open('about:blank', '_blank') : null;
     if (ja) {
       try {
         await firstValueFrom(this.api.aushang(Number(this.id()), Number(this.durchgang()) || null));
+        // Neu laden, damit die Einspruchsfrist auf dem Ausdruck steht
+        if (this.e()?.einspruchMinuten) {
+          this.e.set(await firstValueFrom(this.api.ergebnisse(Number(this.id()), Number(this.durchgang()) || null)));
+        }
       } catch (e) {
+        fenster?.close();
         this.fehler.set(fehlertext(e));
         return;
       }
     }
+    if (fenster && link) fenster.location.href = link;
     // Nach dem Schließen des Dialogs, damit er nicht mitgedruckt wird
     if (was === 'drucken') setTimeout(() => window.print());
+  }
+
+  /** Ende der Einspruchsfrist auf Seite 1 (DBSV WKO 1.10.4). Gleicher Text wie im PDF. */
+  protected einspruch(minuten: number, bis: string | null): string {
+    if (!bis) return `Einsprüche sind bis ${minuten} Minuten nach dem Aushang möglich.`;
+    const d = new Date(bis);
+    return `Einsprüche sind bis ${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr möglich (${minuten} Minuten nach dem ersten Aushang).`;
   }
 
   protected vermerk(zeitpunkt: string): string {

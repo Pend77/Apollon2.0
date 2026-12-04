@@ -40,11 +40,14 @@ C:\Arbeit\AI\Apollon\ApollonNeu\apollon-domain\src\main\java\de\apollon\domain\p
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-domain\src\main\java\de\apollon\domain\protokoll\Pruefkette.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-domain\src\main\java\de\apollon\domain\regelwerk\Altersgruppe.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-domain\src\main\java\de\apollon\domain\regelwerk\Bogenklasse.java
+C:\Arbeit\AI\Apollon\ApollonNeu\apollon-domain\src\main\java\de\apollon\domain\regelwerk\dbsv\DbsvFinale.java
+C:\Arbeit\AI\Apollon\ApollonNeu\apollon-domain\src\main\java\de\apollon\domain\regelwerk\dbsv\DbsvRegelwerk.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-domain\src\main\java\de\apollon\domain\regelwerk\dbsv\DbsvWertung.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-domain\src\main\java\de\apollon\domain\regelwerk\Disziplin.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-domain\src\main\java\de\apollon\domain\regelwerk\dsb\DsbRegelwerk.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-domain\src\main\java\de\apollon\domain\regelwerk\Eingabeart.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-domain\src\main\java\de\apollon\domain\regelwerk\Entfernungseinheit.java
+C:\Arbeit\AI\Apollon\ApollonNeu\apollon-domain\src\main\java\de\apollon\domain\regelwerk\Eroeffnungsvorschlag.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-domain\src\main\java\de\apollon\domain\regelwerk\Finalregel.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-domain\src\main\java\de\apollon\domain\regelwerk\Gleichstandsregel.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-domain\src\main\java\de\apollon\domain\regelwerk\ifaa\IfaaWertung.java

@@ -23,7 +23,11 @@ public enum Matchformat {
      */
     PARCOURS_FELD(false, 3, 6, 0, 4, 6),
     /** WA 3D: Elimination über 6 Ziele zu 2 Pfeilen (Book 2, 4.5.2.5.2), danach 4 Ziele (4.5.2.6). Werte bis 11. */
-    PARCOURS_3D(false, 2, 6, 0, 4, 11);
+    PARCOURS_3D(false, 2, 6, 0, 4, 11),
+    /** DBSV Feldfinale: 4 Pfeile, einer je Stand, Ringe zählen (WKO 7.5). Feldauflage bis 6. */
+    DBSV_FELD(false, 1, 4, 0, 4, 6),
+    /** DBSV Wald, FeWa und 3D: 4 Pfeile, einer je Stand (WKO 8.6, 9.5, 10.8). Tierbild bis 15. */
+    DBSV_TIER(false, 1, 4, 0, 4, 15);
 
     private final boolean satzsystem;
     private final int pfeileProPasse;
@@ -64,6 +68,6 @@ public enum Matchformat {
 
     /** Ziele statt Passen (Feld und 3D). */
     public boolean parcours() {
-        return this == PARCOURS_FELD || this == PARCOURS_3D;
+        return this == PARCOURS_FELD || this == PARCOURS_3D || this == DBSV_FELD || this == DBSV_TIER;
     }
 }

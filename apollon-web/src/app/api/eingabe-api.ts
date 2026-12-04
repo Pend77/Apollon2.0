@@ -69,6 +69,18 @@ export interface EingabeSchuetze {
   eingabeart: Eingabeart;
   /** Bei Treffer nach Pfeil die Tabelle je Durchgang, die letzte gilt für alle weiteren. Sonst leer. */
   zonen: Zonenwertung[];
+  /** Abweichende Vorgaben je Durchgang, z. B. DBSV FeWa: erst Feldziele, dann Waldziele. Sonst leer. */
+  jeDistanz?: DistanzVorgabe[];
+}
+
+/** Vorgabe eines Durchgangs, wenn die Durchgänge sich unterscheiden. */
+export interface DistanzVorgabe {
+  distanz: number;
+  pfeile: number;
+  pfeileProPasse: number;
+  pfeilwerte: string[];
+  eingabeart: Eingabeart;
+  zonen: Zonenwertung | null;
 }
 
 export interface ScheibeDaten {

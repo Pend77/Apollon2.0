@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, ou
 import { firstValueFrom } from 'rxjs';
 import { EingabeApi, EingabeUebersicht, Eintrag, geraetename, ScheibeDaten } from '../api/eingabe-api';
 import { fehlertext } from '../api/turnier-api';
-import { Cursor, erstesLeeres, laufendeSummen, ohneLuecken, passe, passeKomplett, passenAnzahl, summe, weiter, zonenFuer } from './pfeile';
+import { Cursor, erstesLeeres, laufendeSummen, ohneLuecken, passe, passeKomplett, passenAnzahl, summe, weiter, vorgabeFuer } from './pfeile';
 
 /**
  * W5 elektronische Erfassung: jeder Pfeil wird eingegeben, Passensumme und Gesamtsumme rechnet das Programm.
@@ -127,22 +127,22 @@ export class PfeilEingabe {
    * Pfeile je Passe. Nach SpO hängt sie nur am Turniertyp, ist also auf einer Scheibe für alle gleich.
    * Die Eingabe läuft Passe für Passe über alle Schützen, deshalb ein Wert je Scheibe.
    */
-  protected readonly proPasse = computed(() => this.daten().schuetzen[0]?.pfeileProPasse ?? this.u().pfeileProPasse);
+  protected readonly proPasse = computed(() => (this.daten().schuetzen[0] ? vorgabeFuer(this.daten().schuetzen[0], this.distanz()).pfeileProPasse : undefined) ?? this.u().pfeileProPasse);
   /** Pfeile je Schütze in dieser Distanz aus seiner Rundenvorgabe, 0 = schießt diese Distanz nicht. */
   protected readonly soll = computed(() =>
-    this.daten().schuetzen.map((s) => (s.distanzen >= this.distanz() ? s.pfeileProDistanz : 0)));
+    this.daten().schuetzen.map((s) => (s.distanzen >= this.distanz() ? vorgabeFuer(s, this.distanz()).pfeile : 0)));
   protected readonly passen = computed(() => passenAnzahl(Math.max(0, ...this.soll()), this.proPasse()));
   /** Tastatur mit den erlaubten Werten der Auflage des Schützen, bei dem der Cursor steht. */
   protected readonly tastatur = computed(() => {
     const c = this.cursor();
     const s = c ? this.daten().schuetzen[c.schuetze] : undefined;
-    return s?.pfeilwerte ?? this.u().pfeilwerte;
+    return s ? vorgabeFuer(s, this.distanz()).pfeilwerte : this.u().pfeilwerte;
   });
   /** Zonentabelle des Schützen am Cursor bei Treffer nach Pfeil, sonst null (Tastatur mit Pfeilwerten). */
   protected readonly zonen = computed(() => {
     const c = this.cursor();
     const s = c ? this.daten().schuetzen[c.schuetze] : undefined;
-    return s?.eingabeart === 'TREFFER_NACH_PFEIL' ? zonenFuer(s.zonen, this.distanz()) : null;
+    return s ? vorgabeFuer(s, this.distanz()).zonen : null;
   });
   /** Gewählter Pfeil bei Treffer nach Pfeil (ab 1), null = noch nicht gewählt. */
   protected readonly trefferPfeil = signal<number | null>(null);

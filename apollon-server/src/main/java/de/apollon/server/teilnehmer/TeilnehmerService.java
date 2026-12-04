@@ -429,6 +429,20 @@ public class TeilnehmerService {
      * Dublette heißt: dieselbe Person schon in derselben Klasse. Mit anderem Bogen oder als zweiter Start
      * in einer anderen Klasse darf ein Schütze ohne Rückfrage mehrfach starten.
      */
+    /**
+     * Setzt einen Teilnehmer in eine andere Klasse, z. B. bei der Klasseneröffnung (07 Aufgabe B5). Er verliert
+     * seinen Startplatz, folgt der Startgruppe der Klasse und fällt auf die Auflage der Klasse zurück, wenn seine
+     * dort nicht wählbar ist. Ohne Protokoll, das schreibt der Aufrufer.
+     */
+    void umsetzen(Teilnehmer tn, Klasse neu) {
+        if (tn.getKlasse().getId().equals(neu.getId())) return;
+        pruefeDublette(tn.getTurnier(), tn.getSchuetze(), neu, tn.getId());
+        tn.setKlasse(neu);
+        tn.startplatzLoeschen();
+        if (neu.getDurchgang() != null) tn.setDurchgang(neu.getDurchgang());
+        if (tn.getAuflage() != null && !Auflagen.wahl(tn).contains(tn.getAuflage())) tn.setAuflage(null);
+    }
+
     private void pruefeDublette(Turnier t, Schuetze s, Klasse k, Long ausser) {
         for (Teilnehmer tn : teilnehmer.alleImTurnier(t.getId())) {
             if (tn.getId().equals(ausser) || !tn.getKlasse().getId().equals(k.getId())) continue;
