@@ -39,6 +39,7 @@ de\apollon\domain\finale\Finalbaum.class
 de\apollon\domain\util\QrCode.class
 de\apollon\domain\finale\Matchwertung.class
 de\apollon\domain\mannschaft\Mixedbildung.class
+de\apollon\domain\regelwerk\wa\WaRegelwerk.class
 de\apollon\domain\wertung\Wertungseintrag.class
 de\apollon\domain\mannschaft\Mannschaftswertung.class
 de\apollon\domain\regelwerk\Gleichstandsregel$AnzahlTreffer.class
@@ -77,6 +78,7 @@ de\apollon\domain\ablauf\Station.class
 de\apollon\domain\planung\Wettkampfvorgabe$1.class
 de\apollon\domain\model\Bogenart.class
 de\apollon\domain\regelwerk\dbsv\DbsvWertung.class
+de\apollon\domain\regelwerk\Pflock.class
 de\apollon\domain\planung\Startplatz.class
 de\apollon\domain\planung\Scheibenplan$Belegung.class
 de\apollon\domain\model\Bogenart$1.class
@@ -104,6 +106,7 @@ de\apollon\domain\wertung\Gleichstandsfall$Art.class
 de\apollon\domain\finale\Teamfinale.class
 de\apollon\domain\model\Ergebnis.class
 de\apollon\domain\regelwerk\Disziplin.class
+de\apollon\domain\regelwerk\wa\WaRegelwerk$1.class
 de\apollon\domain\regelwerk\Finalregel.class
 de\apollon\domain\klassen\Klassenschluessel.class
 de\apollon\domain\regelwerk\Klassenvorschlag.class

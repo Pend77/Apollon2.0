@@ -74,13 +74,77 @@ public final class Finaltabelle {
         }
     }
 
+    /** Größter Baum (World Archery 104 mit Freilosen, Book 2, 4.5.1.2). */
+    public static final int MAX_BAUM = 128;
+
+    /**
+     * Größe des Baums: die kleinste Zweierpotenz, in die das Finalfeld passt. World Archery kennt Felder mit
+     * Freilosen, z. B. 24 in einem Baum für 32 (Book 2, 4.5.2.5) oder 104 in einem Baum für 128.
+     *
+     * @return 0 für 0 (kein Finale)
+     */
+    public static int baum(int groesse) {
+        if (groesse <= 0) return 0;
+        if (groesse > MAX_BAUM) throw new IllegalArgumentException("Ein Finalfeld hat höchstens " + MAX_BAUM + " Plätze.");
+        int b = 2;
+        while (b < groesse) b *= 2;
+        return b;
+    }
+
+    /** Wie {@link #vorschlag(int, int)}, mit den Größen des Regelwerks. */
+    public static int vorschlag(int hoechstens, int schuetzen, List<Integer> groessen) {
+        int out = 0;
+        for (int g : groessen) if (g <= hoechstens && g <= schuetzen && g > out) out = g;
+        return out;
+    }
+
+    /** Wie {@link #effektiv(int, Integer, int)}, mit den Größen des Regelwerks. */
+    public static Integer effektiv(int hoechstens, Integer festgelegt, int schuetzen, List<Integer> groessen) {
+        if (hoechstens <= 0 || schuetzen < 2) return 0;
+        if (festgelegt != null) return festgelegt;
+        int v = vorschlag(hoechstens, schuetzen, groessen);
+        return v > 0 ? v : null;
+    }
+
+    /** Wie {@link #pruefeGroesse(int)}, mit den Größen des Regelwerks. 0 heißt kein Finale. */
+    public static void pruefeGroesse(int groesse, List<Integer> groessen) {
+        if (groesse != 0 && !groessen.contains(groesse)) {
+            throw new IllegalArgumentException("Die Finalgröße muss " + aufzaehlung(groessen) + " sein.");
+        }
+    }
+
+    private static String aufzaehlung(List<Integer> g) {
+        if (g.size() == 1) return String.valueOf(g.get(0));
+        return String.join(", ", g.subList(0, g.size() - 1).stream().map(String::valueOf).toList())
+                + " oder " + g.get(g.size() - 1);
+    }
+
+    /**
+     * Erste Runde eines Finalfelds. Setzpositionen über der Größe oder über der Zahl der Teilnehmer fehlen und
+     * ergeben Freilose (World Archery 24 im Baum für 32: Freilose für die besten 8). Bäume über 32 entstehen aus
+     * der Tabelle, indem jede Setzposition s gegen 2n + 1 - s antritt. Wer dabei oben steht, zeigt Book 2 Anhang 3
+     * nur als Bild. Annahme: die bessere Setzposition oben.
+     *
+     * @param groesse Größe des Finalfelds, eine Zweierpotenz bis 32 (SpO) oder eine Größe des Regelwerks mit Freilosen
+     */
     public static List<Paarung> ersteRunde(int groesse, int teilnehmer) {
-        if (!GROESSEN.contains(groesse)) {
+        if (groesse < 4 || groesse > MAX_BAUM) {
             throw new IllegalArgumentException("Finalgröße muss 4, 8, 16 oder 32 sein (SpO 6.1 Klassen).");
         }
+        int baum = baum(groesse);
+        teilnehmer = Math.min(teilnehmer, groesse);
         List<Integer> folge = new ArrayList<>();
         for (int s : SECHZEHNTEL) folge.add(s);
-        while (folge.size() > groesse) {
+        while (folge.size() < baum) {
+            int n = folge.size() * 2;
+            List<Integer> groesser = new ArrayList<>();
+            for (int s : folge) {
+                groesser.add(s);
+                groesser.add(n + 1 - s);
+            }
+            folge = groesser;
+        }
+        while (folge.size() > baum) {
             List<Integer> naechste = new ArrayList<>();
             for (int i = 0; i < folge.size(); i += 2) naechste.add(Math.min(folge.get(i), folge.get(i + 1)));
             folge = naechste;

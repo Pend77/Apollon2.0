@@ -21,13 +21,13 @@ public final class Finalbaum {
         return bogen == Bogenart.COMPOUND ? Matchformat.EINZEL_KUMULATIV : Matchformat.EINZEL_SATZ;
     }
 
+    /** Runden bis zum Finale. Felder mit Freilosen (WA 24) zählen wie ihr Baum (32). */
     public static int runden(int groesse) {
-        Finaltabelle.pruefeGroesse(groesse);
-        return Integer.numberOfTrailingZeros(groesse);
+        return Integer.numberOfTrailingZeros(Finaltabelle.baum(groesse));
     }
 
     public static int matches(int groesse, int runde) {
-        return runde == 0 ? 1 : groesse >> runde;
+        return runde == 0 ? 1 : Finaltabelle.baum(groesse) >> runde;
     }
 
     /** Sieger eines Matches: Match 1 und 2 gehen in Match 1 der nächsten Runde (A und B), 3 und 4 in Match 2 usw. */
@@ -49,7 +49,7 @@ public final class Finalbaum {
             case 2 -> "Halbfinale";
             case 4 -> "Viertelfinale";
             case 8 -> "Achtelfinale";
-            default -> "1/16-Finale";
+            default -> "1/" + matches(groesse, runde) + "-Finale";
         };
     }
 

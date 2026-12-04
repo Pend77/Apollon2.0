@@ -38,7 +38,7 @@ export class GleichstaendeSeite {
     (this.u()?.klassen ?? []).filter((k) => k.vollstaendig && (k.groesseFrage || k.faelle.some((f) => !f.erledigt))).length);
 
   /** Erlaubte Größen des Finalfelds (SpO 6.1). */
-  protected readonly groessen = [4, 8, 16, 32];
+  protected readonly groessen = computed(() => this.u()?.finalgroessen ?? [4, 8, 16, 32]);
 
   protected async groesseWaehlen(k: KlassenStand, wert: string): Promise<void> {
     const groesse = wert === '' ? null : Number(wert);

@@ -14,7 +14,7 @@ Legende Spalte "Neu":
 | Pro Turnier eine neue Apollon-Kopie anlegen (3) | W1 | Ein Programm verwaltet beliebig viele Turniere. Kopieren entfällt. |
 | Gruppe 1 laden vor Neuanlage (3.1) | ENTFÄLLT | Kein "aktuelle Gruppe"-Zustand mehr. Alles ist immer sichtbar. |
 | Turniertyp Halle, Freiluft, Feld, 3D (3.1) | W1 Schritt 1 | Mit Bild und Erklärung. Typwechsel löscht nichts mehr unbemerkt. |
-| (neu) Regelwerk DSB, World Archery, DBSV, IFAA (DFBV) und seine Runden | W1 Schritt 1 (07 B7) | Alle Regeln über `Regelwerksdefinition` im Fachkern (07 B1). Runden, Bogenklassen und Altersgruppen sind Daten des Regelwerks, Klassen werden als Schlüssel gespeichert (07 B2). Wertung, Zähler und Gleichstand über die Rundenvorgabe, Eingabe „Treffer nach Pfeil“, K.O.-Runde in W6 (07 B3). Bisher nur DSB umgesetzt. |
+| (neu) Regelwerk DSB, World Archery, DBSV, IFAA (DFBV) und seine Runden | W1 Schritt 1 (07 B7) | Alle Regeln über `Regelwerksdefinition` im Fachkern (07 B1). Runden, Bogenklassen und Altersgruppen sind Daten des Regelwerks, Klassen werden als Schlüssel gespeichert (07 B2). Wertung, Zähler und Gleichstand über die Rundenvorgabe, Eingabe „Treffer nach Pfeil“, K.O.-Runde in W6 (07 B3). Umgesetzt sind DSB und World Archery (07 B4, `regelwerk/wa/WaRegelwerk`). |
 | Anzahl Durchgänge, max. 6 (3.1) | W1 Schritt 3 | |
 | Option Meisterschaft (3.1) | W1 Schritt 4 | Als Frage formuliert. Schaltet Geburtsdatum als Pflicht, Abmeldung, Quali-Prüfung. |
 | Option Terminals (3.1, 12) | W5 | Ersetzt durch Handys und Tablets im Browser (entschieden). |

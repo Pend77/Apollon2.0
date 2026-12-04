@@ -83,3 +83,36 @@ Zwischenstand Server und Oberfläche (Test `WertungAllgemeinEingabeTest` grün):
 Offen nach B3:
 - `PlausibilitaetController` prüft weiter nur nach DSB über den Turniertyp. Die Eingabe nutzt `/eingabe/pruefen`.
 - `Turniertyp` wird noch nicht `@Deprecated` gesetzt, weil `Wettkampfvorgabe` und die DSB-Tests ihn brauchen. Das folgt, wenn B4 bis B6 eigene Rundenvorgaben haben.
+
+Stand: erledigt, committet als „B3: Allgemeine Wertung und Gleichstand“.
+
+## B4: World Archery
+
+Stand: erledigt, committet als „B4: World Archery“.
+
+Zwischenstand Fachkern (grün, 150 Tests):
+- `regelwerk/wa/WaRegelwerk` mit den Runden 18 m Halle, 18 m im Freien, 72 Pfeile im Freien, 1440 Runde (nur frei, ohne Entfernung und Auflage je Klasse), Feld und 3D.
+- Bogenarten Recurve, Compound, Barebow, Langbogen, Traditional nach Book 2, 4.3. Klassen U15, U18, U21, allgemein und 50+ nach dem Jahr des Geburtstags (4.2). Kürzel wie `RU18W` als Klassennummer (4.4).
+- Entfernungen und Auflagen im Freien nach 4.5.1.1, Pflöcke im Feld und 3D (neuer Typ `regelwerk/Pflock`, `Regelwerksdefinition.pflock`). Gleicher Pflock heißt gleiche Gruppe.
+- `Regelwerksdefinition.hinweis(runde, bogenklasse)`: Langbogen und Traditional im Feld nur Freizeitrunde.
+- Gleichstand über die Schemata des DSB (gleiche Reihenfolge, Book 3, 12.5.1 und Book 4, 22.3.1).
+- Finale: `Finaltabelle` und `Finalbaum` kennen jetzt Felder mit Freilosen (24 im Baum für 32, 104 im Baum für 128). Größen je Regelwerk über `Finaltabelle.vorschlag/effektiv/pruefeGroesse(..., groessen)`.
+- `Matchformat.PARCOURS_FELD` und `PARCOURS_3D`: 6 Ziele, in Halbfinale und Medaillen 4 (`maxPassen(finalrunde)`, `Matchwertung.werte(f, finalrunde, ...)`), Höchstwert je Pfeil 6 bzw. 11.
+- `Regelwerk.WA` ist verfügbar.
+
+Annahmen B4 (im Javadoc von `WaRegelwerk`):
+- „10er“ schließt X ein.
+- Feld und 3D nur U18, U21 und allgemein. Pflock für U15 wie U18, für 50+ wie allgemein.
+- Teamfinale auf der Scheibe mit 4, 8 oder 16 Teams wie DSB. Im Feld und 3D kein Teamfinale (Team aus je einer Bogenart fehlt).
+- Bäume über 32: die bessere Setzposition steht oben.
+- Eine Meisterschaft gilt als internationales Turnier (nur Dreifach- bzw. 6-Ring-Auflage).
+
+Zwischenstand Server und Oberfläche (Test `WaTurnierTest` grün):
+- `Turnier.finalgroessen()`, `finalVorschlag()`, `pruefeFinalgroesse()` nach dem Regelwerk. W1 schlägt bei WA 104 als Obergrenze vor, W6 bietet die Größen des Regelwerks an (`finalgroessen` in der Übersicht).
+- `FinaleService` wertet jedes Match mit den Passen seiner Runde (`maxPassen`, `maxProPasse` je Match, `parcours` je Klasse). W7 schreibt dann „Ziel“ statt „Passe“.
+- Höhermeldung gilt nur beim DSB. Ein Bogen aus dem Stamm, den die Runde nicht kennt, wird über `bogenklasseAusText` übersetzt (Blankbogen wird Barebow).
+
+Offen nach B4:
+- Mannschaften im Feld und 3D nach WA (je ein Schütze jeder Bogenart) und deren Finale.
+- Bei weniger als 16 Schützen im Feld fragt W6 nach der Größe (Book 2 lässt dann alle ins Finale).
+- Hinweis zum Langbogen im Feld erscheint im Fachkern (`hinweis`), die Anzeige in W1 kommt mit B7.

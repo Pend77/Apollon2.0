@@ -253,7 +253,8 @@ public class TeilnehmerService {
 
     /** Höhermeldung des Schützen für das Sportjahr des Turniers oder null. */
     public Altersklasse hoehermeldung(Schuetze s, Turnier t) {
-        if (s.getId() == null) return null;
+        // Höhermeldung gibt es nur beim DSB (07 Aufgabe B7.4)
+        if (s.getId() == null || t.getRegelwerk() != de.apollon.domain.regelwerk.Regelwerk.DSB) return null;
         return hoehermeldungen.findBySchuetzeIdAndSportjahr(s.getId(), t.getSportjahr())
                 .map(de.apollon.server.stamm.Hoehermeldung::getAltersklasse).orElse(null);
     }
@@ -447,7 +448,9 @@ public class TeilnehmerService {
         // Der Bogen aus dem Stamm kann aus einem anderen Regelwerk stammen
         if (bogen != null && t.regeln().bogenklassen(t.runde()).stream().noneMatch(b -> b.schluessel().equals(gewaehlt))) {
             if (a.bogen() != null) throw new IllegalArgumentException("Den Bogen " + bogen + " gibt es bei " + t.runde().name() + " nicht.");
-            bogen = null;
+            // z. B. Blankbogen aus dem Stamm ist bei World Archery Barebow
+            bogen = t.regeln().bogenklasseAusText(gewaehlt)
+                    .filter(b -> t.regeln().bogenklassen(t.runde()).contains(b)).map(b -> b.schluessel()).orElse(null);
         }
         if (bogen == null) throw new IllegalArgumentException("Mit welchem Bogen schießt " + s.getVorname() + "?");
         Klassenvorschlag v = klassenvorschlag(t, bogen, s.getGeschlecht(),

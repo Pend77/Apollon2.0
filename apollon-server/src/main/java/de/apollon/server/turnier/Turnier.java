@@ -151,6 +151,24 @@ public class Turnier {
 
     /** Gleichstandsregel der Runde. */
     public Gleichstandsregel gleichstand() { return regeln().gleichstand(runde()); }
+
+    /** Erlaubte Größen des Einzelfinales nach dem Regelwerk (07 Aufgabe B4, WA bis 104 mit Freilosen). */
+    public java.util.List<Integer> finalgroessen() {
+        return regeln().finale(runde(), de.apollon.domain.finale.Wettbewerb.EINZEL)
+                .map(de.apollon.domain.regelwerk.Finalregel::groessen).orElse(Finaltabelle.GROESSEN);
+    }
+
+    /** Obergrenze, die Wizard 1 vorschlägt ("so viele wie passen"). */
+    public int finalVorschlag() {
+        return regeln().finale(runde(), de.apollon.domain.finale.Wettbewerb.EINZEL)
+                .map(de.apollon.domain.regelwerk.Finalregel::vorschlag).orElse(Finaltabelle.GROESSE_VORSCHLAG);
+    }
+
+    /** 0 heißt kein Finale. Beim DSB mit der Meldung nach SpO 6.1. */
+    public void pruefeFinalgroesse(int groesse) {
+        if (regelwerk == Regelwerk.DSB) Finaltabelle.pruefeGroesse(groesse);
+        else Finaltabelle.pruefeGroesse(groesse, finalgroessen());
+    }
     public LocalDate getDatum() { return datum; }
     public String getOrt() { return ort; }
     public String getVeranstalter() { return veranstalter; }
@@ -251,7 +269,7 @@ public class Turnier {
      * @param durchgang in welchem Durchgang die Klasse schießt, null = frei
      */
     public void klasseHinzufuegen(Wettkampfklasse k, int finalgroesse, Integer durchgang) {
-        Finaltabelle.pruefeGroesse(finalgroesse);
+        pruefeFinalgroesse(finalgroesse);
         if (durchgang != null && (durchgang < 1 || durchgang > durchgaenge)) {
             throw new IllegalArgumentException(k.name() + ": Das Turnier hat nur " + durchgaenge
                     + (durchgaenge == 1 ? " Startgruppe." : " Startgruppen."));

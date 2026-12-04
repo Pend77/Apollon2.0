@@ -34,6 +34,10 @@ export interface MatchDaten {
   /** Pfeile im Stechen je Teammitglied. */
   stechenA: number[];
   stechenB: number[];
+  /** Passen bzw. Ziele dieses Matches (Feld und 3D: 4 in den Finalrunden). */
+  maxPassen?: number;
+  /** Höchste Ringzahl einer Passe bzw. eines Ziels. */
+  maxProPasse?: number;
 }
 
 export interface KlassenFinale {
@@ -53,6 +57,8 @@ export interface KlassenFinale {
   runden: { runde: number; name: string; matches: MatchDaten[] }[];
   platzierung: { platz: number; name: string; verein: string | null }[];
   fertig: boolean;
+  /** Feld und 3D (World Archery): eine Passe ist ein Ziel. */
+  parcours?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })

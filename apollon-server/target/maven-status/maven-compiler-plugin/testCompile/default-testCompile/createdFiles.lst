@@ -7,6 +7,7 @@ de\apollon\server\api\PdfControllerTest.class
 de\apollon\server\api\RegelwerkAnlageTest.class
 de\apollon\server\api\MeisterschaftAblaufTest.class
 de\apollon\server\api\EingabeControllerTest.class
+de\apollon\server\api\WaTurnierTest.class
 de\apollon\server\api\SportjahrTest.class
 de\apollon\server\api\TurnierWizardControllerTest.class
 de\apollon\server\api\WertungAllgemeinEingabeTest.class

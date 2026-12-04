@@ -206,7 +206,7 @@ class TurnierWizardController {
                 .collect(Collectors.toMap(Wettkampfklasse::kennung, w -> w));
         if (a.klassen() == null) {
             regeln.katalog(t.runde(), a.meisterschaft() ? t.getEbene() : null)
-                    .forEach(k -> t.klasseHinzufuegen(k, a.finale() ? Finaltabelle.GROESSE_VORSCHLAG : 0));
+                    .forEach(k -> t.klasseHinzufuegen(k, a.finale() ? t.finalVorschlag() : 0));
         } else {
             if (a.klassen().isEmpty()) throw new IllegalArgumentException("Bitte mindestens eine Klasse auswählen.");
             for (KlassenAngabe ka : a.klassen()) {
@@ -215,7 +215,7 @@ class TurnierWizardController {
                     throw new IllegalArgumentException("Die Klasse " + bezeichnung(regeln, ka.kennung()) + " gibt es bei "
                             + t.runde().name() + " nicht.");
                 }
-                t.klasseHinzufuegen(k, ka.finalgroesse() == null ? Finaltabelle.GROESSE_VORSCHLAG : ka.finalgroesse(), ka.durchgang());
+                t.klasseHinzufuegen(k, ka.finalgroesse() == null ? t.finalVorschlag() : ka.finalgroesse(), ka.durchgang());
             }
         }
 

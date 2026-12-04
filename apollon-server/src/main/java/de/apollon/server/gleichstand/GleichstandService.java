@@ -74,7 +74,7 @@ public class GleichstandService {
      */
     public record Uebersicht(boolean finale, boolean vereinsmannschaften, String zaehler1, String zaehler2,
                              List<KlassenStand> klassen, int vereinsmannschaftenGebildet, boolean mixedMoeglich,
-                             int mixedGebildet, String zaehler3) {
+                             int mixedGebildet, String zaehler3, List<Integer> finalgroessen) {
     }
 
     private final TurnierRepository turniere;
@@ -119,7 +119,7 @@ public class GleichstandService {
         int gebildet = (int) mannschaften.alleImTurnier(turnierId).stream().filter(Mannschaft::isAutomatisch).count();
         return new Uebersicht(t.isFinale(), t.isVereinsmannschaften(), t.gleichstand().bezeichnung(1),
                 t.gleichstand().bezeichnung(2), klassen, gebildet, Teamauswertung.aktiv(t),
-                mannschaften.mixedImTurnier(turnierId).size(), t.gleichstand().bezeichnung(3));
+                mannschaften.mixedImTurnier(turnierId).size(), t.gleichstand().bezeichnung(3), t.finalgroessen());
     }
 
     /**
@@ -337,8 +337,8 @@ public class GleichstandService {
                 : "Ein Ergebnis wurde nach Stechen oder Los geändert. Bitte neu klären.";
         List<Fall> faelle = new ArrayList<>();
         Integer effektiv = vollstaendig
-                ? Finaltabelle.effektiv(k.getFinalEinzel(), k.getFinalFestgelegt(), inKlasse.size())
-                : Integer.valueOf(Finaltabelle.vorschlag(k.getFinalEinzel(), inKlasse.size()));
+                ? Finaltabelle.effektiv(k.getFinalEinzel(), k.getFinalFestgelegt(), inKlasse.size(), t.finalgroessen())
+                : Integer.valueOf(Finaltabelle.vorschlag(k.getFinalEinzel(), inKlasse.size(), t.finalgroessen()));
         int groesse = effektiv == null ? 0 : effektiv;
         if (vollstaendig && groesse > 0) {
             Map<String, Auswertung.Stand> nachId = inKlasse.stream()

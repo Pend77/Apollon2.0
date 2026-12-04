@@ -24,13 +24,22 @@ public final class Matchwertung {
     }
 
     public static Matchstand werte(Matchformat f, List<Integer> passenA, List<Integer> passenB, Seite stechenSieger) {
+        return werte(f, false, passenA, passenB, stechenSieger);
+    }
+
+    /**
+     * @param finalrunde Halbfinale, Finale oder Platz 3. Bei Feld und 3D (WA) sind das 4 statt 6 Ziele.
+     */
+    public static Matchstand werte(Matchformat f, boolean finalrunde, List<Integer> passenA, List<Integer> passenB,
+                                   Seite stechenSieger) {
+        int maxPassen = f.maxPassen(finalrunde);
         if (passenA.size() != passenB.size()) {
             throw new IllegalArgumentException("Beide Seiten brauchen gleich viele Passen.");
         }
-        if (passenA.size() > f.maxPassen()) {
-            throw new IllegalArgumentException("Höchstens " + f.maxPassen() + " Passen in diesem Format.");
+        if (passenA.size() > maxPassen) {
+            throw new IllegalArgumentException("Höchstens " + maxPassen + (f.parcours() ? " Ziele" : " Passen") + " in diesem Format.");
         }
-        int max = f.pfeileProPasse() * 10;
+        int max = f.pfeileProPasse() * f.maxProPfeil();
         int a = 0;
         int b = 0;
         for (int i = 0; i < passenA.size(); i++) {
@@ -55,9 +64,9 @@ public final class Matchwertung {
         if (f.satzsystem()) {
             if (a >= f.siegSatzpunkte()) return new Matchstand(Status.ENTSCHIEDEN, a, b, n, Seite.A);
             if (b >= f.siegSatzpunkte()) return new Matchstand(Status.ENTSCHIEDEN, a, b, n, Seite.B);
-            if (n < f.maxPassen()) return new Matchstand(Status.LAEUFT, a, b, n, null);
+            if (n < maxPassen) return new Matchstand(Status.LAEUFT, a, b, n, null);
         } else {
-            if (n < f.maxPassen()) return new Matchstand(Status.LAEUFT, a, b, n, null);
+            if (n < maxPassen) return new Matchstand(Status.LAEUFT, a, b, n, null);
             if (a != b) return new Matchstand(Status.ENTSCHIEDEN, a, b, n, a > b ? Seite.A : Seite.B);
         }
         // Gleichstand nach allen Passen

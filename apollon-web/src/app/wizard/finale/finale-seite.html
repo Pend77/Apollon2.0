@@ -11,7 +11,7 @@
       <section class="karte" [class.druck-aus]="druck() !== null && druck() !== schluessel(k)">
         <h2>{{ k.name }}
           <small class="leise">
-            {{ k.satzsystem ? 'Satzsystem, ' + k.pfeileProPasse + ' Pfeile je Satz' : k.maxPassen + ' Passen zu ' + k.pfeileProPasse + ' Pfeilen, Ringe zählen' }}
+            {{ k.satzsystem ? 'Satzsystem, ' + k.pfeileProPasse + ' Pfeile je Satz' : k.maxPassen + (k.parcours ? ' Ziele zu ' : ' Passen zu ') + k.pfeileProPasse + ' Pfeilen, Ringe zählen' }}
           </small>
           <app-info [text]="k.satzsystem
             ? (k.wettbewerb === 'EINZEL'
@@ -74,13 +74,13 @@
       @if (b.match.a?.mitglieder?.length || b.match.b?.mitglieder?.length) {
         <p class="leise">{{ b.match.a?.mitglieder?.join(', ') }} gegen {{ b.match.b?.mitglieder?.join(', ') }}</p>
       }
-      <p class="leise">{{ b.klasse.satzsystem ? 'Ringe je Satz' : 'Ringe je Passe' }}, höchstens {{ b.klasse.pfeileProPasse * 10 }}</p>
+      <p class="leise">{{ b.klasse.satzsystem ? 'Ringe je Satz' : b.klasse.parcours ? 'Ringe je Ziel' : 'Ringe je Passe' }}, höchstens {{ b.match.maxProPasse ?? b.klasse.pfeileProPasse * 10 }}</p>
       <table class="passen">
         <thead><tr><th></th><th>{{ b.match.a?.name }}</th><th>{{ b.match.b?.name }}</th></tr></thead>
         <tbody>
           @for (x of b.a; track $index; let i = $index) {
             <tr>
-              <th>{{ b.klasse.satzsystem ? 'Satz' : 'Passe' }} {{ i + 1 }}</th>
+              <th>{{ b.klasse.satzsystem ? 'Satz' : b.klasse.parcours ? 'Ziel' : 'Passe' }} {{ i + 1 }}</th>
               <td><input type="text" inputmode="numeric" maxlength="2" [value]="b.a[i]" (input)="setze('a', i, $any($event.target).value)" /></td>
               <td><input type="text" inputmode="numeric" maxlength="2" [value]="b.b[i]" (input)="setze('b', i, $any($event.target).value)" /></td>
             </tr>

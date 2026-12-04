@@ -42,7 +42,7 @@
             </span>
             <select [disabled]="k.finaleBegonnen" (change)="groesseWaehlen(k, wert($event))">
               <option value="" [selected]="!k.groesseGeaendert">passend zu {{ k.schuetzen }} Schützen</option>
-              @for (n of groessen; track n) {
+              @for (n of groessen(); track n) {
                 <option [value]="n" [selected]="k.groesseGeaendert && k.finalgroesse === n">{{ n }}</option>
               }
               <option value="0" [selected]="k.groesseGeaendert && k.finalgroesse === 0">kein Finale</option>

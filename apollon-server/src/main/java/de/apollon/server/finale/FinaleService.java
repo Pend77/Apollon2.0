@@ -47,7 +47,7 @@ public class FinaleService {
     public record MatchDaten(long id, int runde, int nummer, Integer scheibe, Seitendaten a, Seitendaten b,
                              List<Integer> passenA, List<Integer> passenB, Matchwertung.Status status,
                              int punkteA, int punkteB, Seite sieger, boolean bereit, boolean freilos, int version,
-                             List<Integer> stechenA, List<Integer> stechenB) {
+                             List<Integer> stechenA, List<Integer> stechenB, int maxPassen, int maxProPasse) {
     }
 
     public record Runde(int runde, String name, List<MatchDaten> matches) {
@@ -59,10 +59,13 @@ public class FinaleService {
 
     /**
      * @param stechenPfeile Pfeile je Team im Stechen (Mannschaft 3, Mixed 2), beim Einzel 0
+     * @param maxPassen     Passen bzw. Ziele in der ersten Runde, Finalrunden siehe MatchDaten
+     * @param parcours      true im Feld und 3D (World Archery): eine Passe ist ein Ziel
      */
     public record KlassenFinale(int nummer, String name, Wettbewerb wettbewerb, int groesse, boolean satzsystem,
                                 int pfeileProPasse, int maxPassen, int stechenPfeile, boolean erstellt, String nichtBereit,
-                                List<Runde> runden, List<Endplatz> platzierung, boolean fertig, String hinweis) {
+                                List<Runde> runden, List<Endplatz> platzierung, boolean fertig, String hinweis,
+                                boolean parcours) {
     }
 
     /** Wer in der Setzliste steht: ein Teilnehmer oder eine Mannschaft. */
@@ -248,7 +251,8 @@ public class FinaleService {
             throw new IllegalArgumentException("Das nächste Match hat schon begonnen. Dieses Ergebnis lässt sich nicht mehr ändern.");
         }
         Matchformat f = format(k, w);
-        boolean gleichNachPassen = Matchwertung.werte(f, passenA, passenB, null).status() == Matchwertung.Status.STECHEN_NOETIG;
+        boolean finalrunde = finalrunde(groesse, m.getRunde());
+        boolean gleichNachPassen = Matchwertung.werte(f, finalrunde, passenA, passenB, null).status() == Matchwertung.Status.STECHEN_NOETIG;
         Seite stechen = stechenSieger;
         boolean mitPfeilen = w != Wettbewerb.EINZEL && gleichNachPassen && stechenA != null && !stechenA.isEmpty();
         if (mitPfeilen) {
@@ -257,7 +261,7 @@ public class FinaleService {
                 throw new IllegalArgumentException("Beide Teams haben im Stechen gleich viele Ringe. Wessen Pfeil liegt näher am Zentrum?");
             }
         }
-        Matchwertung.Matchstand s = Matchwertung.werte(f, passenA, passenB, stechen);
+        Matchwertung.Matchstand s = Matchwertung.werte(f, finalrunde, passenA, passenB, stechen);
         boolean entschieden = s.status() == Matchwertung.Status.ENTSCHIEDEN;
         String vorher = matchstand(m);
         m.setPassen(passenA, passenB, entschieden ? stechen : null);
@@ -352,24 +356,30 @@ public class FinaleService {
         String name = stand != null ? stand.name() : k.getName();
         return new KlassenFinale(k.getNummer(), name, w, groesse, f.satzsystem(), f.pfeileProPasse(), f.maxPassen(),
                 w == Wettbewerb.EINZEL ? 0 : Teamfinale.mitglieder(w), !alle.isEmpty(), nichtBereit(stand), runden,
-                platzierung, fertig, stand == null ? null : stand.hinweis());
+                platzierung, fertig, stand == null ? null : stand.hinweis(), f.parcours());
     }
 
     private Runde runde(int groesse, int r, List<Finalmatch> alle, Matchformat f) {
         return new Runde(r, Finalbaum.rundenname(groesse, r), alle.stream().filter(m -> m.getRunde() == r)
-                .sorted(Comparator.comparingInt(Finalmatch::getNummer)).map(m -> daten(m, f)).toList());
+                .sorted(Comparator.comparingInt(Finalmatch::getNummer)).map(m -> daten(m, f, finalrunde(groesse, r))).toList());
     }
 
-    private static MatchDaten daten(Finalmatch m, Matchformat f) {
+    /** Halbfinale, Finale und Platz 3. Dort schießen Feld und 3D (World Archery) 4 statt 6 Ziele. */
+    private static boolean finalrunde(int groesse, int runde) {
+        return runde == 0 || runde >= Finalbaum.runden(groesse) - 1;
+    }
+
+    private static MatchDaten daten(Finalmatch m, Matchformat f, boolean finalrunde) {
         boolean bereit = m.hatA() && m.hatB();
         boolean freilos = m.getRunde() == 1 && m.getSieger() != null && !m.hatB();
         Matchwertung.Matchstand s = bereit
-                ? Matchwertung.werte(f, m.getPassenA(), m.getPassenB(), m.getStechenSieger())
+                ? Matchwertung.werte(f, finalrunde, m.getPassenA(), m.getPassenB(), m.getStechenSieger())
                 : new Matchwertung.Matchstand(freilos ? Matchwertung.Status.ENTSCHIEDEN : Matchwertung.Status.LAEUFT, 0, 0, 0, m.getSieger());
         return new MatchDaten(m.getId(), m.getRunde(), m.getNummer(), m.getScheibe(),
                 seite(m.getTeilnehmerA(), m.getMannschaftA(), m.getSetzA()),
                 seite(m.getTeilnehmerB(), m.getMannschaftB(), m.getSetzB()), m.getPassenA(), m.getPassenB(), s.status(),
-                s.punkteA(), s.punkteB(), m.getSieger(), bereit, freilos, m.getVersion(), m.getStechenA(), m.getStechenB());
+                s.punkteA(), s.punkteB(), m.getSieger(), bereit, freilos, m.getVersion(), m.getStechenA(), m.getStechenB(),
+                f.maxPassen(finalrunde), f.pfeileProPasse() * f.maxProPfeil());
     }
 
     private static Seitendaten seite(Teilnehmer t, Mannschaft m, Integer setz) {

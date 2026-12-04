@@ -62,7 +62,7 @@ export class FinaleSeite {
 
   protected oeffnen(k: KlassenFinale, m: MatchDaten): void {
     if (!m.bereit) return;
-    const zeilen = Math.min(k.maxPassen, Math.max(m.passenA.length + 1, 1));
+    const zeilen = Math.min(m.maxPassen ?? k.maxPassen, Math.max(m.passenA.length + 1, 1));
     const a = Array.from({ length: zeilen }, (_, i) => m.passenA[i]?.toString() ?? '');
     const b = Array.from({ length: zeilen }, (_, i) => m.passenB[i]?.toString() ?? '');
     this.dialogFehler.set(null);

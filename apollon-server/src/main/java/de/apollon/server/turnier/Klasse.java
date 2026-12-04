@@ -149,7 +149,7 @@ public class Klasse {
     public Integer getFinalFestgelegt() { return finalFestgelegt; }
 
     public void setFinalFestgelegt(Integer groesse) {
-        de.apollon.domain.finale.Finaltabelle.pruefeGroesse(groesse == null ? 0 : groesse);
+        turnier.pruefeFinalgroesse(groesse == null ? 0 : groesse);
         this.finalFestgelegt = groesse;
     }
     public Integer getDurchgang() { return durchgang; }

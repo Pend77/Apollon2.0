@@ -56,6 +56,8 @@ export interface GleichstandUebersicht {
   zaehler1: string;
   zaehler2: string;
   zaehler3?: string | null;
+  /** Erlaubte Größen des Einzelfinales nach dem Regelwerk (07 B4). */
+  finalgroessen?: number[];
   klassen: KlassenStand[];
   vereinsmannschaftenGebildet: number;
   /** Mixed-Teams können gebildet werden (Finale und Mannschaften im Freien). */

@@ -34,6 +34,18 @@ public interface Regelwerksdefinition {
     /** Bogenklassen, die in dieser Runde ausgeschrieben werden. */
     List<Bogenklasse> bogenklassen(Runde runde);
 
+    /**
+     * Hinweis zu einer Bogenklasse in dieser Runde, z. B. WA Langbogen im Feld nur in Freizeitrunden. Sonst null.
+     */
+    default String hinweis(Runde runde, String bogenklasse) {
+        return null;
+    }
+
+    /** Pflock im Feld und im 3D, leer auf der Scheibe oder wenn das Regelwerk keine Pflöcke kennt. */
+    default Optional<Pflock> pflock(Runde runde, Klassenkennung k) {
+        return Optional.empty();
+    }
+
     /** Alle Bogenklassen des Regelwerks über alle Runden. */
     List<Bogenklasse> bogenklassen();
 
