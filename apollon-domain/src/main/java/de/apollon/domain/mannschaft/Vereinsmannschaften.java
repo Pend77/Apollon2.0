@@ -1,7 +1,7 @@
 package de.apollon.domain.mannschaft;
 
 import de.apollon.domain.model.Ergebnis;
-import de.apollon.domain.model.Wertungsschema;
+import de.apollon.domain.model.Ergebnisvergleich;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -31,7 +31,7 @@ public final class Vereinsmannschaften {
     private Vereinsmannschaften() {
     }
 
-    public static List<Vorschlag> bilde(List<Kandidat> kandidaten, int groesse, Wertungsschema schema) {
+    public static List<Vorschlag> bilde(List<Kandidat> kandidaten, int groesse, Ergebnisvergleich schema) {
         if (groesse < 2) throw new IllegalArgumentException("Mannschaftsgröße mindestens 2");
         Map<String, List<Kandidat>> jeVerein = new LinkedHashMap<>();
         Map<String, String> anzeigeName = new LinkedHashMap<>();

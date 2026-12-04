@@ -108,15 +108,14 @@ public class DruckService {
         for (Dokument d : Dokument.values()) {
             if (d.nurMeisterschaft && !t.isMeisterschaft()) continue;
             if (d == Dokument.MANNSCHAFTEN && !t.isMannschaften()) continue;
-            if (d == Dokument.AUFLAGENPLAN && t.getTyp() != de.apollon.domain.model.Turniertyp.HALLE
-                    && t.getTyp() != de.apollon.domain.model.Turniertyp.FREILUFT) continue;
+            if (d == Dokument.AUFLAGENPLAN && t.runde().parcours()) continue;
             dokumente.add(new DokumentDaten(d.name(), d.titel, d.pflicht, gedruckt.contains(d.name())));
         }
 
         String wort = ScheibenplanService.wort(t);
-        TurnierKopf kopf = new TurnierKopf(t.getName(), t.getGesamttitel(), t.getTyp().name(), t.getTyp().bezeichnung(), t.getDatum(),
-                t.getOrt(), t.getVeranstalter(), t.getTyp().schema().zaehler1(), t.getTyp().schema().zaehler2(),
-                t.getTyp().pfeileProDistanz(), t.getTyp().pfeileProPasse(), wort, t.isMeisterschaft(),
+        TurnierKopf kopf = new TurnierKopf(t.getName(), t.getGesamttitel(), t.getTyp().name(), t.runde().name(), t.getDatum(),
+                t.getOrt(), t.getVeranstalter(), t.gleichstand().bezeichnung(1), t.gleichstand().bezeichnung(2),
+                t.runde().pfeileProDistanz(), t.runde().pfeileProPasse(), wort, t.isMeisterschaft(),
                 t.getEinladungText(), t.getBankverbindung(), t.getStartkartenText());
         List<Durchgang> dgs = t.getDurchgangsplan().stream()
                 .map(d -> new Durchgang(d.getNummer(), d.getTitel(), d.getTitelZettel(), d.getDatum(), d.getStartzeit())).toList();

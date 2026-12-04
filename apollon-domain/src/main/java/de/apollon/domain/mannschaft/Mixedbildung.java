@@ -1,7 +1,7 @@
 package de.apollon.domain.mannschaft;
 
 import de.apollon.domain.model.Ergebnis;
-import de.apollon.domain.model.Wertungsschema;
+import de.apollon.domain.model.Ergebnisvergleich;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -30,7 +30,7 @@ public final class Mixedbildung {
     }
 
     /** Ohne Vereins-ID oder ohne vollständiges Ergebnis wird niemand berücksichtigt. Bei Gleichheit zählt die Reihenfolge. */
-    public static List<Paar> bilde(List<Kandidat> kandidaten, Wertungsschema schema) {
+    public static List<Paar> bilde(List<Kandidat> kandidaten, Ergebnisvergleich schema) {
         Map<String, List<Kandidat>> jeVerein = new LinkedHashMap<>();
         for (Kandidat k : kandidaten) {
             if (k.vereinId() == null || k.ergebnis() == null) continue;
@@ -47,7 +47,7 @@ public final class Mixedbildung {
         return out;
     }
 
-    private static Optional<Kandidat> beste(List<Kandidat> liste, boolean weiblich, Wertungsschema schema) {
+    private static Optional<Kandidat> beste(List<Kandidat> liste, boolean weiblich, Ergebnisvergleich schema) {
         Kandidat beste = null;
         for (Kandidat k : liste) {
             if (k.weiblich() != weiblich) continue;

@@ -120,8 +120,8 @@ public class ErgebnisService {
             klassen.add(new KlassenListe(k.getNummer(), k.getName(), k.getSpoZiffer(), !finalPlaetze.isEmpty(), zeilen));
             if (t.isMeisterschaft()) quali.add(quali(k, zeilen));
         }
-        return new Ergebnisse(t.getName(), t.getGesamttitel(), t.getTyp().bezeichnung(), t.getDatum(), t.getOrt(),
-                t.getTyp().schema().zaehler1(), t.getTyp().schema().zaehler2(), t.getDurchgaenge(), t.isMeisterschaft(),
+        return new Ergebnisse(t.getName(), t.getGesamttitel(), t.runde().name(), t.getDatum(), t.getOrt(),
+                t.gleichstand().bezeichnung(1), t.gleichstand().bezeichnung(2), t.getDurchgaenge(), t.isMeisterschaft(),
                 t.isAbgeschlossen(), klassen, t.isMannschaften() ? mannschaftslisten(t, staende, durchgang == null) : List.of(), quali,
                 t.getGeaendertNachAbschluss());
     }
@@ -151,7 +151,7 @@ public class ErgebnisService {
      * @param mitFinale false für Listen einer einzelnen Startgruppe
      */
     private List<MannschaftListe> mannschaftslisten(Turnier t, Map<Long, Auswertung.Stand> staende, boolean mitFinale) {
-        Wertungsschema schema = t.getTyp().schema();
+        var schema = t.gleichstand();
         Map<String, Gruppe> gruppen = new LinkedHashMap<>();
         List<Mannschaft> alle = new ArrayList<>(mannschaften.alleImTurnier(t.getId()));
         alle.addAll(mannschaften.mixedImTurnier(t.getId()));
@@ -175,7 +175,7 @@ public class ErgebnisService {
                         e.gestrichen().contains(String.valueOf(x.getId())));
             }).toList();
             String titel = mixed ? Teamauswertung.mixedName(m.getKlasse())
-                    : m.isAutomatisch() ? "Vereinsmannschaften " + m.getKlasse().getBogenart().bezeichnung() : m.getKlasse().getName();
+                    : m.isAutomatisch() ? "Vereinsmannschaften " + t.regeln().bogenklasse(m.getKlasse().kennung().bogenklasse()).name() : m.getKlasse().getName();
             Wettbewerb w = mixed ? Wettbewerb.MIXED : m.isAutomatisch() ? null : Wettbewerb.MANNSCHAFT;
             gruppen.computeIfAbsent(titel, g -> new Gruppe(m.getKlasse(), w, new ArrayList<>())).zeilen().add(
                     new MannschaftZeile(null, m.getName(), m.getVerein() == null ? null : m.getVerein().getName(), mz,

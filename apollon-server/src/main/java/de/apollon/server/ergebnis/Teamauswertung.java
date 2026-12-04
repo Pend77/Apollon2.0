@@ -78,7 +78,7 @@ public class Teamauswertung {
 
     /** true, wenn im Turnier Mannschafts- und Mixed-Finale geschossen werden (SpO 6.5.3.3: nur im Freien). */
     public static boolean aktiv(Turnier t) {
-        return t.isFinale() && t.isMannschaften() && Teamfinale.moeglich(t.getTyp());
+        return t.isFinale() && t.isMannschaften() && t.regeln().finale(t.runde(), Wettbewerb.MANNSCHAFT).isPresent();
     }
 
     /** Alle Wettbewerbe des Turniers: je Klasse mit gemeldeten Mannschaften, je Mixed-Anker mit gebildeten Teams. */
@@ -105,10 +105,12 @@ public class Teamauswertung {
 
     /** "Recurve Mixed", bei Jugendlichen und Älteren mit Altersklasse, z. B. "Recurve Junioren Mixed". */
     public static String mixedName(Klasse maenner) {
-        Altersklasse ak = maenner.getAltersklasse();
-        return maenner.getBogenart().bezeichnung()
-                + (ak == Altersklasse.HERREN ? "" : " " + ak.bezeichnung(de.apollon.domain.model.Geschlecht.MAENNLICH))
-                + " Mixed";
+        var regeln = maenner.getTurnier().regeln();
+        var k = maenner.kennung();
+        var ag = regeln.altersgruppe(k.altersgruppe());
+        boolean allgemein = ag.equals(regeln.altersgruppen().get(0));
+        return regeln.bogenklasse(k.bogenklasse()).name()
+                + (allgemein ? "" : " " + ag.name(de.apollon.domain.model.Geschlecht.MAENNLICH)) + " Mixed";
     }
 
     private Wettkampf wettkampf(Turnier t, Wettbewerb w, Klasse k, String name, List<Mannschaft> liste,
@@ -135,7 +137,7 @@ public class Teamauswertung {
         return Mannschaftswertung.werte(mitglieder.stream().map(x -> {
             Auswertung.Stand s = staende.get(x.getId());
             return new Mannschaftswertung.Mitglied(String.valueOf(x.getId()), s.vollstaendig() ? s.summe() : null);
-        }).toList(), regel, t.getTyp().schema());
+        }).toList(), regel, t.gleichstand());
     }
 
     /** Stechen oder Los wurden für eine andere Summe gesetzt als die aktuelle (06_Umsetzung_Review Aufgabe 4). */
@@ -151,6 +153,6 @@ public class Teamauswertung {
 
     /** Rangliste der gewerteten Teams mit Setzposition für die Finaltabelle. */
     public static List<Platzierung> rangliste(Turnier t, Wettkampf w, boolean ohneEntscheidung) {
-        return Rangliste.berechne(t.getTyp().schema(), eintraege(w, ohneEntscheidung));
+        return Rangliste.berechne(t.gleichstand(), eintraege(w, ohneEntscheidung));
     }
 }

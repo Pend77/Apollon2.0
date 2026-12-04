@@ -120,7 +120,7 @@ public class Auswertung {
                     return new Wertungseintrag(String.valueOf(s.teilnehmer().getId()), gewertet ? s.summe() : null,
                             ohneEntscheidung ? 0 : s.teilnehmer().getStechen(), ohneEntscheidung ? 0 : s.teilnehmer().getLos());
                 }).toList();
-        return Rangliste.berechne(t.getTyp().schema(), eintraege).stream()
+        return Rangliste.berechne(t.gleichstand(), eintraege).stream()
                 .map(p -> new Rang(p, nachId.get(p.eintrag().id()))).toList();
     }
 }

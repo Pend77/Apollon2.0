@@ -28,10 +28,17 @@ public record Ablaufleiste(List<Eintrag> stationen, Optional<Station> naechste) 
      * @param fortschritt Stand je Station, fehlende Stationen gelten als offen
      */
     public static Ablaufleiste berechne(Turniertyp typ, boolean finale, Map<Station, Fortschritt> fortschritt) {
+        return berechne(typ.finaleMoeglich(), finale, fortschritt);
+    }
+
+    /**
+     * @param finaleMoeglich ob die Runde des Regelwerks ein Finale kennt
+     */
+    public static Ablaufleiste berechne(boolean finaleMoeglich, boolean finale, Map<Station, Fortschritt> fortschritt) {
         List<Eintrag> sichtbar = new ArrayList<>();
         Station naechste = null;
         for (Station s : Station.values()) {
-            if (s == Station.FINALE && !(finale && typ.finaleMoeglich())) continue;
+            if (s == Station.FINALE && !(finale && finaleMoeglich)) continue;
             Fortschritt f = fortschritt.getOrDefault(s, Fortschritt.OFFEN);
             sichtbar.add(new Eintrag(s, switch (f) {
                 case OFFEN -> Ampel.GRAU;

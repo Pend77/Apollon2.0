@@ -119,7 +119,7 @@ public class FinaleService {
     @Transactional(readOnly = true)
     public List<KlassenFinale> uebersicht(long turnierId) {
         Turnier t = turnier(turnierId);
-        if (!t.isFinale() || !t.getTyp().finaleMoeglich()) return List.of();
+        if (!t.isFinale() || !t.runde().finaleMoeglich()) return List.of();
         Map<String, GleichstandService.KlassenStand> staende = new HashMap<>();
         List<GleichstandService.KlassenStand> alle = gleichstaende.uebersicht(turnierId).klassen();
         alle.forEach(k -> staende.put(schluessel(k.nummer(), k.wettbewerb()), k));
@@ -247,7 +247,7 @@ public class FinaleService {
         if (alterSieger != null && folgematchBegonnen(groesse, m, baum)) {
             throw new IllegalArgumentException("Das nächste Match hat schon begonnen. Dieses Ergebnis lässt sich nicht mehr ändern.");
         }
-        Matchformat f = Teamfinale.format(k.getBogenart(), w);
+        Matchformat f = format(k, w);
         boolean gleichNachPassen = Matchwertung.werte(f, passenA, passenB, null).status() == Matchwertung.Status.STECHEN_NOETIG;
         Seite stechen = stechenSieger;
         boolean mitPfeilen = w != Wettbewerb.EINZEL && gleichNachPassen && stechenA != null && !stechenA.isEmpty();
@@ -330,8 +330,14 @@ public class FinaleService {
         return out;
     }
 
+    /** Matchformat der Bogenklasse nach dem Regelwerk des Turniers. */
+    private static Matchformat format(Klasse k, Wettbewerb w) {
+        Turnier t = k.getTurnier();
+        return t.regeln().matchformat(t.runde(), k.kennung().bogenklasse(), w);
+    }
+
     private KlassenFinale klasse(Turnier t, Klasse k, Wettbewerb w, GleichstandService.KlassenStand stand) {
-        Matchformat f = Teamfinale.format(k.getBogenart(), w);
+        Matchformat f = format(k, w);
         List<Finalmatch> alle = matches.derKlasse(k.getId(), w);
         int groesse = alle.isEmpty() && stand != null && w != Wettbewerb.EINZEL ? stand.finalgroesse() : groesse(k, alle);
         List<Runde> runden = new ArrayList<>();

@@ -85,7 +85,7 @@ public class ZettelService {
             blaetter.add(new Blatt(erstes.getTeilnehmer().getDurchgang(), erstes.getTeilnehmer().getScheibe(),
                     erstes.getDistanz(), status(eintrag.getValue()), eintrag.getValue().size()));
         }
-        return new Uebersicht(wort(t), t.getTyp().schema().zaehler1(), t.getTyp().schema().zaehler2(), t.getDurchgaenge(),
+        return new Uebersicht(wort(t), t.gleichstand().bezeichnung(1), t.gleichstand().bezeichnung(2), t.getDurchgaenge(),
                 blaetter, blaetter.stream().filter(b -> b.status() == Status.OFFEN).count(),
                 blaetter.stream().filter(b -> b.status() == Status.ABWEICHUNG).count(),
                 blaetter.stream().filter(b -> b.status() == Status.OK).count());
@@ -193,7 +193,7 @@ public class ZettelService {
     }
 
     private static String wort(Turnier t) {
-        return t.getTyp() == Turniertyp.FELD || t.getTyp() == Turniertyp.DREI_D ? "Gruppe" : "Scheibe";
+        return t.runde().parcours() ? "Gruppe" : "Scheibe";
     }
 
     private Turnier turnier(long id) {

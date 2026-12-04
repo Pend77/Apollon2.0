@@ -1,10 +1,10 @@
 package de.apollon.server.teilnehmer;
 
 import de.apollon.domain.klassen.Dubletten;
-import de.apollon.domain.klassen.Hoehermeldung;
-import de.apollon.domain.klassen.Klassenermittlung;
-import de.apollon.domain.klassen.Klassenschluessel;
-import de.apollon.domain.klassen.Klassenwahl;
+
+
+import de.apollon.domain.regelwerk.Klassenkennung;
+
 import de.apollon.domain.model.Altersklasse;
 import de.apollon.domain.model.Bogenart;
 import de.apollon.domain.model.Geschlecht;
@@ -102,23 +102,24 @@ public class TeilnehmerService {
     Klassenvorschlag klassenvorschlag(Turnier t, Bogenart bogen, Geschlecht geschlecht, LocalDate geburtsdatum,
                                       Altersklasse hoehergemeldet) {
         if (bogen == null || geschlecht == null) return new Klassenvorschlag(null, null, null, null);
-        Klassenschluessel ermittelt = Klassenermittlung.standard()
-                .ermittle(bogen, geschlecht, geburtsdatum, t.getSportjahr(), hoehergemeldet);
-        Set<Klassenschluessel> angeboten = t.getKlassen().stream().map(Klasse::schluessel).collect(Collectors.toSet());
-        Klassenwahl.Vorschlag v = Klassenwahl.vorschlag(ermittelt, geschlecht, angeboten);
+        var regeln = t.regeln();
+        Set<Klassenkennung> angeboten = t.getKlassen().stream().map(Klasse::kennung).collect(Collectors.toSet());
+        var v = regeln.klassenvorschlag(t.runde(), bogen.name(), geschlecht, geburtsdatum, t.getDatum(),
+                t.isFolgendesSportjahr(), hoehergemeldet == null ? null : hoehergemeldet.name(), angeboten);
+        String ermittelt = regeln.klasse(t.runde(), v.ermittelt()).name();
         String hinweis = null;
         if (geburtsdatum == null) {
             hinweis = "Ohne Geburtsdatum wird die Herren- bzw. Damenklasse angenommen.";
         }
         if (v.klasse().isEmpty()) {
-            return new Klassenvorschlag(null, null, ermittelt.bezeichnung(),
-                    "Die Klasse " + ermittelt.bezeichnung() + " wird nicht angeboten und es gibt keine passende höhere.");
+            return new Klassenvorschlag(null, null, ermittelt,
+                    "Die Klasse " + ermittelt + " wird nicht angeboten und es gibt keine passende höhere.");
         }
         Klasse k = t.klasse(v.klasse().get()).orElseThrow();
         if (v.ausgewichen()) {
-            hinweis = "Die Klasse " + ermittelt.bezeichnung() + " wird nicht angeboten. Vorschlag: " + k.getName() + ".";
+            hinweis = "Die Klasse " + ermittelt + " wird nicht angeboten. Vorschlag: " + k.getName() + ".";
         }
-        return new Klassenvorschlag(k.getNummer(), k.getName(), ermittelt.bezeichnung(), hinweis, Auflagen.wahl(t, k));
+        return new Klassenvorschlag(k.getNummer(), k.getName(), ermittelt, hinweis, Auflagen.wahl(t, k));
     }
 
     /** Nachmeldung nach dem ersten Ergebnis wird protokolliert (07 A2). */
@@ -233,10 +234,10 @@ public class TeilnehmerService {
         Schuetze s = tn.getSchuetze();
         Turnier t = tn.getTurnier();
         if (s.getGeburtsdatum() != null) {
-            int alter = Klassenermittlung.alterImSportjahr(s.getGeburtsdatum(), t.getSportjahr());
-            if (!Klassenermittlung.alterPasstZuKlasse(alter, tn.getKlasse().getAltersklasse())
-                    && tn.getKlasse().getAltersklasse() != hoehermeldung(s, t)
-                    && !jungerInAeltererKlasse(alter, tn.getKlasse())) {
+            String ag = tn.getKlasse().kennung().altersgruppe();
+            Altersklasse hoeher = hoehermeldung(s, t);
+            if (!t.regeln().alterPasst(s.getGeburtsdatum(), t.getDatum(), t.isFolgendesSportjahr(), ag)
+                    && !(hoeher != null && hoeher.name().equals(ag))) {
                 h.add("Das Alter passt nicht zur Klasse " + tn.getKlasse().getName() + ".");
             }
         } else if (t.isMeisterschaft()) {
@@ -259,16 +260,16 @@ public class TeilnehmerService {
     }
 
     /** Altersklasse nach Alter, ohne Höhermeldung. Ohne Geburtsdatum null. */
-    public static Altersklasse altersklasseNachAlter(Schuetze s, Turnier t) {
+    public static String altersgruppeNachAlter(Schuetze s, Turnier t) {
         if (s.getGeburtsdatum() == null) return null;
-        return Klassenermittlung.altersklasse(Klassenermittlung.alterImSportjahr(s.getGeburtsdatum(), t.getSportjahr()));
+        return t.regeln().altersgruppe(s.getGeburtsdatum(), t.getDatum(), t.isFolgendesSportjahr()).schluessel();
     }
 
-    /** Altersklassen, in die der Schütze höher gemeldet werden kann (SpO 0.7.1.1). */
+    /** Altersklassen, in die der Schütze höher gemeldet werden kann (DSB SpO 0.7.1.1). */
     public static List<Altersklasse> hoehermeldungWahl(Schuetze s, Turnier t) {
-        Altersklasse eigene = altersklasseNachAlter(s, t);
-        if (eigene == null) return List.of();
-        return java.util.Arrays.stream(Altersklasse.values()).filter(a -> Hoehermeldung.istHoeher(eigene, a)).toList();
+        String eigene = altersgruppeNachAlter(s, t);
+        if (eigene == null || t.getRegelwerk() != de.apollon.domain.regelwerk.Regelwerk.DSB) return List.of();
+        return t.regeln().hoehermeldungen(eigene).stream().map(Altersklasse::valueOf).toList();
     }
 
     /**
@@ -359,8 +360,7 @@ public class TeilnehmerService {
         if (finalmatches.begonnen(k.getId(), Wettbewerb.EINZEL) || finalmatches.begonnen(k.getId(), Wettbewerb.MANNSCHAFT)) {
             return true;
         }
-        return t.getKlassen().stream().filter(m -> m.getBogenart() == k.getBogenart()
-                        && m.getAltersklasse() == k.getAltersklasse() && m.getGeschlecht() == Geschlecht.MAENNLICH)
+        return t.getKlassen().stream().filter(m -> m.gleicheGruppe(k) && m.getGeschlecht() == Geschlecht.MAENNLICH)
                 .anyMatch(m -> finalmatches.begonnen(m.getId(), Wettbewerb.MIXED));
     }
 
@@ -370,11 +370,6 @@ public class TeilnehmerService {
             var m = finalmatches.derKlasse(k.getId(), w);
             if (!m.isEmpty()) finalmatches.deleteAll(m);
         }
-    }
-
-    /** Jüngere dürfen in einer älteren Klasse starten, das ist kein Fehler. */
-    private static boolean jungerInAeltererKlasse(int alter, Klasse k) {
-        return alter < k.getAltersklasse().vonAlter();
     }
 
     private Schuetze schuetzeFinden(Angaben a) {

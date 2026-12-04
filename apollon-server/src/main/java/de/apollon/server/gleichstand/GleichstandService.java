@@ -115,8 +115,8 @@ public class GleichstandService {
         List<KlassenStand> klassen = new ArrayList<>(finalklassen(t).stream().map(k -> stand(t, k, staende)).toList());
         teams.wettkaempfe(t, staende).forEach(w -> klassen.add(teamStand(t, w)));
         int gebildet = (int) mannschaften.alleImTurnier(turnierId).stream().filter(Mannschaft::isAutomatisch).count();
-        return new Uebersicht(t.isFinale(), t.isVereinsmannschaften(), t.getTyp().schema().zaehler1(),
-                t.getTyp().schema().zaehler2(), klassen, gebildet, Teamauswertung.aktiv(t),
+        return new Uebersicht(t.isFinale(), t.isVereinsmannschaften(), t.gleichstand().bezeichnung(1),
+                t.gleichstand().bezeichnung(2), klassen, gebildet, Teamauswertung.aktiv(t),
                 mannschaften.mixedImTurnier(turnierId).size());
     }
 
@@ -247,9 +247,9 @@ public class GleichstandService {
         mannschaften.alleImTurnier(turnierId).stream().filter(Mannschaft::isAutomatisch).forEach(mannschaften::delete);
         mannschaften.flush();
         Map<Long, Auswertung.Stand> staende = auswertung.staende(turnierId);
-        for (Bogenart bogen : Bogenart.values()) {
+        for (var bogen : t.regeln().bogenklassen()) {
             List<Auswertung.Stand> kandidaten = staende.values().stream()
-                    .filter(s -> s.vollstaendig() && s.teilnehmer().getKlasse().getBogenart() == bogen
+                    .filter(s -> s.vollstaendig() && s.teilnehmer().getKlasse().kennung().bogenklasse().equals(bogen.schluessel())
                             && !s.teilnehmer().isAbmeldungMannschaft())
                     .toList();
             Map<String, Auswertung.Stand> nachId = kandidaten.stream()
@@ -258,11 +258,11 @@ public class GleichstandService {
                             .map(s -> new Vereinsmannschaften.Kandidat(String.valueOf(s.teilnehmer().getId()),
                                     vereinId(s.teilnehmer()),
                                     s.teilnehmer().getSchuetze().vereinsname(), s.summe())).toList(),
-                    3, t.getTyp().schema());
+                    3, t.gleichstand());
             for (Vereinsmannschaften.Vorschlag v : vorschlaege) {
                 List<Teilnehmer> mitglieder = v.mitglieder().stream().map(id -> nachId.get(id).teilnehmer()).toList();
                 Teilnehmer erster = mitglieder.get(0);
-                mannschaften.save(new Mannschaft(t, erster.getKlasse(), v.name() + " (" + bogen.bezeichnung() + ")",
+                mannschaften.save(new Mannschaft(t, erster.getKlasse(), v.name() + " (" + bogen.name() + ")",
                         erster.getSchuetze().getVerein(), true, mitglieder));
             }
         }
@@ -315,10 +315,10 @@ public class GleichstandService {
                     s.summe(), ohneEntscheidung ? 0 : s.teilnehmer().getStechen(), ohneEntscheidung ? 0 : s.teilnehmer().getLos())).toList();
             Gleichstandspruefung.stechen(eintraege, groesse).forEach(f -> faelle.add(fall(f, nachId, ohneEntscheidung)));
             // Los nur, wenn es um die Setzliste des Finales geht: mindestens einer der Gleichen liegt im Finalfeld
-            Map<String, Integer> plaetze = Rangliste.berechne(t.getTyp().schema(), eintraege).stream()
+            Map<String, Integer> plaetze = Rangliste.berechne(t.gleichstand(), eintraege).stream()
                     .filter(p -> p.platz() != null)
                     .collect(Collectors.toMap(p -> p.eintrag().id(), Platzierung::platz));
-            Gleichstandspruefung.los(eintraege, t.getTyp().schema()).stream()
+            Gleichstandspruefung.los(eintraege, t.gleichstand()).stream()
                     .filter(f -> f.beteiligte().stream().anyMatch(e -> plaetze.get(e.id()) <= groesse))
                     .forEach(f -> faelle.add(fall(f, nachId, ohneEntscheidung)));
         }
@@ -448,8 +448,7 @@ public class GleichstandService {
         Map<Long, Auswertung.Stand> staende = auswertung.staende(turnierId);
         for (Klasse maenner : t.getKlassen()) {
             if (maenner.getGeschlecht() != Geschlecht.MAENNLICH) continue;
-            Klasse frauen = t.getKlassen().stream().filter(k -> k.getBogenart() == maenner.getBogenart()
-                    && k.getAltersklasse() == maenner.getAltersklasse() && k.getGeschlecht() == Geschlecht.WEIBLICH)
+            Klasse frauen = t.getKlassen().stream().filter(k -> k.gleicheGruppe(maenner) && k.getGeschlecht() == Geschlecht.WEIBLICH)
                     .findFirst().orElse(null);
             if (frauen == null) continue;
             List<Auswertung.Stand> kandidaten = staende.values().stream()
@@ -464,7 +463,7 @@ public class GleichstandService {
             List<Mixedbildung.Paar> paare = Mixedbildung.bilde(kandidaten.stream()
                     .map(s -> new Mixedbildung.Kandidat(String.valueOf(s.teilnehmer().getId()), vereinId(s.teilnehmer()),
                             s.teilnehmer().getSchuetze().vereinsname(), s.teilnehmer().getKlasse() == frauen, s.summe()))
-                    .toList(), t.getTyp().schema());
+                    .toList(), t.gleichstand());
             for (Mixedbildung.Paar p : paare) {
                 Teilnehmer frau = nachId.get(p.frau());
                 Teilnehmer mann = nachId.get(p.mann());
@@ -541,10 +540,10 @@ public class GleichstandService {
                     .collect(Collectors.toMap(Teamauswertung.Team::id, x -> x));
             List<Wertungseintrag> eintraege = Teamauswertung.eintraege(wk, ohneEntscheidung);
             Gleichstandspruefung.stechen(eintraege, groesse).forEach(f -> faelle.add(teamFall(f, nachId, ohneEntscheidung)));
-            Map<String, Integer> plaetze = Rangliste.berechne(t.getTyp().schema(), eintraege).stream()
+            Map<String, Integer> plaetze = Rangliste.berechne(t.gleichstand(), eintraege).stream()
                     .filter(p -> p.platz() != null)
                     .collect(Collectors.toMap(p -> p.eintrag().id(), Platzierung::platz));
-            Gleichstandspruefung.los(eintraege, t.getTyp().schema()).stream()
+            Gleichstandspruefung.los(eintraege, t.gleichstand()).stream()
                     .filter(f -> f.beteiligte().stream().anyMatch(e -> plaetze.get(e.id()) <= groesse))
                     .forEach(f -> faelle.add(teamFall(f, nachId, ohneEntscheidung)));
         }
@@ -574,7 +573,7 @@ public class GleichstandService {
     }
 
     private List<Klasse> finalklassen(Turnier t) {
-        if (!t.isFinale() || !t.getTyp().finaleMoeglich()) return List.of();
+        if (!t.isFinale() || !t.runde().finaleMoeglich()) return List.of();
         return t.getKlassen().stream().filter(k -> k.getFinalEinzel() > 0).toList();
     }
 

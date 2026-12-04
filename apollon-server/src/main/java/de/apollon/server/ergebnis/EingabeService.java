@@ -118,8 +118,8 @@ public class EingabeService {
             dgs.add(new DurchgangStatus(d, datum, scheiben, fertig));
         }
         if (heute != 0) laufend = heute;
-        return new Uebersicht(t.getId(), t.getName(), t.getTyp(), t.getTyp().schema().zaehler1(), t.getTyp().schema().zaehler2(),
-                t.getDistanzen(), t.getTyp().pfeileProDistanz(), t.getTyp().pfeileProPasse(), standardWerte(t), wort(t), laufend == 0 ? 1 : laufend, dgs);
+        return new Uebersicht(t.getId(), t.getName(), t.getTyp(), t.gleichstand().bezeichnung(1), t.gleichstand().bezeichnung(2),
+                t.getDistanzen(), t.runde().pfeileProDistanz(), t.runde().pfeileProPasse(), standardWerte(t), wort(t), laufend == 0 ? 1 : laufend, dgs);
     }
 
     @Transactional(readOnly = true)
@@ -279,8 +279,9 @@ public class EingabeService {
 
     /** Tastatur für die Übersicht: Werte der Standardauflage. Je Schütze gelten die Werte aus {@link Schuetze}. */
     private static List<String> standardWerte(Turnier t) {
-        return Rundenvorgabe.fuer(t.getTyp(), t.getDistanzen(), de.apollon.domain.model.Bogenart.RECURVE,
-                de.apollon.domain.model.Altersklasse.HERREN, t.isMeisterschaft(), null).werte();
+        var runde = t.runde();
+        var standard = t.regeln().katalog(runde, null).get(0).kennung();
+        return t.regeln().rundenvorgabe(runde, t.getDistanzen(), standard, t.isMeisterschaft(), null).werte();
     }
 
     private static de.apollon.domain.model.Ergebnis wert(Eintrag e, boolean nurRinge) {
@@ -289,7 +290,7 @@ public class EingabeService {
     }
 
     private static String wort(Turnier t) {
-        return t.getTyp() == Turniertyp.FELD || t.getTyp() == Turniertyp.DREI_D ? "Gruppe" : "Scheibe";
+        return t.runde().parcours() ? "Gruppe" : "Scheibe";
     }
 
     private Turnier turnier(long id) {

@@ -26,7 +26,7 @@ record TurnierDaten(Long id, String name, Turniertyp typ, String typBezeichnung,
     }
 
     static TurnierDaten von(Turnier t) {
-        return new TurnierDaten(t.getId(), t.getName(), t.getTyp(), t.getTyp().bezeichnung(), t.getDatum(), t.getOrt(),
+        return new TurnierDaten(t.getId(), t.getName(), t.getTyp(), t.runde().name(), t.getDatum(), t.getOrt(),
                 t.getVeranstalter(), t.getGesamttitel(), t.getDurchgaenge(), t.getDistanzen(),
                 t.isMeisterschaft(), t.isFinale(), t.isRekorde(), t.isMannschaften(),
                 t.getMannschaftsregel(), t.isVereinsmannschaften(), t.getWizardSchritt(),

@@ -99,6 +99,20 @@ public class Klasse {
         return new Klassenschluessel(bogenart, altersklasse, geschlecht);
     }
 
+    /** Regelwerksneutrale Kennung (07 Aufgabe B1). */
+    public de.apollon.domain.regelwerk.Klassenkennung kennung() {
+        return new de.apollon.domain.regelwerk.Klassenkennung(bogenart.name(), altersklasse.name(), geschlecht);
+    }
+
+    public Turnier getTurnier() { return turnier; }
+
+    /** Gleiche Bogenklasse und Altersgruppe, Geschlecht egal (Mixed-Teams). */
+    public boolean gleicheGruppe(Klasse o) {
+        var a = kennung();
+        var b = o.kennung();
+        return a.bogenklasse().equals(b.bogenklasse()) && a.altersgruppe().equals(b.altersgruppe());
+    }
+
     public Long getId() { return id; }
     public int getNummer() { return nummer; }
     public String getName() { return name; }

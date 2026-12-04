@@ -1,7 +1,7 @@
 package de.apollon.domain.mannschaft;
 
 import de.apollon.domain.model.Ergebnis;
-import de.apollon.domain.model.Wertungsschema;
+import de.apollon.domain.model.Ergebnisvergleich;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -24,7 +24,7 @@ public final class Mannschaftswertung {
     private Mannschaftswertung() {
     }
 
-    public static Mannschaftsergebnis werte(List<Mitglied> mitglieder, Mannschaftsregel regel, Wertungsschema schema) {
+    public static Mannschaftsergebnis werte(List<Mitglied> mitglieder, Mannschaftsregel regel, Ergebnisvergleich schema) {
         if (mitglieder.size() < regel.minSchuetzen() || mitglieder.size() > regel.maxSchuetzen()) {
             throw new IllegalArgumentException("Eine Mannschaft hat hier " + regel.minSchuetzen() + " bis "
                     + regel.maxSchuetzen() + " Schützen, nicht " + mitglieder.size() + ".");

@@ -202,7 +202,7 @@ Entfernungen und Auflagen (Tabelle 3.1.1, Spalten aus `pdftotext -layout` zugeor
 | U15 alle BoV, U18 bis Ü65 Pb und Kb | 20 m 80 cm | 20 m 80 cm | 30 m 122 cm | 30 m 122 cm |
 | U18 bis Ü65 Cb, Bb, Jb, Lb | 20 m 80 cm | 30 m 80 cm | 40 m 122 cm | 50 m 122 cm |
 
-Die letzte Zeile ist aus der Spaltenlage gelesen. Vor dem Bau einmal am PDF (Teil 3, Seite 1) bestätigen. Der Spot ist eine 80-cm-Auflage mit Werten 10 bis 5.
+Die letzte Zeile ist am PDF (Teil 3, Seite 1) bestätigt. Der Spot ist eine 80-cm-Auflage mit Werten 10 bis 5.
 
 ### Halle (WKO Teil 4)
 
@@ -226,7 +226,7 @@ Sonderscheibenbilder bei Meldefehlern oder Nachrückern, höchstens 2 Scheiben j
 
 72 Pfeile in 2 Durchgängen zu 36, Passe 6 Pfeile, 122 cm. Gleichstand wie 144er (5.7).
 Rc und Cu: U10 20 m, U12 30 m, U15 40 m, U18 60 m, U21 70 m, Damen und Herren 70 m, Ü50 60 m, Ü65 50 m.
-Bögen ohne Visier: 20 m und 30 m. Die Tabelle hat verbundene Zellen. Lesart: U10, U12 alle BoV 20 m. U15 alle BoV und U18 bis Ü65 Pb, Kb sowie U18 bis Ü65 Cb, Bb, Jb, Lb 30 m. **Am PDF (Teil 5, Seite 1) bestätigen.**
+Bögen ohne Visier (am PDF Teil 5, Seite 1 geprüft): U10, U12 alle BoV 20 m. U15 alle BoV und U18 bis Ü65 Pb, Kb 30 m. U18 bis Ü65 Cb, Bb, Jb, Lb 40 m.
 
 ### 900er Runde (WKO Teil 6)
 

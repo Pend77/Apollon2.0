@@ -5,6 +5,11 @@ import de.apollon.domain.klassen.Klassenschluessel;
 import de.apollon.domain.mannschaft.Mannschaftsregel;
 import de.apollon.domain.model.Ebene;
 import de.apollon.domain.model.Turniertyp;
+import de.apollon.domain.regelwerk.Gleichstandsregel;
+import de.apollon.domain.regelwerk.Regelwerk;
+import de.apollon.domain.regelwerk.Regelwerksdefinition;
+import de.apollon.domain.regelwerk.Runde;
+import de.apollon.domain.regelwerk.dsb.DsbRegelwerk;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -32,6 +37,11 @@ public class Turnier {
 
     @Column(nullable = false)
     private String name;
+
+    /** Regelwerk des Turniers (07 Aufgabe B1). */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private Regelwerk regelwerk = Regelwerk.DSB;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -118,6 +128,16 @@ public class Turnier {
     public Long getId() { return id; }
     public String getName() { return name; }
     public Turniertyp getTyp() { return typ; }
+    public Regelwerk getRegelwerk() { return regelwerk; }
+
+    /** Die Regeln des Regelwerks. Server und Oberfläche fragen nur diese (07 Aufgabe B1). */
+    public Regelwerksdefinition regeln() { return regelwerk.definition(); }
+
+    /** Die Runde des Turniers im Regelwerk. */
+    public Runde runde() { return DsbRegelwerk.runde(typ); }
+
+    /** Gleichstandsregel der Runde. */
+    public Gleichstandsregel gleichstand() { return regeln().gleichstand(runde()); }
     public LocalDate getDatum() { return datum; }
     public String getOrt() { return ort; }
     public String getVeranstalter() { return veranstalter; }
@@ -153,6 +173,10 @@ public class Turnier {
 
     public java.util.Optional<Klasse> klasse(Klassenschluessel s) {
         return klassen.stream().filter(k -> k.schluessel().equals(s)).findFirst();
+    }
+
+    public java.util.Optional<Klasse> klasse(de.apollon.domain.regelwerk.Klassenkennung k) {
+        return klassen.stream().filter(x -> x.kennung().equals(k)).findFirst();
     }
 
     public void setOrt(String ort) { this.ort = ort; }

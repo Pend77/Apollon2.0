@@ -58,6 +58,6 @@ class MonitorController {
         }
         long gesamt = staende.values().stream().mapToLong(Auswertung.Stand::soll).sum();
         long erfasst = staende.values().stream().mapToLong(s -> s.distanzen().size()).sum();
-        return new Monitor(t.getName(), durchgang, t.getDurchgaenge(), t.getTyp().schema().zaehler1(), t.getTyp().schema().zaehler2(), erfasst, gesamt, klassen);
+        return new Monitor(t.getName(), durchgang, t.getDurchgaenge(), t.gleichstand().bezeichnung(1), t.gleichstand().bezeichnung(2), erfasst, gesamt, klassen);
     }
 }

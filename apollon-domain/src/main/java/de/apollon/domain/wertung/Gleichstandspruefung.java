@@ -1,6 +1,6 @@
 package de.apollon.domain.wertung;
 
-import de.apollon.domain.model.Wertungsschema;
+import de.apollon.domain.model.Ergebnisvergleich;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -64,7 +64,7 @@ public final class Gleichstandspruefung {
      * SpO 6.4.3.1.1 und 6.5.3.1.1: Das Los entscheidet nur die Rangfolge für die Auswahltabelle.
      * In der Ergebnisliste bleiben die Schützen gleichwertig.
      */
-    public static List<Gleichstandsfall> los(List<Wertungseintrag> klasse, Wertungsschema schema) {
+    public static List<Gleichstandsfall> los(List<Wertungseintrag> klasse, Ergebnisvergleich schema) {
         var vergleich = Rangliste.ohneLos(schema);
         List<Wertungseintrag> sortiert = new ArrayList<>(klasse.stream().filter(Wertungseintrag::hatErgebnis).toList());
         sortiert.sort(vergleich);
