@@ -158,7 +158,7 @@
               <thead><tr><th>{{ d.turnier.scheibenwort }}</th><th>Entfernung</th><th>Auflagen</th><th>Je Position</th></tr></thead>
               <tbody>
                 @for (s of g.scheiben; track s.nummer) {
-                  <tr><td class="gross">{{ s.nummer }}</td><td>{{ s.entfernung ? s.entfernung + ' m' : '' }}</td><td><strong>{{ s.zusammen }}</strong></td><td>{{ s.positionen }}</td></tr>
+                  <tr><td class="gross">{{ s.nummer }}</td><td>{{ s.entfernung ? s.entfernung + ' ' + (d.turnier.entfernungEinheit ?? 'm') : '' }}</td><td><strong>{{ s.zusammen }}</strong></td><td>{{ s.positionen }}</td></tr>
                 }
               </tbody>
             </table>
@@ -230,7 +230,7 @@
                 <thead><tr><th>Platz</th><th>Name</th><th>Verein</th><th class="zahl">Durchgänge</th><th class="zahl">Ringe</th><th class="zahl">{{ e.zaehler1 }}</th><th class="zahl">{{ e.zaehler2 }}</th>@if (e.zaehler3) {<th class="zahl">{{ e.zaehler3 }}</th>}<th></th></tr></thead>
                 <tbody>
                   @for (z of k.zeilen; track z.teilnehmerId) {
-                    <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.nachname }}, {{ z.vorname }}</td><td>{{ z.verein }}</td><td class="zahl">{{ z.distanzen.join(' / ') }}</td><td class="zahl">{{ z.vollstaendig ? z.ringe : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler1 : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler2 : '' }}</td>@if (e.zaehler3) {<td class="zahl">{{ z.vollstaendig ? z.zaehler3 : '' }}</td>}<td>{{ z.ausFinale ? 'F' : z.kennzeichen }}</td></tr>
+                    <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.nachname }}, {{ z.vorname }}@if (z.gaststarter) { (Gaststarter)}</td><td>{{ z.verein }}</td><td class="zahl">{{ z.distanzen.join(' / ') }}</td><td class="zahl">{{ z.vollstaendig ? z.ringe : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler1 : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler2 : '' }}</td>@if (e.zaehler3) {<td class="zahl">{{ z.vollstaendig ? z.zaehler3 : '' }}</td>}<td>{{ z.ausFinale ? 'F' : z.kennzeichen }}</td></tr>
                   }
                 </tbody>
               </table>

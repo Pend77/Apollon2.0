@@ -124,7 +124,7 @@ Stand je Aufgabe in `docs/fortschritt.md`.
 - Erledigt B3: Wertung und Gleichstand allgemein über die Rundenvorgabe. Zähler nach der Gleichstandsregel des Regelwerks, bis zu drei (V20). Eingabe „Treffer nach Pfeil“ mit Zonentabelle, K.O.-Runde in W6.
 - Erledigt B4: World Archery mit 18 m, 72 Pfeilen, 1440 Runde (frei), Feld und 3D. Klassen nach dem Jahr des Geburtstags, Kürzel wie `RU18W`, Pflöcke im Feld und 3D, Finale bis 104 mit Freilosen, Feld- und 3D-Finale über Ziele.
 - Erledigt B5: DBSV mit 144er, 720er, 900er, Halle, Feld, Wald, FeWa und 3D. Vorgaben je Durchgang (FeWa), Klasseneröffnung in W3, Finale im Parcours über alle Bogenklassen nach Bogenfaktor, Einspruchsfrist auf der Ergebnisliste, Mannschaften nach Altersstufe.
-- Offen B6: IFAA (DFBV).
+- Erledigt B6: IFAA nach der DFBV-Sportordnung mit Halle, Flint, Feld, Jagd, Tierbild, 3D Drei-Pfeil, Hunter, Doppelhunter, Field Hunter mixed und International. Alter am ersten Wettkampftag, ältere Klasse wählbar, Entfernungen in Yards, Gleichstand nach Treffern, Mixed Mannschaft mit Multiplikator und Limit für den Meistertitel im Fachkern, Kennzeichen Gaststarter.
 - Offen B7: Auswahl von Regelwerk und Runde in W1.
 
 ### Weitere Bausteine (aus 04_Offene_Fragen)

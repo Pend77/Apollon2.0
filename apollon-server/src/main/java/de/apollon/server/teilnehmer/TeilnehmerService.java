@@ -146,8 +146,16 @@ public class TeilnehmerService {
 
     /** Jede Änderung nach dem ersten Ergebnis wird protokolliert, nach dem Aushang mit Begründung (07 A2). */
     public Teilnehmer aendern(long turnierId, long id, Angaben a, Boolean abmeldungEinzel, Boolean abmeldungMannschaft) {
+        return aendern(turnierId, id, a, abmeldungEinzel, abmeldungMannschaft, null);
+    }
+
+    /** Wie oben, dazu das Kennzeichen Gaststarter (null lässt es, wie es ist). */
+    public Teilnehmer aendern(long turnierId, long id, Angaben a, Boolean abmeldungEinzel, Boolean abmeldungMannschaft,
+                              Boolean gaststarter) {
         var vorher = protokoll.bild(turnierId);
         Teilnehmer tn = aendernOhneProtokoll(turnierId, id, a, abmeldungEinzel, abmeldungMannschaft);
+        if (gaststarter != null) tn.setGaststarter(gaststarter);
+        teilnehmer.flush();
         protokoll.vergleiche(tn.getTurnier(), vorher);
         return tn;
     }
@@ -248,6 +256,11 @@ public class TeilnehmerService {
             h.add("Die Klasse " + tn.getKlasse().getName() + " schießt in der " + soll + ". Startgruppe.");
         }
         if (tn.isAbmeldungEinzel()) h.add("Abgemeldet.");
+        // DFBV 6.10.3: Ergebnisse zählen nur mit gültiger Mitgliedsnummer, nachgetragen wird nichts
+        if (t.getRegelwerk() == de.apollon.domain.regelwerk.Regelwerk.IFAA && s.getPassnummer() == null) {
+            h.add("Ohne Mitgliedsnummer kann das Ergebnis nicht in die Score Card eingetragen werden.");
+        }
+        if (tn.isGaststarter()) h.add("Gaststarter.");
         return h;
     }
 

@@ -61,7 +61,7 @@ public class ErgebnislistePdf {
                 spalten.add(text("", 3));
                 PdfTabelle tab = new PdfTabelle(k.name(), spalten.toArray(PdfTabelle.Spalte[]::new));
                 for (ErgebnisService.Zeile z : k.zeilen()) {
-                    List<Object> werte = new ArrayList<>(java.util.Arrays.asList(z.platz(), z.nachname() + ", " + z.vorname(),
+                    List<Object> werte = new ArrayList<>(java.util.Arrays.asList(z.platz(), z.nachname() + ", " + z.vorname() + (z.gaststarter() ? " (Gaststarter)" : ""),
                             z.verein(), z.distanzen().stream().map(String::valueOf).collect(Collectors.joining(" / ")),
                             z.vollstaendig() ? z.ringe() : null,
                             z.vollstaendig() ? z.zaehler1() : null,

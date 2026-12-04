@@ -52,7 +52,7 @@ class TeilnehmerController {
                            int klasseNummer, String klasse, int durchgang, String startplatz,
                            boolean abmeldungEinzel, boolean abmeldungMannschaft, String mannschaft, List<String> hinweise,
                            String auflage, List<AuflageWahl> auflagen,
-                           de.apollon.domain.model.Altersklasse hoehergemeldet, List<KlassenWahl> hoehermeldungWahl) {
+                           de.apollon.domain.model.Altersklasse hoehergemeldet, List<KlassenWahl> hoehermeldungWahl, boolean gaststarter) {
     }
 
     /** Eine Altersklasse zur Auswahl: Wert für die Anfrage, Text für die Anzeige. */
@@ -81,7 +81,7 @@ class TeilnehmerController {
     record AenderAnfrage(String vorname, String nachname, String verein, String bogen, Geschlecht geschlecht,
                          LocalDate geburtsdatum, String passnummer, Integer klasseNummer, Integer durchgang,
                          Boolean abmeldungEinzel, Boolean abmeldungMannschaft,
-                         de.apollon.domain.planung.Wettkampfvorgabe.Auflage auflage) {
+                         de.apollon.domain.planung.Wettkampfvorgabe.Auflage auflage, Boolean gaststarter) {
     }
 
     record MannschaftAnfrage(String name, List<Long> teilnehmer) {
@@ -129,7 +129,7 @@ class TeilnehmerController {
     TeilnehmerZeile aendern(@PathVariable long turnierId, @PathVariable long id, @RequestBody AenderAnfrage a) {
         Teilnehmer tn = service.aendern(turnierId, id, new Angaben(a.vorname(), a.nachname(), a.verein(), a.bogen(),
                 a.geschlecht(), a.geburtsdatum(), a.passnummer(), a.klasseNummer(), a.durchgang(), null, a.auflage()),
-                a.abmeldungEinzel(), a.abmeldungMannschaft());
+                a.abmeldungEinzel(), a.abmeldungMannschaft(), a.gaststarter());
         return zeile(tn, null);
     }
 
@@ -178,6 +178,6 @@ class TeilnehmerController {
                 de.apollon.server.teilnehmer.Auflagen.wahl(tn).stream().map(a -> new AuflageWahl(a, a.kurz())).toList(),
                 service.hoehermeldung(s, tn.getTurnier()),
                 TeilnehmerService.hoehermeldungWahl(s, tn.getTurnier()).stream()
-                        .map(a -> new KlassenWahl(a, a.bezeichnung(s.getGeschlecht()))).toList());
+                        .map(a -> new KlassenWahl(a, a.bezeichnung(s.getGeschlecht()))).toList(), tn.isGaststarter());
     }
 }

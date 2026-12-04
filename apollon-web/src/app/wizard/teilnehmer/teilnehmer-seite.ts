@@ -75,6 +75,7 @@ export class TeilnehmerSeite {
         verein: aenderung.verein !== undefined ? aenderung.verein : undefined,
         abmeldungEinzel: aenderung.abmeldungEinzel,
         abmeldungMannschaft: aenderung.abmeldungMannschaft,
+        gaststarter: aenderung.gaststarter,
         auflage: aenderung.auflage,
       }));
       this.bearbeitet.set({ ...neu, mannschaft: t.mannschaft });

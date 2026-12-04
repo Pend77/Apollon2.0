@@ -27,6 +27,8 @@ export interface Druckdaten {
     name: string; gesamttitel: string; typ: string; typBezeichnung: string; datum: string; ort: string | null;
     veranstalter: string | null; zaehler1: string; zaehler2: string; pfeileProDistanz: number; pfeileProPasse: number;
     scheibenwort: string; meisterschaft: boolean; einladung: string | null; bankverbindung: string | null; startkarte: string | null;
+    /** "m" oder "yd". */
+    entfernungEinheit?: string;
   };
   durchgaenge: { nummer: number; titel: string; titelZettel: string; datum: string; startzeit: string | null }[];
   teilnehmer: DruckPerson[];
@@ -50,6 +52,7 @@ export interface ErgebnisZeile {
   kennzeichen: string;
   ausFinale: boolean;
   vollstaendig: boolean;
+  gaststarter?: boolean;
 }
 
 export interface Ergebnisse {

@@ -154,6 +154,10 @@
               Nicht in der Mannschaftswertung
             </label>
           }
+          <label class="haken">
+            <input type="checkbox" [checked]="b.gaststarter" (change)="speichern(b, { gaststarter: $any($event.target).checked })" />
+            Startet als Gast (nicht in Ligawertungen)
+          </label>
           @for (h of b.hinweise; track h) { <p class="hinweis warnung">{{ h }}</p> }
           <p class="leise">Änderungen werden sofort gespeichert. Ein Wechsel der Klasse oder Startgruppe löscht den Startplatz.</p>
           <div class="knopfreihe">

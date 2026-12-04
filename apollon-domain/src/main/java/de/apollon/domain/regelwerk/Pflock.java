@@ -9,7 +9,9 @@ public enum Pflock {
     /** DBSV WKO 7.2.2. */
     WEISS("Weiß"),
     BLAU("Blau"),
-    ROT("Rot");
+    ROT("Rot"),
+    /** DFBV 6.7.3.4: Schüler. */
+    SCHWARZ("Schwarz");
 
     private final String bezeichnung;
 

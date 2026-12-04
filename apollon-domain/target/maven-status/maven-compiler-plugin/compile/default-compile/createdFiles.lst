@@ -3,6 +3,7 @@ de\apollon\domain\wertung\Zonenwertung.class
 de\apollon\domain\finale\Matchformat.class
 de\apollon\domain\model\Turniertyp.class
 de\apollon\domain\planung\Scheibenplan$Schuetze.class
+de\apollon\domain\regelwerk\ifaa\IfaaRegelwerk.class
 de\apollon\domain\regelwerk\Regelwerksdefinition.class
 de\apollon\domain\regelwerk\Klassenkennung.class
 de\apollon\domain\mannschaft\Mannschaftsergebnis.class
@@ -14,11 +15,14 @@ de\apollon\domain\mannschaft\Mannschaftsregel.class
 de\apollon\domain\util\Namen.class
 de\apollon\domain\klassen\Klassenermittlung.class
 de\apollon\domain\regelwerk\Regelwerk.class
+de\apollon\domain\regelwerk\ifaa\IfaaMeistertitel$Medaille.class
 de\apollon\domain\planung\Wettkampfvorgabe$Auflage.class
 de\apollon\domain\regelwerk\Klasseneroeffnung.class
 de\apollon\domain\model\Geschlecht.class
+de\apollon\domain\regelwerk\ifaa\IfaaMixedmannschaft.class
 de\apollon\domain\finale\Matchwertung$Status.class
 de\apollon\domain\mannschaft\Vereinsmannschaften.class
+de\apollon\domain\regelwerk\ifaa\IfaaMixedmannschaft$Mitglied.class
 de\apollon\domain\protokoll\Begruendungspflicht.class
 de\apollon\domain\mannschaft\Mannschaftsergebnis$Status.class
 de\apollon\domain\protokoll\Pruefkette.class
@@ -78,6 +82,7 @@ de\apollon\domain\ablauf\Ablaufleiste.class
 de\apollon\domain\planung\Scheibenplan$Plan.class
 de\apollon\domain\protokoll\Begruendungspflicht$Fehlt.class
 de\apollon\domain\model\Ergebnisvergleich.class
+de\apollon\domain\regelwerk\ifaa\IfaaMeistertitel.class
 de\apollon\domain\regelwerk\Gleichstandsregel$Zaehler.class
 de\apollon\domain\ablauf\Station.class
 de\apollon\domain\planung\Wettkampfvorgabe$1.class

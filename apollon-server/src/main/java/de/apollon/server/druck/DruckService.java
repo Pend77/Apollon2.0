@@ -52,7 +52,8 @@ public class DruckService {
 
     public record TurnierKopf(String name, String gesamttitel, String typ, String typBezeichnung, LocalDate datum, String ort,
                               String veranstalter, String zaehler1, String zaehler2, int pfeileProDistanz, int pfeileProPasse,
-                              String scheibenwort, boolean meisterschaft, String einladung, String bankverbindung, String startkarte) {
+                              String scheibenwort, boolean meisterschaft, String einladung, String bankverbindung, String startkarte,
+                              String entfernungEinheit) {
     }
 
     public record Durchgang(int nummer, String titel, String titelZettel, LocalDate datum, LocalDateTime startzeit) {
@@ -116,7 +117,7 @@ public class DruckService {
         TurnierKopf kopf = new TurnierKopf(t.getName(), t.getGesamttitel(), t.getTyp().name(), t.runde().name(), t.getDatum(),
                 t.getOrt(), t.getVeranstalter(), t.gleichstand().bezeichnung(1), t.gleichstand().bezeichnung(2),
                 t.runde().pfeileProDistanz(), t.runde().pfeileProPasse(), wort, t.isMeisterschaft(),
-                t.getEinladungText(), t.getBankverbindung(), t.getStartkartenText());
+                t.getEinladungText(), t.getBankverbindung(), t.getStartkartenText(), t.runde().einheit().kurz());
         List<Durchgang> dgs = t.getDurchgangsplan().stream()
                 .map(d -> new Durchgang(d.getNummer(), d.getTitel(), d.getTitelZettel(), d.getDatum(), d.getStartzeit())).toList();
         return new Druckdaten(kopf, dgs, personen, mannschaftDaten, dokumente, warnungen(t, aktive, wort));

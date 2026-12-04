@@ -54,6 +54,10 @@ public class Teilnehmer {
     @Column(name = "abmeldung_mannschaft", nullable = false)
     private boolean abmeldungMannschaft;
 
+    /** Gaststarter gehen nicht in Ligawertungen ein (DFBV 6.10.2). */
+    @Column(nullable = false)
+    private boolean gaststarter;
+
     /** Platz im Stechen, höher ist besser, 0 = kein Stechen. */
     @Column(nullable = false)
     private int stechen;
@@ -163,6 +167,8 @@ public class Teilnehmer {
     public Character getPosition() { return position; }
     public boolean isAbmeldungEinzel() { return abmeldungEinzel; }
     public boolean isAbmeldungMannschaft() { return abmeldungMannschaft; }
+    public boolean isGaststarter() { return gaststarter; }
+    public void setGaststarter(boolean gaststarter) { this.gaststarter = gaststarter; }
     public int getStechen() { return stechen; }
     public int getLos() { return los; }
     public int getVersion() { return version; }

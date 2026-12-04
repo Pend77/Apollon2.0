@@ -47,13 +47,17 @@ class RegelwerkAnlageTest {
                 .andExpect(jsonPath("$.detail", containsString("QUATSCH")));
     }
 
+    /** Seit B6 kennt Apollon alle vier Regelwerke, auch IFAA (DFBV). Ersetzt den Test, der IFAA ablehnte. */
     @Test
-    void regelwerkOhneUmsetzungWirdAbgelehnt() throws Exception {
+    void ifaaTurnierLaesstSichAnlegen() throws Exception {
         mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content("""
-                        {"name":"X","typ":"HALLE","regelwerk":"IFAA","datum":"2026-12-12"}
+                        {"name":"X","typ":"HALLE","regelwerk":"IFAA","datum":"2026-12-12",
+                         "klassen":[{"bogenklasse":"BB_R","altersgruppe":"ERWACHSENE","geschlecht":"MAENNLICH"}]}
                         """))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail", containsString("noch nicht verfügbar")));
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.regelwerk").value("IFAA"))
+                .andExpect(jsonPath("$.runde").value("HALLE"))
+                .andExpect(jsonPath("$.klassen[0].spoZiffer").value("41"));
     }
 
     @Test

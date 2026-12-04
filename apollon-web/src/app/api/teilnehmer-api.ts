@@ -39,11 +39,15 @@ export interface TeilnehmerZeile {
   hoehergemeldet: string | null;
   /** Altersklassen, in die der Schütze höher gemeldet werden kann. */
   hoehermeldungWahl: { wert: string; text: string }[];
+  /** Gaststarter erscheinen markiert in der Ergebnisliste (DFBV 6.10.2). */
+  gaststarter: boolean;
 }
 
 /** Kurznamen der Auflagen wie auf dem Platz. */
 export const AUFLAGE_TEXT: Record<string, string> = {
   CM40: '40er', DREIFACH_VERTIKAL: 'Spot', LAS_VEGAS: 'Las Vegas', CM60: '60-cm-Auflage', CM80: '80-cm-Auflage',
+  IFAA_VOLL: 'Vollscheibe', IFAA_SPOT: 'Spotscheibe', IFAA_FELD: 'Feldauflage', IFAA_FELD_SCHUELER: 'Feldauflage Schüler',
+  IFAA_SPOT_35: '35er Spot',
 };
 
 export interface KlassenZaehler {
@@ -88,6 +92,7 @@ export interface Angaben {
   abmeldungEinzel?: boolean;
   abmeldungMannschaft?: boolean;
   auflage?: string | null;
+  gaststarter?: boolean;
 }
 
 export interface Klassenvorschlag {

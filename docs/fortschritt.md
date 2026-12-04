@@ -144,3 +144,50 @@ Offen nach B5:
 - Wildcard bei der Klasseneröffnung ist nur ein Hinweis, das Büro setzt die zwei Besten in W2 um.
 
 Annahmen B5 (im Javadoc von `DbsvRegelwerk`): siehe dort. U12 schießt die 144er Runde wie im Zweitagesturnier, U10 wie im Eintagesturnier. 900er U10 und U12 wie U15. Pflock U10 Gelb, Wald und 3D wie Feld. FeWa ohne die X der Waldziele. Vorgeschaltete Meisterschaft im Parcours ab September. Mindestzahl der Jugend auch für U10.
+
+## B6: IFAA (DFBV)
+
+Stand: erledigt, committet als „B6: IFAA (DFBV)“. Alles grün: Fachkern 174, Server 91, Oberfläche 37 Tests.
+
+Entscheidung des Anwenders (05.12.2026): Der Test `RegelwerkAnlageTest.regelwerkOhneUmsetzungWirdAbgelehnt` wird ersetzt. Statt der Ablehnung prüft er, dass ein IFAA-Turnier angelegt werden kann.
+
+Am PDF geprüft (DFBV SpO 2026-09, IFAA Book of Rules 2021):
+- Halle 6.6: 2 Runden zu 6 Passen zu 5 Pfeilen je Tag, 20 yd, Schüler 10 yd. Vollscheibe 5 bis 1, Spot 5 und 4, Wahl je Teilnehmer bei der Anmeldung.
+- Flint 6.6.10 und verkürzte Flint 6.6.11: 7 Passen zu 4 Pfeilen, zweimal. Verkürzte Flint mit wählbarer 35er Spotauflage.
+- Feld, Jagd, Tierbild 6.7.3 bis 6.7.6: Einheit 14 Ziele. Pflöcke Feld weiß, Jagd rot, Tierbild und 3D gelb, Junioren blau, Schüler schwarz.
+- Bowhunter 6.7.8 bis 6.7.10: Drei-Pfeil 20, 14, 8 usw., Hunter Bild nur im PDF, Werte aus IFAA Book of Rules (Kill 20, Vital 16, Wound 10), Doppelhunter 10, 8, 5, beide Pfeile zählen.
+- Altersklassen 4 nach dem am ersten Wettkampftag vollendeten Lebensjahr, mit Wahl einer älteren Klasse.
+- Visier haben FU, FS-R, FS-C, BU und BL (DFBV 3).
+
+Zwischenstand Fachkern (grün, 174 Tests):
+- `regelwerk/ifaa/IfaaRegelwerk` mit Halle, Flint, verkürzte Flint, Feld, Jagd, Tierbild, 3D Drei-Pfeil, Hunter, Doppelhunter, Field Hunter mixed und International. Entfernungen in Yards, Halle 20 yd, Schüler 10 yd.
+- 12 Stilarten mit Code 0 bis 9, A, B. Altersklassen mit Code, Klassennummer ist Stil plus Altersklasse (`01`, `BD`, `1M`). Profis nur Freestyle.
+- Alter am ersten Wettkampftag (`IfaaRegelwerk.alter`), ältere Klasse wählbar (`wahl`), kein folgendes Sportjahr, keine Höhermeldung.
+- Halle Vollscheibe oder Spot je Teilnehmer, verkürzte Flint Feldauflage oder 35er Spot. Pflock `SCHWARZ` für Schüler ergänzt.
+- Gleichstand Treffer, X, 5er bzw. Treffer, Kill, Vital, danach K.O.-Runde. Kein Finale.
+- Stilartmannschaft nach Stil, Altersstufe und Geschlecht (`mannschaftsgruppe`).
+- `IfaaMixedmannschaft` (Multiplikator je Klasse, Prüfung der Zusammensetzung) und `IfaaMeistertitel` (Limit für Einzelstarter).
+- `Regelwerk.IFAA` ist verfügbar. `RegelwerkAnlageTest.ifaaTurnierLaesstSichAnlegen` ersetzt den alten Test.
+
+Annahmen B6 (im Javadoc von `IfaaRegelwerk`, `IfaaMixedmannschaft`, `IfaaMeistertitel`):
+- Hunter-Werte aus dem IFAA Book of Rules, weil das Bild in 6.7.9.4 nicht lesbar ist.
+- International Round mit den Pflöcken der Feldrunde.
+- Field Hunter mixed: Feld und Jagd als ein Durchgang mit Pfeilwerten, Tierbild als nächster, zweimal.
+- Profis nur Freestyle und ab 21, sie zählen in der Mannschaft zu den Erwachsenen.
+- Flint und verkürzte Flint zeigen die längste Entfernung.
+- Rekord nur bei höherem Ergebnis.
+- Multiplikator kaufmännisch gerundet, bei weniger als 5 Schützen der Mittelwert der vorhandenen.
+- Ohne festgelegtes Limit gilt der Titel als vergeben.
+
+Zwischenstand Server und Oberfläche (Tests `IfaaTurnierTest` und `RegelwerkAnlageTest` grün):
+- V22: `teilnehmer.gaststarter`. W2 hat den Haken „Startet als Gast“, die Änderung wird protokolliert. Ergebnisliste und PDF schreiben „(Gaststarter)“ hinter den Namen.
+- Hinweis in W2 bei IFAA ohne Mitgliedsnummer: Das Ergebnis kann nicht in die Score Card eingetragen werden (DFBV 6.10.3).
+- Entfernungen mit Einheit der Runde (`entfernungEinheit` im Scheibenplan und in den Druckdaten), bei IFAA „yd“.
+- Kurznamen der IFAA-Auflagen in der Oberfläche.
+
+Offen nach B6:
+- Mixed Mannschaft und Limit stehen nur im Fachkern. Server und Oberfläche folgen mit E2 (Limitzahlen) bzw. wenn Mannschaften je Regelwerk gebildet werden.
+- Ehrung ab 2 Mannschaften ist nicht umgesetzt, die Ergebnisliste vergibt Plätze ab einer Mannschaft.
+- W1 schlägt bei IFAA noch die Mannschaftsregel des DSB vor, das folgt mit B7.
+- K.O.-Runde der IFAA läuft über den Ablauf aus B3 (Reihenfolge eintragen), eine Passe auf Spot ist nur Hinweis.
+- Leistungsklassen A, B, C der IFAA bewusst nicht umgesetzt (07 B6 Punkt 10).

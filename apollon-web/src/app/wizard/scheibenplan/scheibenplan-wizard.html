@@ -131,7 +131,7 @@
               <div class="scheibe">
                 <div class="scheibe-kopf">
                   <strong>{{ s.nummer }}</strong>
-                  @if (s.auflage) { <span class="leise">{{ s.entfernung }} m, {{ s.auflage }}</span> }
+                  @if (s.auflage) { <span class="leise">{{ s.entfernung }} {{ plan()?.entfernungEinheit ?? 'm' }}, {{ s.auflage }}</span> }
                 </div>
                 @for (pos of positionen(); track pos) {
                   @if (belegt(d, s.nummer, pos); as b) {

@@ -51,6 +51,18 @@ public final class IfaaWertung {
             new Zaehler("Treffer", 1, new AnzahlTreffer()),
             new Zaehler("Kill", 2, new Anzahl(Set.of("20", "16", "12")))), false, Sonderverfahren.KO_RUNDE);
 
+    /** Bowhunter in der Hunter-Runde (DFBV 7.1.4.3, Werte 6.7.9 nach IFAA Book of Rules): Treffer, Kill 20, Vital 16. */
+    public static final Gleichstandsregel GLEICHSTAND_HUNTER = new Gleichstandsregel(List.of(
+            new Zaehler("Treffer", 1, new AnzahlTreffer()),
+            new Zaehler("Kill", 2, new Anzahl(Set.of("20"))),
+            new Zaehler("Vital", 3, new Anzahl(Set.of("16")))), false, Sonderverfahren.KO_RUNDE);
+
+    /** Bowhunter in der Doppelhunter-Runde (DFBV 7.1.4.3 und 6.7.10): Treffer, Kill 10, Vital 8. */
+    public static final Gleichstandsregel GLEICHSTAND_DOPPELHUNTER = new Gleichstandsregel(List.of(
+            new Zaehler("Treffer", 1, new AnzahlTreffer()),
+            new Zaehler("Kill", 2, new Anzahl(Set.of("10"))),
+            new Zaehler("Vital", 3, new Anzahl(Set.of("8")))), false, Sonderverfahren.KO_RUNDE);
+
     /** Bowhunter im 3D Drei-Pfeil (DFBV 7.1.4): mehr getroffene Pfeile, dann mehr Kill, dann mehr Vital, dann K.O.-Runde. */
     public static final Gleichstandsregel GLEICHSTAND_DREI_PFEIL = new Gleichstandsregel(List.of(
             new Zaehler("Treffer", 1, new AnzahlTreffer()),

@@ -45,7 +45,7 @@ public class ScheibenplanService {
     }
 
     public record Plan(Turniertyp typ, String scheibenwort, int proScheibeVorschlag, int maxProScheibe, int maxScheiben,
-                       List<DurchgangPlan> durchgaenge) {
+                       List<DurchgangPlan> durchgaenge, String entfernungEinheit) {
     }
 
     private final TurnierRepository turniere;
@@ -104,7 +104,7 @@ public class ScheibenplanService {
                     warnungen));
         }
         int max = t.runde().gruppeMax();
-        return new Plan(t.getTyp(), wort(t), Math.min(4, max), max, t.runde().maxScheiben(), dps);
+        return new Plan(t.getTyp(), wort(t), Math.min(4, max), max, t.runde().maxScheiben(), dps, t.runde().einheit().kurz());
     }
 
     /**

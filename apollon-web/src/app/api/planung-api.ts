@@ -37,6 +37,8 @@ export interface Scheibenplan {
   maxProScheibe: number;
   maxScheiben: number;
   durchgaenge: DurchgangPlan[];
+  /** "m" oder "yd". */
+  entfernungEinheit?: string;
 }
 
 /** Vorschlag der Klasseneröffnung (DBSV WKO 1.11.2). zusammenlegen = mit einem Klick übernehmbar. */

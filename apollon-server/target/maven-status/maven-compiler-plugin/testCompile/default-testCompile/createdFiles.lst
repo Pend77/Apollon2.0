@@ -14,6 +14,7 @@ de\apollon\server\api\TurnierWizardControllerTest.class
 de\apollon\server\api\WertungAllgemeinEingabeTest.class
 de\apollon\server\api\TeilnehmerControllerTest.class
 de\apollon\server\api\AuflageUndQrTest.class
+de\apollon\server\api\IfaaTurnierTest.class
 de\apollon\server\api\RundenvorgabeEingabeTest.class
 de\apollon\server\api\TeamfinaleControllerTest.class
 de\apollon\server\api\AenderungTest.class
