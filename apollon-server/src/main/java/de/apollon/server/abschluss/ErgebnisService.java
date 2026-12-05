@@ -82,6 +82,11 @@ public class ErgebnisService {
     }
 
     /** Platz im Finale aller Bogenklassen (DBSV Parcours, WKO 7.5). */
+    /** Ein neuer Rekord der Ergebnisliste (07 F3). Inhaber ist der Schütze oder die Mannschaft mit Mitgliedern. */
+    public record Rekordfund(String inhaber, String verein, int ringe,
+                             de.apollon.server.rekord.RekordpruefungService.Treffer treffer) {
+    }
+
     public record GesamtPlatz(int platz, String name, String verein, String klasse) {
     }
 
@@ -127,6 +132,21 @@ public class ErgebnisService {
     /** @param durchgang null = gesamt, sonst nur die Schützen dieses Durchgangs */
     @Transactional(readOnly = true)
     public Ergebnisse ergebnisse(long turnierId, Integer durchgang) {
+        return ergebnisse(turnierId, durchgang, null);
+    }
+
+    /**
+     * Neue Rekorde der Gesamtliste mit Inhaber und Ringen, für die Übernahme in den Stamm (07 F3). Gleiche Prüfung wie
+     * die Markierung in der Ergebnisliste.
+     */
+    @Transactional(readOnly = true)
+    public List<Rekordfund> rekordfunde(long turnierId) {
+        List<Rekordfund> funde = new ArrayList<>();
+        ergebnisse(turnierId, null, funde);
+        return funde;
+    }
+
+    private Ergebnisse ergebnisse(long turnierId, Integer durchgang, List<Rekordfund> funde) {
         Turnier t = turnier(turnierId);
         Map<Long, Auswertung.Stand> staende = new HashMap<>(auswertung.staende(turnierId));
         if (durchgang != null) staende.values().removeIf(s -> s.teilnehmer().getDurchgang() != durchgang);
@@ -153,7 +173,8 @@ public class ErgebnisService {
                         s.distanzen().values().stream().map(Ergebnis::ringe).toList(), summe.ringe(), summe.zaehler1(),
                         summe.zaehler2(), z.quali().kennzeichen(), z.ausFinale(), s.vollstaendig(), summe.zaehler3(), x.isGaststarter(),
                         t.nation(x.getSchuetze()), de.apollon.domain.model.Nationen.flagge(t.nation(x.getSchuetze())),
-                        rekordtext(rekorde == null ? null : rekorde.einzel(s)));
+                        rekordtext(gefunden(funde, rekorde == null ? null : rekorde.einzel(s),
+                                x.getSchuetze().getVorname() + " " + x.getSchuetze().getNachname(), x.getSchuetze().vereinsname(), summe.ringe())));
             }).toList();
             klassen.add(new KlassenListe(k.getNummer(), k.getName(), k.getSpoZiffer(), !finalPlaetze.isEmpty(), zeilen));
             if (durchgang == null && de.apollon.server.teilnehmer.TeilnehmerService.weitermeldungFragen(t)) quali.add(quali(k, zeilen, staende));
@@ -164,7 +185,7 @@ public class ErgebnisService {
                 .allMatch(s -> s.beanstandet() || (s.vollstaendig() && !s.vorlaeufig()));
         // Finalmatches ohne unterschriebenen Zettel machen die Liste ebenfalls vorläufig (07 D3)
         amtlich = amtlich && finale.finalsAmtlich(t.getId());
-        List<MannschaftListe> teams = t.isMannschaften() ? mannschaftslisten(t, staende, durchgang == null, rekorde) : List.of();
+        List<MannschaftListe> teams = t.isMannschaften() ? mannschaftslisten(t, staende, durchgang == null, rekorde, funde) : List.of();
         return new Ergebnisse(t.getName(), t.getGesamttitel(), t.runde().name(), t.getDatum(), t.getOrt(),
                 t.gleichstand().bezeichnung(1), t.gleichstand().bezeichnung(2), t.getDurchgaenge(), t.isMeisterschaft(),
                 t.isAbgeschlossen(), klassen, teams, quali,
@@ -195,6 +216,13 @@ public class ErgebnisService {
 
     private static String rekordtext(de.apollon.server.rekord.RekordpruefungService.Treffer t) {
         return t == null ? null : t.text();
+    }
+
+    /** Merkt einen neuen Rekord für die Übernahme, wenn gesammelt wird. Gibt den Treffer zurück. */
+    private static de.apollon.server.rekord.RekordpruefungService.Treffer gefunden(List<Rekordfund> funde,
+            de.apollon.server.rekord.RekordpruefungService.Treffer t, String inhaber, String verein, int ringe) {
+        if (t != null && funde != null) funde.add(new Rekordfund(inhaber, verein, ringe, t));
+        return t;
     }
 
     /** Ende der Einspruchsfrist: Frist nach dem ersten Aushang genau dieser Liste (gesamt oder eine Startgruppe). */
@@ -254,7 +282,8 @@ public class ErgebnisService {
      * @param mitFinale false für Listen einer einzelnen Startgruppe
      */
     private List<MannschaftListe> mannschaftslisten(Turnier t, Map<Long, Auswertung.Stand> staende, boolean mitFinale,
-                                                    de.apollon.server.rekord.RekordpruefungService.Pruefer rekorde) {
+                                                    de.apollon.server.rekord.RekordpruefungService.Pruefer rekorde,
+                                                    List<Rekordfund> funde) {
         var schema = t.gleichstand();
         Map<String, Gruppe> gruppen = new LinkedHashMap<>();
         List<Mannschaft> alle = new ArrayList<>(mannschaften.alleImTurnier(t.getId()));
@@ -292,8 +321,12 @@ public class ErgebnisService {
                 var k = m.getKlasse().kennung();
                 var kennung = mixed ? new de.apollon.domain.regelwerk.Klassenkennung(k.bogenklasse(), k.altersgruppe(),
                         de.apollon.domain.model.Geschlecht.GEMISCHT) : k;
-                rekord = rekordtext(rekorde.mannschaft(kennung, e.summe().ringe(),
-                        m.getVerein() == null ? null : m.getVerein().getName()));
+                String verein = m.getVerein() == null ? null : m.getVerein().getName();
+                String namen = mitglieder.stream().filter(x -> !e.gestrichen().contains(String.valueOf(x.getId())))
+                        .map(x -> x.getSchuetze().getVorname() + " " + x.getSchuetze().getNachname())
+                        .collect(Collectors.joining(", "));
+                rekord = rekordtext(gefunden(funde, rekorde.mannschaft(kennung, e.summe().ringe(), verein),
+                        m.getName() + " (" + namen + ")", verein, e.summe().ringe()));
             }
             gruppen.computeIfAbsent(titel, g -> new Gruppe(m.getKlasse(), w, new ArrayList<>())).zeilen().add(
                     new MannschaftZeile(null, m.getName(), m.getVerein() == null ? null : m.getVerein().getName(), mz,

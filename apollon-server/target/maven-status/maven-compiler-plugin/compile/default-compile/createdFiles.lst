@@ -44,6 +44,7 @@ de\apollon\server\ergebnis\Auswertung.class
 de\apollon\server\monitor\MonitorService$Zeile.class
 db\migration\V27__papierzettel_vermerk.class
 de\apollon\server\ergebnis\Teamauswertung.class
+de\apollon\server\rekord\RekordUebernahmeService$Uebersicht.class
 db\migration\V17__aenderung_uebernahme.class
 de\apollon\server\teilnehmer\LimitService.class
 de\apollon\server\ergebnis\Teamauswertung$Team.class
@@ -59,6 +60,7 @@ de\apollon\server\finale\Finalpfeil.class
 de\apollon\server\monitor\MonitorService$Monitor.class
 de\apollon\server\finale\FinalbaumService$Seite.class
 de\apollon\server\abschluss\ErgebnisService$Zeile.class
+de\apollon\server\rekord\RekordUebernahmeService$Neu.class
 de\apollon\server\finale\FinalzettelPdf$Blatt.class
 de\apollon\server\api\FinaleController$PassenAnfrage.class
 de\apollon\server\api\GleichstandController.class
@@ -105,6 +107,7 @@ de\apollon\server\ergebnis\Teamauswertung$Wettkampf.class
 de\apollon\server\ergebnis\Auswertung$Pfeilstand.class
 de\apollon\server\rekord\RekordService$Gespeichert.class
 de\apollon\server\rekord\RekordService$Wert.class
+de\apollon\server\rekord\RekordUebernahmeService$Stand.class
 de\apollon\server\protokoll\AenderungService$Eintrag.class
 de\apollon\server\api\TurnierWizardController$Meisterschaftsdaten.class
 de\apollon\server\teilnehmer\MannschaftRepository.class
@@ -131,6 +134,8 @@ de\apollon\server\api\GleichstandController$KoRundeAnfrage.class
 de\apollon\server\api\TeilnehmerController$AenderAnfrage.class
 de\apollon\server\ergebnis\ZettelService$Blatt.class
 de\apollon\server\finale\FinalpfeilService.class
+de\apollon\server\rekord\RekordlistePdf.class
+de\apollon\server\api\RekordUebernahmeController.class
 de\apollon\server\api\TurnierWizardController$TerminAngabe.class
 de\apollon\server\api\MonitorController$Einstellung.class
 de\apollon\server\turnier\Klasse.class
@@ -140,6 +145,7 @@ de\apollon\server\stamm\VereinRepository.class
 de\apollon\server\teilnehmer\TeilnehmerRepository.class
 de\apollon\server\finale\FinalmatchRepository.class
 de\apollon\server\finale\FinalzettelPdf.class
+de\apollon\server\api\RekordUebernahmeController$Auswahl.class
 de\apollon\server\rekord\RekordpruefungService$Pruefer.class
 de\apollon\server\ApollonApplication.class
 de\apollon\server\ergebnis\ZettelService$Werte.class
@@ -180,6 +186,7 @@ de\apollon\server\ablauf\FortschrittService.class
 de\apollon\server\finale\FinaleService$LaufendeRunde.class
 de\apollon\server\datei\Tabellendatei.class
 de\apollon\server\api\FinalbaumController.class
+de\apollon\server\abschluss\ErgebnisService$Rekordfund.class
 de\apollon\server\api\MonitorController.class
 de\apollon\server\web\StartHinweis.class
 de\apollon\server\api\LimitController.class
@@ -238,6 +245,7 @@ de\apollon\server\rekord\RekordService$EbeneAuswahl.class
 de\apollon\server\druck\DruckService$Druckdaten.class
 de\apollon\server\turnier\Durchgang.class
 de\apollon\server\ergebnis\EingabeService.class
+de\apollon\server\rekord\RekordUebernahmeService.class
 de\apollon\server\api\StammController.class
 de\apollon\server\api\NationenController.class
 de\apollon\server\api\PlausibilitaetController.class

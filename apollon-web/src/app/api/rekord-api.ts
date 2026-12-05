@@ -153,7 +153,46 @@ export class RekordApi {
     return this.http.get<{ beschreibung: string }>(`/api/turnier/${turnier}/rekordwertung`);
   }
 
+  /** Neue Rekorde eines Turniers (07 F3). */
+  neue(turnier: number): Observable<NeueRekorde> {
+    return this.http.get<NeueRekorde>(`/api/turnier/${turnier}/neue-rekorde`);
+  }
+
+  /** Übernimmt die gewählten neuen Rekorde in den Stamm. */
+  neueUebernehmen(turnier: number, kennungen: string[]): Observable<NeueRekorde> {
+    return this.http.post<NeueRekorde>(`/api/turnier/${turnier}/neue-rekorde/uebernehmen`, { kennungen });
+  }
+
   uebernehmen(eintraege: RekordEintrag[]): Observable<{ neu: number; vorhanden: number }> {
     return this.http.post<{ neu: number; vorhanden: number }>('/api/rekorde/uebernehmen', { eintraege });
   }
+}
+
+/** Ein neuer Rekord eines Turniers für W8 (07 F3). */
+export interface NeuerRekord {
+  kennung: string;
+  ebene: string;
+  kuerzel: string;
+  gebiet: string | null;
+  klasse: string;
+  mannschaft: boolean;
+  inhaber: string;
+  verein: string | null;
+  ringe: number;
+  bisherRinge: number;
+  bisherInhaber: string;
+  bisherDatum: string | null;
+  /** stellt den Rekord nur ein */
+  gleichstand: boolean;
+  /** bestes Ergebnis für diesen Rekord im Turnier */
+  vorgeschlagen: boolean;
+  hinweis: string | null;
+  uebernommen: boolean;
+}
+
+export interface NeueRekorde {
+  abgeschlossen: boolean;
+  /** das Turnier prüft Rekorde (W1) */
+  pruefung: boolean;
+  rekorde: NeuerRekord[];
 }

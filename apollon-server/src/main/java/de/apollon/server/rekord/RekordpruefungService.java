@@ -91,7 +91,7 @@ public class RekordpruefungService {
                 .map(a -> new Wertung(Rekordebene.valueOf(a.ebene()), a.gebiet(), a.gleichstand())).toList();
         if (w.isEmpty()) return null;
         return new Pruefer(new Rekordpruefung.Turnier(t.getRegelwerk(), t.runde(), t.getDatum(), t.getEbene(),
-                t.isMeisterschaft(), t.isInternational(), w), rekorde.stamm(), t.getDistanzen());
+                t.isMeisterschaft(), t.isInternational(), w), rekorde.stammOhne(t.getId()), t.getDistanzen());
     }
 
     /** Prüft viele Ergebnisse eines Turniers mit einmal geladenem Stamm. */

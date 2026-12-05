@@ -21,7 +21,9 @@ public enum Aenderungsart {
     LOS("Los", true),
     FINALGROESSE("Finalgröße", true),
     FINALE("Finale", true),
-    ABSCHLUSS("Abschluss", true);
+    ABSCHLUSS("Abschluss", true),
+    /** Neuer Rekord aus dem Turnier in den Stamm übernommen (07 F3). Ändert das Turnier nicht. */
+    REKORD("Rekord", false);
 
     private final String bezeichnung;
     private final boolean wirktAufErgebnisliste;

@@ -319,12 +319,16 @@ public class RekordService {
     }
 
     private long einfuegen(Rekord r) {
+        return einfuegen(r, null);
+    }
+
+    private long einfuegen(Rekord r, Long turnierId) {
         var schluessel = new GeneratedKeyHolder();
         jdbc.update(con -> {
             PreparedStatement ps = con.prepareStatement("""
                     INSERT INTO rekord (regelwerk, runde, distanzen, bogenklasse, altersgruppe, geschlecht, mannschaft, ebene,
-                      gebiet, ringe, inhaber, inhaber_verein, ort, datum, gueltig_ab, erfasst_am)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", Statement.RETURN_GENERATED_KEYS);
+                      gebiet, ringe, inhaber, inhaber_verein, ort, datum, gueltig_ab, erfasst_am, turnier_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, r.regelwerk().name());
             ps.setString(2, r.runde());
             if (r.distanzen() == null) ps.setNull(3, Types.INTEGER);
@@ -342,6 +346,8 @@ public class RekordService {
             ps.setObject(14, r.datum());
             ps.setObject(15, r.gueltigAb());
             ps.setObject(16, LocalDateTime.now());
+            if (turnierId == null) ps.setNull(17, Types.BIGINT);
+            else ps.setLong(17, turnierId);
             return ps;
         }, schluessel);
         return Objects.requireNonNull(schluessel.getKey()).longValue();
@@ -363,6 +369,41 @@ public class RekordService {
     @Transactional(readOnly = true)
     public List<Rekord> stamm() {
         return alle().stream().map(Gespeichert::rekord).toList();
+    }
+
+    /**
+     * Der Stamm ohne die Rekorde, die aus diesem Turnier übernommen wurden (07 F3). So prüft das Turnier weiter gegen
+     * die Rekorde, die an seinem Tag galten, und die Markierungen bleiben nach der Übernahme gleich.
+     */
+    @Transactional(readOnly = true)
+    public List<Rekord> stammOhne(long turnierId) {
+        return jdbc.query("SELECT * FROM rekord WHERE regelwerk IS NOT NULL AND (turnier_id IS NULL OR turnier_id <> ?) ORDER BY id",
+                (rs, i) -> gelesen(rs).rekord(), turnierId);
+    }
+
+    /** Die schon aus diesem Turnier übernommenen Rekorde. */
+    @Transactional(readOnly = true)
+    public List<Rekord> ausTurnier(long turnierId) {
+        return jdbc.query("SELECT * FROM rekord WHERE regelwerk IS NOT NULL AND turnier_id = ? ORDER BY id",
+                (rs, i) -> gelesen(rs).rekord(), turnierId);
+    }
+
+    /** Übernimmt einen neuen Rekord aus einem Turnier und rechnet die Ablösungen neu. Gibt die id zurück. */
+    @Transactional
+    public long uebernehmenAusTurnier(Rekord r, long turnierId) {
+        long id = einfuegen(r, turnierId);
+        neuOrdnen();
+        return id;
+    }
+
+    /** Ein Rekord mit Namen für Klasse, Runde und Ebene, ohne Ablösung. */
+    public static Zeile anzeige(Rekord r) {
+        return zeile(r, null, Map.of());
+    }
+
+    /** Derselbe Rekord wie beim Einlesen: gleicher Schlüssel, Ringe, Inhaber und Tag. */
+    public static boolean derselbe(Rekord a, Rekord b) {
+        return gleich(a, b);
     }
 
     /** Alle Rekorde mit Regelwerk. Alte Zeilen ohne Regelwerk (späterer Import aus der .mdb) fehlen. */

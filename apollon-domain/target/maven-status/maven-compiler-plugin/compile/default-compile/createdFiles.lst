@@ -109,9 +109,11 @@ de\apollon\domain\regelwerk\Rekordregel.class
 de\apollon\domain\finale\Finaltabelle$Paarung.class
 de\apollon\domain\meldung\Weitermeldung$Wunsch.class
 de\apollon\domain\model\Nationen$Nation.class
+de\apollon\domain\rekord\Rekorduebernahme.class
 de\apollon\domain\ablauf\Ablaufleiste.class
 de\apollon\domain\planung\Scheibenplan$Plan.class
 de\apollon\domain\protokoll\Begruendungspflicht$Fehlt.class
+de\apollon\domain\rekord\Rekorduebernahme$Kandidat.class
 de\apollon\domain\model\Ergebnisvergleich.class
 de\apollon\domain\finale\Stechregel.class
 de\apollon\domain\regelwerk\ifaa\IfaaMeistertitel.class
@@ -162,6 +164,7 @@ de\apollon\domain\monitor\Laufleiste.class
 de\apollon\domain\model\Ergebnis.class
 de\apollon\domain\rekord\Rekordliste.class
 de\apollon\domain\zettel\Zettelregel.class
+de\apollon\domain\rekord\Rekorduebernahme$Vorschlag.class
 de\apollon\domain\regelwerk\Disziplin.class
 de\apollon\domain\rekord\Rekordpruefung$Turnier.class
 de\apollon\domain\finale\Finalfreigabe.class

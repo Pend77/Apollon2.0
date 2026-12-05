@@ -88,7 +88,7 @@ Legende Spalte "Neu":
 | HTML-Ausgabe und FTP-Upload (13.2.3) | W8 | |
 | Excel-Export Einzel und Mannschaft mit festen Spalten (13.2.4) | W8 | Spalten 1:1 übernehmen, weil nachgelagerte Programme sie erwarten könnten. |
 | Urkunden in 7 Schritten, Vorlagen, Exemplare je Mannschaftsmitglied (14) | W8 | Ein Dialog. "1 Urkunde pro Mannschaftsmitglied" als Haken. Vorlagen ohne Access-Kenntnisse anpassbar. |
-| Rekordliste alt und neu (15) | W8 | |
+| Rekordliste alt und neu (15) | W8 | Karte „Neue Rekorde“ mit Übernahme in den Stamm und PDF `REKORDE` (07 F3). |
 | Stechen und Losen prüfen, Stechzettel (16.1) | W6 | |
 | Übergabe an Final Apollon, Zusatzklassen, Mixed (16.2) | W7 | Finale ist integriert. Keine Übergabe mehr. |
 | Finalzettel je Match (neu, 07 D2) | W7 | PDF, ein Blatt je Match mit beiden Seiten, Zeilen nach dem Matchformat, Stechen und drei Unterschriften. Auf Papier zwei Exemplare. Leerzettel für Runden ohne Paarung. |

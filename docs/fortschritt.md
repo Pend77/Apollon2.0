@@ -463,6 +463,8 @@ Offen nach Phase E:
 
 # Phase F: Rekorde
 
+Stand 05.12.2026: F1 bis F3 erledigt und einzeln committet. `mvnw clean verify` ist grün (Fachkern 231, Server 147, Oberfläche 65 Tests).
+
 ## F1: Rekorde pflegen
 
 Stand 05.12.2026: erledigt. Fachkern 222, Server 143, Oberfläche 62 Tests grün. Im Browser nur der Aufruf der Seite und ein Rekord über die API mit dem gebauten JAR geprüft, nicht durchgeklickt.
@@ -505,3 +507,23 @@ Annahmen:
 Offen:
 - Urkunden gibt es noch nicht, dort fehlt das Kürzel.
 - Ein Rekord aus demselben Turnier, der schon im Stamm steht, wird erst mit F3 erkannt (`rekord.turnier_id`).
+
+## F3: Neue Rekorde übernehmen
+
+Stand 05.12.2026: erledigt. Fachkern 231, Server 147, Oberfläche 65 Tests grün. Das gebaute JAR startet mit leerem Datenordner, W8 und `/api/rekorde` antworten. Nicht im Browser durchgeklickt.
+
+- Fachkern `domain/rekord/Rekorduebernahme`: Der neue Rekord bekommt den Schlüssel des bisherigen (Klasse, Ebene, Gebiet, Runde, Durchgänge), damit er ihn im Stamm ablöst. Ein Junior im Herrenrekord steht also in der Herrenklasse. Haben mehrere im selben Turnier denselben Rekord gebrochen, ist nur das beste Ergebnis vorgeschlagen, bei gleichen Ringen alle. Test `RekorduebernahmeTest` (2).
+- V35 `rekord.turnier_id`: aus welchem Turnier ein Rekord übernommen wurde. Die Prüfung dieses Turniers lässt ihn weg (`RekordService.stammOhne`), so bleiben die Markierungen nach der Übernahme gleich. Beim Löschen des Turniers bleibt der Rekord (Fremdschlüssel mit SET NULL).
+- Server `rekord/RekordUebernahmeService`, API `GET /api/turnier/{id}/neue-rekorde` und `POST .../uebernehmen` mit den gewählten Kennungen. Kandidaten sind genau die Markierungen der Gesamtliste (`ErgebnisService.rekordfunde`). Übernehmen geht erst nach dem Abschluss, schon übernommene werden übersprungen.
+- Protokoll: neue `Aenderungsart.REKORD`. Jede Übernahme steht im Änderungsprotokoll mit altem und neuem Wert. Sie braucht keine Begründung und setzt keinen Vermerk „nach dem Abschluss geändert“, weil sie die Ergebnisse nicht ändert.
+- PDF `REKORDE` (`rekord/RekordlistePdf`, quer): Ebene, Klasse, bisheriger Rekord mit Inhaber und Datum, neuer Rekord und Stand (im Stamm, offen, übertroffen).
+- W8: neue Karte „Welche neuen Rekorde kommen in den Stamm?“ (`wizard/abschluss/neue-rekorde.ts`) mit Haken je Rekord, Vorauswahl der vorgeschlagenen, Rückfrage vor der Übernahme und Link auf das PDF. Test `neue-rekorde.spec.ts` (2).
+
+Annahmen:
+- Inhaber einer Mannschaft ist „Mannschaftsname (Mitglieder)“, gestrichene Ergebnisse zählen nicht als Mitglied.
+- Ein eingestellter Rekord (Gleichstand) löst den alten im Stamm ab, wenn er an einem anderen Tag fiel. Gemeinsame Halter kennt `Rekordbestand` nur für denselben Tag. Der alte Rekord bleibt als abgelöst sichtbar.
+- Ort des neuen Rekords ist der Ort des Turniers.
+
+Offen:
+- Wird ein übernommener Rekord nach Wiederöffnen des Turniers ungültig (Ergebnis korrigiert), bleibt er im Stamm. Das Büro löscht ihn auf der Seite Rekorde.
+- Urkunden mit Rekordkürzel kommen mit den Urkunden.

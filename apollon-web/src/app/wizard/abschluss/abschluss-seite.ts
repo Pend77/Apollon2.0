@@ -6,13 +6,14 @@ import { fehlertext } from '../../api/turnier-api';
 import { Info } from '../shared/info';
 import { ergebnisHtml } from './ergebnis-html';
 import { Limitzahlen } from './limitzahlen';
+import { NeueRekorde } from './neue-rekorde';
 
 type Art = 'EINZEL' | 'MANNSCHAFT';
 
 /** Wizard 8 "Abschluss" (docs/02_Wizards.md W8). */
 @Component({
   selector: 'app-abschluss-seite',
-  imports: [RouterLink, Info, Limitzahlen],
+  imports: [RouterLink, Info, Limitzahlen, NeueRekorde],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './abschluss-seite.html',
 })

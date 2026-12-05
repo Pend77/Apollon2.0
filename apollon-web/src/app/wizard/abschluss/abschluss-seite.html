@@ -175,6 +175,12 @@
         }
       </div>
     </section>
+
+    <!-- 6 Neue Rekorde (07 F3) -->
+    <section class="karte">
+      <h2>{{ e.meisterschaft ? 6 : 5 }}. Welche neuen Rekorde kommen in den Stamm?</h2>
+      <app-neue-rekorde [turnier]="turnier()" [abgeschlossen]="e.abgeschlossen" />
+    </section>
   } @else if (!fehler()) {
     <p class="leise">Wird geladen ...</p>
   }

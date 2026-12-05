@@ -1,4 +1,5 @@
 de\apollon\domain\RekordpruefungTest.class
+de\apollon\domain\RekorduebernahmeTest.class
 de\apollon\domain\FinalzettelTest.class
 de\apollon\domain\TeilnehmerRegelnTest.class
 de\apollon\domain\MonitorTest.class
