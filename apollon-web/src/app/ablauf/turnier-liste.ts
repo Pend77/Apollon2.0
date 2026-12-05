@@ -50,7 +50,7 @@ type Zustand = { turniere: TurnierDaten[] | null; fehler: string | null };
       }
 
       <h2>Stammdaten</h2>
-      <p><a class="knopf zweitrangig" routerLink="/rekorde">Rekorde</a></p>
+      <p><a class="knopf zweitrangig" routerLink="/rekorde">Rekorde</a> <a class="knopf zweitrangig" routerLink="/vorlagen">Vorlagen</a></p>
     </div>
   `,
 })

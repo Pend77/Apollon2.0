@@ -6,6 +6,7 @@ import {
 } from '../../api/turnier-api';
 import { Info } from '../shared/info';
 import { RekordApi, RekordAuswahl } from '../../api/rekord-api';
+import { Vorbelegung, VorlageApi, VorlageQuellen } from '../../api/vorlage-api';
 import { WizardRahmen } from '../shared/wizard-rahmen';
 import {
   anfrage,
@@ -29,6 +30,7 @@ import {
   sichtbareSchritte,
   typWaehlen,
   vorherigerSchritt,
+  vorbelegungUebernehmen,
 } from './entwurf';
 
 /** Kurze Erklärung je Turnierart für die Kacheln in Schritt 1. */
@@ -50,6 +52,12 @@ export class TurnierAnlegen implements OnInit {
   private readonly api = inject(TurnierApi);
   private readonly router = inject(Router);
   private readonly rekordApi = inject(RekordApi);
+  private readonly vorlageApi = inject(VorlageApi);
+
+  /** Schritt 1: gespeicherte Vorlagen und frühere Turniere (07 G1). */
+  protected readonly quellen = signal<VorlageQuellen | null>(null);
+  protected readonly vorschau = signal<Vorbelegung | null>(null);
+  protected readonly vorlageFehler = signal<string | null>(null);
 
   protected readonly e = signal<Entwurf>(entwurfLaden() ?? neuerEntwurf());
   protected readonly regelwerke = signal<RegelwerkWahl[]>([]);
@@ -107,6 +115,7 @@ export class TurnierAnlegen implements OnInit {
       await this.rundenLaden();
       this.ebenen.set(await firstValueFrom(this.api.ebenen()));
       this.rekordAuswahl.set(await firstValueFrom(this.rekordApi.auswahl()));
+      this.quellen.set(await firstValueFrom(this.vorlageApi.quellen()));
       await this.schrittVorbereiten();
     } catch (err) {
       this.ladefehler.set(fehlertext(err));
@@ -126,6 +135,35 @@ export class TurnierAnlegen implements OnInit {
     } catch {
       this.sportjahr.set(null);
     }
+  }
+
+  /** Vorlage oder früheres Turnier gewählt: Vorschau mit vorgeschlagenem Datum laden (07 G1). */
+  protected async vorlageWaehlen(quelle: string, datum: string | null = null): Promise<void> {
+    this.vorlageFehler.set(null);
+    if (!quelle) {
+      this.vorschau.set(null);
+      return;
+    }
+    try {
+      this.vorschau.set(await firstValueFrom(this.vorlageApi.vorbelegung(quelle, datum)));
+    } catch (err) {
+      this.vorschau.set(null);
+      this.vorlageFehler.set(fehlertext(err));
+    }
+  }
+
+  /** Übernimmt die Vorschau in den Entwurf und geht zu Schritt 2. Alles bleibt im Wizard änderbar. */
+  protected async vorlageUebernehmen(): Promise<void> {
+    const v = this.vorschau();
+    if (!v) return;
+    if (!v.datum) {
+      this.vorlageFehler.set('An welchem Tag findet das Turnier statt?');
+      return;
+    }
+    this.e.update((e) => vorbelegungUebernehmen(e, v));
+    this.vorschau.set(null);
+    this.fehler.set([]);
+    await this.rundenLaden();
   }
 
   protected sportjahrWaehlen(folgendes: boolean): void {

@@ -1,4 +1,5 @@
 import { AnlageAnfrage, Ebene, KlassenVorschlag, Regelwerk, RekordWahl, Turniertyp, TypVorschlag } from '../../api/turnier-api';
+import { VorgabeKlasse, Vorbelegung } from '../../api/vorlage-api';
 
 /**
  * Zwischenstand von Wizard 1. Wird bei jeder Eingabe im Browser gemerkt,
@@ -60,6 +61,12 @@ export interface Entwurf {
   bankverbindung: string;
   startkarte: string;
   meisterschaftUebernommen: boolean;
+  /** Vorlage oder Turnier des Vorjahres, aus dem der Entwurf gefüllt wurde (07 G1). Geht beim Anlegen mit. */
+  vorlage?: unknown;
+  vorlageName?: string | null;
+  vorjahr?: number | null;
+  /** Klassen der Vorlage. Werden angewendet, sobald die Klassen vom Server geladen sind. */
+  klassenVorgabe?: VorgabeKlasse[] | null;
 }
 
 export const SPEICHER_SCHLUESSEL = 'apollon.wizard1.entwurf';
@@ -186,7 +193,15 @@ export function klassenSetzen(e: Entwurf, schluessel: string, vorschlaege: Klass
   return {
     ...e,
     klassenFuer: schluessel,
-    klassen: vorschlaege.map((v) => ({ vorschlag: v, gewaehlt: true, finalgroesse, durchgang: null })),
+    klassen: vorschlaege.map((v) => {
+      // Aus einer Vorlage: nur ihre Klassen gewählt, mit ihrer Finalgröße und Startgruppe (07 G1)
+      const vg = e.klassenVorgabe?.find((k) => k.bogenklasse === (v.bogenklasse ?? v.bogenart)
+        && k.altersgruppe === (v.altersgruppe ?? v.altersklasse) && k.geschlecht === v.geschlecht);
+      if (!e.klassenVorgabe) return { vorschlag: v, gewaehlt: true, finalgroesse, durchgang: null };
+      return { vorschlag: v, gewaehlt: !!vg, finalgroesse: vg && vg.finalgroesse > 0 ? vg.finalgroesse : finalgroesse,
+        durchgang: vg?.durchgang ?? null };
+    }),
+    klassenVorgabe: null,
   };
 }
 
@@ -257,6 +272,8 @@ export function anfrage(e: Entwurf): AnlageAnfrage {
           startkarte: e.startkarte,
         }
       : null,
+    vorlage: e.vorlage ?? null,
+    vorjahr: e.vorjahr ?? null,
   };
 }
 
@@ -291,4 +308,51 @@ export function rekordebeneWaehlen(e: Entwurf, ebene: string, an: boolean): Entw
 /** Gebiet oder Gleichstand einer gewählten Rekordebene ändern. */
 export function rekordebeneSetzen(e: Entwurf, ebene: string, neu: Partial<RekordWahl>): Entwurf {
   return { ...e, rekordebenen: (e.rekordebenen ?? []).map((r) => (r.ebene === ebene ? { ...r, ...neu } : r)) };
+}
+
+/**
+ * Füllt den Entwurf aus einer Vorlage oder dem Turnier des Vorjahres (07 G1). Die Klassen werden gewählt, sobald
+ * Schritt 5 sie vom Server lädt. Der Name gilt als selbst gewählt, damit eine andere Runde ihn nicht überschreibt.
+ */
+export function vorbelegungUebernehmen(e: Entwurf, v: Vorbelegung): Entwurf {
+  const datum = v.datum ?? e.datum;
+  return {
+    ...e,
+    schritt: 2,
+    regelwerk: v.regelwerk,
+    runde: v.runde,
+    typ: v.typ,
+    name: v.name || e.name,
+    nameGeaendert: true,
+    datum,
+    ort: v.ort ?? '',
+    veranstalter: v.veranstalter ?? '',
+    durchgaenge: v.durchgaenge,
+    distanzen: v.distanzen,
+    termine: v.termine.map((t) => ({ datum: t.datum, uhrzeit: t.uhrzeit?.slice(0, 5) ?? '' })),
+    meisterschaft: v.meisterschaft,
+    finale: v.finale,
+    rekorde: v.rekorde,
+    rekordebenen: v.rekordebenen ?? [],
+    international: v.international,
+    mannschaften: v.mannschaften,
+    folgendesSportjahr: false,
+    sportjahrGewaehlt: false,
+    ebene: v.ebene,
+    klassenFuer: null,
+    klassen: [],
+    klassenVorgabe: v.klassen,
+    mannschaftsregel: v.mannschaftsregel,
+    vereinsmannschaften: v.vereinsmannschaften,
+    startgeld: v.startgeld,
+    qualiRinge: v.qualiRinge,
+    qualiAnzahl: v.qualiAnzahl,
+    einladung: v.einladung ?? '',
+    bankverbindung: v.bankverbindung ?? '',
+    startkarte: v.startkarte ?? '',
+    meisterschaftUebernommen: true,
+    vorlage: v.vorlage,
+    vorlageName: v.quelleName,
+    vorjahr: v.vorjahr,
+  };
 }

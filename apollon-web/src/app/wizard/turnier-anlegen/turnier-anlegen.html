@@ -18,6 +18,43 @@
     @switch (e().schritt) {
       <!-- Schritt 1: Turnierart -->
       @case (1) {
+        @if (quellen(); as q) {
+          @if (q.vorlagen.length || q.turniere.length) {
+            <fieldset class="vorlage-wahl">
+              <legend>Soll das Turnier wie ein früheres aussehen?
+                <app-info text="Übernimmt alle Einstellungen, aber keine Teilnehmer und Ergebnisse. Danach lässt sich im Wizard alles ändern." />
+              </legend>
+              <label>Vorlage oder früheres Turnier
+                <select #quelle (change)="vorlageWaehlen(text($event))">
+                  <option value="">Nein, neu einstellen</option>
+                  @if (q.vorlagen.length) {
+                    <optgroup label="Vorlagen">
+                      @for (v of q.vorlagen; track v.quelle) { <option [value]="v.quelle">{{ v.name }} ({{ v.beschreibung }})</option> }
+                    </optgroup>
+                  }
+                  @if (q.turniere.length) {
+                    <optgroup label="Wie ein früheres Turnier">
+                      @for (t of q.turniere; track t.quelle) { <option [value]="t.quelle">{{ t.name }} ({{ t.beschreibung }})</option> }
+                    </optgroup>
+                  }
+                </select>
+              </label>
+              @if (vorschau(); as v) {
+                <label>An welchem Tag findet das neue Turnier statt?
+                  <input type="date" [value]="v.datum ?? ''" (change)="vorlageWaehlen(quelle.value, text($event))" />
+                </label>
+                <p>Neuer Name: <strong>{{ v.name }}</strong>, {{ v.klassen.length }} {{ v.klassen.length === 1 ? 'Klasse' : 'Klassen' }},
+                  {{ v.durchgaenge }} {{ v.durchgaenge === 1 ? 'Startgruppe' : 'Startgruppen' }}</p>
+                @for (h of v.hinweise; track h) { <p class="hinweis warnung">{{ h }}</p> }
+                <button type="button" class="knopf haupt" (click)="vorlageUebernehmen()">Einstellungen übernehmen und weiter</button>
+              }
+              @if (vorlageFehler()) { <p class="hinweis fehler">{{ vorlageFehler() }}</p> }
+            </fieldset>
+          }
+        }
+        @if (e().vorlageName) {
+          <p class="leise">Die Einstellungen stammen aus „{{ e().vorlageName }}“.</p>
+        }
         <h3 class="unterfrage">Nach welchen Regeln wird geschossen?</h3>
         <div class="kacheln regelwerke" role="radiogroup" aria-label="Regelwerk">
           @for (r of regelwerke(); track r.schluessel) {

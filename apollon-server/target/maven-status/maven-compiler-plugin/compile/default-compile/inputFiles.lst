@@ -35,6 +35,8 @@ C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\a
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\api\TurnierController.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\api\TurnierDaten.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\api\TurnierWizardController.java
+C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\api\VorjahrController.java
+C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\api\VorlageController.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\api\ZettelController.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\ApollonApplication.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\datei\Tabellendatei.java
@@ -96,10 +98,13 @@ C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\t
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\teilnehmer\TeilnehmerImport.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\teilnehmer\TeilnehmerRepository.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\teilnehmer\TeilnehmerService.java
+C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\teilnehmer\VorjahrService.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\turnier\Durchgang.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\turnier\Klasse.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\turnier\Turnier.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\turnier\TurnierRepository.java
+C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\vorlage\Turniervorlage.java
+C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\vorlage\VorlageService.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\web\Browser.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\web\Netzadressen.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\web\SpaWeiterleitung.java

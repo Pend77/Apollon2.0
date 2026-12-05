@@ -10,6 +10,7 @@ de\apollon\server\api\FinalpfeileTest.class
 de\apollon\server\api\MonitorAnsichtTest.class
 de\apollon\server\api\EingabeControllerTest.class
 de\apollon\server\api\ZugriffsschutzTest.class
+de\apollon\server\api\VorlageTest.class
 de\apollon\server\api\PapierzettelTest.class
 de\apollon\server\api\NationTest.class
 de\apollon\server\api\SportjahrTest.class

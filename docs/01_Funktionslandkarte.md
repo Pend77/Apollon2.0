@@ -20,6 +20,7 @@ Legende Spalte "Neu":
 | Option Terminals (3.1, 12) | W5 | Ersetzt durch Handys und Tablets im Browser (entschieden). |
 | Option Finale (3.1) | W1 Schritt 4 | |
 | Option Rekorde (3.1, 3.8) | W1 Schritt 4 + ST | „Welche Rekorde zählen hier?“ mit Gebiet und Gleichstand je Ebene (07 F2). |
+| Turnier wie letztes Jahr, Vorlagen (neu, 07 G1) | W1 Schritt 1 + ST | „Soll das Turnier wie ein früheres aussehen?“ Vorlagen pflegen, als Datei weitergeben und einlesen auf `/vorlagen`. Teilnehmer des Vorjahres als Vorschlag in W2. |
 | Pfade Archiv, Monitordatei, Finaldatei (3.1) | ENTFÄLLT | Monitor und Finale sind Teil des Systems. Keine Dateipfade mehr. |
 | Gesamtüberschrift und Gruppenüberschriften (3.1, 3.4) | W1 Schritt 2 | Vorschlag wird aus Name und Typ erzeugt. Pro Durchgang überschreibbar. |
 | FTP-Parameter und HTML-Navigation (3.1) | W8 | Offline zuerst. HTML-Export als Datei. FTP optional, wenn Netz da ist. |

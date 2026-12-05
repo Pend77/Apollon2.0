@@ -527,3 +527,30 @@ Annahmen:
 Offen:
 - Wird ein übernommener Rekord nach Wiederöffnen des Turniers ungültig (Ergebnis korrigiert), bleibt er im Stamm. Das Büro löscht ihn auf der Seite Rekorde.
 - Urkunden mit Rekordkürzel kommen mit den Urkunden.
+
+# Phase G: Turnierkonzepte und Stammdaten
+
+## G1: Turnier kopieren und Vorlagen
+
+Stand 05.12.2026: erledigt. Fachkern 234, Server 149, Oberfläche 68 Tests grün. Das gebaute JAR startet, `/vorlagen` und `/api/vorlagen` antworten. Nicht im Browser durchgeklickt.
+
+- Fachkern `domain/vorlage/Vorjahr`: Datum gleicher Wochentag 52 Wochen später (bei älteren Turnieren das nächste ab heute), Name mit neuem Jahr („Halle 2026“ wird „Halle 2027“, „2025/26“ wird „2026/27“, andere Jahreszahlen bleiben), Tag einer Startgruppe als Abstand zum ersten Turniertag. Test `VorjahrTest` (3).
+- Vorlage (`server/vorlage/Turniervorlage`, JSON mit `art` und `format`): Regelwerk, Runde, Ort, Veranstalter, Durchgänge, Startgruppen mit Tag und Uhrzeit, Meisterschaft mit Ebene, Finale, Rekorde mit Ebenen, Mannschaften mit Regel, international, Aushangfrist, Klasseneröffnung, Limitrechner, Texte, Laufgeschwindigkeit des Monitors, je Klasse Finalgröße, Startgruppe, Startgeld, Limitzahl, Plätze, Scheiben und Zulassung.
+- V36: Tabelle `vorlage` (Name eindeutig, Inhalt als JSON, Turnier, aus dem sie stammt) und `turnier.vorjahr_id`.
+- `VorlageService`, API `/api/vorlagen`: Liste (Vorlagen und die letzten 20 Turniere), Vorbelegung für W1 (`/vorbelegung?quelle=turnier:5&datum=`), Speichern aus einem Turnier, Datei herunterladen, Datei einlesen, Löschen. Gibt es den Namen schon, antwortet der Server mit 409 und `ersetzen`, die Seite fragt nach.
+- W1 Schritt 1 fragt zuerst „Soll das Turnier wie ein früheres aussehen?“ mit Vorlagen und früheren Turnieren, dann das Datum. Die Vorschau zeigt neuen Namen, Klassen, Startgruppen und was sich nicht übernehmen ließ. „Einstellungen übernehmen und weiter“ füllt den Entwurf (`vorbelegungUebernehmen`) und springt zu Schritt 2, danach ist alles wie gewohnt änderbar. Die Klassen der Vorlage werden in Schritt 5 gewählt, sobald der Server die Klassen liefert. Beim Anlegen geht die Vorlage mit, der Server übernimmt, was W1 nicht fragt (`VorlageService.anwenden`).
+- Seite `/vorlagen` (Stammdaten, erst bei Bedarf geladen): Vorlagen ansehen, als Datei speichern, löschen, ein Turnier als Vorlage speichern, Datei eines anderen Vereins einlesen.
+- W2: Karte „Diese 34 Schützen waren letztes Jahr dabei. Wer ist wieder gemeldet?“ (`wizard/teilnehmer/vorjahr.ts`, `teilnehmer/VorjahrService`, `/api/turnier/{id}/vorjahr`). Wer mit zwei Bögen dabei war, steht zweimal da. Gemeldet wird mit dem Bogen des Vorjahres, die Klasse ermittelt W2 neu, jede Meldung für sich. Wer nicht passt, steht mit Grund darunter.
+- Server-Test `VorlageTest` (2), Oberfläche `entwurf.spec.ts` (+1) und `vorjahr.spec.ts` (2).
+
+Annahmen:
+- Startgeld, Limitzahl und Plätze je Klasse kommen aus der Vorlage, solange das Büro in W1 Schritt 7 den vorgeschlagenen Wert (den der ersten Klasse) nicht ändert. Ändert es ihn, gilt der neue Wert für alle Klassen.
+- Das folgende Sportjahr wird nicht übernommen, Schritt 4 schlägt es für das neue Datum neu vor.
+- Gesamttitel und Titel der Startgruppen entstehen wie bisher aus dem neuen Namen.
+- Logos gibt es noch nicht (Nächste Schritte Punkt 2), deshalb übernimmt die Vorlage keine.
+- Die Ansicht und Meldung des Monitors gehören zum Turniertag und werden nicht übernommen, nur Laufgeschwindigkeit und Ankündigung.
+- Teilnehmer des Vorjahres gibt es nur bei „wie ein früheres Turnier“ oder einer Vorlage, die aus einem Turnier gespeichert wurde. Eine eingelesene Datei hat kein Vorjahr.
+
+Offen:
+- Das Startbündel ist um rund 36 kB gewachsen (675 kB, Warnung ab 500 kB, Fehler ab 1 MB).
+- Nicht im Browser durchgeklickt.

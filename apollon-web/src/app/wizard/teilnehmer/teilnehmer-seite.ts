@@ -1,4 +1,5 @@
 import { Info } from '../shared/info';
+import { Vorjahr } from './vorjahr';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -15,7 +16,7 @@ type Einstieg = 'neu' | 'stamm' | 'datei';
 /** Wizard 2 "Teilnehmer erfassen" (docs/02_Wizards.md W2). */
 @Component({
   selector: 'app-teilnehmer-seite',
-  imports: [RouterLink, NeuEingeben, StammUebernehmen, DateiImport, Mannschaften, Info, Flagge],
+  imports: [RouterLink, NeuEingeben, StammUebernehmen, DateiImport, Mannschaften, Info, Flagge, Vorjahr],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './teilnehmer-seite.html',
 })

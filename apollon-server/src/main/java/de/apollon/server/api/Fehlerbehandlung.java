@@ -31,6 +31,14 @@ class Fehlerbehandlung {
         return p;
     }
 
+    /** Die Oberfläche fragt daraufhin, ob die Vorlage ersetzt werden soll (07 G1). */
+    @ExceptionHandler(de.apollon.server.vorlage.VorlageService.NameVergeben.class)
+    ProblemDetail vorlageVorhanden(RuntimeException e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        p.setProperty("ersetzen", true);
+        return p;
+    }
+
     /**
      * Zwei Geräte haben gleichzeitig dasselbe geändert (Optimistic Locking) oder gleichzeitig dasselbe
      * Ergebnis neu angelegt (Eindeutigkeit in der Datenbank).

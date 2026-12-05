@@ -182,6 +182,11 @@ public class Klasse {
         if (limitScheiben != null && limitScheiben < 0) throw new IllegalArgumentException("Die Zahl der Scheiben darf nicht negativ sein.");
         this.limitScheiben = limitScheiben;
     }
+    /** Startgeld der Klasse, aus einer Vorlage (07 G1). */
+    public void setStartgeld(BigDecimal startgeld) {
+        if (startgeld != null && startgeld.signum() < 0) throw new IllegalArgumentException("Das Startgeld darf nicht negativ sein.");
+        this.startgeld = startgeld;
+    }
     public Integer getZulassungRinge() { return zulassungRinge; }
     public void setZulassungRinge(Integer zulassungRinge) { this.zulassungRinge = zulassungRinge; }
 }

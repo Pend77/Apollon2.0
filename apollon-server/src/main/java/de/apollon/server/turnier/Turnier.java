@@ -133,6 +133,10 @@ public class Turnier {
     @Column(name = "monitor_naechste", nullable = false)
     private boolean monitorNaechste;
 
+    /** Aus welchem Turnier dieses angelegt wurde (07 G1), für die Teilnehmer des Vorjahres. */
+    @Column(name = "vorjahr_id")
+    private Long vorjahrId;
+
     @Column(name = "wizard_schritt")
     private int wizardSchritt = 1;
 
@@ -198,6 +202,9 @@ public class Turnier {
                 eroeffnungMindestens != null ? eroeffnungMindestens : v.mindestens(),
                 eroeffnungMindestensJugend != null ? eroeffnungMindestensJugend : v.mindestensJugend(), v.mannschaften());
     }
+
+    public Integer getEroeffnungMindestens() { return eroeffnungMindestens; }
+    public Integer getEroeffnungMindestensJugend() { return eroeffnungMindestensJugend; }
 
     public Integer getLimitScheiben() { return limitScheiben; }
     public Integer getLimitJeScheibe() { return limitJeScheibe; }
@@ -432,6 +439,9 @@ public class Turnier {
     public java.time.LocalDateTime getAbgeschlossenAm() { return abgeschlossenAm; }
     public java.time.LocalDateTime getGeaendertNachAbschluss() { return geaendertNachAbschluss; }
     public void geaendertNachAbschluss(java.time.LocalDateTime wann) { this.geaendertNachAbschluss = wann; }
+
+    public Long getVorjahrId() { return vorjahrId; }
+    public void setVorjahrId(Long vorjahrId) { this.vorjahrId = vorjahrId; }
 
     public void setWizardSchritt(int schritt) { this.wizardSchritt = Math.max(this.wizardSchritt, schritt); }
 }

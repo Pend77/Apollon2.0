@@ -47,8 +47,11 @@ class TurnierWizardController {
 
     private final TurnierRepository turniere;
     private final de.apollon.server.rekord.RekordpruefungService rekordpruefung;
+    private final de.apollon.server.vorlage.VorlageService vorlagen;
 
-    TurnierWizardController(TurnierRepository turniere, de.apollon.server.rekord.RekordpruefungService rekordpruefung) {
+    TurnierWizardController(TurnierRepository turniere, de.apollon.server.rekord.RekordpruefungService rekordpruefung,
+                            de.apollon.server.vorlage.VorlageService vorlagen) {
+        this.vorlagen = vorlagen;
         this.rekordpruefung = rekordpruefung;
         this.turniere = turniere;
     }
@@ -121,7 +124,8 @@ class TurnierWizardController {
                          String mannschaftsregel, boolean vereinsmannschaften,
                          Meisterschaftsdaten meisterschaftsdaten, Boolean folgendesSportjahr,
                          Ebene ebene, Boolean international,
-                         List<de.apollon.server.rekord.RekordpruefungService.Angabe> rekordebenen) {
+                         List<de.apollon.server.rekord.RekordpruefungService.Angabe> rekordebenen,
+                         de.apollon.server.vorlage.Turniervorlage vorlage, Long vorjahr) {
     }
 
     /** @param begruendung warum das folgende Sportjahr hier erlaubt ist, für Schritt 4 */
@@ -287,6 +291,8 @@ class TurnierWizardController {
             t.setMeisterschaftsdaten(m.startgeld(), m.qualiRinge(), m.qualiAnzahl(),
                     leerZuNull(m.einladung()), leerZuNull(m.bankverbindung()), leerZuNull(m.startkarte()));
         }
+        // 07 G1: was W1 nicht fragt, kommt aus der Vorlage. Das Vorjahr merkt sich das Turnier für W2.
+        vorlagen.anwenden(t, a.vorlage(), a.vorjahr());
         t.setWizardSchritt(8);
         Turnier gespeichert = turniere.save(t);
         // 07 F2: Welche Rekorde zählen hier? Ohne Angabe bei eingeschalteten Rekorden fragt der Server nach.

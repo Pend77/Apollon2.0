@@ -106,6 +106,9 @@ export interface AnlageAnfrage {
   international?: boolean;
   /** Welche Rekorde zählen hier (07 F2), nur mit Rekorden. */
   rekordebenen?: RekordWahl[];
+  /** Vorlage oder Turnier des Vorjahres, aus dem W1 gefüllt wurde (07 G1). Der Server übernimmt daraus, was W1 nicht fragt. */
+  vorlage?: unknown;
+  vorjahr?: number | null;
   klassen: KlassenAngabe[];
   mannschaftsregel: string | null;
   vereinsmannschaften: boolean;
