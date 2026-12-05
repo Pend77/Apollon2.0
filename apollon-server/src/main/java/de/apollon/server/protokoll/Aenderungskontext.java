@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.net.InetAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 
@@ -71,11 +70,8 @@ public class Aenderungskontext extends OncePerRequestFilter {
         }
     }
 
+    /** Gleiche Regel wie der Zugriffsschutz: localhost oder eine eigene Adresse des Laptops. */
     private static boolean laptop(String adresse) {
-        try {
-            return adresse == null || InetAddress.getByName(adresse).isLoopbackAddress();
-        } catch (IOException e) {
-            return false;
-        }
+        return de.apollon.server.web.Zugriffsschutz.laptop(adresse);
     }
 }

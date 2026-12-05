@@ -16,8 +16,8 @@ Offline-Anwendung mit Spring Boot und Angular. Bedienung über Wizards, auch fü
 | `docs/07_Neue_Anforderungen.md` | Neue Anforderungen vom 04.12.2026 als Aufgaben in den Phasen A bis J | A1, A2 und Phase B erledigt, A3 Entwurf wartet auf Freigabe, Phase C erledigt |
 | `docs/08_Regelwerke.md` | Regeln von World Archery, DBSV und IFAA (DFBV) mit Fundstellen | Referenz |
 | `apollon-domain/` | Fachkern ohne Framework: Klassen, Plausibilität, Rangliste nach SpO-Gleichstandsregeln, Stechen, Los per Zufall für die Setzliste, Mannschaften, Finalmatches und Finaltabelle nach SpO-Anhang, Entfernung und Auflage je Klasse, Scheibenplan, Umgruppieren Feld, CSV-Export nach Vorlage, QR-Kodierer, Begründungspflicht und Prüfkette des Änderungsprotokolls, Regelwerke DSB, WA, DBSV und IFAA, Ansicht des Monitors | kompiliert, 183 Tests grün |
-| `apollon-server/` | Spring Boot: H2-Datei-DB, Flyway V1 bis V25, alle Wizard-APIs, Zettelkontrolle, Monitor, CSV-Export, Vollsicherung, Löschen, QR-Codes, Einzel-, Mannschafts- und Mixed-Finale, Ergebnisliste und Änderungsprotokoll als PDF mit OpenPDF, Änderungshistorie mit Prüfsummen, Monitor mit Server-Sent Events | kompiliert, 106 Tests grün |
-| `apollon-web/` | Angular: Startseite, Ablaufleiste, Wizards W1 bis W8, Helfer-Eingabe, Monitor, Druckansichten, Änderungsprotokoll, Begründungsdialog, Monitor mit Vorlauf, Countdown, Positionswechsel, ruhigem Laufen und Laufleiste, Landesflaggen | 48 Tests grün |
+| `apollon-server/` | Spring Boot: H2-Datei-DB, Flyway V1 bis V25, alle Wizard-APIs, Zettelkontrolle, Monitor, CSV-Export, Vollsicherung, Löschen, QR-Codes, Einzel-, Mannschafts- und Mixed-Finale, Ergebnisliste und Änderungsprotokoll als PDF mit OpenPDF, Änderungshistorie mit Prüfsummen, Monitor mit Server-Sent Events | kompiliert, 109 Tests grün |
+| `apollon-web/` | Angular: Startseite, Ablaufleiste, Wizards W1 bis W8, Helfer-Eingabe, Monitor, Druckansichten, Änderungsprotokoll, Begründungsdialog, Monitor mit Vorlauf, Countdown, Positionswechsel, ruhigem Laufen und Laufleiste, Landesflaggen, Zugriff nur am Laptop | 50 Tests grün |
 
 ## Starten
 
@@ -97,7 +97,9 @@ Erledigt (06_Umsetzung_Review Aufgaben 2 bis 7):
 
 ### Sicherheit: Turnierleitung nur am Laptop
 
-Bisher kann jedes Gerät im WLAN alles aufrufen, auch die Wizards. Ziel:
+Umgesetzt (`web/Zugriffsschutz`, Test `ZugriffsschutzTest`). Laptop ist der Rechner, auf dem der Server läuft, egal ob über `localhost` oder seine eigene Adresse im WLAN. Andere Geräte bekommen bei allen übrigen APIs 403 mit dem Text „Das geht nur am Laptop der Turnierleitung.“ Die Oberfläche fragt `/api/system/zugriff` und schickt Tablets von der Startseite in die Eingabe, auf anderen Seiten der Turnierleitung zeigt sie `/nur-laptop`. Beim Entwickeln mit `ng serve` kommt alles über den Proxy von localhost und gilt als Laptop.
+
+Regeln:
 
 - Die Turnierleitung (Startseite, alle Wizards unter `/turnier/**`, Drucksachen unter `/druck/**`, Sicherung, Löschen und alle zugehörigen APIs) ist nur vom Laptop selbst erreichbar (`localhost` bzw. `127.0.0.1`).
 - Aus dem WLAN erreichbar sind nur:

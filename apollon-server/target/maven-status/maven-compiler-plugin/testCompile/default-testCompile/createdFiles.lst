@@ -5,6 +5,7 @@ de\apollon\server\api\FinaleControllerTest.class
 de\apollon\server\api\PdfControllerTest.class
 de\apollon\server\api\MonitorAnsichtTest.class
 de\apollon\server\api\EingabeControllerTest.class
+de\apollon\server\api\ZugriffsschutzTest.class
 de\apollon\server\api\NationTest.class
 de\apollon\server\api\SportjahrTest.class
 de\apollon\server\api\TurnierWizardControllerTest.class

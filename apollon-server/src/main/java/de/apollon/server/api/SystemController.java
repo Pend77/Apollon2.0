@@ -20,6 +20,15 @@ class SystemController {
     @Value("${server.port:8080}")
     private int port;
 
+    /** Ist dieses Gerät der Laptop der Turnierleitung? Die Oberfläche zeigt sonst nur Eingabe und Monitor. */
+    record Zugriff(boolean laptop) {
+    }
+
+    @GetMapping("/zugriff")
+    Zugriff zugriff(jakarta.servlet.http.HttpServletRequest req) {
+        return new Zugriff(de.apollon.server.web.Zugriffsschutz.laptop(req.getRemoteAddr()));
+    }
+
     @GetMapping("/adressen")
     List<String> adressen() throws SocketException {
         List<String> out = new ArrayList<>();

@@ -5,7 +5,7 @@ import { filter, map } from 'rxjs';
 import { BegruendungDialog } from './wizard/shared/begruendung';
 
 /** Helfer-Eingabe und Monitor zeigen keine Kopfleiste, damit niemand versehentlich in die Verwaltung gerät. */
-const OHNE_KOPF = /^\/(eingabe|monitor|druck|entwurf)(\/|$)/;
+const OHNE_KOPF = /^\/(eingabe|monitor|druck|entwurf|nur-laptop)(\/|$)/;
 
 @Component({
   selector: 'app-root',
