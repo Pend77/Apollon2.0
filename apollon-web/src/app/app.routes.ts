@@ -5,6 +5,7 @@ import { EingabeScheibe } from './eingabe/eingabe-scheibe';
 import { EingabeScheiben } from './eingabe/eingabe-scheiben';
 import { EingabeStart } from './eingabe/eingabe-start';
 import { EingabeMatch } from './eingabe/finale/eingabe-match';
+import { FinalbaumSeite } from './finale/finalbaum-seite';
 import { Monitor } from './monitor/monitor';
 import { ScheibenplanWizard } from './wizard/scheibenplan/scheibenplan-wizard';
 import { TeilnehmerSeite } from './wizard/teilnehmer/teilnehmer-seite';
@@ -41,6 +42,8 @@ export const routes: Routes = [
   { path: 'eingabe/:id/finale/:match', component: EingabeMatch, title: 'Finale eingeben' },
   { path: 'eingabe/:id/:durchgang/:scheibe', component: EingabeScheibe, title: 'Ergebnisse eingeben' },
   { path: 'monitor/:id', component: Monitor, title: 'Monitor' },
+  /** Öffentlicher Finalbaum (07 D4), aus dem WLAN erreichbar */
+  { path: 'finale/:id', component: FinalbaumSeite, title: 'Finale' },
   /** Hinweis für Tablets, die eine Seite der Turnierleitung aufrufen */
   { path: 'nur-laptop', component: NurLaptop, title: 'Nur am Laptop' },
   /** Entwurf des Designsystems zur Freigabe (07 A3) */

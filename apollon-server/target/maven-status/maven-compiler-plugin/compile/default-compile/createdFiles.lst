@@ -49,6 +49,7 @@ de\apollon\server\pdf\PdfDokument.class
 db\migration\V29__finalpfeile_vermerk.class
 de\apollon\server\finale\Finalpfeil.class
 de\apollon\server\monitor\MonitorService$Monitor.class
+de\apollon\server\finale\FinalbaumService$Seite.class
 de\apollon\server\abschluss\ErgebnisService$Zeile.class
 de\apollon\server\finale\FinalzettelPdf$Blatt.class
 de\apollon\server\api\FinaleController$PassenAnfrage.class
@@ -78,6 +79,7 @@ de\apollon\server\teilnehmer\Mannschaft.class
 de\apollon\server\api\TurnierWizardController$KlassenVorschlag.class
 de\apollon\server\stamm\Schuetze.class
 de\apollon\server\teilnehmer\TeilnehmerService.class
+de\apollon\server\finale\FinalbaumService$Finalbaum.class
 de\apollon\server\planung\ScheibenplanService$Verteilung.class
 de\apollon\server\teilnehmer\KlasseneroeffnungService$Vorschlag.class
 de\apollon\server\ergebnis\ZettelService$Unterschrift.class
@@ -152,8 +154,10 @@ de\apollon\server\api\TurnierWizardController$1.class
 de\apollon\server\druck\DruckService$MannschaftDaten.class
 de\apollon\server\api\TurnierWizardController$KlassenAngabe.class
 de\apollon\server\api\TurnierWizardController$EbeneWahl.class
+de\apollon\server\finale\FinalbaumService$Runde.class
 de\apollon\server\ablauf\FortschrittService.class
 de\apollon\server\finale\FinaleService$LaufendeRunde.class
+de\apollon\server\api\FinalbaumController.class
 de\apollon\server\api\MonitorController.class
 de\apollon\server\web\StartHinweis.class
 de\apollon\server\planung\ScheibenplanService$Plan.class
@@ -186,12 +190,15 @@ de\apollon\server\api\TurnierDaten.class
 de\apollon\server\api\FinaleController$SiegerAnfrage.class
 de\apollon\server\ergebnis\ZettelService$Uebersicht.class
 de\apollon\server\pdf\PdfQr.class
+de\apollon\server\finale\FinalbaumService$Match.class
 de\apollon\server\ergebnis\ErgebnisRepository.class
 de\apollon\server\abschluss\ErgebnisService$MannschaftListe.class
 de\apollon\server\ergebnis\Freigabe.class
+de\apollon\server\finale\FinalbaumService.class
 de\apollon\server\ergebnis\EingabeService$ScheibeStatus.class
 de\apollon\server\ergebnis\Auswertung$Rang.class
 de\apollon\server\protokoll\AenderungService$Wert.class
+de\apollon\server\finale\FinalbaumService$Baum.class
 de\apollon\server\pdf\PdfFlagge$Streifen.class
 de\apollon\server\ergebnis\Gesamtfinale.class
 de\apollon\server\abschluss\TurnierLoeschService.class

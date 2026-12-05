@@ -1,6 +1,9 @@
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, OnDestroy, signal, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, OnDestroy, signal, untracked, viewChild } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { Baum, FinalbaumApi } from '../api/finalbaum-api';
 import { MonitorApi, MonitorDaten } from '../api/monitor-api';
+import { FinalbaumAnzeige } from '../finale/finalbaum-anzeige';
+import { ABFRAGE_MS } from '../finale/finalbaum-logik';
 import { fehlertext } from '../api/turnier-api';
 import { Lauf, laufSchritt, SEITE_MS, seiteWeiter, START } from './lauf';
 import { Flagge } from '../shared/flagge';
@@ -14,7 +17,7 @@ import { startanzeige } from './zeit';
  */
 @Component({
   selector: 'app-monitor',
-  imports: [TrendZeichen, Flagge],
+  imports: [TrendZeichen, Flagge, FinalbaumAnzeige],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="monitor">
@@ -51,8 +54,16 @@ import { startanzeige } from './zeit';
               </tbody>
             </table>
           }
+          @case ('FINALE') {
+            <!-- Derselbe Baustein wie auf /finale/:id (07 D4) -->
+            @for (b of baeume(); track b.klasse + b.wettbewerb) {
+              <app-finalbaum-anzeige [baum]="b" [mitTitel]="true" />
+            } @empty {
+              <p class="monitor-meldung">Das Finale läuft.</p>
+            }
+            @if (baeume().length) { <p class="monitor-legende">Hervorgehoben = läuft gerade. <span class="vorlaeufig">Kursiv</span> = vorläufig, der Zettel ist noch nicht unterschrieben erfasst.</p> }
+          }
           @default {
-            @if (m.ansicht === 'FINALE') { <p class="monitor-meldung">Das Finale läuft.</p> }
             @if (!m.klassen.length) { <p class="monitor-fehler">Noch keine Ergebnisse.</p> }
             <div class="monitor-klassen">
               @for (k of m.klassen; track k.klasse) {
@@ -91,6 +102,7 @@ import { startanzeige } from './zeit';
 })
 export class Monitor implements OnDestroy {
   private readonly api = inject(MonitorApi);
+  private readonly finalbaumApi = inject(FinalbaumApi);
 
   readonly id = input.required<string>();
   /** ?durchgang=2 zeigt nur diese Startgruppe. */
@@ -99,6 +111,10 @@ export class Monitor implements OnDestroy {
   /** Gibt es vorläufige Ergebnisse? Dann erklärt eine Legende die kursive Schrift. */
   protected readonly vorlaeufig = computed(() => (this.m()?.klassen ?? []).some((k) => k.zeilen.some((z) => z.vorlaeufig)));
   protected readonly fehler = signal<string | null>(null);
+  /** Finalbäume für die Ansicht Finale (07 D4), nur in dieser Ansicht abgefragt. */
+  protected readonly baeume = signal<Baum[]>([]);
+  private readonly finalansicht = computed(() => this.m()?.ansicht === 'FINALE');
+  private finalabfrage: ReturnType<typeof setInterval> | undefined;
   /** Uhr dieses Geräts beim letzten Empfang. Die Serverzeit gilt für genau diesen Moment. */
   private readonly empfangen = signal(Date.now());
   private readonly jetzt = signal(Date.now());
@@ -135,6 +151,17 @@ export class Monitor implements OnDestroy {
   private seite: ReturnType<typeof setInterval> | undefined;
 
   constructor() {
+    effect(() => {
+      const an = this.finalansicht();
+      untracked(() => {
+        clearInterval(this.finalabfrage);
+        this.finalabfrage = undefined;
+        if (an) {
+          void this.finalbaumLaden();
+          this.finalabfrage = setInterval(() => void this.finalbaumLaden(), ABFRAGE_MS);
+        }
+      });
+    });
     queueMicrotask(() => {
       void this.laden();
       this.verbinden();
@@ -189,7 +216,16 @@ export class Monitor implements OnDestroy {
     }
   }
 
+  private async finalbaumLaden(): Promise<void> {
+    try {
+      this.baeume.set((await firstValueFrom(this.finalbaumApi.finalbaum(Number(this.id())))).baeume);
+    } catch {
+      // letzten Stand stehen lassen, der nächste Takt versucht es wieder
+    }
+  }
+
   ngOnDestroy(): void {
+    clearInterval(this.finalabfrage);
     this.quelle?.close();
     clearInterval(this.sekunde);
     clearInterval(this.rueckfall);

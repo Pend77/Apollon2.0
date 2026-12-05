@@ -379,3 +379,18 @@ Offen:
 - Das Kürzelfeld (wer im Team welchen Pfeil geschossen hat) nimmt die API an, die Oberfläche fragt es noch nicht.
 - Der Monitor zeigt im Finale nur „Das Finale läuft“. Vorläufige Matches markiert der Finalbaum aus D4.
 - Nicht auf einem echten Tablet ausprobiert.
+
+## D4: Öffentlicher Finalbaum
+
+Stand 05.12.2026, erledigt.
+
+- Server: `GET /api/turnier/{id}/finalbaum` (`finale/FinalbaumService`, `api/FinalbaumController`), in der Liste `WLAN` des Zugriffsschutzes. Liefert alle erstellten Finals in der Reihenfolge von W7, auch Mannschaft, Mixed und Gesamtfinale. Je Match Summen je Satz, Satzpunkte (oder Ringe), Pfeile im Stechen, Sieger, `laeuft` und `vorlaeufig`. Nichts aus dem Büro (keine Unterschriften, Hinweise oder Versionen). Der Sieger rückt wie in D3 Punkt 5 vorläufig nach und ist dann kursiv.
+- Oberfläche: Seite `/finale/:id` ohne Kopfleiste (`finale/finalbaum-seite.ts`), Auswahl der Klasse oben, `?klasse=3` wählt das Einzel der Klasse 3, `?klasse=3-MIXED` ein Teamfinale. Der Baustein `app-finalbaum-anzeige` zeigt je Runde eine Spalte, Bronze steht unter dem Finale. Laufende Matches sind hervorgehoben mit Scheibe, vorläufige kursiv.
+- Aktualisierung: Abfrage alle 5 Sekunden (`ABFRAGE_MS`). Bewusst kein eigener Strom, der Baum ist klein und die Seite läuft auf vielen Handys.
+- Monitor: In der Ansicht Finale stehen alle Finalbäume untereinander mit demselben Baustein, dunkel eingefärbt. Die Liste der Qualifikation zeigt der Monitor dort nicht mehr. Ohne erstelltes Finale bleibt die Meldung „Das Finale läuft.“
+- W7 verlinkt den Finalbaum.
+- Tests: `FinalbaumTest` (Server, 3 Tests: Satz vom Tablet erscheint im Baum, Sieger rückt vorläufig nach, ohne Finale leer), `finalbaum-logik.spec.ts` (3 Tests).
+
+Offen:
+- Im Browser nur gebaut, noch nicht auf einem echten Handy und am Fernseher angesehen.
+- Der Monitor zeigt bei `?durchgang=n` alle Finals, nicht nur die der Klassen dieser Startgruppe.

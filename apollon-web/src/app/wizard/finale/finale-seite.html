@@ -12,6 +12,9 @@
         <input type="checkbox" [checked]="nurPapier()" (change)="papierSetzen($any($event.target).checked)" />
         Werden die Finals nur auf Papier geschrieben? Dann druckt Apollon zwei Zettel je Match.
       </label>
+      <p class="leise">Zuschauer sehen den Finalbaum auf dem Handy unter
+        <a [routerLink]="['/finale', turnier()]" target="_blank" rel="noopener">Finalbaum öffnen</a>.
+        Den QR-Code dazu tragen die Zettel.</p>
     }
     @for (k of liste; track schluessel(k)) {
       <section class="karte">

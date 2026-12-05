@@ -652,3 +652,43 @@ select.klein { min-height: 40px; width: auto; font-size: 0.85rem; }
 .match-tabelle .stechfelder { display: table-cell; }
 .match-tabelle .stechfelder .ze-feld { width: calc(100% / 3); }
 .naeher { margin: 0.5rem 0; border: 1px solid var(--farbe-rand); border-radius: var(--radius); }
+
+/* Öffentlicher Finalbaum (07 D4): hell auf der Seite /finale, dunkel im Monitor */
+.finalbaum-seite { padding: 1rem; max-width: 100%; }
+.finalbaum-seite header h1 { margin: 0 0 0.75rem; font-size: 1.5rem; }
+.finalbaum-seite header h1 small { display: block; font-size: 1rem; font-weight: 400; color: #555; }
+.finalbaum-auswahl { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+.finalbaum {
+  --fb-text: #1a1a1a; --fb-leise: #555; --fb-rand: #c9ced6; --fb-flaeche: #fff; --fb-kopf: #1d4f91;
+  --fb-lauf: #fff3c4; --fb-lauf-rand: #b38600; --fb-marke: #6b4f00;
+  margin-bottom: 1.5rem; color: var(--fb-text);
+}
+.finalbaum h2 { margin: 0 0 0.5rem; font-size: 1.3rem; color: var(--fb-kopf); }
+.finalbaum-spalten { display: grid; grid-template-columns: repeat(var(--spalten, 1), minmax(13rem, 1fr)); gap: 1rem; overflow-x: auto; padding-bottom: 0.5rem; }
+.finalbaum-spalte { display: flex; flex-direction: column; min-width: 0; }
+.finalbaum-spalte h3 { margin: 0 0 0.4rem; font-size: 0.95rem; color: var(--fb-kopf); }
+.finalbaum-matches { display: flex; flex-direction: column; justify-content: space-around; flex: 1; gap: 0.6rem; margin-bottom: 0.8rem; }
+.finalbaum-match { position: relative; border: 1px solid var(--fb-rand); border-radius: 6px; background: var(--fb-flaeche); padding: 0.3rem 0.5rem; }
+.finalbaum-match.laeuft { background: var(--fb-lauf); border: 2px solid var(--fb-lauf-rand); }
+.finalbaum-match.vorlaeufig .finalbaum-zeile { font-style: italic; }
+.finalbaum-match.freilos { opacity: 0.75; }
+.finalbaum-marke { display: block; font-size: 0.75rem; font-weight: 700; color: var(--fb-marke); text-transform: uppercase; letter-spacing: 0.03em; }
+.finalbaum-zeile { display: grid; grid-template-columns: 1.6rem 1fr auto; align-items: baseline; gap: 0.3rem; padding: 0.15rem 0; }
+.finalbaum-match .finalbaum-zeile + .finalbaum-zeile { border-top: 1px solid var(--fb-rand); }
+.finalbaum-zeile .setz { color: var(--fb-leise); font-size: 0.8rem; text-align: right; }
+.finalbaum-zeile .name { min-width: 0; overflow-wrap: anywhere; }
+.finalbaum-zeile .name small { display: block; color: var(--fb-leise); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.finalbaum-zeile .leer { color: var(--fb-leise); }
+.finalbaum-zeile .punkte { font-weight: 700; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.finalbaum-zeile.sieger .name { font-weight: 700; }
+.finalbaum-zeile.verlierer .name, .finalbaum-zeile.verlierer .punkte { color: var(--fb-leise); }
+.finalbaum-plaetze { list-style: none; padding: 0; margin: 0.25rem 0 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; }
+.finalbaum-plaetze .platz { font-weight: 700; }
+.finalbaum-legende { font-size: 0.85rem; }
+.monitor .finalbaum {
+  --fb-text: #f2f5fa; --fb-leise: #a9b6c9; --fb-rand: #33445e; --fb-flaeche: #16243a; --fb-kopf: #8fc1ff;
+  --fb-lauf: #3a3110; --fb-lauf-rand: #ffd34d; --fb-marke: #ffd34d;
+  font-size: 1.15rem;
+}
+.monitor .finalbaum h2 { font-size: 1.4rem; }
+.monitor .finalbaum-spalten { overflow: visible; }
