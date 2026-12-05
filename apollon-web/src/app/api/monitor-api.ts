@@ -20,6 +20,9 @@ export interface MonitorZeile {
   vollstaendig: boolean;
   trend: Trend | null;
   plaetzeVeraendert: number;
+  /** Nur bei internationalen Turnieren (07 C5). */
+  nation: string | null;
+  flagge: string | null;
 }
 
 export interface VorlaufZeile {
@@ -28,6 +31,8 @@ export interface VorlaufZeile {
   klasse: string;
   scheibe: number | null;
   position: string | null;
+  nation: string | null;
+  flagge: string | null;
 }
 
 export interface MonitorDaten {

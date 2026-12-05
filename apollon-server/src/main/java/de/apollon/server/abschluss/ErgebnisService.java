@@ -43,7 +43,8 @@ public class ErgebnisService {
 
     public record Zeile(Integer platz, long teilnehmerId, String vorname, String nachname, String verein, int durchgang,
                         List<Integer> distanzen, int ringe, int zaehler1, int zaehler2, String kennzeichen,
-                        boolean ausFinale, boolean vollstaendig, int zaehler3, boolean gaststarter) {
+                        boolean ausFinale, boolean vollstaendig, int zaehler3, boolean gaststarter,
+                        String nation, String flagge) {
     }
 
     public record KlassenListe(int nummer, String name, String spoZiffer, boolean mitFinale, List<Zeile> zeilen) {
@@ -129,7 +130,8 @@ public class ErgebnisService {
                 return new Zeile(z.platz(), x.getId(), x.getSchuetze().getVorname(), x.getSchuetze().getNachname(),
                         x.getSchuetze().vereinsname(), x.getDurchgang(),
                         s.distanzen().values().stream().map(Ergebnis::ringe).toList(), summe.ringe(), summe.zaehler1(),
-                        summe.zaehler2(), z.quali().kennzeichen(), z.ausFinale(), s.vollstaendig(), summe.zaehler3(), x.isGaststarter());
+                        summe.zaehler2(), z.quali().kennzeichen(), z.ausFinale(), s.vollstaendig(), summe.zaehler3(), x.isGaststarter(),
+                        t.nation(x.getSchuetze()), de.apollon.domain.model.Nationen.flagge(t.nation(x.getSchuetze())));
             }).toList();
             klassen.add(new KlassenListe(k.getNummer(), k.getName(), k.getSpoZiffer(), !finalPlaetze.isEmpty(), zeilen));
             if (t.isMeisterschaft()) quali.add(quali(k, zeilen));

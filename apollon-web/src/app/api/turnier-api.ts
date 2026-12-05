@@ -102,6 +102,8 @@ export interface AnlageAnfrage {
   folgendesSportjahr: boolean;
   /** Nur bei Meisterschaft, dort Pflicht. */
   ebene: Ebene | null;
+  /** Schützen starten für verschiedene Länder (07 C5). */
+  international?: boolean;
   klassen: KlassenAngabe[];
   mannschaftsregel: string | null;
   vereinsmannschaften: boolean;
@@ -160,6 +162,8 @@ export interface TurnierDaten {
   sportjahr: number;
   folgendesSportjahr: boolean;
   ebene: Ebene | null;
+  /** Flaggen und Länderkürzel zeigen (07 C5). */
+  international?: boolean;
 }
 
 export interface StationDaten {

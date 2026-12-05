@@ -77,9 +77,11 @@ de\apollon\domain\regelwerk\ifaa\IfaaWertung.class
 de\apollon\domain\util\QrCode$Bits.class
 de\apollon\domain\finale\Endplatzierung$Zeile.class
 de\apollon\domain\regelwerk\dbsv\DbsvFinale$Eintrag.class
+de\apollon\domain\model\Nationen.class
 de\apollon\domain\planung\Rundenvorgabe.class
 de\apollon\domain\regelwerk\Rekordregel.class
 de\apollon\domain\finale\Finaltabelle$Paarung.class
+de\apollon\domain\model\Nationen$Nation.class
 de\apollon\domain\ablauf\Ablaufleiste.class
 de\apollon\domain\planung\Scheibenplan$Plan.class
 de\apollon\domain\protokoll\Begruendungspflicht$Fehlt.class

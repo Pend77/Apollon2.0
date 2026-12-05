@@ -55,7 +55,7 @@
         <div class="tabelle-rahmen">
           <table class="tabelle">
             <thead>
-              <tr><th>Name</th><th>Verein</th><th>Klasse</th>@if (l.durchgaenge > 1) {<th>Startgruppe</th>}<th>Startplatz</th><th></th></tr>
+              <tr><th>Name</th>@if (l.international) {<th>Land</th>}<th>Verein</th><th>Klasse</th>@if (l.durchgaenge > 1) {<th>Startgruppe</th>}<th>Startplatz</th><th></th></tr>
             </thead>
             <tbody>
               @for (t of gefiltert(); track t.id) {
@@ -64,6 +64,7 @@
                     {{ t.vorname }} {{ t.nachname }}
                     @for (h of t.hinweise; track h) { <br /><span class="hinweistext">{{ h }}</span> }
                   </td>
+                  @if (l.international) { <td>@if (t.nation) { <app-flagge [nation]="t.nation" [flagge]="t.flagge" /> }</td> }
                   <td>{{ t.verein }}</td>
                   <td>{{ t.klasse }}@if (t.hoehergemeldet) {<span class="leise">, höher gemeldet</span>}@if (t.auflage) {<span class="leise">, {{ t.auflage }}</span>}@if (t.mannschaft) {<br /><span class="leise">Mannschaft {{ t.mannschaft }}</span>}</td>
                   @if (l.durchgaenge > 1) { <td>{{ t.durchgang }}.</td> }
@@ -136,6 +137,17 @@
                 <option value="" [selected]="!b.hoehergemeldet">Nein</option>
                 @for (k of b.hoehermeldungWahl; track k.wert) {
                   <option [value]="k.wert" [selected]="b.hoehergemeldet === k.wert">Ja, {{ k.text }}</option>
+                }
+              </select>
+            </label>
+          }
+          @if (l.international) {
+            <label class="feld">
+              <span>Für welches Land startet {{ b.vorname }}?</span>
+              <select (change)="speichern(b, { nation: wert($event) })">
+                <option value="" [selected]="!b.nation">Kein Land angegeben</option>
+                @for (n of nationen(); track n.ioc) {
+                  <option [value]="n.ioc" [selected]="b.nation === n.ioc">{{ n.name }} ({{ n.ioc }})</option>
                 }
               </select>
             </label>

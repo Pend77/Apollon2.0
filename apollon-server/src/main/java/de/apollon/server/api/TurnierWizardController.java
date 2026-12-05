@@ -118,7 +118,7 @@ class TurnierWizardController {
                          @Valid List<KlassenAngabe> klassen,
                          String mannschaftsregel, boolean vereinsmannschaften,
                          Meisterschaftsdaten meisterschaftsdaten, Boolean folgendesSportjahr,
-                         Ebene ebene) {
+                         Ebene ebene, Boolean international) {
     }
 
     /** @param begruendung warum das folgende Sportjahr hier erlaubt ist, für Schritt 4 */
@@ -247,6 +247,7 @@ class TurnierWizardController {
             throw new IllegalArgumentException("Auf welcher Ebene wird die Meisterschaft geschossen?");
         }
         t.setEbene(a.meisterschaft() ? a.ebene() : null);
+        t.setInternational(Boolean.TRUE.equals(a.international()));
         // Standard aus. Den Vorschlag macht Schritt 4 über /vorschlag/sportjahr.
         boolean folgendes = Boolean.TRUE.equals(a.folgendesSportjahr());
         if (folgendes && !t.regeln().folgendesSportjahrErlaubt(t.runde(), t.getEbene(), a.datum())) {

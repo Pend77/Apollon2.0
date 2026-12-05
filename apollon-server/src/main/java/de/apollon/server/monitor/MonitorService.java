@@ -1,6 +1,7 @@
 package de.apollon.server.monitor;
 
 import de.apollon.domain.model.Ergebnis;
+import de.apollon.domain.model.Nationen;
 import de.apollon.domain.monitor.Laufleiste;
 import de.apollon.domain.monitor.Monitoransicht;
 import de.apollon.domain.monitor.Platzverlauf;
@@ -39,14 +40,15 @@ public class MonitorService {
      */
     public record Zeile(Integer platz, String name, String verein, int ringe, int zaehler1, int zaehler2,
                         List<Integer> distanzen, boolean vollstaendig, int zaehler3,
-                        Platzverlauf.Trend trend, int plaetzeVeraendert) {
+                        Platzverlauf.Trend trend, int plaetzeVeraendert, String nation, String flagge) {
     }
 
     public record KlassenTabelle(String klasse, List<Zeile> zeilen) {
     }
 
     /** Eine Zeile im Vorlauf: wer wo schießt, alphabetisch. */
-    public record VorlaufZeile(String name, String verein, String klasse, Integer scheibe, Character position) {
+    public record VorlaufZeile(String name, String verein, String klasse, Integer scheibe, Character position,
+                               String nation, String flagge) {
     }
 
     /**
@@ -120,7 +122,8 @@ public class MonitorService {
                 return new Zeile(r.platzierung().platz(), r.stand().teilnehmer().anzeigename(),
                         r.stand().teilnehmer().getSchuetze().vereinsname(), s.ringe(), s.zaehler1(), s.zaehler2(),
                         r.stand().distanzen().values().stream().map(Ergebnis::ringe).toList(), r.stand().vollstaendig(), s.zaehler3(),
-                        w == null ? null : w.trend(), w == null ? 0 : w.plaetze());
+                        w == null ? null : w.trend(), w == null ? 0 : w.plaetze(),
+                        t.nation(r.stand().teilnehmer().getSchuetze()), Nationen.flagge(t.nation(r.stand().teilnehmer().getSchuetze())));
             }).toList();
             // Klassen ohne jedes Ergebnis (z. B. die erst am nächsten Tag schießen) nicht anzeigen
             if (zeilen.stream().anyMatch(z -> !z.distanzen().isEmpty())) klassen.add(new KlassenTabelle(k.getName(), zeilen));
@@ -137,7 +140,8 @@ public class MonitorService {
                 .sorted(Comparator.comparing((Teilnehmer x) -> x.getSchuetze().getNachname().toLowerCase())
                         .thenComparing(x -> x.getSchuetze().getVorname().toLowerCase()))
                 .map(x -> new VorlaufZeile(x.anzeigename(), x.getSchuetze().vereinsname(), x.getKlasse().getName(),
-                        x.getScheibe(), x.getPosition())).toList();
+                        x.getScheibe(), x.getPosition(),
+                        t.nation(x.getSchuetze()), Nationen.flagge(t.nation(x.getSchuetze())))).toList();
         return new Monitor(t.getName(), durchgang, t.getDurchgaenge(), t.gleichstand().bezeichnung(1),
                 t.gleichstand().bezeichnung(2), erfasst, gesamt, klassen, t.gleichstand().bezeichnung(3),
                 ansicht, LocalDateTime.now().withNano(0), gruppe, d == null ? gruppe + ". Startgruppe" : d.getTitel(),

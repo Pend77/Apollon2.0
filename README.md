@@ -13,11 +13,11 @@ Offline-Anwendung mit Spring Boot und Angular. Bedienung über Wizards, auch fü
 | `docs/04_Offene_Fragen.md` | Entscheidungen und daraus folgende Aufgaben | alle Fragen am 03.12.2026 entschieden |
 | `docs/05_SpO_Regeln.md` | Alle für Apollon relevanten Regeln der SpO 2027 mit Fundstellen | Referenz |
 | `docs/06_Umsetzung_Review.md` | Anweisungen zur Umsetzung der Reviews gegen die SpO | Aufgaben 1 bis 12 erledigt |
-| `docs/07_Neue_Anforderungen.md` | Neue Anforderungen vom 04.12.2026 als Aufgaben in den Phasen A bis J | A1, A2 und Phase B erledigt, A3 Entwurf wartet auf Freigabe, Phase C in Arbeit |
+| `docs/07_Neue_Anforderungen.md` | Neue Anforderungen vom 04.12.2026 als Aufgaben in den Phasen A bis J | A1, A2 und Phase B erledigt, A3 Entwurf wartet auf Freigabe, Phase C erledigt |
 | `docs/08_Regelwerke.md` | Regeln von World Archery, DBSV und IFAA (DFBV) mit Fundstellen | Referenz |
-| `apollon-domain/` | Fachkern ohne Framework: Klassen, Plausibilität, Rangliste nach SpO-Gleichstandsregeln, Stechen, Los per Zufall für die Setzliste, Mannschaften, Finalmatches und Finaltabelle nach SpO-Anhang, Entfernung und Auflage je Klasse, Scheibenplan, Umgruppieren Feld, CSV-Export nach Vorlage, QR-Kodierer, Begründungspflicht und Prüfkette des Änderungsprotokolls, Regelwerke DSB, WA, DBSV und IFAA, Ansicht des Monitors | kompiliert, 180 Tests grün |
-| `apollon-server/` | Spring Boot: H2-Datei-DB, Flyway V1 bis V24, alle Wizard-APIs, Zettelkontrolle, Monitor, CSV-Export, Vollsicherung, Löschen, QR-Codes, Einzel-, Mannschafts- und Mixed-Finale, Ergebnisliste und Änderungsprotokoll als PDF mit OpenPDF, Änderungshistorie mit Prüfsummen, Monitor mit Server-Sent Events | kompiliert, 103 Tests grün |
-| `apollon-web/` | Angular: Startseite, Ablaufleiste, Wizards W1 bis W8, Helfer-Eingabe, Monitor, Druckansichten, Änderungsprotokoll, Begründungsdialog, Monitor mit Vorlauf, Countdown, Positionswechsel, ruhigem Laufen und Laufleiste | 46 Tests grün |
+| `apollon-domain/` | Fachkern ohne Framework: Klassen, Plausibilität, Rangliste nach SpO-Gleichstandsregeln, Stechen, Los per Zufall für die Setzliste, Mannschaften, Finalmatches und Finaltabelle nach SpO-Anhang, Entfernung und Auflage je Klasse, Scheibenplan, Umgruppieren Feld, CSV-Export nach Vorlage, QR-Kodierer, Begründungspflicht und Prüfkette des Änderungsprotokolls, Regelwerke DSB, WA, DBSV und IFAA, Ansicht des Monitors | kompiliert, 183 Tests grün |
+| `apollon-server/` | Spring Boot: H2-Datei-DB, Flyway V1 bis V25, alle Wizard-APIs, Zettelkontrolle, Monitor, CSV-Export, Vollsicherung, Löschen, QR-Codes, Einzel-, Mannschafts- und Mixed-Finale, Ergebnisliste und Änderungsprotokoll als PDF mit OpenPDF, Änderungshistorie mit Prüfsummen, Monitor mit Server-Sent Events | kompiliert, 106 Tests grün |
+| `apollon-web/` | Angular: Startseite, Ablaufleiste, Wizards W1 bis W8, Helfer-Eingabe, Monitor, Druckansichten, Änderungsprotokoll, Begründungsdialog, Monitor mit Vorlauf, Countdown, Positionswechsel, ruhigem Laufen und Laufleiste, Landesflaggen | 48 Tests grün |
 
 ## Starten
 

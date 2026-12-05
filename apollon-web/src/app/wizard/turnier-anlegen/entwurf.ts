@@ -38,6 +38,8 @@ export interface Entwurf {
   meisterschaft: boolean;
   finale: boolean;
   rekorde: boolean;
+  /** Schützen starten für verschiedene Länder, Listen zeigen Flaggen (07 C5). */
+  international: boolean;
   mannschaften: boolean;
   /** Klassen des folgenden Sportjahres (SpO 0.1.5). Wird aus dem Vorschlag gefüllt, bis der Benutzer selbst wählt. */
   folgendesSportjahr: boolean;
@@ -106,6 +108,7 @@ export function neuerEntwurf(heute: Date = new Date()): Entwurf {
     meisterschaft: false,
     finale: false,
     rekorde: false,
+    international: false,
     mannschaften: true,
     folgendesSportjahr: false,
     sportjahrGewaehlt: false,
@@ -222,6 +225,7 @@ export function anfrage(e: Entwurf): AnlageAnfrage {
     meisterschaft: e.meisterschaft,
     finale: e.finale,
     rekorde: e.rekorde,
+    international: !!e.international,
     mannschaften: e.mannschaften,
     folgendesSportjahr: e.meisterschaft && !!e.ebene && !!e.folgendesSportjahr,
     ebene: e.meisterschaft ? (e.ebene ?? null) : null,

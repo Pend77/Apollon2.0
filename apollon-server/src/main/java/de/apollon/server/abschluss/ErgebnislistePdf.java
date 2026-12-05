@@ -59,6 +59,8 @@ public class ErgebnislistePdf {
                         zahl(e.zaehler1(), 6), zahl(e.zaehler2(), 6)));
                 if (drei) spalten.add(zahl(e.zaehler3(), 6));
                 spalten.add(text("", 3));
+                // Land mit Flagge nur bei internationalen Turnieren (07 C5)
+                if (t.isInternational()) spalten.add(2, text("Land", 8));
                 PdfTabelle tab = new PdfTabelle(k.name(), spalten.toArray(PdfTabelle.Spalte[]::new));
                 for (ErgebnisService.Zeile z : k.zeilen()) {
                     List<Object> werte = new ArrayList<>(java.util.Arrays.asList(z.platz(), z.nachname() + ", " + z.vorname() + (z.gaststarter() ? " (Gaststarter)" : ""),
@@ -68,6 +70,7 @@ public class ErgebnislistePdf {
                             z.vollstaendig() ? z.zaehler2() : null));
                     if (drei) werte.add(z.vollstaendig() ? z.zaehler3() : null);
                     werte.add(z.ausFinale() ? "F" : z.kennzeichen());
+                    if (t.isInternational()) werte.add(2, z.nation() == null ? null : new de.apollon.server.pdf.PdfFlagge.Land(z.nation()));
                     tab.zeile(werte.toArray());
                 }
                 pdf.tabelle(tab);

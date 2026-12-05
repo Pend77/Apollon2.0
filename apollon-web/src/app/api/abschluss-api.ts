@@ -20,6 +20,9 @@ export interface DruckPerson {
   mannschaft: string | null;
   auflage: string | null;
   entfernung: number | null;
+  /** Land nach IOC und Dateiname der Flagge, nur bei internationalen Turnieren (07 C5). */
+  nation?: string | null;
+  flagge?: string | null;
 }
 
 export interface Druckdaten {
@@ -29,6 +32,7 @@ export interface Druckdaten {
     scheibenwort: string; meisterschaft: boolean; einladung: string | null; bankverbindung: string | null; startkarte: string | null;
     /** "m" oder "yd". */
     entfernungEinheit?: string;
+    international?: boolean;
   };
   durchgaenge: { nummer: number; titel: string; titelZettel: string; datum: string; startzeit: string | null }[];
   teilnehmer: DruckPerson[];
@@ -53,6 +57,8 @@ export interface ErgebnisZeile {
   ausFinale: boolean;
   vollstaendig: boolean;
   gaststarter?: boolean;
+  nation?: string | null;
+  flagge?: string | null;
 }
 
 export interface Ergebnisse {

@@ -70,6 +70,9 @@ public class Turnier {
     /** Ebene der Meisterschaft, null ohne Meisterschaft oder bei älteren Turnieren (SpO 0.1.5). */
     @Enumerated(EnumType.STRING)
     private Ebene ebene;
+
+    /** Schützen starten für verschiedene Länder, dann zeigen Listen und Monitor die Flaggen (07 C5). */
+    private boolean international;
     private boolean mannschaften;
 
     /** Schlüssel aus {@link Mannschaftsregel#ALLE}, nur gesetzt wenn Mannschaften geschossen werden. */
@@ -231,6 +234,10 @@ public class Turnier {
     public void setFolgendesSportjahr(boolean folgendesSportjahr) { this.folgendesSportjahr = folgendesSportjahr; }
     public Ebene getEbene() { return ebene; }
     public void setEbene(Ebene ebene) { this.ebene = ebene; }
+    public boolean isInternational() { return international; }
+    public void setInternational(boolean international) { this.international = international; }
+    /** Land des Schützen nach IOC, nur bei internationalen Turnieren, sonst null (07 C5). */
+    public String nation(de.apollon.server.stamm.Schuetze s) { return international ? s.getNation() : null; }
 
     /** Sportjahr, nach dem die Altersklassen ermittelt werden (SpO 0.1.5 und 0.7.1). */
     public int getSportjahr() {

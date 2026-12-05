@@ -18,7 +18,7 @@ record TurnierDaten(Long id, String name, Turniertyp typ, String typBezeichnung,
                     List<DurchgangDaten> durchgangsplan, List<KlasseDaten> klassen,
                     String einladung, String bankverbindung, String startkarte, boolean abgeschlossen,
                     int sportjahr, boolean folgendesSportjahr, Ebene ebene,
-                    Regelwerk regelwerk, String regelwerkBezeichnung, String runde) {
+                    Regelwerk regelwerk, String regelwerkBezeichnung, String runde, boolean international) {
 
     record DurchgangDaten(int nummer, String titel, String titelZettel, LocalDate datum, LocalDateTime startzeit) {
     }
@@ -40,6 +40,6 @@ record TurnierDaten(Long id, String name, Turniertyp typ, String typBezeichnung,
                         k.getBogenklasse(), k.getAltersgruppe(), k.getGeschlecht())).toList(),
                 t.getEinladungText(), t.getBankverbindung(), t.getStartkartenText(), t.isAbgeschlossen(),
                 t.getSportjahr(), t.isFolgendesSportjahr(), t.getEbene(),
-                t.getRegelwerk(), t.getRegelwerk().bezeichnung(), t.runde().schluessel());
+                t.getRegelwerk(), t.getRegelwerk().bezeichnung(), t.runde().schluessel(), t.isInternational());
     }
 }

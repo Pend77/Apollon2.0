@@ -45,6 +45,10 @@ public class Schuetze {
     /** Schlüssel der zuletzt geschossenen Bogenklasse, Vorschlag bei der Übernahme (07 Aufgabe B2). */
     private String bogenart;
 
+    /** Land nach IOC (GER, AUT, SUI), nur bei internationalen Turnieren angezeigt (07 C5). */
+    @Column(length = 3, columnDefinition = "CHAR(3)")
+    private String nation;
+
     @Column(name = "zuletzt_am")
     private LocalDate zuletztAm;
 
@@ -68,6 +72,19 @@ public class Schuetze {
 
     public void setGeburtsdatum(LocalDate geburtsdatum) { this.geburtsdatum = geburtsdatum; }
     public void setPassnummer(String passnummer) { this.passnummer = passnummer == null || passnummer.isBlank() ? null : passnummer.trim(); }
+
+    public String getNation() { return nation; }
+
+    /** Nimmt das Kürzel nach IOC oder ISO (GER oder DE) und speichert das nach IOC. Leer löscht. */
+    public void setNation(String kuerzel) {
+        if (kuerzel == null || kuerzel.isBlank()) {
+            this.nation = null;
+            return;
+        }
+        this.nation = de.apollon.domain.model.Nationen.zu(kuerzel).map(de.apollon.domain.model.Nationen.Nation::ioc)
+                .orElseThrow(() -> new IllegalArgumentException("Welches Land ist mit „" + kuerzel.trim()
+                        + "“ gemeint? Bitte das Kürzel nach IOC angeben, zum Beispiel GER, AUT oder SUI."));
+    }
     public void setVerein(Verein verein) { this.verein = verein; }
 
     public void gestartet(String bogen, LocalDate am) {

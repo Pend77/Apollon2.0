@@ -41,6 +41,9 @@ export interface TeilnehmerZeile {
   hoehermeldungWahl: { wert: string; text: string }[];
   /** Gaststarter erscheinen markiert in der Ergebnisliste (DFBV 6.10.2). */
   gaststarter: boolean;
+  /** Land nach IOC (07 C5), am Schützen gespeichert. */
+  nation: string | null;
+  flagge: string | null;
 }
 
 /** Kurznamen der Auflagen wie auf dem Platz. */
@@ -76,6 +79,7 @@ export interface TeilnehmerListe {
   durchgaenge: number;
   meisterschaft: boolean;
   sportjahr: number;
+  international?: boolean;
 }
 
 export interface Angaben {
@@ -93,6 +97,15 @@ export interface Angaben {
   abmeldungMannschaft?: boolean;
   auflage?: string | null;
   gaststarter?: boolean;
+  /** Land nach IOC, leer löscht (07 C5). */
+  nation?: string | null;
+}
+
+/** Ein Land zur Auswahl (07 C5). */
+export interface Nation {
+  ioc: string;
+  iso: string | null;
+  name: string;
 }
 
 export interface Klassenvorschlag {
@@ -125,6 +138,11 @@ export interface ImportZeile {
 @Injectable({ providedIn: 'root' })
 export class TeilnehmerApi {
   private readonly http = inject(HttpClient);
+
+  /** Länder für die Auswahl, nach Name sortiert (07 C5). */
+  nationen(): Observable<Nation[]> {
+    return this.http.get<Nation[]>('/api/nationen');
+  }
 
   liste(turnier: number): Observable<TeilnehmerListe> {
     return this.http.get<TeilnehmerListe>(`/api/turnier/${turnier}/teilnehmer`);

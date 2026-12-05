@@ -277,3 +277,32 @@ Festlegung: „Halbfinale ab 15:10“ ist der Zeitpunkt, zu dem das letzte Match
 - `MonitorService` setzt `laufleiste` aus den Finals, der Meldung des Büros und, wenn in Station 5 gewünscht, der nächsten Startgruppe zusammen.
 - Oberfläche: Die Leiste steht unten fest und läuft von rechts nach links, gleiches Tempo unabhängig von der Länge. Ohne Eintrag ist sie ausgeblendet. Die Meldung des Büros läuft jetzt in der Leiste statt als Band unter dem Kopf. Bei reduzierter Bewegung steht der Text still.
 - Tests: `MonitorTest` (Rundennamen, Texte), `LaufleisteTest` (16 Schützen, gestartetes Finale meldet Achtelfinale, danach Viertelfinale mit Uhrzeit, Meldung kommt dazu).
+
+## C5: Landesflaggen bei internationalen Turnieren
+
+Stand: erledigt.
+
+Plan:
+- Fachkern: `model.Nationen` ordnet IOC und ISO zu (GER und de), mit deutschem Namen.
+- Server: V25 `schuetze.nation CHAR(3)` und `turnier.international`. Monitor, Druckdaten und Ergebnisliste liefern `nation` und `flagge` nur bei internationalem Turnier. Im PDF die Flagge als Vektor.
+- Oberfläche: W1 fragt „Starten Schützen für verschiedene Länder?“, W2 nimmt das Land, Teilnehmerliste, Monitor, Startliste und Ergebnisliste zeigen Flagge und Kürzel.
+
+Zwischenstand Fachkern und Server (Tests `NationenTest` und `NationTest` grün):
+- `Nationen` mit 112 Ländern (ganz Europa und die Länder, in denen Bogenschießen verbreitet ist). Erkannt wird das Kürzel nach IOC oder ISO, gespeichert immer das nach IOC. Chinesisch Taipeh hat keine Flagge, weil es nicht unter der Landesflagge startet.
+- Der Import liest die Spalte Nation, Land, Country oder IOC. Ein unbekanntes Kürzel meldet die Zeile mit „Welches Land ist mit „XYZ“ gemeint?“. W2 ändert das Land über `nation` im Teilnehmer, `GET /api/nationen` liefert die Auswahl. Das Land ist Teil des Änderungsprotokolls.
+- `Turnier.nation(schuetze)` gibt das Land nur bei internationalem Turnier zurück. Das Land bleibt am Schützen gespeichert und erscheint wieder, sobald ein Turnier international ist.
+- PDF: OpenPDF kann kein SVG zeichnen. `pdf/PdfFlagge` beschreibt deshalb die Flaggen, die nur aus Streifen, einem Kreuz oder einer Scheibe bestehen (31 Länder, darunter alle Nachbarn Deutschlands außer Tschechien), und zeichnet sie als Vektor vor das Kürzel. Flaggen mit Wappen oder Sternen zeichnet das PDF nicht nach, dort steht nur das Kürzel. Die Ergebnisliste hat bei internationalen Turnieren die Spalte Land.
+- Flaggen als SVG: 112 Dateien aus `flag-icons` 7.6.0 (4x3) in `apollon-web/public/flaggen`, mit `LIZENZ.txt` (MIT). Keine der Dateien lädt etwas nach.
+- Urkunden gibt es noch nicht (Nächste Schritte 3). Die Druckdaten liefern das Land schon, die Urkunde übernimmt es, wenn sie gebaut wird.
+
+Zwischenstand Oberfläche (48 Tests grün):
+- `shared/flagge.ts` (`app-flagge`) zeigt Flagge und Kürzel, ohne Flagge nur das Kürzel.
+- W1 fragt in Schritt 6 „Starten Schützen für verschiedene Länder?“, die Zusammenfassung zeigt „Länder: mit Flaggen“.
+- W2: Bei internationalen Turnieren hat die Teilnehmerliste die Spalte Land, der Dialog „Ändern“ fragt „Für welches Land startet …?“ mit der Liste aus `/api/nationen`. Neue Teilnehmer bekommen ihr Land über den Import oder danach über „Ändern“.
+- Monitor (Vorlauf und Ergebnisse), Startliste, Startliste alphabetisch und Ergebnisliste zeigen die Flagge hinter dem Namen. Bei nationalen Turnieren liefert der Server kein Land, dann erscheint nichts.
+
+Offen: Ländervergleich (Funktionslandkarte 13.1) nutzt das Feld, sobald er gebaut wird. Urkunde siehe oben.
+
+# Phase C abgeschlossen
+
+C1 bis C5 sind umgesetzt. Nicht im Browser auf einem echten Fernseher geprüft: Laufen, Laufleiste und Countdown sind mit Tests der Rechnung abgesichert, das Aussehen sollte einmal am Beamer angeschaut werden.

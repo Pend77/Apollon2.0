@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: de.apollon.server.api.AuflageUndQrTest
 -------------------------------------------------------------------------------
-Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.693 s -- in de.apollon.server.api.AuflageUndQrTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.550 s -- in de.apollon.server.api.AuflageUndQrTest

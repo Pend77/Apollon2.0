@@ -74,8 +74,14 @@ public final class PdfTabelle {
         }
         for (int i = 0; i < werte.length; i++) {
             Object w = werte[i];
+            if (w instanceof PdfFlagge.Land l) w = l.ioc();
             Phrase p = w instanceof Phrase ph ? ph : new Phrase(w == null ? "" : String.valueOf(w), PdfSchrift.normal(SCHRIFT));
             PdfPCell c = zelle(p, spalten.get(i));
+            // Flagge als Vektor vor dem Kürzel (07 C5)
+            if (werte[i] instanceof PdfFlagge.Land l && PdfFlagge.kannZeichnen(l.ioc())) {
+                c.setPaddingLeft(c.getPaddingLeft() + PdfFlagge.BREITE + 3);
+                c.setCellEvent(PdfFlagge.zellereignis(l.ioc()));
+            }
             c.setBorder(Rectangle.BOTTOM);
             c.setBorderColorBottom(LINIE);
             c.setBorderWidthBottom(0.4f);

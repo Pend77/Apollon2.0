@@ -98,6 +98,7 @@ Legende Spalte "Neu":
 | NEU Positionswechsel (07 C2) | W5 Monitor | Pfeil nach oben, nach unten oder Strich neben dem Platz, verglichen mit dem Stand nach der vorherigen Passe der Startgruppe. Form und Farbe, ab zwei Plätzen mit Zahl. |
 | NEU Ruhiges Laufen (07 C3) | W5 Monitor | Lange Listen laufen gleichmäßig hoch und runter, Geschwindigkeit in Station 5. Klassenüberschriften bleiben oben stehen. Bei reduzierter Bewegung seitenweise. |
 | NEU Laufleiste (07 C4) | W5 Monitor, Station 5 | Unten durchlaufend: welche Finalrunde auf welchen Scheiben läuft, ab wann die nächste Runde dran ist, die Meldung des Büros und auf Wunsch die nächste Startgruppe. |
+| NEU Landesflaggen (07 C5) | W1, W2, Monitor, Startliste, Ergebnisliste | W1 fragt, ob Schützen für verschiedene Länder starten. Dann zeigen Listen und Monitor das Land nach IOC mit Flagge, das PDF der Ergebnisliste zeichnet einfache Flaggen als Vektor. |
 
 ## 6. Meisterschaftsfunktionen
 

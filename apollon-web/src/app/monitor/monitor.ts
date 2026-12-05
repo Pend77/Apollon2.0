@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { MonitorApi, MonitorDaten } from '../api/monitor-api';
 import { fehlertext } from '../api/turnier-api';
 import { Lauf, laufSchritt, SEITE_MS, seiteWeiter, START } from './lauf';
+import { Flagge } from '../shared/flagge';
 import { TrendZeichen } from './trend';
 import { startanzeige } from './zeit';
 
@@ -13,7 +14,7 @@ import { startanzeige } from './zeit';
  */
 @Component({
   selector: 'app-monitor',
-  imports: [TrendZeichen],
+  imports: [TrendZeichen, Flagge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="monitor">
@@ -41,7 +42,7 @@ import { startanzeige } from './zeit';
               <tbody>
                 @for (z of m.vorlauf; track $index) {
                   <tr>
-                    <td class="name">{{ z.name }}</td>
+                    <td class="name">{{ z.name }}@if (z.nation) { <app-flagge [nation]="z.nation" [flagge]="z.flagge" /> }</td>
                     <td>{{ z.verein ?? '' }}</td>
                     <td>{{ z.klasse }}</td>
                     <td class="zahl platz">{{ z.scheibe ?? '' }}{{ z.position ?? '' }}</td>
@@ -63,7 +64,7 @@ import { startanzeige } from './zeit';
                         <tr [class.offen]="!z.vollstaendig">
                           <td class="rang">{{ z.platz ?? '' }}</td>
                           <td class="wechsel">@if (z.trend) { <app-trend [trend]="z.trend" [plaetze]="z.plaetzeVeraendert" /> }</td>
-                          <td class="name">{{ z.name }}<span>{{ z.verein ?? '' }}</span></td>
+                          <td class="name">{{ z.name }}@if (z.nation) { <app-flagge [nation]="z.nation" [flagge]="z.flagge" /> }<span>{{ z.verein ?? '' }}</span></td>
                           <td class="zahl">{{ z.distanzen.join(' + ') }}</td>
                           <td class="zahl summe">{{ z.platz ? z.ringe : '' }}</td>
                         </tr>

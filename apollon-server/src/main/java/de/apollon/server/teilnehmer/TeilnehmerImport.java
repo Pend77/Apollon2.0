@@ -35,6 +35,7 @@ final class TeilnehmerImport {
         SPALTEN.put("geburtsdatum", List.of("geburtsdatum", "geboren", "geb", "geb.datum", "jahrgang"));
         SPALTEN.put("pass", List.of("passnummer", "pass", "pass-nr", "passnr", "pass-nr."));
         SPALTEN.put("durchgang", List.of("startgruppe", "durchgang", "gruppe"));
+        SPALTEN.put("nation", List.of("nation", "land", "country", "nat", "ioc"));
     }
 
     private static final DateTimeFormatter DEUTSCH = DateTimeFormatter.ofPattern("d.M.yyyy");
@@ -69,12 +70,19 @@ final class TeilnehmerImport {
                         wert(w, spalte, "vorname"), wert(w, spalte, "nachname"), wert(w, spalte, "verein"),
                         bogen(wert(w, spalte, "bogen"), regeln), geschlecht(wert(w, spalte, "geschlecht")),
                         datum(wert(w, spalte, "geburtsdatum")), wert(w, spalte, "pass"), null,
-                        durchgang(wert(w, spalte, "durchgang")), null), null));
+                        durchgang(wert(w, spalte, "durchgang")), null, null, nation(wert(w, spalte, "nation"))), null));
             } catch (IllegalArgumentException e) {
                 out.add(new Zeile(z + 1, null, e.getMessage()));
             }
         }
         return out;
+    }
+
+    /** Land nach IOC oder ISO, unbekannte Kürzel melden die Zeile (07 C5). */
+    private static String nation(String text) {
+        if (text == null || text.isBlank()) return null;
+        return de.apollon.domain.model.Nationen.zu(text).map(de.apollon.domain.model.Nationen.Nation::ioc)
+                .orElseThrow(() -> new IllegalArgumentException("Welches Land ist mit „" + text.trim() + "“ gemeint?"));
     }
 
     private static char trennzeichen(String kopf) {

@@ -202,6 +202,15 @@
             </div>
           </div>
           <div class="janein">
+            <span>Starten Schützen für verschiedene Länder?
+              <app-info text="Dann zeigen Teilnehmerliste, Monitor, Startliste und Ergebnisliste das Land mit Flagge." />
+            </span>
+            <div class="umschalter">
+              <button type="button" [class.an]="!e().international" (click)="setze('international', false)">Nein</button>
+              <button type="button" [class.an]="e().international" (click)="setze('international', true)">Ja</button>
+            </div>
+          </div>
+          <div class="janein">
             <span>Gibt es eine Mannschaftswertung?</span>
             <div class="umschalter">
               <button type="button" [class.an]="!e().mannschaften" (click)="setze('mannschaften', false)">Nein</button>
@@ -389,6 +398,7 @@
           <dd>{{ e().meisterschaft ? (ebeneText() ?? 'ja') : 'nein' }}@if (e().meisterschaft && e().folgendesSportjahr && sportjahr(); as sj) {, Klassen von {{ sj.folgendes }}}</dd>
           @if (typ()?.finaleMoeglich) { <dt>Finale</dt><dd>{{ e().finale ? 'ja' : 'nein' }}</dd> }
           <dt>Rekorde prüfen</dt><dd>{{ e().rekorde ? 'ja' : 'nein' }}</dd>
+          <dt>Länder</dt><dd>{{ e().international ? 'mit Flaggen' : 'nein' }}</dd>
           <dt>Mannschaften</dt>
           <dd>
             @if (e().mannschaften) {

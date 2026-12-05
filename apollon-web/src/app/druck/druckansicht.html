@@ -34,7 +34,7 @@
               <thead><tr><th>{{ d.turnier.scheibenwort }}</th><th>Nr.</th><th>Name</th><th>Verein</th><th>Klasse</th><th>M</th></tr></thead>
               <tbody>
                 @for (p of imDurchgang(n); track p.id) {
-                  <tr><td>{{ platz(p) }}</td><td>{{ p.startnummer }}</td><td>{{ p.nachname }}, {{ p.vorname }}</td><td>{{ p.verein }}</td><td>{{ p.klasse }}</td><td>{{ p.mannschaft ? 'M' : '' }}</td></tr>
+                  <tr><td>{{ platz(p) }}</td><td>{{ p.startnummer }}</td><td>{{ p.nachname }}, {{ p.vorname }}@if (p.nation) { <app-flagge [nation]="p.nation" [flagge]="p.flagge ?? null" /> }</td><td>{{ p.verein }}</td><td>{{ p.klasse }}</td><td>{{ p.mannschaft ? 'M' : '' }}</td></tr>
                 }
               </tbody>
             </table>
@@ -49,7 +49,7 @@
             <thead><tr><th>Name</th><th>Verein</th><th>Klasse</th>@if (d.durchgaenge.length > 1) {<th>Startgruppe</th>}<th>{{ d.turnier.scheibenwort }}</th>@if (d.turnier.meisterschaft) {<th>Geboren</th><th>Pass</th>}</tr></thead>
             <tbody>
               @for (p of alphabetisch(); track p.id) {
-                <tr><td>{{ p.nachname }}, {{ p.vorname }}</td><td>{{ p.verein }}</td><td>{{ p.klasse }}</td>@if (d.durchgaenge.length > 1) {<td>{{ p.durchgang }}.</td>}<td>{{ platz(p) }}</td>@if (d.turnier.meisterschaft) {<td>{{ datum(p.geburtsdatum) }}</td><td>{{ p.passnummer }}</td>}</tr>
+                <tr><td>{{ p.nachname }}, {{ p.vorname }}@if (p.nation) { <app-flagge [nation]="p.nation" [flagge]="p.flagge ?? null" /> }</td><td>{{ p.verein }}</td><td>{{ p.klasse }}</td>@if (d.durchgaenge.length > 1) {<td>{{ p.durchgang }}.</td>}<td>{{ platz(p) }}</td>@if (d.turnier.meisterschaft) {<td>{{ datum(p.geburtsdatum) }}</td><td>{{ p.passnummer }}</td>}</tr>
               }
             </tbody>
           </table>
@@ -230,7 +230,7 @@
                 <thead><tr><th>Platz</th><th>Name</th><th>Verein</th><th class="zahl">Durchgänge</th><th class="zahl">Ringe</th><th class="zahl">{{ e.zaehler1 }}</th><th class="zahl">{{ e.zaehler2 }}</th>@if (e.zaehler3) {<th class="zahl">{{ e.zaehler3 }}</th>}<th></th></tr></thead>
                 <tbody>
                   @for (z of k.zeilen; track z.teilnehmerId) {
-                    <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.nachname }}, {{ z.vorname }}@if (z.gaststarter) { (Gaststarter)}</td><td>{{ z.verein }}</td><td class="zahl">{{ z.distanzen.join(' / ') }}</td><td class="zahl">{{ z.vollstaendig ? z.ringe : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler1 : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler2 : '' }}</td>@if (e.zaehler3) {<td class="zahl">{{ z.vollstaendig ? z.zaehler3 : '' }}</td>}<td>{{ z.ausFinale ? 'F' : z.kennzeichen }}</td></tr>
+                    <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.nachname }}, {{ z.vorname }}@if (z.gaststarter) { (Gaststarter)}@if (z.nation) { <app-flagge [nation]="z.nation" [flagge]="z.flagge ?? null" /> }</td><td>{{ z.verein }}</td><td class="zahl">{{ z.distanzen.join(' / ') }}</td><td class="zahl">{{ z.vollstaendig ? z.ringe : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler1 : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler2 : '' }}</td>@if (e.zaehler3) {<td class="zahl">{{ z.vollstaendig ? z.zaehler3 : '' }}</td>}<td>{{ z.ausFinale ? 'F' : z.kennzeichen }}</td></tr>
                   }
                 </tbody>
               </table>

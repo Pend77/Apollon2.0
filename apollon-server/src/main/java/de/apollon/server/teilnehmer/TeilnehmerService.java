@@ -37,7 +37,13 @@ public class TeilnehmerService {
     /** Angaben zu einem Teilnehmer, aus der Eingabe, dem Stamm oder einer Importzeile. */
     public record Angaben(String vorname, String nachname, String verein, String bogen, Geschlecht geschlecht,
                           LocalDate geburtsdatum, String passnummer, Integer klasseNummer, Integer durchgang,
-                          Long schuetzeId, de.apollon.domain.planung.Wettkampfvorgabe.Auflage auflage) {
+                          Long schuetzeId, de.apollon.domain.planung.Wettkampfvorgabe.Auflage auflage, String nation) {
+        public Angaben(String vorname, String nachname, String verein, String bogen, Geschlecht geschlecht,
+                       LocalDate geburtsdatum, String passnummer, Integer klasseNummer, Integer durchgang, Long schuetzeId,
+                       de.apollon.domain.planung.Wettkampfvorgabe.Auflage auflage) {
+            this(vorname, nachname, verein, bogen, geschlecht, geburtsdatum, passnummer, klasseNummer, durchgang, schuetzeId, auflage, null);
+        }
+
         public Angaben(String vorname, String nachname, String verein, String bogen, Geschlecht geschlecht,
                        LocalDate geburtsdatum, String passnummer, Integer klasseNummer, Integer durchgang, Long schuetzeId) {
             this(vorname, nachname, verein, bogen, geschlecht, geburtsdatum, passnummer, klasseNummer, durchgang, schuetzeId, null);
@@ -414,6 +420,8 @@ public class TeilnehmerService {
         if (a.geburtsdatum() != null) s.setGeburtsdatum(a.geburtsdatum());
         if (a.passnummer() != null) s.setPassnummer(a.passnummer());
         if (a.verein() != null) s.setVerein(verein(a.verein()));
+        // Land nach IOC (07 C5), leerer Text löscht
+        if (a.nation() != null) s.setNation(a.nation());
     }
 
     /** Bei Meisterschaften wird das Geburtsdatum für die Altersprüfung gebraucht (Funktionslandkarte 3.1). */

@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { datumLesbar } from '../ablauf/stationen';
 import { AbschlussApi, Druckdaten, DruckPerson, Ergebnisse, ErgebnisZeile } from '../api/abschluss-api';
 import { fehlertext } from '../api/turnier-api';
+import { Flagge } from '../shared/flagge';
 
 export const DOKUMENT_TITEL: Record<string, string> = {
   STARTLISTE: 'Startliste',
@@ -42,6 +43,7 @@ interface Zettel {
  */
 @Component({
   selector: 'app-druckansicht',
+  imports: [Flagge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './druckansicht.html',
 })

@@ -179,6 +179,7 @@ public class AenderungService {
         f.put("Einzelwertung", new Wert(Aenderungsart.ABMELDUNG, x.isAbmeldungEinzel() ? "abgemeldet" : "angemeldet"));
         f.put("Mannschaftswertung", new Wert(Aenderungsart.ABMELDUNG, x.isAbmeldungMannschaft() ? "abgemeldet" : "angemeldet"));
         f.put("Gaststarter", new Wert(Aenderungsart.TEILNEHMER, x.isGaststarter() ? "ja" : null));
+        f.put("Nation", new Wert(Aenderungsart.TEILNEHMER, s.getNation()));
         f.put("Stechen", new Wert(Aenderungsart.STECHEN, stechen(x.getStechen())));
         f.put("Los", new Wert(Aenderungsart.LOS, x.getLos() == 0 ? null : "Los " + x.getLos()));
         return new Objektbild(Aenderungsart.TEILNEHMER, x.getId(), s.getNachname() + ", " + s.getVorname(), x.getDurchgang(),
