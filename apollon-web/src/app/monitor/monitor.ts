@@ -76,7 +76,7 @@ import { startanzeige } from './zeit';
                         <tr [class.offen]="!z.vollstaendig" [class.vorlaeufig]="z.vorlaeufig">
                           <td class="rang">{{ z.platz ?? '' }}</td>
                           <td class="wechsel">@if (z.trend) { <app-trend [trend]="z.trend" [plaetze]="z.plaetzeVeraendert" /> }</td>
-                          <td class="name">{{ z.name }}@if (z.nation) { <app-flagge [nation]="z.nation" [flagge]="z.flagge" /> }<span>{{ z.verein ?? '' }}</span></td>
+                          <td class="name">{{ z.name }}@if (z.nation) { <app-flagge [nation]="z.nation" [flagge]="z.flagge" /> }@if (z.rekord) { <b class="rekord-kuerzel">{{ z.rekord }}</b> }<span>{{ z.verein ?? '' }}</span></td>
                           <td class="zahl">{{ z.distanzen.join(' + ') }}</td>
                           <td class="zahl summe">{{ z.platz ? z.ringe : '' }}</td>
                         </tr>

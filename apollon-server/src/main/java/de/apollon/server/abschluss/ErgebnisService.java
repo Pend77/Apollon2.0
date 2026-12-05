@@ -44,7 +44,7 @@ public class ErgebnisService {
     public record Zeile(Integer platz, long teilnehmerId, String vorname, String nachname, String verein, int durchgang,
                         List<Integer> distanzen, int ringe, int zaehler1, int zaehler2, String kennzeichen,
                         boolean ausFinale, boolean vollstaendig, int zaehler3, boolean gaststarter,
-                        String nation, String flagge) {
+                        String nation, String flagge, String rekord) {
     }
 
     public record KlassenListe(int nummer, String name, String spoZiffer, boolean mitFinale, List<Zeile> zeilen) {
@@ -56,9 +56,9 @@ public class ErgebnisService {
     /** @param ausFinale Platz aus dem Mannschafts- oder Mixed-Finale */
     public record MannschaftZeile(Integer platz, String name, String verein, List<Mitglied> mitglieder, Integer ringe,
                                   Integer zaehler1, Integer zaehler2, boolean geplatzt, Long id, boolean ausFinale,
-                                  Integer zaehler3) {
+                                  Integer zaehler3, String rekord) {
         MannschaftZeile mitPlatz(Integer neu, boolean finale) {
-            return new MannschaftZeile(neu, name, verein, mitglieder, ringe, zaehler1, zaehler2, geplatzt, id, finale, zaehler3);
+            return new MannschaftZeile(neu, name, verein, mitglieder, ringe, zaehler1, zaehler2, geplatzt, id, finale, zaehler3, rekord);
         }
     }
 
@@ -98,7 +98,7 @@ public class ErgebnisService {
                              List<KlassenListe> klassen, List<MannschaftListe> mannschaften, List<Quali> qualifikation,
                              java.time.LocalDateTime geaendertNachAbschluss, String zaehler3,
                              Integer einspruchMinuten, java.time.LocalDateTime einspruchBis, List<GesamtPlatz> gesamtfinale,
-                             boolean amtlich) {
+                             boolean amtlich, String rekordlegende) {
     }
 
     private final TurnierRepository turniere;
@@ -108,10 +108,13 @@ public class ErgebnisService {
     private final JdbcTemplate jdbc;
     private final AenderungService protokoll;
     private final de.apollon.server.protokoll.AushangRepository aushaenge;
+    private final de.apollon.server.rekord.RekordpruefungService rekordpruefung;
 
     public ErgebnisService(TurnierRepository turniere, Auswertung auswertung, FinaleService finale,
                            MannschaftRepository mannschaften, JdbcTemplate jdbc, AenderungService protokoll,
-                           de.apollon.server.protokoll.AushangRepository aushaenge) {
+                           de.apollon.server.protokoll.AushangRepository aushaenge,
+                           de.apollon.server.rekord.RekordpruefungService rekordpruefung) {
+        this.rekordpruefung = rekordpruefung;
         this.aushaenge = aushaenge;
         this.protokoll = protokoll;
         this.turniere = turniere;
@@ -130,6 +133,8 @@ public class ErgebnisService {
 
         List<KlassenListe> klassen = new ArrayList<>();
         List<Quali> quali = new ArrayList<>();
+        // 07 F2: neue Rekorde markieren, nur vollständige Ergebnisse
+        var rekorde = rekordpruefung.pruefer(t);
         for (Klasse k : t.getKlassen()) {
             List<Auswertung.Rang> rangliste = auswertung.rangliste(t, k, staende, true);
             if (rangliste.isEmpty()) continue;
@@ -147,7 +152,8 @@ public class ErgebnisService {
                         x.getSchuetze().vereinsname(), x.getDurchgang(),
                         s.distanzen().values().stream().map(Ergebnis::ringe).toList(), summe.ringe(), summe.zaehler1(),
                         summe.zaehler2(), z.quali().kennzeichen(), z.ausFinale(), s.vollstaendig(), summe.zaehler3(), x.isGaststarter(),
-                        t.nation(x.getSchuetze()), de.apollon.domain.model.Nationen.flagge(t.nation(x.getSchuetze())));
+                        t.nation(x.getSchuetze()), de.apollon.domain.model.Nationen.flagge(t.nation(x.getSchuetze())),
+                        rekordtext(rekorde == null ? null : rekorde.einzel(s)));
             }).toList();
             klassen.add(new KlassenListe(k.getNummer(), k.getName(), k.getSpoZiffer(), !finalPlaetze.isEmpty(), zeilen));
             if (durchgang == null && de.apollon.server.teilnehmer.TeilnehmerService.weitermeldungFragen(t)) quali.add(quali(k, zeilen, staende));
@@ -158,12 +164,37 @@ public class ErgebnisService {
                 .allMatch(s -> s.beanstandet() || (s.vollstaendig() && !s.vorlaeufig()));
         // Finalmatches ohne unterschriebenen Zettel machen die Liste ebenfalls vorläufig (07 D3)
         amtlich = amtlich && finale.finalsAmtlich(t.getId());
+        List<MannschaftListe> teams = t.isMannschaften() ? mannschaftslisten(t, staende, durchgang == null, rekorde) : List.of();
         return new Ergebnisse(t.getName(), t.getGesamttitel(), t.runde().name(), t.getDatum(), t.getOrt(),
                 t.gleichstand().bezeichnung(1), t.gleichstand().bezeichnung(2), t.getDurchgaenge(), t.isMeisterschaft(),
-                t.isAbgeschlossen(), klassen, t.isMannschaften() ? mannschaftslisten(t, staende, durchgang == null) : List.of(), quali,
+                t.isAbgeschlossen(), klassen, teams, quali,
                 t.getGeaendertNachAbschluss(), t.gleichstand().bezeichnung(3),
                 frist == null ? null : (int) frist.toMinutes(), einspruchBis(t, durchgang, frist),
-                durchgang == null ? gesamtfinale(t, staende) : List.of(), amtlich);
+                durchgang == null ? gesamtfinale(t, staende) : List.of(), amtlich, rekordlegende(klassen, teams));
+    }
+
+    /**
+     * Erklärung der Rekordkürzel, die in der Liste vorkommen (07 F2), z. B. „Neue Rekorde: DR = Deutscher Rekord,
+     * LR = Landesrekord.“ Null ohne neuen Rekord. Für Druckansicht und PDF.
+     */
+    static String rekordlegende(List<KlassenListe> klassen, List<MannschaftListe> teams) {
+        java.util.Set<String> woerter = new java.util.HashSet<>();
+        klassen.forEach(k -> k.zeilen().forEach(z -> { if (z.rekord() != null) woerter.addAll(List.of(z.rekord().split(" "))); }));
+        teams.forEach(m -> m.zeilen().forEach(z -> { if (z.rekord() != null) woerter.addAll(List.of(z.rekord().split(" "))); }));
+        if (woerter.isEmpty()) return null;
+        List<String> teile = new ArrayList<>();
+        List<de.apollon.domain.rekord.Rekordebene> ebenen = new ArrayList<>(List.of(de.apollon.domain.rekord.Rekordebene.values()));
+        java.util.Collections.reverse(ebenen);
+        for (var r : ebenen) {
+            if (woerter.contains(r.kuerzel())) teile.add(r.kuerzel() + " = " + r.bezeichnung());
+        }
+        boolean andereKlasse = woerter.stream().anyMatch(w -> w.startsWith("("));
+        return "Neue Rekorde: " + String.join(", ", teile) + "."
+                + (andereKlasse ? " In Klammern die Klasse des Rekords, wenn sie nicht die eigene ist." : "");
+    }
+
+    private static String rekordtext(de.apollon.server.rekord.RekordpruefungService.Treffer t) {
+        return t == null ? null : t.text();
     }
 
     /** Ende der Einspruchsfrist: Frist nach dem ersten Aushang genau dieser Liste (gesamt oder eine Startgruppe). */
@@ -222,7 +253,8 @@ public class ErgebnisService {
      *
      * @param mitFinale false für Listen einer einzelnen Startgruppe
      */
-    private List<MannschaftListe> mannschaftslisten(Turnier t, Map<Long, Auswertung.Stand> staende, boolean mitFinale) {
+    private List<MannschaftListe> mannschaftslisten(Turnier t, Map<Long, Auswertung.Stand> staende, boolean mitFinale,
+                                                    de.apollon.server.rekord.RekordpruefungService.Pruefer rekorde) {
         var schema = t.gleichstand();
         Map<String, Gruppe> gruppen = new LinkedHashMap<>();
         List<Mannschaft> alle = new ArrayList<>(mannschaften.alleImTurnier(t.getId()));
@@ -249,11 +281,25 @@ public class ErgebnisService {
             String titel = mixed ? Teamauswertung.mixedName(m.getKlasse())
                     : m.isAutomatisch() ? "Vereinsmannschaften " + t.regeln().bogenklasse(m.getKlasse().kennung().bogenklasse()).name() : m.getKlasse().getName();
             Wettbewerb w = mixed ? Wettbewerb.MIXED : m.isAutomatisch() ? null : Wettbewerb.MANNSCHAFT;
+            // 07 F2 Punkt 5: Mannschaftsrekord nur, wenn alle Mitglieder fertig sind. Vereinsmannschaften über mehrere
+            // Klassen haben keine Rekordklasse, Mixed-Teams zählen als gemischte Klasse.
+            boolean fertig = !e.geplatzt() && mitglieder.stream().allMatch(x -> {
+                Auswertung.Stand s = staende.get(x.getId());
+                return s != null && s.vollstaendig() && !s.beanstandet();
+            });
+            String rekord = null;
+            if (rekorde != null && fertig && !m.isAutomatisch()) {
+                var k = m.getKlasse().kennung();
+                var kennung = mixed ? new de.apollon.domain.regelwerk.Klassenkennung(k.bogenklasse(), k.altersgruppe(),
+                        de.apollon.domain.model.Geschlecht.GEMISCHT) : k;
+                rekord = rekordtext(rekorde.mannschaft(kennung, e.summe().ringe(),
+                        m.getVerein() == null ? null : m.getVerein().getName()));
+            }
             gruppen.computeIfAbsent(titel, g -> new Gruppe(m.getKlasse(), w, new ArrayList<>())).zeilen().add(
                     new MannschaftZeile(null, m.getName(), m.getVerein() == null ? null : m.getVerein().getName(), mz,
                             e.geplatzt() ? null : e.summe().ringe(), e.geplatzt() ? null : e.summe().zaehler1(),
                             e.geplatzt() ? null : e.summe().zaehler2(), e.geplatzt(), m.getId(), false,
-                            e.geplatzt() ? null : e.summe().zaehler3()));
+                            e.geplatzt() ? null : e.summe().zaehler3(), rekord));
         }
         List<MannschaftListe> out = new ArrayList<>();
         gruppen.forEach((titel, g) -> {

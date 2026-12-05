@@ -234,7 +234,7 @@
                 <thead><tr><th>Platz</th><th>Name</th><th>Verein</th><th class="zahl">Durchgänge</th><th class="zahl">Ringe</th><th class="zahl">{{ e.zaehler1 }}</th><th class="zahl">{{ e.zaehler2 }}</th>@if (e.zaehler3) {<th class="zahl">{{ e.zaehler3 }}</th>}<th></th></tr></thead>
                 <tbody>
                   @for (z of k.zeilen; track z.teilnehmerId) {
-                    <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.nachname }}, {{ z.vorname }}@if (z.gaststarter) { (Gaststarter)}@if (z.nation) { <app-flagge [nation]="z.nation" [flagge]="z.flagge ?? null" /> }</td><td>{{ z.verein }}</td><td class="zahl">{{ z.distanzen.join(' / ') }}</td><td class="zahl">{{ z.vollstaendig ? z.ringe : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler1 : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler2 : '' }}</td>@if (e.zaehler3) {<td class="zahl">{{ z.vollstaendig ? z.zaehler3 : '' }}</td>}<td>{{ z.ausFinale ? 'F' : z.kennzeichen }}</td></tr>
+                    <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.nachname }}, {{ z.vorname }}@if (z.gaststarter) { (Gaststarter)}@if (z.nation) { <app-flagge [nation]="z.nation" [flagge]="z.flagge ?? null" /> }</td><td>{{ z.verein }}</td><td class="zahl">{{ z.distanzen.join(' / ') }}</td><td class="zahl">{{ z.vollstaendig ? z.ringe : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler1 : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler2 : '' }}</td>@if (e.zaehler3) {<td class="zahl">{{ z.vollstaendig ? z.zaehler3 : '' }}</td>}<td>{{ z.ausFinale ? 'F' : z.kennzeichen }}@if (z.rekord) { <span class="rekord-kuerzel">{{ z.rekord }}</span>}</td></tr>
                   }
                 </tbody>
               </table>
@@ -256,11 +256,12 @@
                 <thead><tr><th>Platz</th><th>Mannschaft</th><th>Schützen</th><th class="zahl">Ringe</th></tr></thead>
                 <tbody>
                   @for (z of m.zeilen; track z.name) {
-                    <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.name }}</td><td>@for (mg of z.mitglieder; track mg.name) {<span [class.gestrichen]="mg.gestrichen">{{ mg.name }} {{ mg.ringe ?? '' }}</span>@if (!$last) {, }}</td><td class="zahl">{{ z.geplatzt ? 'nicht gewertet' : z.ringe }}</td></tr>
+                    <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.name }}</td><td>@for (mg of z.mitglieder; track mg.name) {<span [class.gestrichen]="mg.gestrichen">{{ mg.name }} {{ mg.ringe ?? '' }}</span>@if (!$last) {, }}</td><td class="zahl">{{ z.geplatzt ? 'nicht gewertet' : z.ringe }}@if (z.rekord) { <span class="rekord-kuerzel">{{ z.rekord }}</span>}</td></tr>
                   }
                 </tbody>
               </table>
             }
+            @if (e.rekordlegende) { <p class="drucktext klein">{{ e.rekordlegende }}</p> }
             <p class="drucktext klein">F = Platz aus dem Finale, S = Stechen, L = Los (nur für die Setzliste).</p>
           </section>
         }

@@ -2,9 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, s
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
-  Ebene, EbeneWahl, fehlertext, RegelVorschlag, Regelwerk, RegelwerkWahl, SportjahrVorschlag, TurnierApi, TypVorschlag,
+  Ebene, EbeneWahl, fehlertext, RegelVorschlag, Regelwerk, RegelwerkWahl, RekordWahl, SportjahrVorschlag, TurnierApi, TypVorschlag,
 } from '../../api/turnier-api';
 import { Info } from '../shared/info';
+import { RekordApi, RekordAuswahl } from '../../api/rekord-api';
 import { WizardRahmen } from '../shared/wizard-rahmen';
 import {
   anfrage,
@@ -22,6 +23,8 @@ import {
   naechsterSchritt,
   neuerEntwurf,
   regelwerkWaehlen,
+  rekordebeneSetzen,
+  rekordebeneWaehlen,
   SCHRITTE,
   sichtbareSchritte,
   typWaehlen,
@@ -46,6 +49,7 @@ const TYP_TEXT: Record<string, string> = {
 export class TurnierAnlegen implements OnInit {
   private readonly api = inject(TurnierApi);
   private readonly router = inject(Router);
+  private readonly rekordApi = inject(RekordApi);
 
   protected readonly e = signal<Entwurf>(entwurfLaden() ?? neuerEntwurf());
   protected readonly regelwerke = signal<RegelwerkWahl[]>([]);
@@ -61,6 +65,8 @@ export class TurnierAnlegen implements OnInit {
   protected readonly sportjahr = signal<SportjahrVorschlag | null>(null);
   /** Schritt 4 bei Meisterschaft: "Auf welcher Ebene?" */
   protected readonly ebenen = signal<EbeneWahl[]>([]);
+  /** Schritt 4 bei Rekorden: Ebenen und bekannte Gebiete aus dem Stamm (07 F2). */
+  protected readonly rekordAuswahl = signal<RekordAuswahl | null>(null);
   protected readonly ebeneText = computed(() => this.ebenen().find((x) => x.wert === this.e().ebene)?.text ?? null);
   private readonly sportjahrFrage = computed(() =>
     `${this.e().datum ?? ''}|${this.e().meisterschaft ? (this.e().ebene ?? '') : ''}|${this.e().regelwerk}|${this.e().runde ?? ''}`);
@@ -100,6 +106,7 @@ export class TurnierAnlegen implements OnInit {
       this.regelwerke.set(await firstValueFrom(this.api.regelwerke()));
       await this.rundenLaden();
       this.ebenen.set(await firstValueFrom(this.api.ebenen()));
+      this.rekordAuswahl.set(await firstValueFrom(this.rekordApi.auswahl()));
       await this.schrittVorbereiten();
     } catch (err) {
       this.ladefehler.set(fehlertext(err));
@@ -124,6 +131,29 @@ export class TurnierAnlegen implements OnInit {
   protected sportjahrWaehlen(folgendes: boolean): void {
     this.e.update((e) => ({ ...e, folgendesSportjahr: folgendes, sportjahrGewaehlt: true }));
   }
+
+  /** Die gewählte Rekordebene, sonst undefined. */
+  protected rekordebene(ebene: string): RekordWahl | undefined {
+    return (this.e().rekordebenen ?? []).find((r) => r.ebene === ebene);
+  }
+
+  protected rekordebeneAn(ebene: string, an: boolean): void {
+    this.e.update((e) => rekordebeneWaehlen(e, ebene, an));
+    this.fehler.set([]);
+  }
+
+  protected rekordebeneAendern(ebene: string, neu: Partial<RekordWahl>): void {
+    this.e.update((e) => rekordebeneSetzen(e, ebene, neu));
+  }
+
+  /** „LR Westfalen, DR“ für die Zusammenfassung. */
+  protected readonly rekordText = computed(() => {
+    const a = this.rekordAuswahl();
+    return (this.e().rekordebenen ?? []).map((r) => {
+      const k = a?.ebenen.find((x) => x.schluessel === r.ebene)?.kuerzel ?? r.ebene;
+      return k + (r.gebiet ? ` ${r.gebiet}` : '') + (r.gleichstand ? ' (Gleichstand zählt)' : '');
+    }).join(', ');
+  });
 
   protected setze<K extends keyof Entwurf>(feld: K, wert: Entwurf[K]): void {
     this.e.update((e) => ({ ...e, [feld]: wert }));

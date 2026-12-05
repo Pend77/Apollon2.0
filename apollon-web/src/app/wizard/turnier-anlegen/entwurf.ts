@@ -1,4 +1,4 @@
-import { AnlageAnfrage, Ebene, KlassenVorschlag, Regelwerk, Turniertyp, TypVorschlag } from '../../api/turnier-api';
+import { AnlageAnfrage, Ebene, KlassenVorschlag, Regelwerk, RekordWahl, Turniertyp, TypVorschlag } from '../../api/turnier-api';
 
 /**
  * Zwischenstand von Wizard 1. Wird bei jeder Eingabe im Browser gemerkt,
@@ -38,6 +38,8 @@ export interface Entwurf {
   meisterschaft: boolean;
   finale: boolean;
   rekorde: boolean;
+  /** Welche Rekorde zählen hier (07 F2). Fehlt in Entwürfen von früher. */
+  rekordebenen?: RekordWahl[];
   /** Schützen starten für verschiedene Länder, Listen zeigen Flaggen (07 C5). */
   international: boolean;
   mannschaften: boolean;
@@ -108,6 +110,7 @@ export function neuerEntwurf(heute: Date = new Date()): Entwurf {
     meisterschaft: false,
     finale: false,
     rekorde: false,
+    rekordebenen: [],
     international: false,
     mannschaften: true,
     folgendesSportjahr: false,
@@ -204,6 +207,9 @@ export function fehlerImSchritt(e: Entwurf): string[] {
   if (e.schritt === 4 && e.meisterschaft && !e.ebene) {
     f.push('Auf welcher Ebene wird die Meisterschaft geschossen?');
   }
+  if (e.schritt === 4 && e.rekorde && !(e.rekordebenen ?? []).length) {
+    f.push('Welche Rekorde zählen hier?');
+  }
   if (e.schritt === 5 && !e.klassen.some((k) => k.gewaehlt)) {
     f.push('Bitte mindestens eine Klasse auswählen.');
   }
@@ -225,6 +231,7 @@ export function anfrage(e: Entwurf): AnlageAnfrage {
     meisterschaft: e.meisterschaft,
     finale: e.finale,
     rekorde: e.rekorde,
+    rekordebenen: e.rekorde ? (e.rekordebenen ?? []).map((r) => ({ ...r, gebiet: r.gebiet?.trim() || null })) : [],
     international: !!e.international,
     mannschaften: e.mannschaften,
     folgendesSportjahr: e.meisterschaft && !!e.ebene && !!e.folgendesSportjahr,
@@ -272,4 +279,16 @@ export function entwurfMerken(e: Entwurf): void {
 
 export function entwurfVerwerfen(): void {
   localStorage.removeItem(SPEICHER_SCHLUESSEL);
+}
+
+/** Eine Rekordebene an- oder abwählen (07 F2). Ob ein Gebiet nötig ist, prüft der Server. */
+export function rekordebeneWaehlen(e: Entwurf, ebene: string, an: boolean): Entwurf {
+  const liste = (e.rekordebenen ?? []).filter((r) => r.ebene !== ebene);
+  if (an) liste.push({ ebene, gebiet: null, gleichstand: false });
+  return { ...e, rekordebenen: liste };
+}
+
+/** Gebiet oder Gleichstand einer gewählten Rekordebene ändern. */
+export function rekordebeneSetzen(e: Entwurf, ebene: string, neu: Partial<RekordWahl>): Entwurf {
+  return { ...e, rekordebenen: (e.rekordebenen ?? []).map((r) => (r.ebene === ebene ? { ...r, ...neu } : r)) };
 }

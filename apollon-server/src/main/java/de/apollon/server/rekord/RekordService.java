@@ -359,6 +359,12 @@ public class RekordService {
     private record Gespeichert(Rekord rekord, Long abgeloestDurch) {
     }
 
+    /** Alle Rekorde des Stamms für die Rekordprüfung (07 F2). */
+    @Transactional(readOnly = true)
+    public List<Rekord> stamm() {
+        return alle().stream().map(Gespeichert::rekord).toList();
+    }
+
     /** Alle Rekorde mit Regelwerk. Alte Zeilen ohne Regelwerk (späterer Import aus der .mdb) fehlen. */
     private List<Gespeichert> alle() {
         return jdbc.query("SELECT * FROM rekord WHERE regelwerk IS NOT NULL ORDER BY id", (rs, i) -> gelesen(rs));

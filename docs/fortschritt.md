@@ -485,3 +485,23 @@ Offen:
 - PDF-Rekordlisten über die KI (Phase I).
 - Änderungen an Rekorden im Stamm werden nicht protokolliert. Das Änderungsprotokoll (A2) gehört zu einem Turnier, die Übernahme aus einem Turnier protokolliert F3.
 - Seite nicht im Browser durchgeklickt.
+
+## F2: Rekorde automatisch markieren
+
+Stand 05.12.2026: erledigt. Fachkern 229, Server 146, Oberfläche 63 Tests grün. Mit dem gebauten JAR nicht im Browser durchgeklickt.
+
+- Regelwerk: `Regelwerksdefinition.rekordMoeglich(runde, ebene des Turniers, Meisterschaft, international, Rekordebene)` und `rekordAuchIn(klasse)`. DSB: DR nur bei einer DM oder einem internationalen Turnier, WR nur international, Junioren dürfen Rekorde der Herren und Damen mit gleichem Bogen aufstellen (SpO 0.14). IFAA: Rekorde nur auf Landes- und Bundesmeisterschaften in Halle, Feld und Jagd. WA: mindestens 1 Ring mehr (über die vorhandene `Rekordregel`).
+- Fachkern `domain/rekord/Rekordpruefung`: prüft eine vollständige Leistung gegen den Stamm, Ebenen von oben nach unten, erst die eigene Klasse, dann die aus `rekordAuchIn`. Vereinsrekorde zählen nur für den eigenen Verein. Ein Rekord mit fester Zahl von Durchgängen gilt nur bei gleicher Zahl. Rekorde, die erst nach dem Turniertag gelten, zählen nicht. Gleichstand zählt nur, wenn er für die Ebene eingestellt ist (Nr. 28, nur Verein bis Land). Kürzel höchste Ebene zuerst, z. B. „DR LR“ oder „LR (Herren)“. Test `RekordpruefungTest` (7), darunter die drei aus 07 F2.
+- V34 `turnier_rekordwertung` (Ebene, Gebiet, Gleichstand je Turnier). Löschen des Turniers löscht sie mit.
+- W1 Schritt 4 fragt „Welche Rekorde zählen hier?“ mit einem Haken je Ebene, dem Gebiet (Vorschläge aus dem Stamm) und „Zählt ein gleiches Ergebnis als Rekord?“. Ohne Auswahl fragt W1 nach. Die Ablaufleiste zeigt die Auswahl, `GET /api/turnier/{id}/rekordwertung`.
+- Server `rekord/RekordpruefungService` markiert Einzel und Mannschaften in Ergebnisliste (Druckansicht, PDF, W8) und Monitor. Mannschaften nur, wenn sie gewertet sind, alle Mitglieder fertig und nichts beanstandet ist, automatische Vereinsmannschaften nicht. Die Ergebnisliste erklärt die vorkommenden Kürzel (`Ergebnisse.rekordlegende`). Server-Test `RekordmarkierungTest` (3).
+
+Annahmen:
+- Ohne geltenden Rekord im Stamm wird nichts markiert. Ein erster Rekord entsteht nur durch Eintrag im Stamm.
+- WA verlangt bei gleichen Ringen mehr X. Der Stamm kennt die X des alten Rekords nicht, deshalb zählt bei WA nur mehr Ringe oder ein gemeinsamer Halter am selben Tag.
+- IFAA: „RM“ ist die Landesebene, Halle schließt Flint ein.
+- Turniere von vor F2 haben keine Rekordebenen, W1 lässt sich nachträglich nicht ändern (Nächste Schritte Punkt 2).
+
+Offen:
+- Urkunden gibt es noch nicht, dort fehlt das Kürzel.
+- Ein Rekord aus demselben Turnier, der schon im Stamm steht, wird erst mit F3 erkannt (`rekord.turnier_id`).

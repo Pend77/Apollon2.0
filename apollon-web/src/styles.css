@@ -328,6 +328,7 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
 .monitor-klasse td.name span { display: block; font-size: 0.9rem; color: #a9b6c9; }
 .monitor-klasse td.zahl { text-align: right; font-variant-numeric: tabular-nums; color: #a9b6c9; white-space: nowrap; }
 .monitor-klasse td.summe { color: #fff; font-weight: 700; }
+.monitor-klasse .rekord-kuerzel { color: #ffd166; margin-left: 0.4rem; }
 .monitor-klasse tr.offen td.summe { color: #a9b6c9; }
 .monitor-fehler { font-size: 1.5rem; }
 .monitor-kopf h1 small { display: block; font-size: 1.2rem; font-weight: 400; color: #a9b6c9; }
@@ -713,3 +714,10 @@ small.fehler { color: var(--farbe-fehler, #b42318); }
 .rekorde > .knopfreihe { margin: 1rem 0; }
 .rekordliste tr.abgeloest td { color: var(--farbe-leise); }
 .rekordliste td.knoepfe { white-space: nowrap; text-align: right; }
+
+/* W1 Schritt 4: Welche Rekorde zählen hier? (07 F2) */
+.rekordebenen { margin: 0.5rem 0 1rem; }
+.rekordebene { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem 1.25rem; padding: 0.25rem 0; }
+.rekordebene .feld input { max-width: 240px; }
+/* Rekord in Listen und auf dem Monitor */
+.rekord-kuerzel { font-weight: 700; color: var(--farbe-haupt); white-space: nowrap; }

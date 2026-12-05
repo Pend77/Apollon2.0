@@ -42,7 +42,7 @@ public class MonitorService {
     public record Zeile(Integer platz, String name, String verein, int ringe, int zaehler1, int zaehler2,
                         List<Integer> distanzen, boolean vollstaendig, int zaehler3,
                         Platzverlauf.Trend trend, int plaetzeVeraendert, String nation, String flagge,
-                        boolean vorlaeufig) {
+                        boolean vorlaeufig, String rekord) {
     }
 
     /** @param nummer Nummer der Klasse, damit ein Handy mit ?klasse=3 nur seine Klasse zeigt (07 D5) */
@@ -79,6 +79,7 @@ public class MonitorService {
     private final Auswertung auswertung;
     private final FinalmatchRepository finalmatches;
     private final de.apollon.server.finale.FinaleService finale;
+    private final de.apollon.server.rekord.RekordpruefungService rekordpruefung;
     /** Bei „Nur Summen“: die letzten beiden verschiedenen Platzlisten je Monitor und Startgruppe (07 C2.4). */
     private final Map<String, Verlauf> gedaechtnis = new ConcurrentHashMap<>();
 
@@ -87,11 +88,17 @@ public class MonitorService {
     }
 
     public MonitorService(TurnierRepository turniere, Auswertung auswertung, FinalmatchRepository finalmatches,
-                          de.apollon.server.finale.FinaleService finale) {
+                          de.apollon.server.finale.FinaleService finale,
+                          de.apollon.server.rekord.RekordpruefungService rekordpruefung) {
+        this.rekordpruefung = rekordpruefung;
         this.finale = finale;
         this.turniere = turniere;
         this.auswertung = auswertung;
         this.finalmatches = finalmatches;
+    }
+
+    private static String rekordtext(de.apollon.server.rekord.RekordpruefungService.Treffer t) {
+        return t == null ? null : t.text();
     }
 
     public Turnier turnier(long id) {
@@ -118,6 +125,8 @@ public class MonitorService {
                 vorherigePlaetze(t, staende, inGruppe, jetzt, turnierId + "|" + durchgang + "|" + gruppe), jetzt);
 
         List<KlassenTabelle> klassen = new ArrayList<>();
+        // 07 F2: Rekord nur bei vollständigem Ergebnis, Zwischenstände zeigen keinen „Rekord möglich“
+        var rekorde = rekordpruefung.pruefer(t);
         ranglisten.forEach((k, rangliste) -> {
             List<Zeile> zeilen = rangliste.stream().map(r -> {
                 Ergebnis s = r.stand().summe();
@@ -127,7 +136,7 @@ public class MonitorService {
                         r.stand().distanzen().values().stream().map(Ergebnis::ringe).toList(), r.stand().vollstaendig(), s.zaehler3(),
                         w == null ? null : w.trend(), w == null ? 0 : w.plaetze(),
                         t.nation(r.stand().teilnehmer().getSchuetze()), Nationen.flagge(t.nation(r.stand().teilnehmer().getSchuetze())),
-                        r.stand().vorlaeufig());
+                        r.stand().vorlaeufig(), rekorde == null ? null : rekordtext(rekorde.einzel(r.stand())));
             }).toList();
             // Klassen ohne jedes Ergebnis (z. B. die erst am nächsten Tag schießen) nicht anzeigen
             if (zeilen.stream().anyMatch(z -> !z.distanzen().isEmpty())) klassen.add(new KlassenTabelle(k.getName(), zeilen, k.getNummer()));

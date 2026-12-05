@@ -46,8 +46,10 @@ import java.util.stream.Collectors;
 class TurnierWizardController {
 
     private final TurnierRepository turniere;
+    private final de.apollon.server.rekord.RekordpruefungService rekordpruefung;
 
-    TurnierWizardController(TurnierRepository turniere) {
+    TurnierWizardController(TurnierRepository turniere, de.apollon.server.rekord.RekordpruefungService rekordpruefung) {
+        this.rekordpruefung = rekordpruefung;
         this.turniere = turniere;
     }
 
@@ -118,7 +120,8 @@ class TurnierWizardController {
                          @Valid List<KlassenAngabe> klassen,
                          String mannschaftsregel, boolean vereinsmannschaften,
                          Meisterschaftsdaten meisterschaftsdaten, Boolean folgendesSportjahr,
-                         Ebene ebene, Boolean international) {
+                         Ebene ebene, Boolean international,
+                         List<de.apollon.server.rekord.RekordpruefungService.Angabe> rekordebenen) {
     }
 
     /** @param begruendung warum das folgende Sportjahr hier erlaubt ist, für Schritt 4 */
@@ -285,7 +288,10 @@ class TurnierWizardController {
                     leerZuNull(m.einladung()), leerZuNull(m.bankverbindung()), leerZuNull(m.startkarte()));
         }
         t.setWizardSchritt(8);
-        return TurnierDaten.von(turniere.save(t));
+        Turnier gespeichert = turniere.save(t);
+        // 07 F2: Welche Rekorde zählen hier? Ohne Angabe bei eingeschalteten Rekorden fragt der Server nach.
+        rekordpruefung.speichern(gespeichert, a.rekordebenen());
+        return TurnierDaten.von(gespeichert);
     }
 
     @GetMapping("/liste")

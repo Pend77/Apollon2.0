@@ -201,6 +201,39 @@
               <button type="button" [class.an]="e().rekorde" (click)="setze('rekorde', true)">Ja</button>
             </div>
           </div>
+          @if (e().rekorde && rekordAuswahl(); as ra) {
+            <fieldset class="feld rekordebenen">
+              <legend>Welche Rekorde zählen hier?
+                <app-info text="Apollon vergleicht mit den Rekorden im Stamm (Startseite, Rekorde). Kreis-, Bezirks- und Landesrekorde gelten für ein Gebiet, Vereinsrekorde für einen Verein." />
+              </legend>
+              @for (eb of ra.ebenen; track eb.schluessel) {
+                @let gewaehlt = rekordebene(eb.schluessel);
+                <div class="rekordebene">
+                  <label class="haken">
+                    <input type="checkbox" [checked]="!!gewaehlt" (change)="rekordebeneAn(eb.schluessel, $any($event.target).checked)" />
+                    {{ eb.name }} ({{ eb.kuerzel }})
+                  </label>
+                  @if (gewaehlt) {
+                    @if (eb.mitGebiet || eb.schluessel === 'VEREIN') {
+                      <label class="feld">
+                        <span>{{ eb.schluessel === 'VEREIN' ? 'Für welchen Verein?' : 'Für welches Gebiet?' }}</span>
+                        <input type="text" list="w1-rekordgebiete" [value]="gewaehlt.gebiet ?? ''" placeholder="wie in der Rekordliste"
+                               (change)="rekordebeneAendern(eb.schluessel, { gebiet: text($event) })" />
+                      </label>
+                      <label class="haken klein">
+                        <input type="checkbox" [checked]="gewaehlt.gleichstand"
+                               (change)="rekordebeneAendern(eb.schluessel, { gleichstand: $any($event.target).checked })" />
+                        Zählt ein gleiches Ergebnis als Rekord?
+                      </label>
+                    }
+                  }
+                </div>
+              }
+              <datalist id="w1-rekordgebiete">
+                @for (g of ra.gebiete; track g) { <option [value]="g"></option> }
+              </datalist>
+            </fieldset>
+          }
           <div class="janein">
             <span>Starten Schützen für verschiedene Länder?
               <app-info text="Dann zeigen Teilnehmerliste, Monitor, Startliste und Ergebnisliste das Land mit Flagge." />
@@ -397,7 +430,7 @@
           <dt>Meisterschaft</dt>
           <dd>{{ e().meisterschaft ? (ebeneText() ?? 'ja') : 'nein' }}@if (e().meisterschaft && e().folgendesSportjahr && sportjahr(); as sj) {, Klassen von {{ sj.folgendes }}}</dd>
           @if (typ()?.finaleMoeglich) { <dt>Finale</dt><dd>{{ e().finale ? 'ja' : 'nein' }}</dd> }
-          <dt>Rekorde prüfen</dt><dd>{{ e().rekorde ? 'ja' : 'nein' }}</dd>
+          <dt>Rekorde prüfen</dt><dd>{{ e().rekorde ? (rekordText() || 'ja') : 'nein' }}</dd>
           <dt>Länder</dt><dd>{{ e().international ? 'mit Flaggen' : 'nein' }}</dd>
           <dt>Mannschaften</dt>
           <dd>

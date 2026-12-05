@@ -148,6 +148,11 @@ export class RekordApi {
     return this.http.post<RekordVorschau>('/api/rekorde/vorschau', form, { params });
   }
 
+  /** Welche Rekorde in einem Turnier zählen (07 F2). */
+  wertung(turnier: number): Observable<{ beschreibung: string }> {
+    return this.http.get<{ beschreibung: string }>(`/api/turnier/${turnier}/rekordwertung`);
+  }
+
   uebernehmen(eintraege: RekordEintrag[]): Observable<{ neu: number; vorhanden: number }> {
     return this.http.post<{ neu: number; vorhanden: number }>('/api/rekorde/uebernehmen', { eintraege });
   }

@@ -59,6 +59,8 @@ export interface ErgebnisZeile {
   gaststarter?: boolean;
   nation?: string | null;
   flagge?: string | null;
+  /** Neuer Rekord, z. B. „LR“ oder „LR (Herren)“ (07 F2), sonst null. */
+  rekord?: string | null;
 }
 
 export interface Ergebnisse {
@@ -78,7 +80,7 @@ export interface Ergebnisse {
   mannschaften: {
     titel: string;
     zeilen: { platz: number | null; name: string; verein: string | null; mitglieder: { name: string; ringe: number | null; gestrichen: boolean }[];
-      ringe: number | null; zaehler1: number | null; zaehler2: number | null; zaehler3: number | null; geplatzt: boolean }[];
+      ringe: number | null; zaehler1: number | null; zaehler2: number | null; zaehler3: number | null; geplatzt: boolean; rekord?: string | null }[];
   }[];
   qualifikation: Quali[];
   /** Zeitpunkt der letzten Änderung nach dem ersten Abschluss, sonst null (07 A2). */
@@ -91,6 +93,8 @@ export interface Ergebnisse {
   gesamtfinale?: { platz: number; name: string; verein: string | null; klasse: string }[];
   /** Alle Ergebnisse der Liste sind amtlich (07 D1), sonst ist sie vorläufig. */
   amtlich?: boolean;
+  /** Erklärung der Rekordkürzel, null ohne neuen Rekord (07 F2). */
+  rekordlegende?: string | null;
 }
 
 /** Status eines Starts bei der Weitermeldung (07 E1), Schlüssel aus dem Fachkern. */

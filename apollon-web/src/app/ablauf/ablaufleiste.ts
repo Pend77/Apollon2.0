@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { Ablauf, Ampel, fehlertext, TurnierApi } from '../api/turnier-api';
 import { stationLink } from './stationen';
+import { RekordApi } from '../api/rekord-api';
 
 type Zustand = { ablauf: Ablauf | null; fehler: string | null };
 
@@ -84,7 +85,7 @@ const AMPEL_TEXT: Record<Ampel, string> = {
               </dd>
               <dt>Meisterschaft</dt><dd>{{ a.turnier.meisterschaft ? 'ja' : 'nein' }}</dd>
               <dt>Finale</dt><dd>{{ a.turnier.finale ? 'ja' : 'nein' }}</dd>
-              <dt>Rekorde prüfen</dt><dd>{{ a.turnier.rekorde ? 'ja' : 'nein' }}</dd>
+              <dt>Rekorde prüfen</dt><dd>{{ a.turnier.rekorde ? (rekordwertung() || 'ja') : 'nein' }}</dd>
               <dt>Mannschaften</dt><dd>{{ a.turnier.mannschaften ? 'ja' : 'nein' }}</dd>
               <dt>Klassen</dt><dd>{{ klassenText() }}</dd>
             </dl>
@@ -98,6 +99,7 @@ const AMPEL_TEXT: Record<Ampel, string> = {
 })
 export class Ablaufleiste {
   private readonly api = inject(TurnierApi);
+  private readonly rekordApi = inject(RekordApi);
 
   /** Aus der Route /turnier/:id */
   readonly id = input.required<string>();
@@ -117,6 +119,14 @@ export class Ablaufleiste {
       ),
     ),
     { initialValue: { ablauf: null, fehler: null } as Zustand },
+  );
+
+  /** Welche Rekorde zählen (07 F2), z. B. „LR Westfalen“. */
+  protected readonly rekordwertung = toSignal(
+    toObservable(this.id).pipe(
+      switchMap((id) => this.rekordApi.wertung(Number(id)).pipe(map((w) => w.beschreibung), catchError(() => of('')))),
+    ),
+    { initialValue: '' },
   );
 
   protected readonly klassenText = computed(() =>

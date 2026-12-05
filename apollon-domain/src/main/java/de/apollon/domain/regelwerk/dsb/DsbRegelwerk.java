@@ -236,11 +236,36 @@ public final class DsbRegelwerk implements Regelwerksdefinition {
     }
 
     /**
-     * SpO 0.14 regelt Rekorde der Ebenen. Annahme bis Aufgabe F2: ein Ring mehr, Gleichstand zählt nicht.
+     * SpO 0.14 regelt nur Deutsche Rekorde. Ein Ring mehr, Gleichstand zählt nicht. Bei Kreis-, Bezirks- und
+     * Landesrekorden legt das Turnier fest, ob Gleichstand zählt (04_Offene_Fragen Nr. 28).
      */
     @Override
     public Rekordregel rekorde() {
         return new Rekordregel(1, false, false, true);
+    }
+
+    /**
+     * SpO 0.14: Deutsche Rekorde nur bei der DM, bei internationalen Wettkämpfen des DSB und höher. Weltrekorde nur
+     * bei internationalen Turnieren (Annahme, die SpO regelt sie nicht). Die übrigen Ebenen regeln die Landesverbände,
+     * sie zählen überall, wo W1 sie gewählt hat.
+     */
+    @Override
+    public boolean rekordMoeglich(Runde runde, Ebene turnierEbene, boolean meisterschaft, boolean international,
+                                  de.apollon.domain.rekord.Rekordebene rekordebene) {
+        return switch (rekordebene) {
+            case DEUTSCH -> international || (meisterschaft && turnierEbene == Ebene.DEUTSCH);
+            case WELT -> international;
+            default -> true;
+        };
+    }
+
+    /** SpO 0.14: Junioren dürfen Rekorde der Herren- bzw. Damenklasse aufstellen. */
+    @Override
+    public List<Klassenkennung> rekordAuchIn(Klassenkennung klasse) {
+        if (Altersklasse.JUNIOREN.name().equals(klasse.altersgruppe())) {
+            return List.of(new Klassenkennung(klasse.bogenklasse(), Altersklasse.HERREN.name(), klasse.geschlecht()));
+        }
+        return List.of();
     }
 
     /** SpO 0.1.5, siehe {@link Klassenermittlung#folgendesSportjahrErlaubt}. */

@@ -3,6 +3,7 @@ de\apollon\server\api\AbschlussControllerTest.class
 de\apollon\server\api\ScheibenplanControllerTest.class
 de\apollon\server\api\FinalbaumTest.class
 de\apollon\server\api\FinaleControllerTest.class
+de\apollon\server\api\RekordmarkierungTest.class
 de\apollon\server\api\PdfControllerTest.class
 de\apollon\server\api\FinalpfeileMigrationTest.class
 de\apollon\server\api\FinalpfeileTest.class

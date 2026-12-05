@@ -10,6 +10,8 @@ import {
   naechsterSchritt,
   neuerEntwurf,
   regelwerkWaehlen,
+  rekordebeneSetzen,
+  rekordebeneWaehlen,
   sichtbareSchritte,
   typWaehlen,
   vorherigerSchritt,
@@ -130,5 +132,16 @@ describe('Wizard 1 Entwurf', () => {
     expect(mitRunde.runde).toBe('FLINT');
     expect(klassenSchluessel(mitRunde)).toBe('IFAA|FLINT|false');
     expect(anfrage(mitRunde)).toMatchObject({ regelwerk: 'IFAA', runde: 'FLINT', typ: 'HALLE' });
+  });
+
+  it('fragt bei Rekorden, welche zählen, und schickt sie mit (07 F2)', () => {
+    let e = { ...neuerEntwurf(new Date(2027, 0, 4)), schritt: 4, rekorde: true };
+    expect(fehlerImSchritt(e)).toContain('Welche Rekorde zählen hier?');
+    e = rekordebeneWaehlen(e, 'LAND', true);
+    e = rekordebeneSetzen(e, 'LAND', { gebiet: ' Westfalen ', gleichstand: true });
+    expect(fehlerImSchritt(e)).toEqual([]);
+    expect(anfrage(e).rekordebenen).toEqual([{ ebene: 'LAND', gebiet: 'Westfalen', gleichstand: true }]);
+    expect(anfrage({ ...e, rekorde: false }).rekordebenen).toEqual([]);
+    expect(rekordebeneWaehlen(e, 'LAND', false).rekordebenen).toEqual([]);
   });
 });

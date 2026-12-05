@@ -104,6 +104,8 @@ export interface AnlageAnfrage {
   ebene: Ebene | null;
   /** Schützen starten für verschiedene Länder (07 C5). */
   international?: boolean;
+  /** Welche Rekorde zählen hier (07 F2), nur mit Rekorden. */
+  rekordebenen?: RekordWahl[];
   klassen: KlassenAngabe[];
   mannschaftsregel: string | null;
   vereinsmannschaften: boolean;
@@ -239,4 +241,16 @@ export function fehlertext(e: unknown): string {
     if (detail) return detail;
   }
   return 'Etwas ist schiefgegangen. Bitte noch einmal versuchen.';
+}
+
+/**
+ * Eine in W1 gewählte Rekordebene (07 F2).
+ *
+ * @param gebiet Kreis, Bezirk, Land oder Verein, bei Deutschland und Welt leer
+ * @param gleichstand zählt ein gleiches Ergebnis als Rekord (nur Verein bis Land, 04_Offene_Fragen Nr. 28)
+ */
+export interface RekordWahl {
+  ebene: string;
+  gebiet: string | null;
+  gleichstand: boolean;
 }

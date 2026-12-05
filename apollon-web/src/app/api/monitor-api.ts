@@ -25,6 +25,8 @@ export interface MonitorZeile {
   flagge: string | null;
   /** Mindestens ein Ergebnis ist noch nicht amtlich (07 D1). */
   vorlaeufig?: boolean;
+  /** Neuer Rekord, z. B. „LR“ (07 F2), sonst null. */
+  rekord?: string | null;
 }
 
 export interface VorlaufZeile {

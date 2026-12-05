@@ -19,7 +19,7 @@ Legende Spalte "Neu":
 | Option Meisterschaft (3.1) | W1 Schritt 4 | Als Frage formuliert. Schaltet Geburtsdatum als Pflicht, Abmeldung, Quali-Prüfung. |
 | Option Terminals (3.1, 12) | W5 | Ersetzt durch Handys und Tablets im Browser (entschieden). |
 | Option Finale (3.1) | W1 Schritt 4 | |
-| Option Rekorde (3.1, 3.8) | W1 Schritt 4 + ST | |
+| Option Rekorde (3.1, 3.8) | W1 Schritt 4 + ST | „Welche Rekorde zählen hier?“ mit Gebiet und Gleichstand je Ebene (07 F2). |
 | Pfade Archiv, Monitordatei, Finaldatei (3.1) | ENTFÄLLT | Monitor und Finale sind Teil des Systems. Keine Dateipfade mehr. |
 | Gesamtüberschrift und Gruppenüberschriften (3.1, 3.4) | W1 Schritt 2 | Vorschlag wird aus Name und Typ erzeugt. Pro Durchgang überschreibbar. |
 | FTP-Parameter und HTML-Navigation (3.1) | W8 | Offline zuerst. HTML-Export als Datei. FTP optional, wenn Netz da ist. |
@@ -80,7 +80,7 @@ Legende Spalte "Neu":
 | Apollon (Kapitel) | Neu | Bemerkung |
 |---|---|---|
 | Ergebnislisten je Klasse, je Durchgang, gesamt, Einzel und Mannschaft (13, 13.1) | W8 | Eine Liste mit Filtern statt drei Buttons. Als PDF-Datei aus dem Server (gesamt oder je Startgruppe) oder über den Druckdialog des Browsers. |
-| Kennzeichen DR für Rekord (13.1) | AUTO | |
+| Kennzeichen DR für Rekord (13.1) | AUTO | KR, BR, LR, DR in Ergebnisliste und Monitor, Ebenen wählt W1 Schritt 4 (07 F2). |
 | Score und Monitorausgabe (13.1) | W5 Monitor | Live-Anzeige im Browser. Ersetzt Apollon Monitor. |
 | Liste bis Platz für Siegerehrung (13.1) | W8 | |
 | Ländervergleich (13.1) | W8 | |

@@ -21,6 +21,7 @@ de\apollon\domain\util\Namen.class
 de\apollon\domain\meldung\Limitliste.class
 de\apollon\domain\klassen\Klassenermittlung.class
 de\apollon\domain\meldung\Limitrechner.class
+de\apollon\domain\rekord\Rekordpruefung.class
 de\apollon\domain\regelwerk\Regelwerk.class
 de\apollon\domain\rekord\Rekordliste$Treffer.class
 de\apollon\domain\regelwerk\ifaa\IfaaMeistertitel$Medaille.class
@@ -29,8 +30,10 @@ de\apollon\domain\regelwerk\Klasseneroeffnung.class
 de\apollon\domain\model\Geschlecht.class
 de\apollon\domain\regelwerk\ifaa\IfaaMixedmannschaft.class
 de\apollon\domain\finale\Matchwertung$Status.class
+de\apollon\domain\rekord\Rekordpruefung$Leistung.class
 de\apollon\domain\mannschaft\Vereinsmannschaften.class
 de\apollon\domain\rekord\Rekordliste$Vorgabe.class
+de\apollon\domain\rekord\Rekordpruefung$Wertung.class
 de\apollon\domain\regelwerk\ifaa\IfaaMixedmannschaft$Mitglied.class
 de\apollon\domain\protokoll\Begruendungspflicht.class
 de\apollon\domain\zettel\Aushangfrist.class
@@ -138,6 +141,7 @@ de\apollon\domain\model\Ebene.class
 de\apollon\domain\wertung\Gleichstandsfall.class
 de\apollon\domain\mannschaft\Mannschaftswertung$Mitglied.class
 de\apollon\domain\regelwerk\Eroeffnungsvorschlag$Art.class
+de\apollon\domain\rekord\Rekordpruefung$Markierung.class
 de\apollon\domain\wertung\Pfeilwertung.class
 de\apollon\domain\export\ExportVorlage.class
 de\apollon\domain\export\ExportVorlage$Spalte.class
@@ -159,6 +163,7 @@ de\apollon\domain\model\Ergebnis.class
 de\apollon\domain\rekord\Rekordliste.class
 de\apollon\domain\zettel\Zettelregel.class
 de\apollon\domain\regelwerk\Disziplin.class
+de\apollon\domain\rekord\Rekordpruefung$Turnier.class
 de\apollon\domain\finale\Finalfreigabe.class
 de\apollon\domain\regelwerk\wa\WaRegelwerk$1.class
 de\apollon\domain\regelwerk\Finalregel.class
