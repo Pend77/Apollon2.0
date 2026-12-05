@@ -151,3 +151,75 @@ Derselbe Wizard dient umgekehrt in W2 zum **Import** von Teilnehmerlisten aus fr
 2. **Keine aktuelle Gruppe** mehr als Zustand. Das war die häufigste Fehlerquelle laut Handbuch ("vorher Gruppe 1 laden").
 3. **Mannschaften über mehrere Durchgänge** sind der Normalfall und brauchen keine eigene Maske.
 4. **Monitor und Finale** sind integriert. Es gibt keine Dateiübergabe mehr.
+
+## Entwurf: Modulares Turnier (07 Aufgabe G2, zur Abstimmung)
+
+Stand 05.12.2026. Nur ein Entwurf. Gebaut wird erst nach Phase H und nach Abstimmung mit dem Anwender (04_Offene_Fragen Nr. 29). Die offenen Fragen stehen am Ende und in 04_Offene_Fragen Nr. 48 bis 53.
+
+### Idee
+
+Heute bestimmen feste Schalter aus W1 Schritt 4 (Finale, Mannschaften, Meisterschaft) und die Runde, welche Stationen ein Turnier hat. Künftig ist ein Turnier eine Folge von **Bausteinen**. Jeder Baustein bringt seine Stationen in die Ablaufleiste mit, seine Fragen in W1 und seine Listen in W4 und W8. Wer nur „Weiter“ klickt, bekommt weiter ein Vereinsturnier mit einem Baustein Qualifikation.
+
+### Bausteine
+
+| Baustein | Braucht | Stationen | Fragen in W1 | Heute |
+|---|---|---|---|---|
+| Qualifikation | nichts, jedes Turnier hat genau eine erste | 2 Teilnehmer, 3 Scheibenplan, 4 Drucken, 5 Turniertag, 6 Gleichstände | Runde, Startgruppen, Durchgänge, Klassen | Grundform jedes Turniers |
+| Mannschaftswertung | eine Qualifikation | in 2 (Mannschaften bilden) und 8 (Liste) | Mannschaftsregel, Vereinsmannschaften | Schalter „Mannschaften“ |
+| Finale Einzel | eine Qualifikation, Runde mit Finale | 7 Finale | Finalgröße je Klasse | Schalter „Finale“ |
+| Finale Mannschaft | Mannschaftswertung nach SpO, Finale Einzel | 7 Finale | keine | `Teamfinale.aktiv` |
+| Finale Mixed | Mannschaftswertung, Finale Einzel | 7 Finale | keine | `Teamfinale.aktiv` |
+| Zweite Runde | eine Qualifikation | eigene Stationen 3 bis 6 hinter der ersten | Runde, Tag, Wertung | fehlt (DBSV 3D Jagd nach 3D Wald, Feld Tag 2) |
+| Ligaspieltag | eine Liga (H3) | Spielplan statt 3, Begegnungen statt 5 bis 7 | Liga, Spieltag | fehlt, wartet auf H3 |
+
+Meisterschaft, Rekorde, Weitermeldung und international bleiben Eigenschaften des Turniers, keine Bausteine. Sie ändern Regeln, aber keine Stationen.
+
+### Abhängigkeiten
+
+```
+Qualifikation ──► Mannschaftswertung ──► Finale Mannschaft
+      │                    └───────────► Finale Mixed
+      ├──────────► Finale Einzel ───────► (Finale Mannschaft, Finale Mixed)
+      └──────────► Zweite Runde
+Liga (H3) ───────► Ligaspieltag
+```
+
+Der Fachkern prüft die Abhängigkeiten (`Turnierablauf.pruefe`). Wer in W1 einen Baustein abwählt, verliert die abhängigen mit Rückfrage. Ob ein Finale möglich ist, sagt weiter das Regelwerk (`Runde.finaleMoeglich`, Teamfinale nur im Freien).
+
+### Ablaufleiste
+
+Die Ablaufleiste reiht die Stationen der Bausteine in ihrer Reihenfolge. Station 1 und 8 hat jedes Turnier. Beispiel Landesmeisterschaft im Freien mit Finale:
+
+```
+[1 Turnier] → [2 Teilnehmer] → [3 Scheibenplan] → [4 Drucken] → [5 Turniertag] → [6 Gleichstände] → [7 Finale] → [8 Abschluss]
+```
+
+Beispiel DBSV 3D mit Jagd am zweiten Tag:
+
+```
+[1 Turnier] → [2 Teilnehmer] → [3 Scheibenplan Wald] → [4 Drucken] → [5 Tag 1 Wald] → [6 Gleichstände] → [3 Scheibenplan Jagd] → [5 Tag 2 Jagd] → [8 Abschluss]
+```
+
+Die Ampeln rechnet weiter `Ablaufleiste`, aber je Baustein. Der nächste Schritt ist die erste nicht grüne Station über alle Bausteine.
+
+### W1
+
+Schritt 4 „Was gehört zum Turnier dazu?“ zeigt die Bausteine als Kacheln mit einem Satz Erklärung. Vorgeschlagen sind Qualifikation und Mannschaftswertung. Mögliche Bausteine kommen vom Server (`/api/wizard/turnier/bausteine?regelwerk=&runde=`), keine Regel steht in Angular. Für eine Zweite Runde fragt W1 „Was wird am zweiten Tag geschossen?“ und „Zählen beide Runden zusammen?“.
+
+### Datenmodell (Vorschlag)
+
+- Tabelle `baustein` mit `turnier_id`, `nummer` (Reihenfolge), `art`, `runde` (nur Zweite Runde), `einstellungen` (JSON) und `startgruppen`.
+- `turnier.finale` und `turnier.mannschaften` bleiben als abgeleitete Werte, bis alle Stellen auf Bausteine umgestellt sind.
+- Migration: jedes Turnier bekommt Qualifikation, mit `mannschaften` die Mannschaftswertung, mit `finale` das Finale Einzel, mit aktivem Teamfinale die Bausteine Finale Mannschaft und Finale Mixed. Ergebnisse, Finalmatches und Stechen gehören zum Baustein, aus dem sie stammen. Bei alten Turnieren ist das immer der erste.
+- Vorlagen (G1) speichern die Bausteine mit. Das Format der Datei steigt dann auf 2, Vorlagen im Format 1 werden beim Einlesen übersetzt.
+
+### Offene Fragen an den Anwender
+
+1. Reicht eine feste Reihenfolge (Qualifikation, Zweite Runde, Finale), oder soll das Büro Bausteine frei ordnen?
+2. Zweite Runde: Gibt es eine gemeinsame Rangliste aus beiden Runden (Summe), je Runde eine eigene oder beides?
+3. Zweite Runde: Startet jeder in beiden Runden, oder melden sich Schützen je Runde an?
+4. Zählen Mannschaften auch in der Zweiten Runde, und dann getrennt oder gemeinsam?
+5. Welche Turniere außer DBSV 3D Wald und Jagd und Feld an zwei Tagen brauchen zwei Runden?
+6. Soll ein laufendes Turnier noch Bausteine bekommen können (z. B. Finale nachträglich), oder nur vor dem ersten Ergebnis?
+
+Empfehlung: Bis zur Entscheidung bleiben die Schalter. G1 (Vorlagen) und Phase H bauen auf ihnen auf und lassen sich später übersetzen.

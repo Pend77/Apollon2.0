@@ -530,6 +530,8 @@ Offen:
 
 # Phase G: Turnierkonzepte und Stammdaten
 
+Stand 05.12.2026: G1 erledigt, G2 als Entwurf zur Abstimmung (Bau nach Phase H). Je Aufgabe committet, `mvnw clean verify` grün.
+
 ## G1: Turnier kopieren und Vorlagen
 
 Stand 05.12.2026: erledigt. Fachkern 234, Server 149, Oberfläche 68 Tests grün. Das gebaute JAR startet, `/vorlagen` und `/api/vorlagen` antworten. Nicht im Browser durchgeklickt.
@@ -554,3 +556,13 @@ Annahmen:
 Offen:
 - Das Startbündel ist um rund 36 kB gewachsen (675 kB, Warnung ab 500 kB, Fehler ab 1 MB).
 - Nicht im Browser durchgeklickt.
+
+## G2: Modulares Turnier
+
+Stand 05.12.2026: Entwurf geschrieben, Bau zurückgestellt. Nach 04_Offene_Fragen Nr. 29 wird G2 erst nach Phase H gebaut und vorher mit dem Anwender abgestimmt. Deshalb kein Code in dieser Aufgabe.
+
+- Entwurf in `docs/02_Wizards.md`, Abschnitt „Entwurf: Modulares Turnier“: Bausteine Qualifikation, Mannschaftswertung, Finale Einzel, Finale Mannschaft, Finale Mixed, Zweite Runde und Ligaspieltag mit Abhängigkeiten, Stationen und Fragen in W1. Ablaufleiste aus den Bausteinen mit Beispiel DBSV 3D Wald und Jagd. Datenmodell mit Tabelle `baustein` und Migration der vorhandenen Turniere aus den Schaltern `finale`, `mannschaften` und dem Teamfinale. Vorlagen (G1) steigen dann auf Format 2.
+- Offene Fragen Nr. 48 bis 53 in `docs/04_Offene_Fragen.md`, je mit Vorschlag.
+
+Offen:
+- Antworten auf Nr. 48 bis 53, danach Bau nach Phase H.
