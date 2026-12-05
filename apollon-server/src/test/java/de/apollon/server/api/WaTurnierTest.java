@@ -83,6 +83,7 @@ class WaTurnierTest {
             t.ergebnis("S" + i, 1, 190 - i, 20, 10);
             t.ergebnis("S" + i, 2, 190 - i, 20, 10);
         }
+        t.amtlich();
         // 20 Schützen: kein Feld für 24, das Büro wählt 16 (Book 2, 4.5.2.5)
         mvc.perform(post(t.basis + "/gleichstaende/finalgroesse").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"klasse\":1,\"groesse\":16}")).andExpect(status().isOk());

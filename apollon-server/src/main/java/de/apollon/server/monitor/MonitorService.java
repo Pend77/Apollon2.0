@@ -37,10 +37,12 @@ public class MonitorService {
     /**
      * @param trend             Positionswechsel seit der vorherigen vollständigen Passe (07 C2), null = kein Zeichen
      * @param plaetzeVeraendert um wie viele Plätze
+     * @param vorlaeufig        true, solange ein Ergebnis noch nicht amtlich ist (07 D1 Punkt 6)
      */
     public record Zeile(Integer platz, String name, String verein, int ringe, int zaehler1, int zaehler2,
                         List<Integer> distanzen, boolean vollstaendig, int zaehler3,
-                        Platzverlauf.Trend trend, int plaetzeVeraendert, String nation, String flagge) {
+                        Platzverlauf.Trend trend, int plaetzeVeraendert, String nation, String flagge,
+                        boolean vorlaeufig) {
     }
 
     public record KlassenTabelle(String klasse, List<Zeile> zeilen) {
@@ -123,7 +125,8 @@ public class MonitorService {
                         r.stand().teilnehmer().getSchuetze().vereinsname(), s.ringe(), s.zaehler1(), s.zaehler2(),
                         r.stand().distanzen().values().stream().map(Ergebnis::ringe).toList(), r.stand().vollstaendig(), s.zaehler3(),
                         w == null ? null : w.trend(), w == null ? 0 : w.plaetze(),
-                        t.nation(r.stand().teilnehmer().getSchuetze()), Nationen.flagge(t.nation(r.stand().teilnehmer().getSchuetze())));
+                        t.nation(r.stand().teilnehmer().getSchuetze()), Nationen.flagge(t.nation(r.stand().teilnehmer().getSchuetze())),
+                        r.stand().vorlaeufig());
             }).toList();
             // Klassen ohne jedes Ergebnis (z. B. die erst am nächsten Tag schießen) nicht anzeigen
             if (zeilen.stream().anyMatch(z -> !z.distanzen().isEmpty())) klassen.add(new KlassenTabelle(k.getName(), zeilen));

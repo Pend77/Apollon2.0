@@ -6,7 +6,7 @@ Seitenangaben: Gesamtseite (Seite in Teil 6). Teil 6 beginnt auf Gesamtseite 273
 ## Gelesen
 
 - Teil 6 Bogen vollständig, außer den reinen Ausrüstungsseiten 6.2 (Bogen, Pfeile, Visiere).
-- Teil 0 die für Bogen relevanten Abschnitte 0.7 (Klassen, Mannschaften), 0.9 (Wettkämpfe), 0.12 (Ergebnisgleichheit), 0.14 (Titel, Rekorde).
+- Teil 0 die für Bogen relevanten Abschnitte 0.7 (Klassen, Mannschaften), 0.9 (Wettkämpfe), 0.12 (Ergebnisgleichheit), 0.13 (Einspruch), 0.14 (Titel, Rekorde).
 - Teil 14 (Mitteilung TK Bogen) und Teil 15 (Finalregeln) geprüft. Teil 15 betrifft nur Gewehr und Pistole.
 - Nicht gelesen: Teile 1 bis 5 und 7 bis 12 (andere Disziplinen), Teil 13 Bogenlaufen.
 
@@ -98,6 +98,28 @@ Mannschaften: Starten Schützen in einer leistungsstärkeren Klasse, wird ihr Ei
 Danach gleichwertig, gleicher Platz. In Halle und Freiluft entscheidet nur für die Rangfolge in der Finaltabelle das Los.
 Um den letzten Finalplatz wird gestochen, alle ergebnisgleichen unabhängig von den Zählern. Ein Pfeil, näher am Zentrum gewinnt.
 Geht es um mehrere Plätze, gewinnen so viele, wie Plätze frei sind (6.4.3.1.1, S. 300, und 6.5.3.1.1, S. 305). Das Stechen entscheidet nur, wer weiterkommt. Die Reihenfolge danach richtet sich weiter nach den Zählern und für die Setzposition nach dem Los.
+
+## Schusszettel und Einspruch (nachgelesen am 05.12.2026)
+
+Teil 0 regelt Schusszettel nicht. In Teil 6 stehen die Regeln für Halle und Freiluft in 6.3.6, für Feld und 3D zusätzlich in 6.6.7.5 und 6.7.8.5. Die SpO verbietet den Nachdruck, deshalb hier nur kurze Zitate und Zusammenfassungen.
+
+| Thema | Regel | Fundstelle |
+|---|---|---|
+| Schreiber | Für jede Scheibe muss ein Schreiber eingeteilt werden. Schreiben die Schützen selbst, nehmen zwei Schützen die Treffer auf | 6.3.6.1.3, S. 292 (20) |
+| Eintrag | Nach jeder Passe. Der Schreiber notiert die Werte, die der Schütze ansagt, die anderen Schützen der Scheibe prüfen mit. Im Zweifel gelten die Einträge auf dem Schusszettel | 6.3.6.1.4 und 6.3.6.1.5, S. 292 (20) |
+| Zwei Zettel | „Jede Scheibe hat zwei Schusszettel, von denen einer elektronisch sein kann.“ Weichen Pfeilwerte zwischen elektronischem und handschriftlichem Zettel ab, gilt der handschriftliche | 6.3.6.1.6, S. 293 (21) |
+| Unterschrift | „Die Schusszettel müssen vom Schreiber und vom Schützen unterschrieben werden.“ Den Zettel des Schreibers unterschreibt ein anderer Schütze der Scheibe | 6.3.6.1.6, S. 293 (21) |
+| Fehlende Unterschrift | In 6.3 ohne Folge geregelt. Feld und 3D: Der Veranstalter muss Zettel ohne Unterschrift nicht annehmen | 6.6.7.5, S. 318 (46), 6.7.8.5, S. 327 (55) |
+| Summenfehler | Ein Additionsfehler darf vom Schreiber berichtigt werden. Weichen zwei Zettel ab, gilt das rechnerisch richtige Ergebnis. Bei zwei handschriftlichen das niedrigere, bei handschriftlich und elektronisch das handschriftliche. Feld und 3D: bei Unstimmigkeit das niedrigste Gesamtergebnis | 6.3.6.7.2, S. 295 (23), 6.3.6.1.6, 6.6.7.5, 6.7.8.5 |
+| Berichtigung | Das Auswertungsteam muss die Zettel nicht prüfen, darf aber erkannte Fehler vor der nächsten Wettkampfphase berichtigen | 6.3.6.1.6, S. 293 (21) |
+| Einspruchsfrist | 20 Minuten nach Veröffentlichung der jeweiligen Ergebnisliste | 6.3.6.1.7, S. 293 (21), 6.1.4, S. 276 (4), 0.13 (Teil 0, S. 43) |
+| Finale | Absicht zum Protest in Finalrunden binnen 5 Minuten, schriftlich binnen 15 Minuten, die Jury entscheidet endgültig | 6.1.3.4, S. 275 (3) |
+| Aushang | Ergebnisse werden wenigstens nach jeder Distanz als Ausdruck bekannt gegeben | 6.4.2.5.1, S. 299 (27), 6.5.2.6.1, S. 305 (33) |
+
+Folgen für Apollon Neu (04 Nr. 37 bis 40, Aufgabe D1):
+- Zettelregel DSB: Pfeilwerte des Papierzettels gelten. Weicht die Summe auf dem Zettel von der Summe der Pfeilwerte ab, gilt die rechnerisch richtige Summe (Additionsfehler). Bei Feld und 3D gilt die niedrigere Summe.
+- Ohne beide Unterschriften wird das Ergebnis nicht amtlich (Entscheidung des Anwenders, 04 Nr. 37).
+- Aushangfrist vor Stechen und Finale: 20 Minuten.
 
 ## Finale (nur Halle und Freiluft)
 

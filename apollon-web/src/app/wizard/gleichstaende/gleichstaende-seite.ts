@@ -45,6 +45,12 @@ export class GleichstaendeSeite {
     await this.ausfuehren(this.api.finalgroesse(this.turnier(), k.nummer, groesse));
   }
 
+  /** Einspruchsfrist ändern, leer = Frist des Regelwerks (04_Offene_Fragen Nr. 39). */
+  protected async fristSetzen(wert: string): Promise<void> {
+    const minuten = wert === '' ? null : Number(wert);
+    await this.ausfuehren(this.api.aushangfrist(this.turnier(), minuten));
+  }
+
   protected wert(e: Event): string {
     return (e.target as HTMLSelectElement).value;
   }

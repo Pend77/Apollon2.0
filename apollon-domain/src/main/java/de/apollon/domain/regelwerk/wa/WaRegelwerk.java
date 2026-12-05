@@ -463,4 +463,10 @@ public final class WaRegelwerk implements Regelwerksdefinition {
     public boolean folgendesSportjahrErlaubt(Runde runde, Ebene ebene, LocalDate datum) {
         return false;
     }
+
+    /** Book 2, 3.12.3.1: Absicht zum Einspruch binnen 5 Minuten nach Ende der Runde. */
+    @Override
+    public java.time.Duration aushangfrist() {
+        return java.time.Duration.ofMinutes(5);
+    }
 }

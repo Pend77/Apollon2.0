@@ -66,6 +66,7 @@ class TeamfinaleControllerTest {
             }
             if (i < damen.length) for (int d = 1; d <= 2; d++) t.ergebnis(v + "w", d, damen[i], 10, 4);
         }
+        t.amtlich();
     }
 
     private long mannschaft(String name) throws Exception {
@@ -194,6 +195,7 @@ class TeamfinaleControllerTest {
             mvc.perform(post(f.basis + "/mannschaften").contentType(MediaType.APPLICATION_JSON)
                     .content("{\"name\":\"" + v + "\",\"teilnehmer\":[" + ids + "]}")).andExpect(status().isCreated());
         }
+        f.amtlich();
         return f;
     }
 

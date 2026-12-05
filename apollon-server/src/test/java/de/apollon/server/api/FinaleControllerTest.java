@@ -53,6 +53,7 @@ class FinaleControllerTest {
         t.ergebnis("Ca", 1, 290, 20, 10);
         t.ergebnis("Cb", 1, 285, 15, 15);
         t.ergebnis("Cc", 1, 280, 10, 20);
+        t.amtlich();
     }
 
     private String uebersicht() throws Exception {
@@ -165,7 +166,7 @@ class FinaleControllerTest {
 
     @Test
     void ohneGeklaerteGleichstaendeKeinFinale() throws Exception {
-        t.ergebnis("Fuenf", 1, 275, 5, 25);
+        t.ergebnisMit("Fuenf", 1, 275, 5, 25, "Zettel berichtigt", false).andExpect(status().isOk());
         mvc.perform(post(t.basis + "/finale/1/erstellen"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Erst die Gleichstände klären (Station 6)."));

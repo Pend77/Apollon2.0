@@ -75,6 +75,15 @@ Rekordrunden zusätzlich (Art. 5.3.1.1): 1440 Runde (144 Pfeile, Teilentfernunge
 - 40 und 60 cm: Compound wertet nur die innere 10 als 10, der Rest des Gelb ist 9. Recurve und Barebow die normale 10. Wie beim DSB.
 - Linie berührt zählt höher. Außerhalb M (Book 3, 12.2).
 
+### Scorecards und Einspruch (Book 3, 12.1.1 und 12.4, Book 2, 3.12.3, gelesen am 05.12.2026)
+
+- Zwei Scorecards je Scheibe, eine darf elektronisch sein. Bei Abweichung gilt die Papierkarte (12.1.1, 12.4.1).
+- Schreiber und Athlet unterschreiben. Schießt der Schreiber selbst, unterschreibt ein anderer Athlet der Scheibe (12.4).
+- Zwei Papierkarten weichen ab: Es gilt der niedrigere Pfeilwert (12.4.1).
+- Summenfehler: Ist die Summe auf der Karte niedriger als die richtige Summe, gilt die niedrigere. Ist sie höher, gilt die richtige Summe. Fehlen auf der Papierkarte 10er und X, werden keine gezählt (12.4.1).
+- Fehlende Unterschrift oder Summe: Der Veranstalter darf vor der nächsten Wettkampfphase um Berichtigung bitten (12.4.1).
+- Einspruch gegen Ergebnisse, die das Weiterkommen betreffen: Absicht binnen 5 Minuten nach Ende der Runde oder des Matches (Book 2, 3.12.3.1). Aushangfrist vor Stechen und Finale in Apollon Neu deshalb 5 Minuten.
+
 ### Gleichstand (Book 3, 12.5.1 und 12.5.2)
 
 | Fall | Reihenfolge |
@@ -323,6 +332,7 @@ Matchliga mit 10 Vereinsmannschaften. Hinrunde und Rückrunde an je einem Wochen
 ### Ergebnisse und Meisterschaften
 
 - Einspruchsfrist endet 15 Minuten nach dem ersten Aushang, das Ende steht auf Seite 1 der Ergebnisliste (1.10.4).
+- Wertungskarten (1.6.7, gelesen am 05.12.2026): Zwei Karten, die handschriftliche gilt. Geht eine Karte verloren, kann das Ergebnis verfallen. Unvollständige oder nicht unterschriebene Karten muss der Veranstalter nicht annehmen. Bei Unstimmigkeit im Gesamtergebnis gilt das niedrigere. Offensichtliche Fehler darf der Veranstalter berichtigen.
 - Für die DM braucht jeder Start ein eigenes Qualifikationsergebnis. Ein Verein je Wettbewerb und Sportjahr (1.12).
 - Rekorde regelt die WKO nicht.
 
@@ -399,6 +409,13 @@ Gruppen mindestens 3 Teilnehmer (6.7.1.5). Bei Meisterschaften alle einer Gruppe
 **Neu für Apollon:** „Zahl der Treffer“ als Kriterium und ein X auf Feldauflagen, das nur für den Gleichstand zählt.
 K.O.-Runde (7.2): eine Passe zu 5 Pfeilen (Halle) bzw. 4 Pfeilen, 20 yd (Schüler 10 yd), Spot-Auflage, 4 Minuten. Danach Stechen mit einem Pfeil in 1 Minute, Abstand zur Mitte. Gilt einzeln und für Mannschaften. Erst danach gleichrangig (7.1.5).
 
+### Ergebniskarte und Protest (DFBV 6.3 und 9.6, IFAA Art. 2 B und 18, gelesen am 05.12.2026)
+
+- Nr. 1 der Gruppe ist Target Captain, Nr. 2 und 3 sind Schreiber (DFBV 6.3.3.1). Mehrheitsentscheid über einen Pfeilwert ist endgültig (6.3.5).
+- Beide Schreiber tragen die Punkte in die Ergebniskarte ein, führen die laufende Summe und vergleichen (6.3.18, 6.3.19). IFAA Art. 18 schreibt das Formular der Scorecard vor.
+- Unterschrift und Summenfehler regeln DFBV und IFAA nicht. Es gilt die Regel des Anwenders (07 Phase D): Der Papierzettel führt, ohne beide Unterschriften kein amtliches Ergebnis (04 Nr. 37). Für Summenfehler nimmt Apollon Neu wie bei WA die niedrigere Summe, wenn sie auf dem Zettel steht, sonst die richtige.
+- Protest schriftlich in der offiziellen Protestzeit, sie endet eine Stunde nach Abgabe der letzten Score Karte (DFBV 9.6). IFAA: spätestens eine Stunde nach Ende des Schießens des Tages (Art. 2 B). Aushangfrist in Apollon Neu deshalb 60 Minuten.
+
 ### Mannschaften (DFBV 7.1)
 
 - **Stilartmannschaft:** 3 Teilnehmer eines Vereins derselben Stilart. Wertung Junge Erwachsene bis Senioren bzw. Schüler und Junioren, jeweils männlich und weiblich. Summe der Einzelergebnisse.
@@ -441,3 +458,4 @@ Der DFBV kennt keine K.O.-Finals wie DSB und WA. Die K.O.-Runde dient nur der Au
 | Meistertitel | keine Bedingung | DFBV Limit für Einzelstarter |
 | Liga | keine | DBSV Bundesliga als Matchliga. DFBV Ringligen |
 | Entfernungseinheit | Meter | DFBV und IFAA Yards und Feet |
+| Schusszettel | Zettel gilt bei Abweichung | Status je Ergebnis (vorläufig, Zettel erfasst, amtlich, beanstandet), Zettelregel für Summenfehler je Regelwerk, Aushangfrist vor Stechen und Finale: DSB 20, WA 5, DBSV 15, IFAA 60 Minuten |

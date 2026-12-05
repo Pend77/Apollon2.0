@@ -32,10 +32,15 @@ public class Aushang {
 
     private String geraet;
 
+    /** true, wenn beim Aushang alle Ergebnisse der Liste amtlich waren (07 D1). Nur dann beginnt die Einspruchsfrist. */
+    @Column(nullable = false)
+    private boolean amtlich;
+
     protected Aushang() {
     }
 
-    Aushang(long turnierId, Integer durchgang, LocalDateTime zeitpunkt, String geraet) {
+    Aushang(long turnierId, Integer durchgang, LocalDateTime zeitpunkt, String geraet, boolean amtlich) {
+        this.amtlich = amtlich;
         this.turnierId = turnierId;
         this.durchgang = durchgang;
         this.zeitpunkt = zeitpunkt;
@@ -45,4 +50,5 @@ public class Aushang {
     public Integer getDurchgang() { return durchgang; }
     public LocalDateTime getZeitpunkt() { return zeitpunkt; }
     public String getGeraet() { return geraet; }
+    public boolean isAmtlich() { return amtlich; }
 }

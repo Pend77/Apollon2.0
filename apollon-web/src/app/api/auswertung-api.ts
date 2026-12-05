@@ -48,6 +48,8 @@ export interface KlassenStand {
   hinweis: string | null;
   /** Nur Mannschaft und Mixed: gewertete Teams, die nicht am Finale teilnehmen (SpO 6.5.3.3). */
   ohneFinale: string | null;
+  /** Warum Stechen, Los und Finale noch warten: Ergebnisse nicht amtlich, Liste nicht ausgehängt oder Einspruchsfrist (07 D1). */
+  gesperrt?: string | null;
 }
 
 export interface GleichstandUebersicht {
@@ -63,6 +65,10 @@ export interface GleichstandUebersicht {
   /** Mixed-Teams können gebildet werden (Finale und Mannschaften im Freien). */
   mixedMoeglich: boolean;
   mixedGebildet: number;
+  /** Einspruchsfrist vor Stechen und Finale in Minuten (04_Offene_Fragen Nr. 39). */
+  aushangfrist: number;
+  /** Frist laut Regelwerk. */
+  aushangfristRegelwerk: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -80,6 +86,11 @@ export class AuswertungApi {
 
   stechen(turnier: number, klasse: number, weiter: number[], wettbewerb: Wettbewerb = 'EINZEL'): Observable<GleichstandUebersicht> {
     return this.http.post<GleichstandUebersicht>(`/api/turnier/${turnier}/gleichstaende/stechen`, { klasse, weiter, wettbewerb });
+  }
+
+  /** Einspruchsfrist in Minuten, null = Frist des Regelwerks. */
+  aushangfrist(turnier: number, minuten: number | null): Observable<GleichstandUebersicht> {
+    return this.http.post<GleichstandUebersicht>(`/api/turnier/${turnier}/gleichstaende/aushangfrist`, { minuten });
   }
 
   /** groesse 0 = kein Finale, null = Vorschlag nach Teilnehmerzahl. */

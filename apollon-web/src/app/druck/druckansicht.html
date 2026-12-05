@@ -218,7 +218,7 @@
             <header class="blattkopf">
               <h1>{{ e.gesamttitel }}</h1>
               <p>
-                {{ zwischenstand() ? 'Zwischenstand' : 'Ergebnisliste' }}@if (durchgang()) {, {{ durchgang() }}. Startgruppe, {{ startzeit(+durchgang()) }}} @else {, {{ e.typBezeichnung }}, {{ datum(e.datum) }}}@if (e.ort) {, {{ e.ort }}}
+                {{ zwischenstand() ? 'Zwischenstand' : (e.amtlich === false ? 'Vorläufige Ergebnisliste' : 'Ergebnisliste') }}@if (durchgang()) {, {{ durchgang() }}. Startgruppe, {{ startzeit(+durchgang()) }}} @else {, {{ e.typBezeichnung }}, {{ datum(e.datum) }}}@if (e.ort) {, {{ e.ort }}}
               </p>
               <p class="klein">Stand {{ jetzt }}</p>
             </header>

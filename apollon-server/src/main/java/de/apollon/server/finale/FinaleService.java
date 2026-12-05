@@ -483,6 +483,7 @@ public class FinaleService {
     private static String nichtBereit(GleichstandService.KlassenStand stand) {
         if (stand == null) return "Für diese Klasse ist kein Finale vorgesehen.";
         if (!stand.vollstaendig()) return "Es fehlen noch " + stand.fehlend() + " Ergebnisse aus der Qualifikation.";
+        if (stand.gesperrt() != null && !stand.finaleBegonnen()) return stand.gesperrt();
         if (stand.hinweis() != null && !stand.finaleBegonnen()) return stand.hinweis() + " Danach das Finale neu erstellen.";
         if (stand.groesseFrage()) return "Erst in Station 6 entscheiden, ob mit nur " + stand.schuetzen() + " Schützen ein Finale geschossen wird.";
         if (stand.faelle().stream().anyMatch(f -> !f.erledigt())) return "Erst die Gleichstände klären (Station 6).";

@@ -248,4 +248,20 @@ public final class DsbRegelwerk implements Regelwerksdefinition {
     public boolean folgendesSportjahrErlaubt(Runde runde, Ebene ebene, LocalDate datum) {
         return Klassenermittlung.folgendesSportjahrErlaubt(ebene, datum);
     }
+
+    /** SpO 6.3.6.1.7 und 6.1.4: Einspruch bis 20 Minuten nach Veröffentlichung der Ergebnisliste. */
+    @Override
+    public java.time.Duration aushangfrist() {
+        return java.time.Duration.ofMinutes(20);
+    }
+
+    /**
+     * Halle und Freiluft: Ein Additionsfehler wird berichtigt, es gilt das rechnerisch richtige Ergebnis
+     * (SpO 6.3.6.7.2 und 6.3.6.1.6). Feld und 3D: das niedrigste Gesamtergebnis (6.6.7.5 und 6.7.8.5).
+     */
+    @Override
+    public de.apollon.domain.zettel.Zettelregel zettelregel(Runde runde) {
+        return runde.parcours() ? de.apollon.domain.zettel.Zettelregel.NIEDRIGERE_SUMME
+                : de.apollon.domain.zettel.Zettelregel.PFEILSUMME;
+    }
 }

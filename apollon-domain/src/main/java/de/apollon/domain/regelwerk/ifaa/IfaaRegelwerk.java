@@ -440,4 +440,10 @@ public final class IfaaRegelwerk implements Regelwerksdefinition {
     public boolean folgendesSportjahrErlaubt(Runde runde, Ebene ebene, LocalDate datum) {
         return false;
     }
+
+    /** DFBV 9.6: Die Protestzeit endet eine Stunde nach Abgabe der letzten Score Karte. IFAA Art. 2 B ebenso eine Stunde. */
+    @Override
+    public java.time.Duration aushangfrist() {
+        return java.time.Duration.ofMinutes(60);
+    }
 }

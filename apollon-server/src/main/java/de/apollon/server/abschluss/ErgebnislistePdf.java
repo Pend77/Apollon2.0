@@ -116,7 +116,8 @@ public class ErgebnislistePdf {
     /** Wie in der Druckansicht: "Ergebnisliste, Halle, 16.01.2027, Musterstadt" oder mit Startgruppe und Startzeit. */
     private static String untertitel(Turnier t, ErgebnisService.Ergebnisse e, Integer durchgang) {
         boolean zwischenstand = e.klassen().stream().anyMatch(k -> k.zeilen().stream().anyMatch(z -> !z.vollstaendig()));
-        StringBuilder s = new StringBuilder(zwischenstand ? "Zwischenstand" : "Ergebnisliste");
+        // Solange nicht alle Ergebnisse amtlich sind, ist die Liste vorläufig (07 D1 Punkt 6)
+        StringBuilder s = new StringBuilder(zwischenstand ? "Zwischenstand" : e.amtlich() ? "Ergebnisliste" : "Vorläufige Ergebnisliste");
         if (durchgang != null) {
             s.append(", ").append(durchgang).append(". Startgruppe");
             t.getDurchgangsplan().stream().filter(d -> d.getNummer() == durchgang).findFirst()

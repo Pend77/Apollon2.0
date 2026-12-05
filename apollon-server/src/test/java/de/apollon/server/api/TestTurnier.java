@@ -55,6 +55,39 @@ final class TestTurnier {
     }
 
     /**
+     * Macht alle Ergebnisse amtlich (07_Neue_Anforderungen D1): Jeder Zettel wird mit den Werten des Ergebnisses
+     * erfasst und von Schütze und Schreiber unterschrieben. Dann Frist 0 Minuten und amtliche Gesamtliste aushängen.
+     * Erst danach sind Stechen, Los und Finale möglich (04_Offene_Fragen Nr. 39).
+     */
+    void amtlich() throws Exception {
+        List<Map<String, Object>> blaetter = JsonPath.read(json(basis + "/zettel"), "$.blaetter");
+        for (Map<String, Object> b : blaetter) {
+            int sg = (Integer) b.get("startgruppe");
+            int scheibe = (Integer) b.get("scheibe");
+            int d = (Integer) b.get("durchgang");
+            String eingabe = json(basis + "/eingabe/" + sg + "/" + scheibe);
+            List<Integer> ids = JsonPath.read(eingabe, "$.schuetzen[*].teilnehmerId");
+            StringBuilder eintraege = new StringBuilder();
+            for (int id : ids) {
+                List<Map<String, Object>> werte = JsonPath.read(eingabe,
+                        "$.schuetzen[?(@.teilnehmerId == " + id + ")].ergebnisse[?(@.distanz == " + d + ")]");
+                if (werte.isEmpty()) continue;
+                Map<String, Object> w = werte.get(0);
+                if (!eintraege.isEmpty()) eintraege.append(',');
+                eintraege.append("{\"teilnehmerId\":").append(id).append(",\"ringe\":").append(w.get("ringe"))
+                        .append(",\"zaehler1\":").append(w.get("zaehler1")).append(",\"zaehler2\":").append(w.get("zaehler2"))
+                        .append(",\"zaehler3\":").append(w.get("zaehler3"))
+                        .append(",\"unterschriftSchuetze\":true,\"unterschriftSchreiber\":true}");
+            }
+            mvc.perform(put(basis + "/zettel/" + sg + "/" + scheibe + "/" + d).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"eintraege\":[" + eintraege + "]}")).andExpect(status().isOk());
+        }
+        mvc.perform(post(basis + "/gleichstaende/aushangfrist").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"minuten\":0}")).andExpect(status().isOk());
+        mvc.perform(post(basis + "/aushang")).andExpect(status().isNoContent());
+    }
+
+    /**
      * Wie {@link #ergebnis}, aber mit Begründung und Bestätigung (07 A2) und ohne Prüfung der Antwort.
      *
      * @param grund null = ohne Begründung

@@ -9,6 +9,16 @@
     } @else if (!offeneKlassen()) {
       <p class="hinweis erfolg">Im Moment ist nichts zu klären.</p>
     }
+    @if (u.klassen.length) {
+      <p class="leise frist">
+        <label>Wie viele Minuten hängt die amtliche Ergebnisliste aus, bevor es mit Stechen und Finale weitergeht?
+          <input type="number" min="0" max="1440" class="kurz" [value]="u.aushangfrist" (change)="fristSetzen(wert($event))" /></label>
+        <app-info text="In dieser Zeit können Einsprüche erhoben werden. Die Frist beginnt, wenn die Ergebnisliste mit allen amtlichen Ergebnissen ausgehängt wird." />
+        @if (u.aushangfrist !== u.aushangfristRegelwerk) {
+          <button type="button" class="knopf link" (click)="fristSetzen('')">Zurück auf {{ u.aushangfristRegelwerk }} Minuten nach Regelwerk</button>
+        }
+      </p>
+    }
 
     @for (k of u.klassen; track schluessel(k)) {
       <section class="karte" [class.druck-aus]="druck() !== null && druck() !== schluessel(k)">
@@ -17,6 +27,7 @@
         </h2>
         @if (k.hinweis) { <div class="hinweis warnung" role="alert"><p>{{ k.hinweis }}</p></div> }
         @if (k.ohneFinale) { <p class="hinweis">{{ k.ohneFinale }}</p> }
+        @if (k.gesperrt) { <div class="hinweis warnung" role="status"><p>{{ k.gesperrt }}</p></div> }
         @if (!k.vollstaendig) {
           <p class="leise">Es fehlen noch {{ k.fehlend }} Ergebnisse. Erst dann lässt sich prüfen, ob es Gleichstände gibt.</p>
         } @else if (k.groesseFrage) {
@@ -81,7 +92,7 @@
                 </div>
                 <div class="knopfreihe">
                   <button type="button" class="knopf zweitrangig" (click)="drucken(k)">Stechzettel drucken</button>
-                  <button type="button" class="knopf haupt" [disabled]="anzahlGewaehlt(k) !== f.plaetze"
+                  <button type="button" class="knopf haupt" [disabled]="anzahlGewaehlt(k) !== f.plaetze || !!k.gesperrt"
                           (click)="stechenSpeichern(k)">Speichern</button>
                 </div>
               }
@@ -107,7 +118,7 @@
               </div>
               <div class="knopfreihe">
                 <button type="button" class="knopf zweitrangig" (click)="koZuruecksetzen(k, fallNr)">Neu wählen</button>
-                <button type="button" class="knopf haupt" [disabled]="koReihe(k, fallNr).length !== f.beteiligte.length"
+                <button type="button" class="knopf haupt" [disabled]="koReihe(k, fallNr).length !== f.beteiligte.length || !!k.gesperrt"
                         (click)="koSpeichern(k, fallNr)">Speichern</button>
               </div>
             </div>
@@ -118,7 +129,7 @@
               </h3>
               <p>{{ namen(f.beteiligte) }}: {{ f.ringe }} Ringe, {{ f.beteiligte[0].zaehler1 }} {{ u.zaehler1 }}, {{ f.beteiligte[0].zaehler2 }} {{ u.zaehler2 }}.</p>
               @if (!f.erledigt) {
-                <button type="button" class="knopf haupt" (click)="losen(k, false)">Jetzt auslosen</button>
+                <button type="button" class="knopf haupt" [disabled]="!!k.gesperrt" (click)="losen(k, false)">Jetzt auslosen</button>
               }
             </div>
           }
@@ -129,7 +140,7 @@
             <strong>Auslosungen</strong>
             @for (a of k.auslosungen; track a) { <p>{{ a }}</p> }
             @if (k.wiederholbar) {
-              <button type="button" class="knopf link" (click)="losen(k, true)">Auslosung einmal wiederholen</button>
+              <button type="button" class="knopf link" [disabled]="!!k.gesperrt" (click)="losen(k, true)">Auslosung einmal wiederholen</button>
             }
           </div>
         }

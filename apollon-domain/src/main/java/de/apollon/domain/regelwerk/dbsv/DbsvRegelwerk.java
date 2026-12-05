@@ -600,4 +600,10 @@ public final class DbsvRegelwerk implements Regelwerksdefinition {
         if (runde.parcours()) return datum.getMonthValue() >= 9;
         return false;
     }
+
+    /** WKO 1.10.4: 15 Minuten nach dem ersten Aushang. */
+    @Override
+    public java.time.Duration aushangfrist() {
+        return java.time.Duration.ofMinutes(15);
+    }
 }

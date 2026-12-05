@@ -89,6 +89,8 @@ export interface Ergebnisse {
   einspruchBis?: string | null;
   /** Plätze im Finale aller Bogenklassen (DBSV Parcours). */
   gesamtfinale?: { platz: number; name: string; verein: string | null; klasse: string }[];
+  /** Alle Ergebnisse der Liste sind amtlich (07 D1), sonst ist sie vorläufig. */
+  amtlich?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })

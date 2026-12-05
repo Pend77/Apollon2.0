@@ -23,6 +23,8 @@ export interface MonitorZeile {
   /** Nur bei internationalen Turnieren (07 C5). */
   nation: string | null;
   flagge: string | null;
+  /** Mindestens ein Ergebnis ist noch nicht amtlich (07 D1). */
+  vorlaeufig?: boolean;
 }
 
 export interface VorlaufZeile {

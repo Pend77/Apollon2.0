@@ -70,6 +70,7 @@ Legende Spalte "Neu":
 | Ergebniseingabe Feld und 3D je Gruppe mit 6er/5er bzw. 11er/10er (10.2) | W5 | |
 | Check1 Statusreport grau, rot, grün (10.2) | W5 | Dauerhafte Fortschrittsanzeige "x von y Scheiben fertig". |
 | Kontrollfeld Ergebnis korrigieren (11) | W5 | Jede Korrektur wird protokolliert. Hängt die Liste der Startgruppe schon aus, fragt Apollon „Warum wird das geändert?“. |
+| Kontrolle über den Papierzettel (neu, 07 D1) | W5 Zettel | Der unterschriebene Zettel ist führend. Erst mit beiden Unterschriften ist ein Ergebnis amtlich. Stechen, Los und Finale erst nach dem amtlichen Aushang und der Frist des Regelwerks. |
 | Stechen und Los eintragen (11, 16.1) | W6 | System erkennt die Fälle selbst. Stechen wird abgefragt, Los entscheidet das Programm per Zufall. |
 | Terminal-Buttons (12) | ENTFÄLLT | Eingabe direkt im Browser. |
 | Umgruppieren Feld für 2. Tag, Rücksetzen (20) | W5 Feld | Automatisch nach Rangliste Tag 1, danach manuell anpassbar. Rücksetzen bleibt. |

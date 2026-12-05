@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="de.apollon.domain.TeamfinaleTest" time="0.008" tests="8" errors="0" skipped="0" failures="0">
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="de.apollon.domain.TeamfinaleTest" time="0.009" tests="8" errors="0" skipped="0" failures="0">
   <properties>
     <property name="java.specification.version" value="21"/>
     <property name="sun.cpu.isalist" value="amd64"/>
@@ -15,7 +15,7 @@
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
     <property name="user.country" value="DE"/>
     <property name="sun.boot.library.path" value="C:\Program Files\Java\jdk-21.0.12\bin"/>
-    <property name="sun.java.command" value="C:\Users\torst\AppData\Local\Temp\surefire2104646637207736757\surefirebooter-20261205125726228_3.jar C:\Users\torst\AppData\Local\Temp\surefire2104646637207736757 2026-12-05T12-57-26_100-jvmRun1 surefire-20261205125726228_1tmp surefire_0-20261205125726228_2tmp"/>
+    <property name="sun.java.command" value="C:\Users\torst\AppData\Local\Temp\surefire2030288287151031790\surefirebooter-20261205140338108_3.jar C:\Users\torst\AppData\Local\Temp\surefire2030288287151031790 2026-12-05T14-03-37_936-jvmRun1 surefire-20261205140338108_1tmp surefire_0-20261205140338108_2tmp"/>
     <property name="jdk.debug" value="release"/>
     <property name="surefire.test.class.path" value="C:\Arbeit\AI\Apollon\ApollonNeu\apollon-domain\target\test-classes;C:\Arbeit\AI\Apollon\ApollonNeu\apollon-domain\target\classes;C:\Users\torst\.m2\repository\org\junit\jupiter\junit-jupiter\5.10.5\junit-jupiter-5.10.5.jar;C:\Users\torst\.m2\repository\org\junit\jupiter\junit-jupiter-api\5.10.5\junit-jupiter-api-5.10.5.jar;C:\Users\torst\.m2\repository\org\opentest4j\opentest4j\1.3.0\opentest4j-1.3.0.jar;C:\Users\torst\.m2\repository\org\junit\platform\junit-platform-commons\1.10.5\junit-platform-commons-1.10.5.jar;C:\Users\torst\.m2\repository\org\apiguardian\apiguardian-api\1.1.2\apiguardian-api-1.1.2.jar;C:\Users\torst\.m2\repository\org\junit\jupiter\junit-jupiter-params\5.10.5\junit-jupiter-params-5.10.5.jar;C:\Users\torst\.m2\repository\org\junit\jupiter\junit-jupiter-engine\5.10.5\junit-jupiter-engine-5.10.5.jar;C:\Users\torst\.m2\repository\org\junit\platform\junit-platform-engine\1.10.5\junit-platform-engine-1.10.5.jar;"/>
     <property name="sun.cpu.endian" value="little"/>
@@ -30,7 +30,7 @@
     <property name="line.separator" value="&#10;"/>
     <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
     <property name="java.specification.name" value="Java Platform API Specification"/>
-    <property name="surefire.real.class.path" value="C:\Users\torst\AppData\Local\Temp\surefire2104646637207736757\surefirebooter-20261205125726228_3.jar"/>
+    <property name="surefire.real.class.path" value="C:\Users\torst\AppData\Local\Temp\surefire2030288287151031790\surefirebooter-20261205140338108_3.jar"/>
     <property name="user.script" value=""/>
     <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
     <property name="java.runtime.version" value="21.0.12+7-LTS-205"/>
@@ -59,11 +59,11 @@
     <property name="java.class.version" value="65.0"/>
   </properties>
   <testcase name="teamsatzGewinntMitFuenfSatzpunkten" classname="de.apollon.domain.TeamfinaleTest" time="0.0"/>
-  <testcase name="formatNachBogenUndWettbewerb" classname="de.apollon.domain.TeamfinaleTest" time="0.001"/>
-  <testcase name="mixedUndVereinsmannschaftenNachVereinsId" classname="de.apollon.domain.TeamfinaleTest" time="0.002"/>
+  <testcase name="formatNachBogenUndWettbewerb" classname="de.apollon.domain.TeamfinaleTest" time="0.003"/>
+  <testcase name="mixedUndVereinsmannschaftenNachVereinsId" classname="de.apollon.domain.TeamfinaleTest" time="0.003"/>
   <testcase name="mixedAusBesterFrauUndBestemMannJeVerein" classname="de.apollon.domain.TeamfinaleTest" time="0.001"/>
   <testcase name="stechenNachSummeDannNaeher" classname="de.apollon.domain.TeamfinaleTest" time="0.001"/>
-  <testcase name="finalfaehigNurMitVollerBesetzung" classname="de.apollon.domain.TeamfinaleTest" time="0.0"/>
+  <testcase name="finalfaehigNurMitVollerBesetzung" classname="de.apollon.domain.TeamfinaleTest" time="0.001"/>
   <testcase name="nurImFreien" classname="de.apollon.domain.TeamfinaleTest" time="0.0"/>
-  <testcase name="groesseNachZahlDerTeams" classname="de.apollon.domain.TeamfinaleTest" time="0.001"/>
+  <testcase name="groesseNachZahlDerTeams" classname="de.apollon.domain.TeamfinaleTest" time="0.0"/>
 </testsuite>

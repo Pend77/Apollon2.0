@@ -36,7 +36,7 @@ public final class Gesamtfinale {
 
     public static Stand stand(Turnier t, Map<Long, Auswertung.Stand> staende) {
         List<Auswertung.Stand> start = staende.values().stream()
-                .filter(s -> DbsvFinale.startberechtigt(s.teilnehmer().getKlasse().kennung().altersgruppe()))
+                .filter(s -> !s.beanstandet() && DbsvFinale.startberechtigt(s.teilnehmer().getKlasse().kennung().altersgruppe()))
                 .toList();
         int fehlend = (int) start.stream().filter(s -> !s.vollstaendig()).count();
         if (fehlend > 0) return new Stand(start, fehlend, List.of());

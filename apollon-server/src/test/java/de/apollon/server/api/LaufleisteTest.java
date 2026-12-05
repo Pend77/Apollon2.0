@@ -52,6 +52,7 @@ class LaufleisteTest {
                  "klassen":[{"bogenart":"RECURVE","altersklasse":"HERREN","geschlecht":"MAENNLICH","finalgroesse":16}]}
                 """, csv.toString());
         for (int i = 1; i <= 16; i++) t.ergebnis("S" + i, 1, 291 - i, 21 - i, 9 + i);
+        t.amtlich();
         assertEquals(List.of(), laufleiste(t));
 
         String u = mvc.perform(post(t.basis + "/finale/1/erstellen")).andExpect(status().isOk())

@@ -225,9 +225,12 @@ public class EingabeService {
         }
         if (!fehler.isEmpty()) throw new IllegalArgumentException(String.join(" ", fehler));
 
+        // Summen am Laptop überträgt das Büro vom Papierzettel (07 D1 Punkt 8)
+        boolean laptop = Aenderungskontext.aktuell().laptop();
         for (Eintrag e : eintraege) {
             if (e.leer()) continue;
             boolean mitPfeilen = e.pfeile() != null && !e.pfeile().isEmpty();
+            boolean vomZettel = laptop && !mitPfeilen;
             List<String> liste = mitPfeilen ? e.pfeile().stream().map(p -> p.trim().toUpperCase(java.util.Locale.ROOT)).toList() : null;
             Rundenvorgabe r = Auflagen.rundenvorgabe(teilnehmerRepo.getReferenceById(e.teilnehmerId()));
             var wert = mitPfeilen ? Pfeilwertung.werte(r, distanz, liste).ergebnis() : wert(e, nurRinge, distanz, r);
@@ -236,6 +239,7 @@ public class EingabeService {
                 Teilnehmer x = teilnehmerRepo.getReferenceById(e.teilnehmerId());
                 Ergebnis neu = new Ergebnis(x, distanz, wert, geraet);
                 if (mitPfeilen) neu.setzePfeile(liste, wert, geraet);
+                if (vomZettel) zettelUebernehmen(neu, wert, e, geraet);
                 ergebnisse.save(neu);
                 // Nach dem Abschluss braucht auch ein neues Ergebnis Begründung und Bestätigung (07 A2)
                 if (t.isAbgeschlossen()) {
@@ -243,6 +247,11 @@ public class EingabeService {
                             distanz + ". Durchgang", null, text(wert, liste));
                 }
             } else if (!alt.wert().equals(wert) || !java.util.Objects.equals(alt.pfeile(), liste)) {
+                // Der Papierzettel führt: Nach seiner Erfassung ändert nur noch das Büro das Ergebnis (07 D1)
+                if (alt.zettel() != null && !vomZettel) {
+                    throw new IllegalArgumentException(alt.getTeilnehmer().anzeigename() + ": Der Zettel ist schon im Büro "
+                            + "erfasst. Korrekturen macht jetzt nur noch das Büro am Laptop.");
+                }
                 // Korrektur einer schon gespeicherten Zahl wird protokolliert. Neue Pfeile einer laufenden Distanz nicht.
                 boolean nurErgaenzt = mitPfeilen && alt.pfeile() != null && liste.size() > alt.pfeile().size()
                         && liste.subList(0, alt.pfeile().size()).equals(alt.pfeile());
@@ -257,6 +266,10 @@ public class EingabeService {
                     alt.setzen(wert, geraet);
                     alt.ohnePfeile();
                 }
+                if (vomZettel) zettelUebernehmen(alt, wert, e, geraet);
+            } else if (vomZettel && alt.zettel() == null) {
+                // Gleiche Summen vom Zettel bestätigen ein vorläufiges Ergebnis
+                zettelUebernehmen(alt, wert, e, geraet);
             }
         }
         ergebnisse.flush();
@@ -276,6 +289,12 @@ public class EingabeService {
         var wert = wert(e, nurRinge, distanz, r);
         return nurRinge ? Plausibilitaet.pruefeNurRinge(wert.ringe(), r.pfeileProDistanz(), r)
                 : Plausibilitaet.pruefe(wert, r.pfeileProDistanz(), r);
+    }
+
+    /** Summen vom Papier gelten als erfasster Zettel. Die Unterschriften hakt das Büro in der Zettelerfassung ab. */
+    private static void zettelUebernehmen(Ergebnis ergebnis, de.apollon.domain.model.Ergebnis wert, Eintrag e, String von) {
+        ergebnis.zettelSetzen(wert, von);
+        ergebnis.zettelRohSetzen(e.ringe(), null);
     }
 
     /** "Testdaten verwerfen": löscht alle Ergebnisse eines Durchgangs. Die Oberfläche fragt vorher nach. */

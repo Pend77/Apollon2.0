@@ -62,6 +62,15 @@ class GleichstandController {
         return service.losen(turnierId, klasse, wiederholen, wettbewerb);
     }
 
+    record FristAnfrage(Integer minuten) {
+    }
+
+    /** Einspruchsfrist vor Stechen und Finale ändern (07 D1). */
+    @PostMapping("/aushangfrist")
+    Uebersicht aushangfrist(@PathVariable long turnierId, @RequestBody FristAnfrage a) {
+        return service.aushangfrist(turnierId, a.minuten());
+    }
+
     /** Je Verein, Bogenart und Altersklasse die beste Frau und der beste Mann (docs/02_Wizards.md W7). */
     @PostMapping("/mixed")
     Uebersicht mixed(@PathVariable long turnierId) {

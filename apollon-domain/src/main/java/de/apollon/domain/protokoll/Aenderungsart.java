@@ -38,4 +38,13 @@ public enum Aenderungsart {
     public boolean wirktAufErgebnisliste() {
         return wirktAufErgebnisliste;
     }
+
+    /**
+     * Entscheidungen, die erst nach dem amtlichen Aushang der Qualifikation fallen (07 D1, 04_Offene_Fragen Nr. 39):
+     * Stechen, Los, Finalgröße, Finale und die Vereinsmannschaften aus W6. Sie stehen erst auf einer Liste, die nach
+     * ihnen ausgehängt wurde. Mannschaften aus der Meldung zählen ab ihrer letzten Änderung genauso.
+     */
+    public boolean nachDerQualifikation() {
+        return this == STECHEN || this == LOS || this == FINALGROESSE || this == FINALE || this == MANNSCHAFT;
+    }
 }

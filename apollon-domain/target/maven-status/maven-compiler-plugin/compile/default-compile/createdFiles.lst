@@ -11,6 +11,7 @@ de\apollon\domain\mannschaft\Mannschaftsergebnis.class
 de\apollon\domain\regelwerk\Gleichstandsregel$Kriterium.class
 de\apollon\domain\regelwerk\dbsv\DbsvFinale.class
 de\apollon\domain\wertung\Pfeilwertung$Auswertung.class
+de\apollon\domain\zettel\Ergebnisstatus.class
 de\apollon\domain\mannschaft\Mixedbildung$Paar.class
 de\apollon\domain\mannschaft\Mannschaftsregel.class
 de\apollon\domain\util\Namen.class
@@ -25,6 +26,7 @@ de\apollon\domain\finale\Matchwertung$Status.class
 de\apollon\domain\mannschaft\Vereinsmannschaften.class
 de\apollon\domain\regelwerk\ifaa\IfaaMixedmannschaft$Mitglied.class
 de\apollon\domain\protokoll\Begruendungspflicht.class
+de\apollon\domain\zettel\Aushangfrist.class
 de\apollon\domain\mannschaft\Mannschaftsergebnis$Status.class
 de\apollon\domain\protokoll\Pruefkette.class
 de\apollon\domain\monitor\Monitoransicht.class
@@ -124,6 +126,7 @@ de\apollon\domain\wertung\Gleichstandsfall$Art.class
 de\apollon\domain\finale\Teamfinale.class
 de\apollon\domain\monitor\Laufleiste.class
 de\apollon\domain\model\Ergebnis.class
+de\apollon\domain\zettel\Zettelregel.class
 de\apollon\domain\regelwerk\Disziplin.class
 de\apollon\domain\regelwerk\wa\WaRegelwerk$1.class
 de\apollon\domain\regelwerk\Finalregel.class

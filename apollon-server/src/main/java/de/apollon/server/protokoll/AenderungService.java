@@ -56,7 +56,7 @@ public class AenderungService {
                           String betrifft, String feld, String alt, String neu, String grund) {
     }
 
-    public record AushangInfo(Integer durchgang, LocalDateTime zeitpunkt, String geraet) {
+    public record AushangInfo(Integer durchgang, LocalDateTime zeitpunkt, String geraet, boolean amtlich) {
     }
 
     public record Protokoll(Pruefung pruefung, List<Eintrag> eintraege, List<AushangInfo> aushaenge) {
@@ -112,7 +112,7 @@ public class AenderungService {
         if (Objects.equals(alt, neu) || !aktiv(t.getId())) return;
         Aenderungskontext.Daten k = Aenderungskontext.aktuell();
         if (pruefen) {
-            Begruendungspflicht.pruefe(Begruendungspflicht.stufe(art, alt != null, ausgehaengt(t.getId(), startgruppe),
+            Begruendungspflicht.pruefe(Begruendungspflicht.stufe(art, alt != null, ausgehaengt(t.getId(), startgruppe, art, objektId, betrifft),
                     t.isAbgeschlossen()), k.grund(), k.bestaetigt());
         }
         // Einträge eines Turniers nacheinander, sonst hätten zwei gleichzeitige denselben Vorgänger
@@ -209,14 +209,32 @@ public class AenderungService {
     // ---- Aushang
 
     /** "Wird diese Liste ausgehängt?" Ja. */
-    public void aushang(long turnierId, Integer durchgang) {
-        aushaenge.save(new Aushang(turnierId, durchgang, LocalDateTime.now(), Aenderungskontext.aktuell().geraet()));
+    public void aushang(long turnierId, Integer durchgang, boolean amtlich) {
+        aushaenge.save(new Aushang(turnierId, durchgang, LocalDateTime.now(), Aenderungskontext.aktuell().geraet(), amtlich));
     }
 
     @Transactional(readOnly = true)
     public boolean ausgehaengt(long turnierId, Integer startgruppe) {
         return aushaenge.findByTurnierIdOrderByZeitpunkt(turnierId).stream()
                 .anyMatch(a -> a.getDurchgang() == null || startgruppe == null || a.getDurchgang().equals(startgruppe));
+    }
+
+    /** Wie oben, Entscheidungen nach der Qualifikation zählen erst ab einem späteren Aushang (Begruendungspflicht.ausgehaengt). */
+    private boolean ausgehaengt(long turnierId, Integer startgruppe, Aenderungsart art, Long objektId, String betrifft) {
+        List<LocalDateTime> passend = aushaenge.findByTurnierIdOrderByZeitpunkt(turnierId).stream()
+                .filter(a -> a.getDurchgang() == null || startgruppe == null || a.getDurchgang().equals(startgruppe))
+                .map(Aushang::getZeitpunkt).toList();
+        LocalDateTime letzte = !art.nachDerQualifikation() || passend.isEmpty() ? null : objektId == null
+                ? jdbc.queryForObject("SELECT MAX(zeitpunkt) FROM aenderung WHERE turnier_id = ? AND objekt = ? AND objekt_id IS NULL",
+                        LocalDateTime.class, turnierId, art.name())
+                : jdbc.queryForObject("SELECT MAX(zeitpunkt) FROM aenderung WHERE turnier_id = ? AND objekt = ? AND objekt_id = ?",
+                        LocalDateTime.class, turnierId, art.name(), objektId);
+        // Neu gebildete Vereinsmannschaften haben eine neue ID, gelten aber als dieselbe (siehe bild)
+        if (letzte == null && art.nachDerQualifikation() && !passend.isEmpty() && betrifft != null) {
+            letzte = jdbc.queryForObject("SELECT MAX(zeitpunkt) FROM aenderung WHERE turnier_id = ? AND objekt = ? AND betrifft = ?",
+                    LocalDateTime.class, turnierId, art.name(), kurz(betrifft, 200));
+        }
+        return Begruendungspflicht.ausgehaengt(art, letzte, passend);
     }
 
     // ---- Lesen und prüfen
@@ -227,7 +245,7 @@ public class AenderungService {
         List<Eintrag> eintraege = alle.stream().map(a -> new Eintrag(a.getId(), a.getZeitpunkt(), a.getGeraet(), a.getObjekt(),
                 a.getObjekt().bezeichnung(), a.getBetrifft(), a.getFeld(), a.getAlt(), a.getNeu(), a.getGrund())).toList();
         List<AushangInfo> aus = aushaenge.findByTurnierIdOrderByZeitpunkt(turnierId).stream()
-                .map(a -> new AushangInfo(a.getDurchgang(), a.getZeitpunkt(), a.getGeraet())).toList();
+                .map(a -> new AushangInfo(a.getDurchgang(), a.getZeitpunkt(), a.getGeraet(), a.isAmtlich())).toList();
         return new Protokoll(pruefen(alle), eintraege, aus);
     }
 

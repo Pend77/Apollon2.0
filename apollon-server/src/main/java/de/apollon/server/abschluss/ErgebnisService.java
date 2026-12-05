@@ -77,12 +77,15 @@ public class ErgebnisService {
      * @param einspruchMinuten       Einspruchsfrist nach dem ersten Aushang laut Regelwerk, null ohne Frist (DBSV WKO 1.10.4)
      * @param einspruchBis           Ende der Frist, null solange die Liste nicht ausgehängt ist
      * @param gesamtfinale           Plätze im Finale aller Bogenklassen, leer ohne dieses Finale
+     * @param amtlich                true, wenn alle Ergebnisse der Liste da und amtlich sind. Sonst heißt sie
+     *                               „Vorläufige Ergebnisliste“ (07 D1 Punkt 6)
      */
     public record Ergebnisse(String turnier, String gesamttitel, String typBezeichnung, java.time.LocalDate datum, String ort,
                              String zaehler1, String zaehler2, int durchgaenge, boolean meisterschaft, boolean abgeschlossen,
                              List<KlassenListe> klassen, List<MannschaftListe> mannschaften, List<Quali> qualifikation,
                              java.time.LocalDateTime geaendertNachAbschluss, String zaehler3,
-                             Integer einspruchMinuten, java.time.LocalDateTime einspruchBis, List<GesamtPlatz> gesamtfinale) {
+                             Integer einspruchMinuten, java.time.LocalDateTime einspruchBis, List<GesamtPlatz> gesamtfinale,
+                             boolean amtlich) {
     }
 
     private final TurnierRepository turniere;
@@ -136,13 +139,16 @@ public class ErgebnisService {
             klassen.add(new KlassenListe(k.getNummer(), k.getName(), k.getSpoZiffer(), !finalPlaetze.isEmpty(), zeilen));
             if (t.isMeisterschaft()) quali.add(quali(k, zeilen));
         }
-        java.time.Duration frist = t.regeln().einspruchsfrist().orElse(null);
+        // Frist auf der Liste, wenn das Regelwerk sie verlangt (DBSV WKO 1.10.4). Das Büro kann sie ändern (07 D1).
+        java.time.Duration frist = t.regeln().einspruchsfrist().isPresent() ? t.aushangfrist() : null;
+        boolean amtlich = !staende.isEmpty() && staende.values().stream()
+                .allMatch(s -> s.beanstandet() || (s.vollstaendig() && !s.vorlaeufig()));
         return new Ergebnisse(t.getName(), t.getGesamttitel(), t.runde().name(), t.getDatum(), t.getOrt(),
                 t.gleichstand().bezeichnung(1), t.gleichstand().bezeichnung(2), t.getDurchgaenge(), t.isMeisterschaft(),
                 t.isAbgeschlossen(), klassen, t.isMannschaften() ? mannschaftslisten(t, staende, durchgang == null) : List.of(), quali,
                 t.getGeaendertNachAbschluss(), t.gleichstand().bezeichnung(3),
                 frist == null ? null : (int) frist.toMinutes(), einspruchBis(t, durchgang, frist),
-                durchgang == null ? gesamtfinale(t, staende) : List.of());
+                durchgang == null ? gesamtfinale(t, staende) : List.of(), amtlich);
     }
 
     /** Ende der Einspruchsfrist: Frist nach dem ersten Aushang genau dieser Liste (gesamt oder eine Startgruppe). */

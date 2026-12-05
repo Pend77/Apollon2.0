@@ -22,9 +22,11 @@ import { MonitorEinstellungKarte } from './monitor-einstellung';
       @if (u(); as u) {
         @if (zettel(); as z) {
           @if (z.blaetter.length) {
-            <section class="karte" [class.warnung-rand]="z.abweichungen">
-              <h2>Kontroll-Zettel</h2>
-              <p>{{ z.offen }} Zettel noch nicht erfasst, {{ z.abweichungen }} mit Abweichung, {{ z.ok }} geprüft.</p>
+            <section class="karte" [class.warnung-rand]="z.beanstandet">
+              <h2>Zettel</h2>
+              <p>{{ z.offen }} Zettel noch nicht erfasst, {{ z.unterschrift }} ohne Unterschrift, {{ z.amtlich }} amtlich.
+                @if (z.beanstandet) { {{ z.beanstandet }} beanstandet. }
+                Ergebnisse ohne erfassten und unterschriebenen Zettel sind vorläufig.</p>
               <a class="knopf haupt" [routerLink]="['/turnier', turnier(), 'zettel']">Zettel erfassen und vergleichen</a>
             </section>
           }

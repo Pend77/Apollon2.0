@@ -124,6 +124,7 @@ class DbsvTurnierTest {
         for (int i = 0; i < namen.length; i++) {
             for (int d = 1; d <= 2; d++) t.ergebnis(namen[i], d, ringe[i][d - 1], 10, 5);
         }
+        t.amtlich();
         String gs = t.json(t.basis + "/gleichstaende");
         assertEquals(1, (int) JsonPath.read(gs, "$.klassen.length()"));
         assertEquals("GESAMT", JsonPath.read(gs, "$.klassen[0].wettbewerb"));

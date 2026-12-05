@@ -52,6 +52,20 @@ public class Ergebnis {
     @Column(name = "zettel_von") private String zettelVon;
     @Column(name = "zettel_am") private LocalDateTime zettelAm;
 
+    /** Summe, wie sie auf dem Zettel steht, und die Pfeile des Zettels, falls eingetippt (07 D1). zettelRinge ist die gültige Summe. */
+    @Column(name = "zettel_summe") private Integer zettelSumme;
+    @Column(name = "zettel_pfeile") private String zettelPfeile;
+    @Column(name = "unterschrift_schuetze", nullable = false) private boolean unterschriftSchuetze;
+    @Column(name = "unterschrift_schreiber", nullable = false) private boolean unterschriftSchreiber;
+    @Column(nullable = false) private boolean beanstandet;
+    /** Werte des Tablets, bevor der Zettel sie ersetzt hat. Nur zur Anzeige im Büro. */
+    @Column(name = "tablet_ringe") private Integer tabletRinge;
+    @Column(name = "tablet_zaehler1") private Integer tabletZaehler1;
+    @Column(name = "tablet_zaehler2") private Integer tabletZaehler2;
+    @Column(name = "tablet_zaehler3") private Integer tabletZaehler3;
+    /** Hinweis aus der Übernahme alter Daten (V26), verschwindet mit dem nächsten Zettel. */
+    @Column(name = "zettel_hinweis") private String zettelHinweis;
+
     @Column(name = "erfasst_von")
     private String erfasstVon;
 
@@ -114,11 +128,6 @@ public class Ergebnis {
                 zettelZaehler2, zettelZaehler3 == null ? 0 : zettelZaehler3);
     }
 
-    /** Kontrolle nötig, wenn elektronisch Pfeil für Pfeil erfasst wurde. */
-    public boolean braucheZettel() {
-        return pfeile != null;
-    }
-
     public de.apollon.domain.model.Ergebnis wert() {
         return new de.apollon.domain.model.Ergebnis(ringe, zaehler1, zaehler2, zaehler3);
     }
@@ -129,4 +138,68 @@ public class Ergebnis {
     public int getVersion() { return version; }
     public LocalDateTime getErfasstAm() { return erfasstAm; }
     public String getErfasstVon() { return erfasstVon; }
+
+    // ---- Papierzettel führt (07 D1)
+
+    /** Status nach Zettel, Unterschriften und Beanstandung. */
+    public de.apollon.domain.zettel.Ergebnisstatus status() {
+        return de.apollon.domain.zettel.Ergebnisstatus.ermittle(zettelRinge != null, unterschriftSchuetze,
+                unterschriftSchreiber, beanstandet);
+    }
+
+    /** Zettel neu erfassen: Werte und Unterschriften des Zettels entfallen, das Ergebnis bleibt bis zum neuen Zettel. */
+    public void zettelVerwerfen() {
+        zettelRinge = null;
+        zettelZaehler1 = null;
+        zettelZaehler2 = null;
+        zettelZaehler3 = null;
+        zettelSumme = null;
+        zettelPfeile = null;
+        zettelVon = null;
+        zettelAm = null;
+        unterschriftSchuetze = false;
+        unterschriftSchreiber = false;
+    }
+
+    /** Summe und Pfeile, wie sie auf dem Zettel stehen. */
+    public void zettelRohSetzen(Integer summe, java.util.List<String> pfeile) {
+        this.zettelSumme = summe;
+        this.zettelPfeile = pfeile == null || pfeile.isEmpty() ? null : String.join(",", pfeile);
+        this.zettelHinweis = null;
+    }
+
+    public java.util.List<String> zettelPfeile() {
+        return zettelPfeile == null ? null : java.util.List.of(zettelPfeile.split(","));
+    }
+
+    public Integer getZettelSumme() { return zettelSumme; }
+
+    /** Merkt sich die Werte des Tablets, bevor der Zettel sie zum ersten Mal ersetzt. */
+    public void tabletMerken() {
+        if (tabletRinge != null) return;
+        tabletRinge = ringe;
+        tabletZaehler1 = zaehler1;
+        tabletZaehler2 = zaehler2;
+        tabletZaehler3 = zaehler3;
+    }
+
+    /** Was das Tablet erfasst hatte. Ohne Ersatz durch den Zettel das aktuelle Ergebnis. */
+    public de.apollon.domain.model.Ergebnis tablet() {
+        return tabletRinge == null ? wert()
+                : new de.apollon.domain.model.Ergebnis(tabletRinge, tabletZaehler1, tabletZaehler2, tabletZaehler3);
+    }
+
+    public void unterschriften(boolean schuetze, boolean schreiber) {
+        this.unterschriftSchuetze = schuetze;
+        this.unterschriftSchreiber = schreiber;
+    }
+
+    public void beanstanden(boolean ja) {
+        this.beanstandet = ja;
+    }
+
+    public boolean isUnterschriftSchuetze() { return unterschriftSchuetze; }
+    public boolean isUnterschriftSchreiber() { return unterschriftSchreiber; }
+    public boolean isBeanstandet() { return beanstandet; }
+    public String getZettelHinweis() { return zettelHinweis; }
 }

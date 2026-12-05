@@ -19,9 +19,11 @@ import org.springframework.web.bind.annotation.RestController;
 class AenderungController {
 
     private final AenderungService service;
+    private final de.apollon.server.abschluss.ErgebnisService ergebnisse;
 
-    AenderungController(AenderungService service) {
+    AenderungController(AenderungService service, de.apollon.server.abschluss.ErgebnisService ergebnisse) {
         this.service = service;
+        this.ergebnisse = ergebnisse;
     }
 
     /** Alle Einträge mit dem Ergebnis der Prüfkette. Gefiltert wird in der Oberfläche. */
@@ -30,10 +32,13 @@ class AenderungController {
         return service.protokoll(turnierId);
     }
 
-    /** "Wird diese Liste ausgehängt?" Ja. Ohne Startgruppe gilt es für die Gesamtliste. */
+    /**
+     * "Wird diese Liste ausgehängt?" Ja. Ohne Startgruppe gilt es für die Gesamtliste. Der Aushang merkt sich, ob die
+     * Liste amtlich war. Nur dann beginnt die Einspruchsfrist vor Stechen und Finale (07 D1, 04_Offene_Fragen Nr. 39).
+     */
     @PostMapping("/aushang")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void aushang(@PathVariable long turnierId, @RequestParam(required = false) Integer durchgang) {
-        service.aushang(turnierId, durchgang);
+        service.aushang(turnierId, durchgang, ergebnisse.ergebnisse(turnierId, durchgang).amtlich());
     }
 }

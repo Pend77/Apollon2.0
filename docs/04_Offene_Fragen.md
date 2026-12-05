@@ -100,3 +100,14 @@ Grundlage ist `07_Neue_Anforderungen.md`. Die Spalte Aufgabe verweist auf die Au
 | 27 | Apache POI in `apollon-server/pom.xml` aufnehmen, wenn E2 gebaut wird | offen |
 | 30 | Ligaordnung des DSB und des Landesverbands beschaffen | offen, Aufgabe des Anwenders |
 | 32 | DBSV fragen, von welchem Pflock U10 im Feld schießt | offen, Aufgabe des Anwenders |
+
+## Entscheidungen der sechsten Runde (05.12.2026)
+
+| Nr. | Aufgabe | Frage | Entscheidung |
+|---|---|---|---|
+| 37 | D1 | Darf das Büro einen Zettel trotz fehlender Unterschrift annehmen? | Nein. Ohne beide Unterschriften (Schütze und Schreiber) wird das Ergebnis nie amtlich. Der Zettel geht zur Unterschrift zurück. Das Büro kann nur „Zettel fehlt oder nicht unterschrieben“ festhalten (`BEANSTANDET`). |
+| 38 | D3 | Darf die nächste Finalrunde mit einem vorläufigen Sieger beginnen? | Nein. Die nächste Runde erst, wenn das Match amtlich ist (Zettel erfasst und von allen unterschrieben). Ändert der Zettel später den Sieger, warnt W7 und das Büro entscheidet mit Begründung. |
+| 39 | D1, D3 | Aushangfrist vor Stechen und Finale | Das amtliche Ergebnis der Qualifikation muss eine Frist lang aushängen, damit Einsprüche möglich sind. Erst danach sind Stechen, Los und „Finale erstellen“ möglich. Die Frist kommt aus dem Regelwerk: DSB 20 Minuten (SpO 6.3.6.1.7), WA 5 Minuten (Book 2, 3.12.3.1), DBSV 15 Minuten (WKO 1.10.4), IFAA 60 Minuten (DFBV 9.6). Ohne Angabe 15 Minuten. Das Büro kann sie je Turnier ändern. Sie beginnt mit dem Aushang einer amtlichen Liste (Nr. 33), eine vorläufige Liste zählt nicht. |
+| 40 | D3 | Gilt die Frist auch zwischen den Finalrunden? | Nein. Zwischen den Finalrunden reicht ein amtliches Match. |
+
+Nr. 34 nennt noch „Zettel mit „Tablet gilt““. Seit D1 gibt es „Tablet gilt“ nicht mehr, bei Abweichung gilt immer der Zettel.

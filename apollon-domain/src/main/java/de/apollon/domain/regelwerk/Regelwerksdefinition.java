@@ -62,6 +62,19 @@ public interface Regelwerksdefinition {
     }
 
     /**
+     * Wie lange die amtliche Ergebnisliste der Qualifikation aushängt, bevor Stechen, Los und Finale möglich sind
+     * (04_Offene_Fragen Nr. 39). Das Büro kann sie je Turnier ändern. Ohne Regel im Regelwerk 15 Minuten.
+     */
+    default java.time.Duration aushangfrist() {
+        return java.time.Duration.ofMinutes(15);
+    }
+
+    /** Welche Summe bei einem Summenfehler auf dem Papierzettel gilt (07 D1). Standard ist die niedrigere. */
+    default de.apollon.domain.zettel.Zettelregel zettelregel(Runde runde) {
+        return de.apollon.domain.zettel.Zettelregel.NIEDRIGERE_SUMME;
+    }
+
+    /**
      * Schlüssel der Mannschaftsgruppe: Alle Schützen einer Mannschaft brauchen denselben. Standard ist dieselbe
      * Wettkampfklasse (DSB SpO 0.7.2.2).
      */

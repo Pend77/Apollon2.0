@@ -1,5 +1,6 @@
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\db\migration\V14__teamfinale.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\db\migration\V17__aenderung_uebernahme.java
+C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\db\migration\V27__papierzettel_vermerk.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\ablauf\FortschrittService.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\abschluss\ErgebnislistePdf.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\abschluss\ErgebnisService.java
@@ -33,6 +34,7 @@ C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\e
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\ergebnis\ErgebnisProtokoll.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\ergebnis\ErgebnisProtokollRepository.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\ergebnis\ErgebnisRepository.java
+C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\ergebnis\Freigabe.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\ergebnis\Gesamtfinale.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\ergebnis\Teamauswertung.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\ergebnis\ZettelService.java

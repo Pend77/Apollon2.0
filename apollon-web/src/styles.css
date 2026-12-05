@@ -543,12 +543,20 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
   display: flex; flex-direction: column; gap: 0.1rem; align-items: flex-start; padding: 0.6rem 0.8rem; min-height: 72px;
   font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: var(--radius); border: 2px solid var(--farbe-rand); background: var(--farbe-flaeche);
 }
-.zettelkachel.status-ok { background: #e3f3e6; border-color: var(--ampel-gruen); }
-.zettelkachel.status-abweichung { background: var(--farbe-fehler-hell); border-color: var(--farbe-fehler); }
+.zettelkachel.status-amtlich { background: #e3f3e6; border-color: var(--ampel-gruen); }
+.zettelkachel.status-unterschrift { background: #fff4d6; border-color: var(--ampel-gelb); }
+.zettelkachel.status-beanstandet { background: var(--farbe-fehler-hell); border-color: var(--farbe-fehler); }
 .zettelkachel.gewaehlt { box-shadow: 0 0 0 3px var(--farbe-haupt); }
 .dialog.breit { width: min(760px, calc(100vw - 2rem)); }
 .vergleich { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: center; }
 .vergleich .stimmt { color: var(--ampel-gruen); font-weight: 700; }
+.unterschriften { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; margin-top: 0.4rem; }
+.unterschriften label { display: flex; gap: 0.4rem; align-items: center; }
+.zettel-status { font-size: 0.85em; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid var(--farbe-rand); }
+.zettel-status.amtlich { border-color: var(--ampel-gruen); }
+.zettel-status.beanstandet { border-color: var(--farbe-fehler); }
+.zettelpfeile { width: 100%; }
+.vorlaeufig { font-style: italic; }
 .warnung-rand { border-color: var(--farbe-fehler); }
 .turnierzeile { display: flex; align-items: center; gap: 1rem; }
 .turnierzeile .karte { flex: 1; }
@@ -625,3 +633,4 @@ select.klein { min-height: 40px; width: auto; font-size: 0.85rem; }
 /* Landesflagge mit Kürzel (07 C5) */
 .flagge { display: inline-flex; align-items: center; gap: 0.3em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .flagge img { width: 1.35em; height: auto; aspect-ratio: 4 / 3; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15); }
+.frist input.kurz { width: 5em; margin-left: 0.4rem; }

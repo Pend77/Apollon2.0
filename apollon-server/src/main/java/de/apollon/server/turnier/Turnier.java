@@ -73,6 +73,9 @@ public class Turnier {
 
     /** Schützen starten für verschiedene Länder, dann zeigen Listen und Monitor die Flaggen (07 C5). */
     private boolean international;
+
+    /** Einspruchsfrist vor Stechen und Finale in Minuten (04_Offene_Fragen Nr. 39). null = Vorgabe des Regelwerks. */
+    private Integer aushangfrist;
     private boolean mannschaften;
 
     /** Schlüssel aus {@link Mannschaftsregel#ALLE}, nur gesetzt wenn Mannschaften geschossen werden. */
@@ -236,6 +239,13 @@ public class Turnier {
     public void setEbene(Ebene ebene) { this.ebene = ebene; }
     public boolean isInternational() { return international; }
     public void setInternational(boolean international) { this.international = international; }
+
+    /** Frist des Turniers, sonst die des Regelwerks (07 D1). */
+    public java.time.Duration aushangfrist() {
+        return aushangfrist != null ? java.time.Duration.ofMinutes(aushangfrist) : regeln().aushangfrist();
+    }
+    public Integer getAushangfrist() { return aushangfrist; }
+    public void setAushangfrist(Integer minuten) { this.aushangfrist = minuten; }
     /** Land des Schützen nach IOC, nur bei internationalen Turnieren, sonst null (07 C5). */
     public String nation(de.apollon.server.stamm.Schuetze s) { return international ? s.getNation() : null; }
 

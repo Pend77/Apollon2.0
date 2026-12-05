@@ -46,6 +46,21 @@ public final class Begruendungspflicht {
         return Stufe.KEINE;
     }
 
+    /**
+     * Hing eine Liste aus, die den bisherigen Wert zeigte? Nur dann ist eine Änderung eine Korrektur der ausgehängten
+     * Liste (04_Offene_Fragen Nr. 34). Seit 07 D1 hängt die amtliche Liste der Qualifikation aus, bevor Stechen, Los
+     * und Finale möglich sind. Diese Entscheidungen standen deshalb erst auf einer Liste, die nach ihnen aushing.
+     *
+     * @param art             was geändert wird
+     * @param letzteAenderung wann dieser Wert zuletzt gesetzt wurde, null wenn unbekannt
+     * @param aushaenge       Zeitpunkte der passenden Aushänge (Startgruppe des Betroffenen oder Gesamtliste)
+     */
+    public static boolean ausgehaengt(Aenderungsart art, java.time.LocalDateTime letzteAenderung,
+                                      java.util.Collection<java.time.LocalDateTime> aushaenge) {
+        if (!art.nachDerQualifikation() || letzteAenderung == null) return !aushaenge.isEmpty();
+        return aushaenge.stream().anyMatch(a -> a.isAfter(letzteAenderung));
+    }
+
     /** Wirft {@link Fehlt}, wenn Begründung oder Bestätigung fehlen. */
     public static void pruefe(Stufe stufe, String grund, boolean bestaetigt) {
         boolean ohneGrund = grund == null || grund.isBlank();

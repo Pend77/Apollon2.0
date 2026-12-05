@@ -61,7 +61,7 @@ import { startanzeige } from './zeit';
                   <table>
                     <tbody>
                       @for (z of k.zeilen; track $index) {
-                        <tr [class.offen]="!z.vollstaendig">
+                        <tr [class.offen]="!z.vollstaendig" [class.vorlaeufig]="z.vorlaeufig">
                           <td class="rang">{{ z.platz ?? '' }}</td>
                           <td class="wechsel">@if (z.trend) { <app-trend [trend]="z.trend" [plaetze]="z.plaetzeVeraendert" /> }</td>
                           <td class="name">{{ z.name }}@if (z.nation) { <app-flagge [nation]="z.nation" [flagge]="z.flagge" /> }<span>{{ z.verein ?? '' }}</span></td>
@@ -73,6 +73,7 @@ import { startanzeige } from './zeit';
                   </table>
                 </section>
               }
+            @if (vorlaeufig()) { <p class="monitor-legende"><span class="vorlaeufig">Kursiv</span> = vorläufig, der Zettel ist noch nicht unterschrieben erfasst.</p> }
             </div>
           }
         }
@@ -95,6 +96,8 @@ export class Monitor implements OnDestroy {
   /** ?durchgang=2 zeigt nur diese Startgruppe. */
   readonly durchgang = input<string>('');
   protected readonly m = signal<MonitorDaten | null>(null);
+  /** Gibt es vorläufige Ergebnisse? Dann erklärt eine Legende die kursive Schrift. */
+  protected readonly vorlaeufig = computed(() => (this.m()?.klassen ?? []).some((k) => k.zeilen.some((z) => z.vorlaeufig)));
   protected readonly fehler = signal<string | null>(null);
   /** Uhr dieses Geräts beim letzten Empfang. Die Serverzeit gilt für genau diesen Moment. */
   private readonly empfangen = signal(Date.now());

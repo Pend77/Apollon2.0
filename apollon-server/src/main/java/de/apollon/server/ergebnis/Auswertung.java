@@ -32,8 +32,12 @@ public class Auswertung {
      *
      * @param distanzen Distanz-Nummer zu Ergebnis
      * @param unfertig Distanzen, in denen noch nicht alle Pfeile eingegeben sind (Zwischenstand)
+     * @param beanstandet true, wenn ein Zettel beanstandet ist (07 D1). Das Ergebnis zählt dann nicht, der Teilnehmer
+     *                    bekommt keinen Platz und nimmt an Stechen und Finale nicht teil.
+     * @param vorlaeufig  true, wenn mindestens ein Ergebnis noch nicht amtlich ist (Anzeige „vorläufig“)
      */
-    public record Stand(Teilnehmer teilnehmer, int soll, Map<Integer, Ergebnis> distanzen, java.util.Set<Integer> unfertig) {
+    public record Stand(Teilnehmer teilnehmer, int soll, Map<Integer, Ergebnis> distanzen, java.util.Set<Integer> unfertig,
+                        boolean beanstandet, boolean vorlaeufig) {
         public boolean vollstaendig() {
             return distanzen.size() - unfertig.size() >= soll;
         }
@@ -85,8 +89,17 @@ public class Auswertung {
         alle.forEach(x -> vorgabe.put(x.getId(), Auflagen.rundenvorgabe(x)));
         Map<Long, Map<Integer, Ergebnis>> jeTeilnehmer = new HashMap<>();
         Map<Long, java.util.Set<Integer>> unfertig = new HashMap<>();
+        java.util.Set<Long> beanstandet = new java.util.HashSet<>();
+        java.util.Set<Long> vorlaeufig = new java.util.HashSet<>();
         for (var e : ergebnisse.imTurnier(turnierId)) {
             long id = e.getTeilnehmer().getId();
+            // Papierzettel führt (07 D1): ein beanstandetes Ergebnis zählt nicht
+            var status = e.status();
+            if (status == de.apollon.domain.zettel.Ergebnisstatus.BEANSTANDET) {
+                beanstandet.add(id);
+                continue;
+            }
+            if (status != de.apollon.domain.zettel.Ergebnisstatus.AMTLICH) vorlaeufig.add(id);
             jeTeilnehmer.computeIfAbsent(id, k -> new TreeMap<>()).put(e.getDistanz(), e.wert());
             // Pfeilzahl je Teilnehmer, nicht die des ersten im Turnier
             var r = vorgabe.get(id);
@@ -99,7 +112,8 @@ public class Auswertung {
         for (Teilnehmer x : alle) {
             if (x.isAbmeldungEinzel()) continue;
             out.put(x.getId(), new Stand(x, distanzen(x), jeTeilnehmer.getOrDefault(x.getId(), Map.of()),
-                    unfertig.getOrDefault(x.getId(), java.util.Set.of())));
+                    unfertig.getOrDefault(x.getId(), java.util.Set.of()), beanstandet.contains(x.getId()),
+                    vorlaeufig.contains(x.getId())));
         }
         return out;
     }
@@ -133,7 +147,7 @@ public class Auswertung {
             distanzen.put(d, Pfeilwertung.werte(r, d, p).ergebnis());
             if (p.size() < r.distanz(d).pfeileProDistanz()) unfertig.add(d);
         });
-        return new Stand(s.teilnehmer(), s.soll(), distanzen, unfertig);
+        return new Stand(s.teilnehmer(), s.soll(), distanzen, unfertig, s.beanstandet(), s.vorlaeufig());
     }
 
     /**

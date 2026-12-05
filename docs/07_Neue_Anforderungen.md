@@ -1,6 +1,6 @@
 # Neue Anforderungen (Anweisungen für Claude Code)
 
-Stand 04.12.2026. Grundlage ist die Anforderungsliste des Anwenders vom 04.12.2026 und der Code mit Flyway V1 bis V15.
+Stand 05.12.2026. Grundlage ist die Anforderungsliste des Anwenders vom 04.12.2026 und der Code mit Flyway V1 bis V15. Phase D am 05.12.2026 um Papierzettel, Finalzettel und Finalerfassung erweitert (Stand des Codes dann V25). Die Entscheidungen stehen in `04_Offene_Fragen.md` Nr. 20 bis 36.
 Die Regelwerksdaten stehen in `08_Regelwerke.md`.
 
 Entscheidungen des Anwenders vom 04.12.2026:
@@ -41,6 +41,9 @@ Es gelten die Regeln aus `CLAUDE.md` und `06_Umsetzung_Review.md`. Zusätzlich:
 | 14 | Daten speichern: Rekorde, Ergebnisse, Turniere, Turnierkonzepte, Personen | **teilweise**. Schützen und Vereine sind dauerhafter Stamm, Turniere mit Ergebnissen bleiben bis zum Löschen. Es fehlen Turniervorlagen, Kopieren eines Turniers und das modulare Turnier | Aufgabe G |
 | 15 | Landesflagge bei internationalen Turnieren auf Monitor und Papier | **fehlt**. Der Schütze hat kein Feld für die Nation | Aufgabe C5 |
 | 16 | Eigene Webseite mit Download und Anleitungen | **entfällt** nach Entscheidung. Ersetzt durch Hilfe im Programm | Aufgabe J |
+| 17 | Der unterschriebene Papierzettel ist führend vor dem elektronischen Ergebnis (Nachtrag 05.12.2026) | **teilweise**. Die Zettelkontrolle (`ergebnis/ZettelService`) erfasst den Zettel blind und vergleicht. Bei Abweichung darf das Büro aber „Tablet gilt“ wählen. Unterschriften werden nicht erfasst, vorläufige und amtliche Ergebnisse werden nicht unterschieden | Aufgabe D1 |
+| 18 | Schießzettel für das Finale (Nachtrag 05.12.2026) | **fehlt**. „Matchzettel drucken“ in W7 druckt nur die Seite über den Browser | Aufgabe D2 |
+| 19 | Vollständige Erfassung der Finals im Satzmodus (Nachtrag 05.12.2026) | **teilweise**. `Finalmatch` speichert nur Summen je Satz bzw. Passe (`passen_a`, `passen_b`) und den Stechpfeil als Text. Eingabe nur im Büro in W7, keine Pfeile, kein Tablet, kein Zettelabgleich | Aufgabe D3 |
 
 Grundlage für mehrere Aufgaben (E3, F, A2, D) ist PDF. OpenPDF ist freigegeben, aber noch nicht eingebunden (Aufgabe A1).
 
@@ -51,7 +54,7 @@ Grundlage für mehrere Aufgaben (E3, F, A2, D) ist PDF. OpenPDF ist freigegeben,
 | A Grundlagen | A1 PDF, A2 Änderungshistorie, A3 Designsystem | Alle späteren Seiten nutzen PDF, Protokoll und das neue Design |
 | B Regelwerke | B1 bis B7 | Größter Umbau im Fachkern. Alles Spätere soll schon regelwerksneutral gebaut werden |
 | C Liveanzeige | C1 bis C5 | Sichtbarster Nutzen am Turniertag |
-| D Finale live | D1, D2 | baut auf C auf |
+| D Papier führt, Finale | D1 bis D5 | D1 ändert die Zettelkontrolle für alle Runden. D2 und D3 bauen darauf auf, D4 und D5 brauchen die Daten aus D3 |
 | E Weitermeldung | E1 bis E3 | |
 | F Rekorde | F1 bis F3 | braucht B (Rekord je Regelwerk) und A1 |
 | G Vorlagen | G1, G2 | |
@@ -282,9 +285,105 @@ Heute springt der Monitor seitenweise. Gewünscht ist ein ruhiges Laufen.
 
 ---
 
-# Phase D: Finale live
+# Phase D: Papier führt, Finale erfassen und live zeigen
 
-## Aufgabe D1: Öffentlicher Finalbaum
+Nachtrag vom 05.12.2026. Vorgabe des Anwenders: **Der gedruckte, unterschrieben zurückgegebene Schießzettel ist das führende Dokument. Das elektronische Ergebnis ist nur vorläufig.** Das gilt für Qualifikation und Finale, für alle Regelwerke.
+
+Grundlage in den Regelwerken:
+- World Archery Book 3, 12.1.1 und 12.4.1: Bei Abweichung zwischen elektronischem und Papierzettel gilt der Papierzettel. Summenfehler: Ist die Summe auf dem Zettel niedriger als die richtige Summe, gilt die niedrigere. Ist sie höher, gilt die richtige Summe. Eine fehlende Unterschrift darf der Veranstalter beanstanden.
+- DBSV WKO 1.6.7: Bei Abweichung gilt die handschriftliche Wertungskarte. Bei Unstimmigkeit im Gesamtergebnis gilt das niedrigere. Offensichtliche Fehler darf der Veranstalter berichtigen. Nicht unterschriebene Karten muss er nicht annehmen.
+- DSB SpO und DFBV: Vor dem Bau die Abschnitte zu Schießzettel bzw. Scorecard lesen und in `05_SpO_Regeln.md` bzw. `08_Regelwerke.md` eintragen. Sagen sie nichts anderes, gilt die Regel des Anwenders oben.
+
+## Aufgabe D1: Der Papierzettel ist führend
+
+**Heute:** `ZettelService` erfasst den Zettel blind und vergleicht. Bei Abweichung wählt das Büro `Gilt.ZETTEL` oder `Gilt.TABLET`.
+
+**Neu:**
+
+1. **„Tablet gilt“ entfällt.** Bei einer Abweichung gilt immer der Zettel. Hat das Büro nur falsch abgetippt, gibt es stattdessen „Zettel neu erfassen“: Der Zettel wird noch einmal blind eingegeben, der alte Eintrag bleibt im Protokoll (A2).
+2. **Status je Ergebnis** (Fachkern, Enum `Ergebnisstatus`):
+   - `VORLAEUFIG`: nur elektronisch erfasst (Tablet oder Pfeileingabe).
+   - `ZETTEL_ERFASST`: Zettel im Büro abgetippt, aber Unterschrift fehlt.
+   - `AMTLICH`: Zettel erfasst und unterschrieben. Nur dann zählt das Ergebnis für Stechen, Setzliste, Finale, Rekorde und die amtliche Ergebnisliste.
+   - `BEANSTANDET`: Zettel fehlt oder ist nicht unterschrieben und das Büro hat das festgehalten.
+3. **Unterschriften erfassen.** Bei der Zettelerfassung je Zeile zwei Haken: „Schütze hat unterschrieben“ und „Schreiber hat unterschrieben“. Die Fragen stehen so in der Oberfläche. Fehlt eine Unterschrift, zeigt Apollon „Zettel zur Unterschrift zurückgeben“.
+4. **Fehlende Unterschrift annehmen.** Das Büro kann einen Zettel trotz fehlender Unterschrift annehmen, nur mit Begründung, protokolliert. **(Entscheidung)** Soll das erlaubt sein oder bleibt das Ergebnis dann gesperrt? Vorschlag: erlaubt mit Begründung, weil WA und DBSV dem Veranstalter die Wahl lassen.
+5. **Summenfehler auf dem Zettel** nach Regelwerk, im Fachkern als `Zettelregel` je Regelwerk:
+   - WA: Summe auf dem Zettel niedriger als die Summe der Pfeilwerte, dann gilt die Zettelsumme. Höher, dann gilt die Summe der Pfeilwerte.
+   - DBSV: Es gilt die niedrigere Summe. Offensichtliche Fehler darf das Büro mit Begründung berichtigen.
+   - DSB und DFBV nach dem, was die Abschnitte oben ergeben.
+   Dazu erfasst die Zettelmaske neben den Zählern auch die Summe, wie sie auf dem Zettel steht, getrennt von der Summe der Pfeilwerte, falls die Pfeile eingetippt werden.
+6. **Vorläufig sichtbar machen.**
+   - Monitor und Live-Ergebnisse markieren vorläufige Ergebnisse dezent (z. B. kursiv mit dem Hinweis „vorläufig“ in der Legende).
+   - Die Ergebnisliste heißt „Vorläufige Ergebnisliste“, solange nicht alle Ergebnisse der Liste amtlich sind. Erst dann „Ergebnisliste“. Der Aushang (A2) merkt sich, ob eine vorläufige oder eine amtliche Liste aushing.
+   - Station 5 der Ablaufleiste ist erst grün, wenn alle Ergebnisse amtlich sind.
+7. **Stechen und Finale nur mit amtlichen Ergebnissen.** W6 zeigt Gleichstände schon vorläufig an, Stechen, Los und „Finale erstellen“ sind aber erst möglich, wenn alle Ergebnisse der Klasse amtlich sind. Die Meldung nennt die fehlenden Scheiben.
+8. **Ohne Tablets** ist der Papierzettel ohnehin die einzige Quelle. Das Ergebnis wird mit der Erfassung `ZETTEL_ERFASST` und mit den Unterschriften `AMTLICH`.
+9. **Alte Daten.** Migration: Ergebnisse mit erfasstem und übereinstimmendem Zettel werden `AMTLICH` (die Unterschrift gilt als gegeben, Vermerk im Protokoll). Entscheidungen „Tablet gilt“ aus der Vergangenheit bleiben im Protokoll stehen, das Ergebnis wird `ZETTEL_ERFASST` mit Hinweis.
+10. Gilt auch für Feld, Wald und 3D (Eingabeart „Treffer nach Pfeil“ aus B3) und für Mannschaften.
+
+**Tests:**
+- Fachkern: `Zettelregel` WA Zettelsumme 280 bei Pfeilsumme 285 ergibt 280, Zettelsumme 290 bei 285 ergibt 285. DBSV 290 bei 285 ergibt 285.
+- Server: Abweichung Tablet 285, Zettel 283, ergibt 283 ohne Wahlmöglichkeit. „Tablet gilt“ ist über die API nicht mehr möglich.
+- Server: Ohne Unterschrift bleibt das Ergebnis `ZETTEL_ERFASST`, W6 lässt kein Stechen zu. Annehmen ohne Begründung wird abgewiesen.
+- Server: Ergebnisliste heißt „Vorläufige Ergebnisliste“, bis das letzte Ergebnis amtlich ist.
+
+## Aufgabe D2: Schießzettel für das Finale
+
+**Ziel.** Für jedes Match ein gedruckter Schießzettel, den Schützen bzw. Mannschaften und Schreiber ausfüllen und unterschreiben. Er ist nach D1 das führende Dokument.
+
+1. Neue Drucksache `FINALZETTEL` in `DruckService.Dokument` und als PDF mit OpenPDF (A1). Ein A4-Blatt je Match, beide Seiten des Matches auf einem Blatt.
+2. **Kopf:** Turnier, Datum, Klasse und Wettbewerb (Einzel, Mannschaft, Mixed, Gesamtfinale DBSV), Runde mit Namen (1/16-Finale, Achtelfinale, Viertelfinale, Halbfinale, Bronze, Gold), Match-Nummer, Scheibe, geplante Uhrzeit, QR-Codes aus D5.
+3. **Je Seite des Matches:** Name, Verein, Setzplatz, Nation bei internationalem Turnier (C5). Bei Mannschaften die Mitglieder mit einem Kürzelfeld je Pfeil, damit erkennbar ist, wer welchen Pfeil geschossen hat.
+4. **Zeilen je Satz bzw. Passe** nach dem Matchformat des Regelwerks (`Matchformat`, `Finalregel`):
+   - Satzsystem: je Satz die Pfeilfelder, Satzsumme, Satzpunkte, Stand der Satzpunkte.
+   - Kumulativ (Compound): je Passe die Pfeilfelder, Passensumme, laufende Summe.
+   - Mannschaft 6 Pfeile, Mixed 4 Pfeile je Satz.
+   - DBSV-Gesamtfinale (Feld, Wald, 3D): 4 Zeilen, eine je Stand mit einem Pfeil, laufende Summe.
+   - WA Feld und 3D: 6 Ziele (Elimination) bzw. 4 Ziele (Finale) mit 3 bzw. 2 Pfeilen.
+   - Die Zahl der Felder richtet sich nach dem Format, nicht fest nach Halle oder Freiluft.
+5. **Stechen:** eigene Zeile mit Pfeilwert, bei Mannschaften je Mitglied. Dazu das Feld „Näher am Zentrum“ zum Ankreuzen und ein Feld für den Abstand, falls gemessen wird.
+6. **Fuß:** Sieger, Endstand, Unterschrift Schütze bzw. Mannschaftsführer A, Unterschrift Schütze bzw. Mannschaftsführer B, Unterschrift Schreiber oder Kampfrichter.
+7. **Druckwege:**
+   - „Alle Zettel dieser Runde drucken“ in W7. Sobald eine Runde vollständig amtlich ist (D3), bietet W7 die Zettel der nächsten Runde mit eingetragenen Namen an.
+   - Leerzettel ohne Namen für Runden, deren Paarungen noch nicht feststehen.
+   - Anzahl je Match wie bei den Schießzetteln der Qualifikation: Papier allein zwei Exemplare, mit Tablet eines (WA Book 3, 12.1.1: zwei Zettel, einer darf elektronisch sein).
+8. Der bisherige Knopf „Matchzettel drucken“ in W7 wird durch diese Drucksache ersetzt.
+
+**Tests:** Zettel Recurve Einzel hat 5 Satzzeilen zu 3 Feldern, Compound 5 Passen zu 3 Feldern, Recurve Mannschaft 4 Sätze zu 6 Feldern mit Kürzelfeld, Mixed 4 Felder, DBSV-Gesamtfinale 4 Zeilen zu 1 Feld. PDF enthält beide Namen, die Runde und drei Unterschriftsfelder.
+
+## Aufgabe D3: Erfassung der Finals im Satzmodus
+
+**Ziel.** Jedes Match wird Pfeil für Pfeil erfasst, auf dem Tablet an der Scheibe und vom unterschriebenen Zettel im Büro. Satzpunkte, Summen, Stechen und Sieger rechnet der Fachkern. Der Zettel ist führend (D1).
+
+**Fachkern:**
+1. `finale/Matchwertung` rechnet aus Pfeilen statt aus Summen: je Satz die Summe, Satzpunkte (2, 1, 0), Stand, Ende des Matches (Sieg bei 6 bzw. 5, nach allen Passen kumulativ), Stechen nötig ja oder nein. Für alle Finalregeln aus B: Satzsystem, kumulativ, Mannschaft, Mixed, DBSV-Gesamtfinale, WA Feld und 3D.
+2. Eingabe bricht ab, sobald das Match entschieden ist. Weitere Sätze werden nicht mehr angeboten.
+3. Stechen: Einzel ein Pfeil, Mannschaft ein Pfeil je Mitglied (Summe, dann bester, dann zweitbester Pfeil nach WA 12.5.2 bzw. Regel des Regelwerks). Bei gleichem Wert entscheidet die Angabe „näher am Zentrum“. Ohne diese Angabe ist das Match nicht entschieden.
+4. Pfeilwerte je Auflage aus der `Rundenvorgabe` des Finals (z. B. Compound nur Innen-10, Spot 10 bis 6).
+
+**Server:**
+1. Migration: Tabelle `finalpfeil(finalmatch_id, seite, satz, pfeil, wert, mitglied_id, quelle)` mit `quelle` `TABLET` oder `ZETTEL`. Dazu an `finalmatch` Status (`OFFEN`, `LAEUFT`, `VORLAEUFIG`, `ZETTEL_ERFASST`, `AMTLICH`, `BEANSTANDET`) und die Unterschriften wie in D1. Die vorhandenen Spalten `passen_a`, `passen_b`, `stechen_*` werden aus den Pfeilen berechnet. Alte Matches ohne Pfeile behalten ihre Summen als „Nur Summen“.
+2. Tablet-Eingabe `/eingabe/:id/finale/:match` (QR auf dem Finalzettel, D5): beide Seiten des Matches, Satz für Satz, mit `@Version` gegen gleichzeitige Eingabe. Nach jedem Satz zeigt das Tablet den Stand der Satzpunkte.
+3. Zettelerfassung im Büro für Finals wie in der Qualifikation: blind abtippen, vergleichen, bei Abweichung gilt der Zettel, Unterschriften abhaken.
+4. **„Nur Summen“** bleibt als Ausweg: Satzsummen statt Pfeilen. Dann rechnet der Fachkern aus den Summen.
+5. **Nächste Runde.** Der Sieger rückt im Finalbaum vorläufig nach, sobald das Match elektronisch entschieden ist, damit die Laufleiste (C4) und der Finalbaum (D4) aktuell sind. Die Zettel der nächsten Runde werden aber erst angeboten, wenn das Match amtlich ist. **(Entscheidung)** Darf die nächste Runde schon mit einem vorläufigen Sieger beginnen? Vorschlag: nein, erst nach erfasstem und unterschriebenem Zettel. Ändert der Zettel den Sieger nach Beginn der nächsten Runde, zeigt W7 eine deutliche Warnung und das Büro entscheidet mit Begründung.
+6. Endplätze (`Endplatzierung`) und Urkunden nur aus amtlichen Matches.
+
+**Angular:**
+1. W7: je Match Status, Stand und Knopf „Zettel erfassen“. Ein Match ohne Zettel ist erkennbar.
+2. Tablet: große Tasten wie bei der Qualifikation, Satz für Satz, Anzeige „Satz 3, Stand 4 : 2“. Stechen mit Pfeilwert und „Wer ist näher am Zentrum?“.
+3. Finalbaum und Monitor zeigen vorläufige Ergebnisse markiert (D1).
+
+**Tests:**
+- Fachkern: Satzsystem 28:27, 27:27, 29:26 ergibt 5:1 und noch kein Ende. Danach 26:28 und 27:28 ergibt 5:5 und Stechen. Stechen 9:9 mit „B näher“ ergibt Sieg B 6:5.
+- Fachkern: Compound 5 Passen kumulativ, Gleichstand 148:148 ergibt Stechen.
+- Fachkern: Mannschaft Stechen 27:27, bester Pfeil 10 gegen 10, zweitbester 9 gegen 8 ergibt Sieg der ersten Mannschaft.
+- Fachkern: DBSV-Gesamtfinale 4 Pfeile, Summe entscheidet, Gleichstand führt zum Stechen.
+- Server: Tablet und Zettel weichen in einem Pfeil ab, der Zettel entscheidet das Match anders als das Tablet: Sieger nach Zettel, Warnung in W7.
+- Server: Nächste Runde ist erst nach amtlichem Match freigegeben.
+
+## Aufgabe D4: Öffentlicher Finalbaum
 
 1. Neue Route `/finale/:id` (ohne Kopfleiste, nur lesend) mit allen Finalbäumen des Turniers, Auswahl der Klasse oben. Auch für Mannschaft und Mixed.
 2. Zeigt je Match Sätze oder Passen, Satzpunkte, Stechen und Sieger. Laufende Matches hervorgehoben.
@@ -292,14 +391,14 @@ Heute springt der Monitor seitenweise. Gewünscht ist ein ruhiges Laufen.
 4. In `SpaWeiterleitung` und `app.routes.ts` ergänzen. Nach der Sicherheitsaufgabe im README (Turnierleitung nur am Laptop) aus dem WLAN erreichbar.
 5. Der Monitor zeigt in der Ansicht Finale denselben Baustein.
 
-## Aufgabe D2: QR-Codes auf Schießzettel und Matchzettel
+## Aufgabe D5: QR-Codes auf Schießzettel und Finalzettel
 
 1. Jeder **Schießzettel** bekommt oben rechts einen QR-Code auf die Live-Ergebnisse seiner Klasse (`/monitor/:id?klasse=…`). Sobald die Klasse ein Finale hat, auf `/finale/:id?klasse=…`.
-2. Jeder **Matchzettel** bekommt zwei QR-Codes: Live-Finalbaum und Eingabe dieses Matches auf dem Tablet (`/eingabe/:id/finale/:match`).
+2. Jeder **Finalzettel** (D2) bekommt zwei QR-Codes: Live-Finalbaum und Eingabe dieses Matches auf dem Tablet (`/eingabe/:id/finale/:match`, gebaut in D3).
 3. Die Adresse wählt W4 wie heute aus `/api/system/adressen`.
-4. Tablet-Eingabe für Finalmatches: Satz für Satz, Pfeil für Pfeil, mit `@Version` wie bei `Finalmatch` vorhanden.
+4. Die Zugriffsregeln aus „Turnierleitung nur am Laptop“ gelten: Finalbaum und Match-Eingabe sind aus dem WLAN erreichbar, die Zettelerfassung nur am Laptop.
 
-**Tests:** Matchzettel enthält zwei Links mit der Match-ID. Eingabe eines Satzes über das Tablet erscheint im Finalbaum.
+**Tests:** Finalzettel enthält zwei Links mit der Match-ID. Eingabe eines Satzes über das Tablet erscheint im Finalbaum.
 
 ---
 
@@ -483,3 +582,5 @@ Weitere Fälle nur nach Rückfrage. Keine KI in der Wertung, im Stechen oder im 
 | H3 | Welche Liga (Ringliga oder Matchliga) und nach welcher Ligaordnung? |
 | J1 | Hilfe als Markdown mit eigenem Umwandler oder als HTML? |
 | B5 | U10 im Feld: von welchem Pflock (fehlt in WKO 7.2.2)? |
+| D1 | Darf das Büro einen Zettel ohne Unterschrift mit Begründung annehmen? |
+| D3 | Darf die nächste Finalrunde mit einem vorläufigen Sieger beginnen? |

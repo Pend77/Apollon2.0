@@ -58,13 +58,16 @@ public class GleichstandService {
      * @param groesseGeaendert true, wenn das Büro die Größe selbst gewählt hat
      * @param hinweis          Text, wenn ein Ergebnis nach Stechen oder Los geändert wurde, sonst null
      * @param ohneFinale       nur Mannschaft und Mixed: Text, wenn gewertete Teams nicht finalfähig sind (SpO 6.5.3.3), sonst null
+     * @param gesperrt         Text, solange Stechen, Los und Finale warten müssen: Ergebnisse nicht amtlich, Liste nicht
+     *                         ausgehängt oder Einspruchsfrist läuft (07 D1, 04_Offene_Fragen Nr. 39), sonst null
      */
     public record KlassenStand(int nummer, String name, int finalgroesse, int hoechstens, int schuetzen,
                                boolean groesseFrage, boolean groesseGeaendert, boolean vollstaendig, int fehlend,
                                List<Fall> faelle, List<String> auslosungen, boolean wiederholbar, boolean finaleBegonnen,
-                               String hinweis, Wettbewerb wettbewerb, String ohneFinale) {
+                               String hinweis, Wettbewerb wettbewerb, String ohneFinale,
+                               String gesperrt) {
         public boolean offen() {
-            return !vollstaendig || groesseFrage || faelle.stream().anyMatch(f -> !f.erledigt());
+            return !vollstaendig || gesperrt != null || groesseFrage || faelle.stream().anyMatch(f -> !f.erledigt());
         }
     }
 
@@ -74,7 +77,8 @@ public class GleichstandService {
      */
     public record Uebersicht(boolean finale, boolean vereinsmannschaften, String zaehler1, String zaehler2,
                              List<KlassenStand> klassen, int vereinsmannschaftenGebildet, boolean mixedMoeglich,
-                             int mixedGebildet, String zaehler3, List<Integer> finalgroessen) {
+                             int mixedGebildet, String zaehler3, List<Integer> finalgroessen,
+                             int aushangfrist, int aushangfristRegelwerk) {
     }
 
     private final TurnierRepository turniere;
@@ -85,6 +89,7 @@ public class GleichstandService {
     private final Teamauswertung teams;
     private final SecureRandom zufall = new SecureRandom();
     private final AenderungService protokoll;
+    private final de.apollon.server.ergebnis.Freigabe freigabe;
 
     /**
      * Führt eine Entscheidung aus und protokolliert jede Änderung an Teilnehmern und Mannschaften (Stechen, Los,
@@ -100,7 +105,8 @@ public class GleichstandService {
 
     public GleichstandService(TurnierRepository turniere, Auswertung auswertung, AuslosungRepository auslosungen,
                               FinalmatchRepository finalmatches, MannschaftRepository mannschaften, Teamauswertung teams,
-                              AenderungService protokoll) {
+                              AenderungService protokoll, de.apollon.server.ergebnis.Freigabe freigabe) {
+        this.freigabe = freigabe;
         this.protokoll = protokoll;
         this.teams = teams;
         this.turniere = turniere;
@@ -114,13 +120,28 @@ public class GleichstandService {
     public Uebersicht uebersicht(long turnierId) {
         Turnier t = turnier(turnierId);
         Map<Long, Auswertung.Stand> staende = auswertung.staende(turnierId);
-        List<KlassenStand> klassen = new ArrayList<>(finalklassen(t).stream().map(k -> stand(t, k, staende)).toList());
-        if (t.gesamtfinale() && !t.getKlassen().isEmpty()) klassen.add(gesamtStand(t, staende));
-        teams.wettkaempfe(t, staende).forEach(w -> klassen.add(teamStand(t, w)));
+        var lage = freigabe.lage(t);
+        List<KlassenStand> klassen = new ArrayList<>(finalklassen(t).stream().map(k -> stand(t, k, staende, lage)).toList());
+        if (t.gesamtfinale() && !t.getKlassen().isEmpty()) klassen.add(gesamtStand(t, staende, lage));
+        teams.wettkaempfe(t, staende).forEach(w -> klassen.add(teamStand(t, w, lage)));
         int gebildet = (int) mannschaften.alleImTurnier(turnierId).stream().filter(Mannschaft::isAutomatisch).count();
         return new Uebersicht(t.isFinale(), t.isVereinsmannschaften(), t.gleichstand().bezeichnung(1),
                 t.gleichstand().bezeichnung(2), klassen, gebildet, Teamauswertung.aktiv(t),
-                mannschaften.mixedImTurnier(turnierId).size(), t.gleichstand().bezeichnung(3), t.finalgroessen());
+                mannschaften.mixedImTurnier(turnierId).size(), t.gleichstand().bezeichnung(3), t.finalgroessen(),
+                (int) t.aushangfrist().toMinutes(), (int) t.regeln().aushangfrist().toMinutes());
+    }
+
+    /**
+     * „Wie lange muss die amtliche Liste aushängen, bevor es mit Stechen und Finale weitergeht?“ (04_Offene_Fragen
+     * Nr. 39). null = Vorgabe des Regelwerks.
+     */
+    public Uebersicht aushangfrist(long turnierId, Integer minuten) {
+        if (minuten != null && (minuten < 0 || minuten > 24 * 60)) {
+            throw new IllegalArgumentException("Bitte eine Frist zwischen 0 und 1440 Minuten angeben.");
+        }
+        Turnier t = turnier(turnierId);
+        t.setAushangfrist(minuten);
+        return uebersicht(turnierId);
     }
 
     /**
@@ -137,7 +158,7 @@ public class GleichstandService {
         pruefeFinaleNichtBegonnen(k);
         Map<Long, Auswertung.Stand> staende = auswertung.staende(turnierId);
         ueberholteZuruecksetzen(k, staende);
-        Fall fall = stand(t, k, staende).faelle().stream().filter(f -> f.art() == Gleichstandsfall.Art.STECHEN).findFirst()
+        Fall fall = frei(stand(t, k, staende)).faelle().stream().filter(f -> f.art() == Gleichstandsfall.Art.STECHEN).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("In " + k.getName() + " ist kein Stechen nötig."));
         Set<Long> beteiligt = fall.beteiligte().stream().map(Beteiligter::id).collect(Collectors.toSet());
         Set<Long> gewaehlt = new HashSet<>(weiter == null ? List.of() : weiter);
@@ -176,7 +197,7 @@ public class GleichstandService {
         Map<Long, Auswertung.Stand> staende = auswertung.staende(turnierId);
         ueberholteZuruecksetzen(k, staende);
         List<Long> liste = reihenfolge == null ? List.of() : reihenfolge;
-        Fall fall = stand(t, k, staende).faelle().stream().filter(f -> f.art() == Gleichstandsfall.Art.KO_RUNDE)
+        Fall fall = frei(stand(t, k, staende)).faelle().stream().filter(f -> f.art() == Gleichstandsfall.Art.KO_RUNDE)
                 .filter(f -> f.beteiligte().stream().map(Beteiligter::id).collect(Collectors.toSet()).equals(new HashSet<>(liste)))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Bitte alle Schützen dieser K.O.-Runde in ihrer Reihenfolge angeben."));
@@ -236,7 +257,7 @@ public class GleichstandService {
         }
         Map<Long, Auswertung.Stand> staende = auswertung.staende(turnierId);
         ueberholteZuruecksetzen(k, staende);
-        KlassenStand stand = stand(t, k, staende);
+        KlassenStand stand = frei(stand(t, k, staende));
         List<Fall> losfaelle = stand.faelle().stream().filter(f -> f.art() == Gleichstandsfall.Art.LOS)
                 .filter(f -> wiederholen || !f.erledigt()).toList();
         if (losfaelle.isEmpty()) throw new IllegalArgumentException("In " + k.getName() + " muss nicht gelost werden.");
@@ -324,9 +345,21 @@ public class GleichstandService {
         setzungVerworfen(k);
     }
 
+    /** Stechen, Los und Finale warten, bis die Ergebnisse amtlich sind und die Einspruchsfrist abgelaufen ist (07 D1). */
+    private static KlassenStand frei(KlassenStand s) {
+        if (s.gesperrt() != null) throw new IllegalArgumentException(s.gesperrt());
+        return s;
+    }
+
     private KlassenStand stand(Turnier t, Klasse k, Map<Long, Auswertung.Stand> staende) {
+        return stand(t, k, staende, freigabe.lage(t));
+    }
+
+    private KlassenStand stand(Turnier t, Klasse k, Map<Long, Auswertung.Stand> staende,
+                               de.apollon.server.ergebnis.Freigabe.Lage lage) {
+        // Wer einen beanstandeten Zettel hat, nimmt an Stechen und Finale nicht teil (07 D1)
         List<Auswertung.Stand> inKlasse = staende.values().stream()
-                .filter(s -> s.teilnehmer().getKlasse().getId().equals(k.getId())).toList();
+                .filter(s -> s.teilnehmer().getKlasse().getId().equals(k.getId()) && !s.beanstandet()).toList();
         int fehlend = (int) inKlasse.stream().filter(s -> !s.vollstaendig()).count();
         boolean vollstaendig = !inKlasse.isEmpty() && fehlend == 0;
         boolean begonnenVorher = finalmatches.begonnen(k.getId());
@@ -363,6 +396,9 @@ public class GleichstandService {
             Gleichstandspruefung.koRunde(eintraege, t.gleichstand(), KO_RUNDE_BIS_PLATZ)
                     .forEach(f -> faelle.add(fall(f, nachId, ohneEntscheidung)));
         }
+        boolean koRunde = t.gleichstand().sonderverfahren() == Gleichstandsregel.Sonderverfahren.KO_RUNDE;
+        String gesperrt = vollstaendig && (groesse > 0 || koRunde)
+                ? lage.sperre(inKlasse.stream().map(Auswertung.Stand::teilnehmer).toList()) : null;
         List<Auslosung> bisher = auslosungen.findByKlasseIdOrderByAusgelostAm(k.getId());
         boolean begonnen = begonnenVorher;
         List<String> protokoll = bisher.stream().map(a -> a.getAusgelostAm().toString().replace('T', ' ').substring(0, 16)
@@ -370,7 +406,7 @@ public class GleichstandService {
         return new KlassenStand(k.getNummer(), k.getName(), groesse, k.getFinalEinzel(), inKlasse.size(),
                 vollstaendig && effektiv == null, k.getFinalFestgelegt() != null, vollstaendig, fehlend, faelle, protokoll,
                 !bisher.isEmpty() && bisher.stream().noneMatch(Auslosung::isWiederholung) && !begonnen && !ohneEntscheidung,
-                begonnen, hinweis, Wettbewerb.EINZEL, null);
+                begonnen, hinweis, Wettbewerb.EINZEL, null, gesperrt);
     }
 
     private static Fall fall(Gleichstandsfall f, Map<String, Auswertung.Stand> nachId, boolean ohneEntscheidung) {
@@ -396,7 +432,7 @@ public class GleichstandService {
         Teamauswertung.Wettkampf wk = wettkampf(t, t.klasse(klasseNummer), w);
         pruefeFinaleNichtBegonnen(wk);
         ueberholteZuruecksetzen(wk);
-        Fall fall = teamStand(t, wk).faelle().stream().filter(f -> f.art() == Gleichstandsfall.Art.STECHEN).findFirst()
+        Fall fall = frei(teamStand(t, wk)).faelle().stream().filter(f -> f.art() == Gleichstandsfall.Art.STECHEN).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("In " + wk.name() + " ist kein Stechen nötig."));
         Set<Long> beteiligt = fall.beteiligte().stream().map(Beteiligter::id).collect(Collectors.toSet());
         Set<Long> gewaehlt = new HashSet<>(weiter == null ? List.of() : weiter);
@@ -436,7 +472,7 @@ public class GleichstandService {
             }
         }
         ueberholteZuruecksetzen(wk);
-        List<Fall> losfaelle = teamStand(t, wk).faelle().stream().filter(f -> f.art() == Gleichstandsfall.Art.LOS)
+        List<Fall> losfaelle = frei(teamStand(t, wk)).faelle().stream().filter(f -> f.art() == Gleichstandsfall.Art.LOS)
                 .filter(f -> wiederholen || !f.erledigt()).toList();
         if (losfaelle.isEmpty()) throw new IllegalArgumentException("In " + wk.name() + " muss nicht gelost werden.");
         Map<Long, Teamauswertung.Team> nachId = wk.teams().stream()
@@ -560,18 +596,24 @@ public class GleichstandService {
      * Finale über alle Bogenklassen (DBSV WKO 7.5). Setzliste nach Bogenfaktor, Gleichstände regelt die Reihenfolge
      * in {@link de.apollon.server.ergebnis.Gesamtfinale}, deshalb gibt es hier keine Fälle.
      */
-    private KlassenStand gesamtStand(Turnier t, Map<Long, Auswertung.Stand> staende) {
+    private KlassenStand gesamtStand(Turnier t, Map<Long, Auswertung.Stand> staende,
+                                     de.apollon.server.ergebnis.Freigabe.Lage lage) {
         Klasse anker = de.apollon.server.ergebnis.Gesamtfinale.anker(t);
         var g = de.apollon.server.ergebnis.Gesamtfinale.stand(t, staende);
         boolean vollstaendig = !g.startberechtigt().isEmpty() && g.fehlend() == 0;
         return new KlassenStand(anker.getNummer(), "Finale aller Bogenklassen", vollstaendig ? g.groesse() : 0,
                 de.apollon.domain.regelwerk.dbsv.DbsvFinale.GROESSE, g.startberechtigt().size(), false, false, vollstaendig,
                 g.fehlend(), List.of(), List.of(), false, finalmatches.begonnen(anker.getId(), Wettbewerb.GESAMT), null,
-                Wettbewerb.GESAMT, null);
+                Wettbewerb.GESAMT, null,
+                vollstaendig ? lage.sperre(g.startberechtigt().stream().map(Auswertung.Stand::teilnehmer).toList()) : null);
     }
 
     /** Wie {@link #stand} für Mannschaft und Mixed. Größe nach Zahl der gewerteten Teams (Teamfinale.groesse). */
     private KlassenStand teamStand(Turnier t, Teamauswertung.Wettkampf wk) {
+        return teamStand(t, wk, freigabe.lage(t));
+    }
+
+    private KlassenStand teamStand(Turnier t, Teamauswertung.Wettkampf wk, de.apollon.server.ergebnis.Freigabe.Lage lage) {
         Klasse k = wk.klasse();
         Wettbewerb w = wk.wettbewerb();
         boolean begonnen = finalmatches.begonnen(k.getId(), w);
@@ -610,7 +652,8 @@ public class GleichstandService {
         return new KlassenStand(k.getNummer(), wk.name(), groesse, Teamfinale.HOECHSTENS, gewertet, false, false,
                 wk.vollstaendig(), wk.fehlend(), faelle, protokoll,
                 !bisher.isEmpty() && bisher.stream().noneMatch(Auslosung::isWiederholung) && !begonnen && !ohneEntscheidung,
-                begonnen, hinweis, w, ohneFinaleText);
+                begonnen, hinweis, w, ohneFinaleText, groesse > 0
+                        ? lage.sperre(wk.teams().stream().flatMap(x -> x.mannschaft().getMitglieder().stream()).toList()) : null);
     }
 
     private static Fall teamFall(Gleichstandsfall f, Map<String, Teamauswertung.Team> nachId, boolean ohneEntscheidung) {

@@ -306,3 +306,22 @@ Offen: Ländervergleich (Funktionslandkarte 13.1) nutzt das Feld, sobald er geba
 # Phase C abgeschlossen
 
 C1 bis C5 sind umgesetzt. Nicht im Browser auf einem echten Fernseher geprüft: Laufen, Laufleiste und Countdown sind mit Tests der Rechnung abgesichert, das Aussehen sollte einmal am Beamer angeschaut werden.
+
+# Phase D: Papier führt, Finale erfassen und live zeigen
+
+Entscheidungen in `04_Offene_Fragen.md` Nr. 37 bis 40. Regeln zu Schusszetteln nachgelesen in `05_SpO_Regeln.md` (Abschnitt „Schusszettel und Einspruch“) und `08_Regelwerke.md` (WA, DBSV, DFBV).
+
+## D1: Papierzettel ist führend
+
+Stand: erledigt.
+
+- Fachkern (`domain/zettel`): `Ergebnisstatus` (vorläufig, Zettel erfasst, amtlich, beanstandet), `Zettelregel` (DSB Halle und Freiluft: Summe der Pfeilwerte nach SpO 6.3.6.7.2, sonst gilt die niedrigere Summe), `Aushangfrist` (Sperre vor Stechen, Los und Finale). Frist je Regelwerk: DSB 20 Minuten (SpO 6.3.6.1.7), WA 5 (Book 2 3.12.3.1), DBSV 15 (WKO 1.10.4), IFAA 60 (DFBV 9.6). `Begruendungspflicht.ausgehaengt` prüft bei Stechen, Los, Finalgröße, Finale und Mannschaften, ob nach ihrer letzten Änderung ausgehängt wurde.
+- Server: V26 mit den Feldern für Zettelsumme, Zettelpfeile, beide Unterschriften, beanstandet, den gemerkten Tabletwerten und `aushang.amtlich`, `turnier.aushangfrist`. V27 (Java) schreibt je Turnier einen Vermerk ins Änderungsprotokoll, dass vorhandene stimmige Ergebnisse als unterschrieben gelten. Ergebnisse, die früher mit „Tablet gilt“ entschieden wurden, verlieren die Unterschriften und bekommen den Hinweis, den Zettel neu zu erfassen.
+- Der Zettel gilt immer. Weicht er vom Tablet ab, ersetzt er das Ergebnis, das Tablet bleibt zum Vergleich gemerkt und die Abweichung steht im Protokoll. „Tablet gilt“ gibt es nicht mehr. Amtlich ist ein Ergebnis erst mit beiden Unterschriften. Fehlt der Zettel oder eine Unterschrift, kann das Büro nur „beanstandet“ festhalten, das Ergebnis zählt dann nicht.
+- Nach dem Erfassen des Zettels ändert nur noch das Büro am Laptop, Tablets bekommen eine Meldung.
+- Gesperrt sind Stechen, Los und das Erstellen des Finales, bis alle Ergebnisse der Klasse amtlich sind, die amtliche Liste aushängt und die Frist abgelaufen ist (`ergebnis/Freigabe`). W6 zeigt die Sperre und lässt die Frist für das Turnier ändern. Zwischen den Finalrunden gibt es keine Frist.
+- Station 5 ist grün erst, wenn alles amtlich ist, gelb bei beanstandeten Ergebnissen. Ergebnisliste (Druck und PDF) heißt „Vorläufige Ergebnisliste“, solange nicht alles amtlich ist, der Monitor zeigt vorläufige Zeilen kursiv.
+- Oberfläche: Zettelseite mit Unterschriften, optionalen Pfeilwerten, „Zettel neu erfassen“ und „Zettel fehlt oder ist nicht unterschrieben“.
+- Tests: `ZettelTest` (8), `PapierzettelTest` (6). Bestehende Tests rufen vor Stechen und Finale `TestTurnier.amtlich()` auf (mit Zustimmung des Anwenders). Der Test „Tablet gilt“ prüft jetzt, dass der Zettel immer gilt. Vier Korrekturen nach dem Aushang schicken eine Begründung mit.
+
+Offen: Das Büro kann Zettel nur am Laptop erfassen. Ein Foto des Zettels gibt es nicht.
