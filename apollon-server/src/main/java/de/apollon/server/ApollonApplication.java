@@ -18,6 +18,9 @@ public class ApollonApplication {
             Browser.oeffnen("http://localhost:" + port(args));
             return;
         }
+        // Die KI (07 I1) geht über den Proxy des Rechners, wenn in den Einstellungen keiner steht.
+        // Muss vor dem ersten Netzzugriff gesetzt sein.
+        if (System.getProperty("java.net.useSystemProxies") == null) System.setProperty("java.net.useSystemProxies", "true");
         SpringApplication.run(ApollonApplication.class, args);
     }
 

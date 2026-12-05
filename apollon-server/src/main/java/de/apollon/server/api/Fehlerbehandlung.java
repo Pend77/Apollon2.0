@@ -62,6 +62,14 @@ class Fehlerbehandlung {
         return p;
     }
 
+    /** Die KI konnte nicht helfen (07 I1 Punkt 4). Die Meldung sagt, dass es von Hand weitergeht. */
+    @ExceptionHandler(de.apollon.server.ki.KiFehler.class)
+    ProblemDetail ki(de.apollon.server.ki.KiFehler e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+        p.setProperty("ki", true);
+        return p;
+    }
+
     @ExceptionHandler(NichtGefunden.class)
     ProblemDetail nichtGefunden(NichtGefunden e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());

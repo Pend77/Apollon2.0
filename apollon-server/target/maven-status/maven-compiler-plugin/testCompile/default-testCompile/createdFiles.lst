@@ -1,3 +1,4 @@
+de\apollon\server\api\KiEinstellungTest.class
 de\apollon\server\api\TestTurnier.class
 de\apollon\server\api\AbschlussControllerTest.class
 de\apollon\server\api\ScheibenplanControllerTest.class
@@ -8,6 +9,7 @@ de\apollon\server\api\PdfControllerTest.class
 de\apollon\server\api\FinalpfeileMigrationTest.class
 de\apollon\server\api\FinalpfeileTest.class
 de\apollon\server\api\MonitorAnsichtTest.class
+de\apollon\server\ki\FakeApi.class
 de\apollon\server\api\EingabeControllerTest.class
 de\apollon\server\api\ZugriffsschutzTest.class
 de\apollon\server\api\VorlageTest.class
@@ -19,6 +21,7 @@ de\apollon\server\api\WertungAllgemeinEingabeTest.class
 de\apollon\server\api\TeilnehmerControllerTest.class
 de\apollon\server\api\RundenvorgabeEingabeTest.class
 de\apollon\server\api\PositionswechselTest.class
+de\apollon\server\ki\ClaudeKiDienstTest.class
 de\apollon\server\api\GleichstandControllerTest.class
 de\apollon\server\api\LaufleisteTest.class
 de\apollon\server\api\FinalzettelTest.class
@@ -29,9 +32,11 @@ de\apollon\server\api\MeisterschaftAblaufTest.class
 de\apollon\server\api\WeitermeldungTest.class
 de\apollon\server\api\LimitrechnerTest.class
 de\apollon\server\api\WaTurnierTest.class
+de\apollon\server\ki\ClaudeKiDienstTest$Einstellungen.class
 de\apollon\server\api\RekordTest.class
 de\apollon\server\api\AuflageUndQrTest.class
 de\apollon\server\api\IfaaTurnierTest.class
 de\apollon\server\api\TeamfinaleControllerTest.class
+de\apollon\server\ki\SchemapruefungTest.class
 de\apollon\server\api\AenderungTest.class
 de\apollon\server\api\LimitzahlTest.class

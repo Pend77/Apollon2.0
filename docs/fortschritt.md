@@ -566,3 +566,26 @@ Stand 05.12.2026: Entwurf geschrieben, Bau zurückgestellt. Nach 04_Offene_Frage
 
 Offen:
 - Nr. 48 bis 53 am 05.12.2026 entschieden (alle wie vorgeschlagen, keine weiteren Turniere mit zwei Runden). Bau nach Phase H.
+
+# Phase I: KI
+
+Entscheidung in `04_Offene_Fragen.md` Nr. 20: KI nur als optionaler Zusatz mit Internet, ohne Netz geht alles von Hand weiter. Phase H wurde auf Wunsch des Anwenders nach Phase I verschoben.
+
+## I1: KI-Dienst als optionaler Zusatz
+
+Stand 05.12.2026: Server und Oberfläche gebaut, Tests grün (Server 12 neue Tests, Oberfläche 2 neue Tests).
+
+- Paket `server/ki`: `KiDienst.lies(Dokument, Zielschema)` und `status()`. `Dokument` erkennt PDF, Foto (JPEG, PNG, GIF, WebP) und Text am Inhalt, Excel wird über `Tabellendatei` zu Text. Grenzen: PDF 20 MB, Foto 5 MB.
+- `ClaudeKiDienst` über `java.net.http.HttpClient` gegen die Anthropic Messages API, keine neue Bibliothek. Modell als Vorschlag `claude-opus-5-5`, `effort` medium, `max_tokens` 32000, Zeitlimit 180 s (`apollon.ki.zeitlimit`). Bei den großen Modellen fängt `fallbacks: "default"` eine Ablehnung aus Sicherheitsgründen mit einem anderen Modell auf. Ein zweiter Versuch bei Überlastung (429, 529, 5xx).
+- Abweichung von 07 I1 Punkt 1: Die Struktur kommt über die strukturierte Ausgabe (`output_config.format` mit JSON-Schema), nicht über Tool Use. Die aktuellen Modelle lehnen ein erzwungenes Werkzeug mit 400 ab.
+- `Schemapruefung` prüft jede Antwort noch einmal gegen das Schema (Typ, Pflichtfelder, Werte, keine fremden Felder). Ablehnung, abgeschnittene Antwort und kein JSON werden zu `KiFehler`.
+- `KiFehler` kommt als 503 mit deutschem `detail`, z. B. „Braucht Internet. Bitte von Hand eingeben.“ oder „Die KI hat nicht geantwortet. Bitte von Hand eingeben.“
+- V37 `ki_einstellung`: Schlüssel, Modell, Proxy in der lokalen Datenbank. `KiEinstellungen` gibt den Schlüssel nie heraus, die Oberfläche sieht nur `schluesselGesetzt`. `toString` von Einstellung und Dokument ohne Inhalt, das Log nennt nur Fehlerart und Modell.
+- Proxy: aus den Einstellungen („Name:Port“), sonst der des Rechners (`java.net.useSystemProxies`, gesetzt in `ApollonApplication`).
+- API (nur am Laptop): `GET /api/ki/status` (fragt `GET /v1/models/{modell}`, höchstens einmal je Minute), `GET/PUT /api/ki/einstellung`.
+- Oberfläche: Seite `/einstellungen` (erst bei Bedarf geladen), Link „Einstellungen“ unter Stammdaten. `api/ki-api.ts`, `shared/ki.ts` mit `kiGesperrt` (Grund für ausgegraute Knöpfe) und `zustimmungsfrage`.
+- Tests: `ClaudeKiDienstTest` (8) gegen `FakeApi`, eine nachgebaute API auf localhost. `KiEinstellungTest` (3) mit geschlossenem Port statt Internet, `SchemapruefungTest` (1), `ki.spec.ts` (2). Kein Test ruft das Internet.
+
+Offen:
+- Mit einem echten Schlüssel noch nicht ausprobiert. Die Form der Anfrage folgt der Dokumentation der API (Stand Dezember 2026).
+- Ein Schlüssel aus der Umgebungsvariable `ANTHROPIC_API_KEY` wird nicht gelesen, nur der aus den Einstellungen.
