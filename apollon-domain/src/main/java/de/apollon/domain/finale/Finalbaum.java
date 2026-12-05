@@ -36,6 +36,18 @@ public final class Finalbaum {
         return new Ziel(runde + 1, (nummer + 1) / 2, nummer % 2 == 1 ? Seite.A : Seite.B);
     }
 
+    /**
+     * Aus welchen Matches die Seiten eines Matches kommen, A zuerst. Runde 1 hat keine, das Match um Platz 3 bekommt
+     * die Verlierer der beiden Halbfinals.
+     */
+    public static java.util.List<Ziel> vorgaenger(int groesse, int runde, int nummer) {
+        if (runde == 1) return java.util.List.of();
+        int r = runde == 0 ? runden(groesse) - 1 : runde - 1;
+        int n = runde == 0 ? 1 : nummer;
+        if (r < 1) return java.util.List.of();
+        return java.util.List.of(new Ziel(r, 2 * n - 1, Seite.A), new Ziel(r, 2 * n, Seite.B));
+    }
+
     /** Verlierer der Halbfinals schießen um Platz 3. */
     public static Ziel verlierer(int groesse, int runde, int nummer) {
         if (runde != runden(groesse) - 1 || runde < 1) return null;

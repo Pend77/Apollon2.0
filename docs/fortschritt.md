@@ -340,3 +340,42 @@ Offen:
 - Eine geplante Uhrzeit je Finalrunde gibt es nicht. Der Zettel hat dafür ein leeres Feld.
 - W7 bietet die Zettel der nächsten Runde noch nicht erst nach amtlichem Match an, das kommt mit D3.
 - Das Aussehen des PDF ist nicht im Bild geprüft, nur über den ausgelesenen Text. Bitte einmal ausdrucken und anschauen.
+
+## D3: Erfassung der Finals im Satzmodus
+
+Stand: erledigt.
+
+Annahmen aus dem Plan vom 05.12.2026. Der Anwender hat sie noch nicht bestätigt, bitte prüfen:
+1. Der Status eines Matches wird gerechnet, nicht gespeichert (`finale.Matchstatus`). Gespeichert sind nur die Fakten: Zettel erfasst, drei Unterschriften, beanstandet. Das weicht von D3 Server Punkt 1 ab, der eine Spalte `status` nennt.
+2. Alte entschiedene Matches sind amtlich, die Unterschriften gelten als gegeben (Vermerk im Protokoll), wie bei D1.
+3. Auf dem Finalzettel werden nur die Pfeile abgetippt, Satzsummen und Sieger rechnet der Fachkern. Die Summe auf dem Zettel wird nicht erfasst, eine `Zettelregel` je Satz gibt es deshalb nicht.
+4. Stechen im Team: DSB, DBSV und IFAA nach Summe, dann näher am Zentrum (SpO 6.5.3.3.8). WA nach Summe, dann bester, dann zweitbester Pfeil, dann näher am Zentrum (Book 3, 12.5.2). Der Test in D3 („27:27, bester Pfeil 10 gegen 10, zweitbester 9 gegen 8“) geht mit drei Pfeilen nicht auf, weil 10 + 8 + x = 27 einen dritten Pfeil 9 verlangt. Der Test prüft deshalb 10, 10, 7 gegen 10, 9, 8.
+5. „Beanstandet“ hält bei einem Match nur fest, dass der Zettel fehlt. Die nächste Runde bleibt gesperrt, bis ein unterschriebener Zettel da ist.
+6. Die vier Server-Tests mit Finals unterschreiben jedes Match über `TestTurnier.matchAmtlich` (wie `amtlich()` bei D1).
+
+Fachkern (`domain/finale`):
+- `Matchwertung.werte(format, finalrunde, stechregel, stechenPfeile, Matchpfeile)` rechnet aus Pfeilen: Summen je Satz, Satzpunkte, Stand nach jedem Satz, Ende des Matches, Stechen. Ein halber Satz zählt noch nicht. Nach der Entscheidung oder beim Gleichstand nach dem letzten Satz nimmt die Rechnung keine weiteren Pfeile an. `Matchwertung.pruefe` prüft die Werte je Seite, `erlaubteWerte` holt sie aus der Rundenvorgabe des Schützen (beim Team des ersten Mitglieds, bei „Treffer nach Pfeil“ die Werte des ersten Pfeils, nie über dem Höchstwert des Formats).
+- `Stechregel` (`SUMME_NAEHER`, `SUMME_BESTER_PFEIL`) über `Regelwerksdefinition.stechregel(wettbewerb)`. `Teamfinale.stechen` nutzt sie.
+- `Matchstatus` (offen, läuft, vorläufig, Unterschrift fehlt, amtlich, beanstandet). Ein Freilos ist sofort amtlich.
+- `Finalfreigabe` und `Finalbaum.vorgaenger`: Ein Match beginnt erst, wenn die Matches davor amtlich sind (04 Nr. 38). Zwischen den Finalrunden keine Frist (Nr. 40).
+- `Begruendungspflicht.verlange` für Entscheidungen, die immer eine Begründung brauchen.
+- Test `FinalpfeileTest` (8).
+
+Server:
+- V28 `finalpfeil` (Quelle TABLET oder ZETTEL, Satz 0 ist das Stechen, `mitglied_id` für das Kürzelfeld) und an `finalmatch` Erfassung (PFEILE oder SUMMEN), „näher am Zentrum“ je Quelle, Zettel erfasst, drei Unterschriften, beanstandet, Hinweis und `sieger_strittig`. Alte Matches: begonnene und entschiedene laufen mit „Nur Summen“ weiter, der Zettel gilt als erfasst. Entschiedene sind amtlich. V29 (Java) schreibt je Turnier einen Vermerk ins Protokoll. Test `FinalpfeileMigrationTest` migriert bis V27, legt alte Matches an und migriert zu Ende.
+- `passen_a`, `passen_b`, `stechen_*` und `sieger` bleiben als berechnete Kopie. Es gibt einen Schreibweg, `FinaleService.ergebnisSetzen`: Kopie setzen, protokollieren, Sieger im Baum nachziehen. Ergibt sich ein anderer Sieger, obwohl das nächste Match schon begonnen hat, bleibt der bisherige stehen und das Match ist strittig. `POST /finale/match/{id}/sieger` entscheidet, immer mit Begründung. Wird getauscht, wird das nächste Match geleert und neu geschossen.
+- `FinalpfeilService`: Tablet `GET` und `PUT /api/turnier/{id}/eingabe/finale/{match}` (aus dem WLAN erlaubt, Version wird bei jedem Speichern erhöht). Zettel im Büro `GET` und `PUT /finale/match/{id}/zettel` (blind, die Pfeile des Tablets kommen erst danach mit den Abweichungen), `PUT …/unterschriften`, `POST …/beanstanden`, `POST …/zettel/neu` (bei amtlichem Match mit Begründung). Ist der Zettel einmal erfasst, gibt das Tablet nichts mehr ein.
+- W7 mit Summen („Nur Summen“) gilt als Zettel vom Papier. Ein amtliches Match ändert sich nur über „Zettel neu erfassen“.
+- Endplätze, „fertig“ und `finalPlaetze` nur aus amtlichen Matches. Die Ergebnisliste bleibt „vorläufig“, solange ein entschiedenes Match nicht amtlich ist.
+- `MatchDaten` hat Status, Freigabe, Unterschriften, Hinweis und `aFest`, `bFest`. Der Finalzettel (D2) trägt Namen nur aus amtlichen Matches ein, `Runde.zettelBereit` sagt W7, ab wann es die Zettel einer Runde mit Namen gibt.
+- Tests `FinalpfeileTest` (4): Tablet und Zettel weichen in einem Pfeil ab und der Zettel ergibt den anderen Sieger, Freigabe der nächsten Runde, Endplätze nur aus amtlichen Matches, strittiger Sieger nur mit Begründung, Zugriff vom Tablet.
+
+Oberfläche:
+- Tablet `/eingabe/:id/finale/:match` (`eingabe/finale/eingabe-match.ts`): große Tasten, Satz für Satz, oben „Satz 3, Stand 4 : 2“. Ist ein Satz voll, wird gespeichert. Danach Stechen mit Pfeilwert und „Wer ist näher am Zentrum?“.
+- `eingabe/finale/match-pfeile.ts` ist die gemeinsame Eingabe für Tablet und Zettelmaske, die Reihenfolge (erst A, dann B, dann der nächste Satz) steht in `match-logik.ts` mit Test.
+- W7: je Match der Status („ohne Zettel“, „Unterschrift fehlt“, „amtlich“, „Bitte entscheiden“), vorläufige Matches kursiv. Klick öffnet „Zettel“: blind abtippen, Vergleich, drei Unterschriften, „Zettel neu erfassen“, „Zettel fehlt“, bei strittigem Sieger die Entscheidung. „Nur Summen eintragen“ für Matches ohne Pfeile. Finalzettel einer Runde erst, wenn die Matches davor amtlich sind.
+
+Offen:
+- Das Kürzelfeld (wer im Team welchen Pfeil geschossen hat) nimmt die API an, die Oberfläche fragt es noch nicht.
+- Der Monitor zeigt im Finale nur „Das Finale läuft“. Vorläufige Matches markiert der Finalbaum aus D4.
+- Nicht auf einem echten Tablet ausprobiert.

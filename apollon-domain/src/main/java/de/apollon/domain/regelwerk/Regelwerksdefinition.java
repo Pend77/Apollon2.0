@@ -69,6 +69,14 @@ public interface Regelwerksdefinition {
         return java.time.Duration.ofMinutes(15);
     }
 
+    /**
+     * Wer das Stechen eines Finalmatches gewinnt (07 D3). Standard: die Summe der Stechpfeile, dann der Pfeil näher am
+     * Zentrum (DSB SpO 6.4.3.2 und 6.5.3.3.8).
+     */
+    default de.apollon.domain.finale.Stechregel stechregel(de.apollon.domain.finale.Wettbewerb wettbewerb) {
+        return de.apollon.domain.finale.Stechregel.SUMME_NAEHER;
+    }
+
     /** Welche Summe bei einem Summenfehler auf dem Papierzettel gilt (07 D1). Standard ist die niedrigere. */
     default de.apollon.domain.zettel.Zettelregel zettelregel(Runde runde) {
         return de.apollon.domain.zettel.Zettelregel.NIEDRIGERE_SUMME;

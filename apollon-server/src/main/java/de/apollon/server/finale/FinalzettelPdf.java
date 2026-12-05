@@ -116,7 +116,8 @@ public class FinalzettelPdf {
             Optional<FinaleService.Runde> vorhanden = kf.runden().stream().filter(x -> x.runde() == r).findFirst();
             if (vorhanden.isPresent() && !vorhanden.get().matches().isEmpty()) {
                 for (MatchDaten m : vorhanden.get().matches()) {
-                    if (!m.freilos()) out.add(new Blatt(name, m.nummer(), m.scheibe(), m.a(), m.b(), z));
+                    // Namen nur aus amtlichen Matches, ein vorläufiger Sieger bleibt leer (07 D3)
+                    if (!m.freilos()) out.add(new Blatt(name, m.nummer(), m.scheibe(), m.aFest() ? m.a() : null, m.bFest() ? m.b() : null, z));
                 }
             } else {
                 for (int n = 1; n <= Finalbaum.matches(groesse, r); n++) out.add(new Blatt(name, n, null, null, null, z));

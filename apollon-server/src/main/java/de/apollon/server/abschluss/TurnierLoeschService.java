@@ -60,6 +60,7 @@ public class TurnierLoeschService {
         jdbc.update("DELETE FROM aushang WHERE turnier_id = ?", turnierId);
         jdbc.update("DELETE FROM ergebnis_protokoll WHERE ergebnis_id IN (SELECT id FROM ergebnis WHERE teilnehmer_id IN (" + teilnehmer + "))", turnierId);
         jdbc.update("DELETE FROM ergebnis WHERE teilnehmer_id IN (" + teilnehmer + ")", turnierId);
+        jdbc.update("DELETE FROM finalpfeil WHERE finalmatch_id IN (SELECT id FROM finalmatch WHERE turnier_id = ?)", turnierId);
         jdbc.update("DELETE FROM finalmatch WHERE turnier_id = ?", turnierId);
         jdbc.update("DELETE FROM auslosung WHERE turnier_id = ?", turnierId);
         jdbc.update("DELETE FROM mannschaft_mitglied WHERE mannschaft_id IN (SELECT id FROM mannschaft WHERE turnier_id = ?)", turnierId);

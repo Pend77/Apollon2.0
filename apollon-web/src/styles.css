@@ -639,3 +639,16 @@ select.klein { min-height: 40px; width: auto; font-size: 0.85rem; }
 .finalzettel { margin-top: 1rem; }
 .finalzettel-runden { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .papierfrage { display: flex; gap: 0.5rem; align-items: center; margin: 0 0 1rem; }
+
+/* ---- Finals Pfeil für Pfeil (07 D3) ---- */
+.match.strittig { border-color: var(--farbe-fehler); }
+.match .zettel-status { align-self: flex-start; font-style: normal; }
+.knopf.gesperrt { opacity: 0.55; cursor: not-allowed; }
+.match-kopf { font-size: 1.15rem; margin: 0.25rem 0; }
+.match-standanzeige { font-size: 1.4rem; font-weight: 700; margin: 0.25rem 0 0.5rem; }
+.match-tabelle { margin: 0.5rem 0; }
+.match-tabelle td.nr { width: auto; white-space: nowrap; padding: 0 0.3rem; }
+.match-tabelle tr.stechen td { border-top-width: 3px; }
+.match-tabelle .stechfelder { display: table-cell; }
+.match-tabelle .stechfelder .ze-feld { width: calc(100% / 3); }
+.naeher { margin: 0.5rem 0; border: 1px solid var(--farbe-rand); border-radius: var(--radius); }

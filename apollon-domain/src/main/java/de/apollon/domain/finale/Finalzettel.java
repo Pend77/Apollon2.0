@@ -28,11 +28,7 @@ public record Finalzettel(String zeilenwort, int zeilen, int pfeileJeZeile, bool
      */
     public static Finalzettel fuer(Matchformat f, boolean finalrunde, Wettbewerb w) {
         boolean team = w == Wettbewerb.MANNSCHAFT || w == Wettbewerb.MIXED;
-        String wort = switch (f) {
-            case DBSV_FELD, DBSV_TIER -> "Stand";
-            case PARCOURS_FELD, PARCOURS_3D -> "Ziel";
-            default -> f.satzsystem() ? "Satz" : "Passe";
-        };
+        String wort = Matchwertung.wort(f);
         return new Finalzettel(wort, f.maxPassen(finalrunde), f.pfeileProPasse(), f.satzsystem(), team,
                 team ? Teamfinale.mitglieder(w) : 1);
     }

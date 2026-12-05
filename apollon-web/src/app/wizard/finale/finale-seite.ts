@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom, Observable } from 'rxjs';
-import { FinaleApi, KlassenFinale, MatchDaten, Seite } from '../../api/finale-api';
+import { FinaleApi, KlassenFinale, MatchDaten, Seite, ZettelDaten } from '../../api/finale-api';
+import { MatchPfeileEingabe } from '../../eingabe/finale/match-pfeile';
 import { fehlertext } from '../../api/turnier-api';
 import { Info } from '../shared/info';
 
@@ -17,10 +18,20 @@ interface Bearbeitung {
 
 const PAPIER = 'apollon.finalzettel.papier';
 
+/** Dialog „Zettel erfassen“ (07 D3). */
+interface Zettelbearbeitung {
+  klasse: KlassenFinale;
+  match: MatchDaten;
+  daten: ZettelDaten;
+  a: boolean;
+  b: boolean;
+  schreiber: boolean;
+}
+
 /** Wizard 7 "Finale" (docs/02_Wizards.md W7). Ersetzt das separate Final Apollon. */
 @Component({
   selector: 'app-finale-seite',
-  imports: [RouterLink, Info],
+  imports: [RouterLink, Info, MatchPfeileEingabe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './finale-seite.html',
 })
@@ -35,6 +46,8 @@ export class FinaleSeite {
   protected readonly bearbeitung = signal<Bearbeitung | null>(null);
   /** Ergebnisse der Finals nur auf Papier: dann zwei Zettel je Match (07 D2, WA Book 3, 12.1.1). */
   protected readonly nurPapier = signal(localStorage.getItem(PAPIER) === '1');
+  protected readonly zettel = signal<Zettelbearbeitung | null>(null);
+  private readonly zettelEingabe = viewChild(MatchPfeileEingabe);
 
   /** Eindeutig je Klasse und Wettbewerb. */
   protected schluessel(k: KlassenFinale): string {
@@ -140,5 +153,87 @@ export class FinaleSeite {
   protected stand(k: KlassenFinale, m: MatchDaten): string {
     if (!m.passenA.length) return '';
     return k.satzsystem ? `${m.punkteA} : ${m.punkteB} Satzpunkte` : `${m.punkteA} : ${m.punkteB} Ringe`;
+  }
+
+  // ---- Zettel eines Matches (07 D3)
+
+  protected async zettelOeffnen(k: KlassenFinale, m: MatchDaten): Promise<void> {
+    if (!m.bereit) return;
+    this.dialogFehler.set(null);
+    try {
+      const daten = await firstValueFrom(this.api.zettel(this.turnier(), m.id));
+      this.zettel.set({ klasse: k, match: m, daten, a: daten.unterschriftA, b: daten.unterschriftB, schreiber: daten.unterschriftSchreiber });
+    } catch (e) {
+      this.fehler.set(fehlertext(e));
+    }
+  }
+
+  /** Nach jeder Änderung am Zettel die Übersicht neu laden, damit Status und Baum stimmen. */
+  private async zettelAktualisieren(daten: ZettelDaten): Promise<void> {
+    const z = this.zettel();
+    await this.ausfuehren(this.api.uebersicht(this.turnier()));
+    const match = this.klassen()?.flatMap((k) => k.runden).flatMap((r) => r.matches).find((m) => m.id === daten.eingabe.id);
+    if (z) this.zettel.set({ ...z, match: match ?? z.match, daten, a: daten.unterschriftA, b: daten.unterschriftB, schreiber: daten.unterschriftSchreiber });
+    this.dialogFehler.set(null);
+  }
+
+  private async zettelAufruf(aufruf: Observable<ZettelDaten>): Promise<void> {
+    try {
+      await this.zettelAktualisieren(await firstValueFrom(aufruf));
+    } catch (e) {
+      this.dialogFehler.set(fehlertext(e));
+    }
+  }
+
+  protected async zettelSpeichern(): Promise<void> {
+    const z = this.zettel();
+    const stand = this.zettelEingabe()?.stand();
+    if (!z || !stand) return;
+    await this.zettelAufruf(this.api.zettelSpeichern(this.turnier(), z.match.id, stand, z.daten.eingabe.version));
+  }
+
+  protected unterschriftSetzen(feld: 'a' | 'b' | 'schreiber', ja: boolean): void {
+    const z = this.zettel();
+    if (z) this.zettel.set({ ...z, [feld]: ja });
+  }
+
+  protected async unterschriftenSpeichern(): Promise<void> {
+    const z = this.zettel();
+    if (z) await this.zettelAufruf(this.api.unterschriften(this.turnier(), z.match.id, z.a, z.b, z.schreiber));
+  }
+
+  protected async neuErfassen(): Promise<void> {
+    const z = this.zettel();
+    if (z) await this.zettelAufruf(this.api.neuErfassen(this.turnier(), z.match.id));
+  }
+
+  protected async beanstanden(ja: boolean): Promise<void> {
+    const z = this.zettel();
+    if (z) await this.zettelAufruf(this.api.beanstanden(this.turnier(), z.match.id, ja));
+  }
+
+  /** Strittiges Match: Wer kommt weiter? Der Server fragt nach der Begründung. */
+  protected async siegerEntscheiden(sieger: Seite): Promise<void> {
+    const z = this.zettel();
+    if (!z) return;
+    try {
+      this.klassen.set(await firstValueFrom(this.api.siegerEntscheiden(this.turnier(), z.match.id, sieger)));
+      this.zettel.set(null);
+    } catch (e) {
+      this.dialogFehler.set(fehlertext(e));
+    }
+  }
+
+  /** Vom Zettel-Dialog zu „Nur Summen“. */
+  protected nurSummen(): void {
+    const z = this.zettel();
+    if (!z) return;
+    this.zettel.set(null);
+    this.oeffnen(z.klasse, z.match);
+  }
+
+  /** Vorläufig: noch kein unterschriebener Zettel. */
+  protected vorlaeufig(m: MatchDaten): boolean {
+    return m.zettel === 'LAEUFT' || m.zettel === 'VORLAEUFIG' || m.zettel === 'ZETTEL_ERFASST';
   }
 }

@@ -143,6 +143,8 @@ public class ErgebnisService {
         java.time.Duration frist = t.regeln().einspruchsfrist().isPresent() ? t.aushangfrist() : null;
         boolean amtlich = !staende.isEmpty() && staende.values().stream()
                 .allMatch(s -> s.beanstandet() || (s.vollstaendig() && !s.vorlaeufig()));
+        // Finalmatches ohne unterschriebenen Zettel machen die Liste ebenfalls vorläufig (07 D3)
+        amtlich = amtlich && finale.finalsAmtlich(t.getId());
         return new Ergebnisse(t.getName(), t.getGesamttitel(), t.runde().name(), t.getDatum(), t.getOrt(),
                 t.gleichstand().bezeichnung(1), t.gleichstand().bezeichnung(2), t.getDurchgaenge(), t.isMeisterschaft(),
                 t.isAbgeschlossen(), klassen, t.isMannschaften() ? mannschaftslisten(t, staende, durchgang == null) : List.of(), quali,

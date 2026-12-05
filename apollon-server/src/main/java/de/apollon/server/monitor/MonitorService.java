@@ -223,7 +223,7 @@ public class MonitorService {
         Map<String, List<Finalmatch>> jeFinale = finalmatches.imTurnier(turnierId).stream()
                 .filter(m -> klassen.contains(m.getKlasse().getNummer()))
                 .collect(Collectors.groupingBy(m -> m.getKlasse().getNummer() + "|" + m.getWettbewerb()));
-        return jeFinale.values().stream().anyMatch(ms -> ms.stream().anyMatch(m -> !m.getPassenA().isEmpty() || !m.getPassenB().isEmpty())
+        return jeFinale.values().stream().anyMatch(ms -> ms.stream().anyMatch(m -> m.getBegonnenAm() != null || !m.getPassenA().isEmpty() || !m.getPassenB().isEmpty())
                 && ms.stream().anyMatch(m -> m.hatA() && m.hatB() && m.getSieger() == null));
     }
 }

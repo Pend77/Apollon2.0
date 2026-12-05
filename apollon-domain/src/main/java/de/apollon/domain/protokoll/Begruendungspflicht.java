@@ -61,6 +61,17 @@ public final class Begruendungspflicht {
         return aushaenge.stream().anyMatch(a -> a.isAfter(letzteAenderung));
     }
 
+    /**
+     * Entscheidungen, die immer eine Begründung brauchen, egal ob eine Liste aushängt. Zum Beispiel ein Finalmatch,
+     * dessen Zettel einen anderen Sieger ergibt, nachdem das nächste Match begonnen hat (04_Offene_Fragen Nr. 38), oder
+     * das Neuerfassen eines unterschriebenen Finalzettels.
+     *
+     * @param anlass Satz, der vor der Frage steht
+     */
+    public static void verlange(String anlass, String grund) {
+        if (grund == null || grund.isBlank()) throw new Fehlt(Stufe.BEGRUENDUNG, anlass + " " + FRAGE);
+    }
+
     /** Wirft {@link Fehlt}, wenn Begründung oder Bestätigung fehlen. */
     public static void pruefe(Stufe stufe, String grund, boolean bestaetigt) {
         boolean ohneGrund = grund == null || grund.isBlank();

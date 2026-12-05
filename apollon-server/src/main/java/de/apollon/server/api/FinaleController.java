@@ -19,9 +19,11 @@ import java.util.List;
 class FinaleController {
 
     private final FinaleService service;
+    private final de.apollon.server.finale.FinalpfeilService pfeile;
 
-    FinaleController(FinaleService service) {
+    FinaleController(FinaleService service, de.apollon.server.finale.FinalpfeilService pfeile) {
         this.service = service;
+        this.pfeile = pfeile;
     }
 
     /**
@@ -48,5 +50,47 @@ class FinaleController {
     List<KlassenFinale> passen(@PathVariable long turnierId, @PathVariable long matchId, @RequestBody PassenAnfrage a) {
         return service.passen(turnierId, matchId, a.passenA() == null ? List.of() : a.passenA(),
                 a.passenB() == null ? List.of() : a.passenB(), a.stechenSieger(), a.stechenA(), a.stechenB(), a.version());
+    }
+
+    // ---- Finalzettel im Büro (07 D3), nur am Laptop
+
+    @GetMapping("/match/{matchId}/zettel")
+    de.apollon.server.finale.FinalpfeilService.ZettelDaten zettel(@PathVariable long turnierId, @PathVariable long matchId) {
+        return pfeile.zettel(turnierId, matchId);
+    }
+
+    @PutMapping("/match/{matchId}/zettel")
+    de.apollon.server.finale.FinalpfeilService.ZettelDaten zettelSpeichern(@PathVariable long turnierId, @PathVariable long matchId,
+                                                                          @RequestBody de.apollon.server.finale.FinalpfeilService.Eingabe e) {
+        return pfeile.zettelSpeichern(turnierId, matchId, e);
+    }
+
+    record UnterschriftAnfrage(boolean a, boolean b, boolean schreiber) {
+    }
+
+    @PutMapping("/match/{matchId}/unterschriften")
+    de.apollon.server.finale.FinalpfeilService.ZettelDaten unterschriften(@PathVariable long turnierId, @PathVariable long matchId,
+                                                                         @RequestBody UnterschriftAnfrage a) {
+        return pfeile.unterschriften(turnierId, matchId, a.a(), a.b(), a.schreiber());
+    }
+
+    @PostMapping("/match/{matchId}/beanstanden")
+    de.apollon.server.finale.FinalpfeilService.ZettelDaten beanstanden(@PathVariable long turnierId, @PathVariable long matchId,
+                                                                      @org.springframework.web.bind.annotation.RequestParam(defaultValue = "true") boolean ja) {
+        return pfeile.beanstanden(turnierId, matchId, ja);
+    }
+
+    @PostMapping("/match/{matchId}/zettel/neu")
+    de.apollon.server.finale.FinalpfeilService.ZettelDaten neuErfassen(@PathVariable long turnierId, @PathVariable long matchId) {
+        return pfeile.neuErfassen(turnierId, matchId);
+    }
+
+    record SiegerAnfrage(Seite sieger) {
+    }
+
+    /** Strittiges Match: Wer kommt weiter? Immer mit Begründung (04_Offene_Fragen Nr. 38). */
+    @PostMapping("/match/{matchId}/sieger")
+    List<KlassenFinale> sieger(@PathVariable long turnierId, @PathVariable long matchId, @RequestBody SiegerAnfrage a) {
+        return service.siegerEntscheiden(turnierId, matchId, a.sieger());
     }
 }

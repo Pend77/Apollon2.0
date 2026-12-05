@@ -55,6 +55,15 @@ final class TestTurnier {
     }
 
     /**
+     * Hakt die drei Unterschriften eines Finalzettels ab (07_Neue_Anforderungen D3). Summen aus W7 gelten als vom Zettel
+     * übertragen, mit den Unterschriften ist das Match amtlich und die nächste Runde darf beginnen.
+     */
+    void matchAmtlich(long match) throws Exception {
+        mvc.perform(put(basis + "/finale/match/" + match + "/unterschriften").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"a\":true,\"b\":true,\"schreiber\":true}")).andExpect(status().isOk());
+    }
+
+    /**
      * Macht alle Ergebnisse amtlich (07_Neue_Anforderungen D1): Jeder Zettel wird mit den Werten des Ergebnisses
      * erfasst und von Schütze und Schreiber unterschrieben. Dann Frist 0 Minuten und amtliche Gesamtliste aushängen.
      * Erst danach sind Stechen, Los und Finale möglich (04_Offene_Fragen Nr. 39).

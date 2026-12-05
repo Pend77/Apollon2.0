@@ -69,11 +69,14 @@ class FinaleControllerTest {
         return JsonPath.<java.util.List<Integer>>read(uebersicht(), "$[*].runden[*].matches[?(@.id == " + match + ")].version").get(0);
     }
 
+    /** Summen aus W7, danach unterschreiben alle (07 D3). */
     private String passen(long match, String a, String b, String stechen) throws Exception {
         int version = version(match);
-        return mvc.perform(put(t.basis + "/finale/match/" + match).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put(t.basis + "/finale/match/" + match).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"passenA\":[" + a + "],\"passenB\":[" + b + "],\"stechenSieger\":" + stechen + ",\"version\":" + version + "}"))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+                .andExpect(status().isOk());
+        t.matchAmtlich(match);
+        return uebersicht();
     }
 
     @Test

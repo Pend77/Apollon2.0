@@ -4,6 +4,7 @@ import { TurnierListe } from './ablauf/turnier-liste';
 import { EingabeScheibe } from './eingabe/eingabe-scheibe';
 import { EingabeScheiben } from './eingabe/eingabe-scheiben';
 import { EingabeStart } from './eingabe/eingabe-start';
+import { EingabeMatch } from './eingabe/finale/eingabe-match';
 import { Monitor } from './monitor/monitor';
 import { ScheibenplanWizard } from './wizard/scheibenplan/scheibenplan-wizard';
 import { TeilnehmerSeite } from './wizard/teilnehmer/teilnehmer-seite';
@@ -36,6 +37,8 @@ export const routes: Routes = [
   { path: 'druck/:id/:dokument', component: Druckansicht, canActivate: [nurLaptop], title: 'Druck' },
   { path: 'eingabe', component: EingabeStart, title: 'Ergebnisse eingeben' },
   { path: 'eingabe/:id', component: EingabeScheiben, title: 'Ergebnisse eingeben' },
+  /** Finalmatch auf dem Tablet (07 D3). Vor der Scheibe, sonst hielte der Router „finale“ für eine Startgruppe. */
+  { path: 'eingabe/:id/finale/:match', component: EingabeMatch, title: 'Finale eingeben' },
   { path: 'eingabe/:id/:durchgang/:scheibe', component: EingabeScheibe, title: 'Ergebnisse eingeben' },
   { path: 'monitor/:id', component: Monitor, title: 'Monitor' },
   /** Hinweis für Tablets, die eine Seite der Turnierleitung aufrufen */

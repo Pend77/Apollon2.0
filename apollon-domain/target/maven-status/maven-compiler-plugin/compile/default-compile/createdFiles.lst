@@ -3,6 +3,7 @@ de\apollon\domain\wertung\Zonenwertung.class
 de\apollon\domain\finale\Finalzettel.class
 de\apollon\domain\finale\Matchformat.class
 de\apollon\domain\monitor\Platzverlauf.class
+de\apollon\domain\finale\Matchwertung$1.class
 de\apollon\domain\model\Turniertyp.class
 de\apollon\domain\planung\Scheibenplan$Schuetze.class
 de\apollon\domain\regelwerk\ifaa\IfaaRegelwerk.class
@@ -19,7 +20,6 @@ de\apollon\domain\util\Namen.class
 de\apollon\domain\klassen\Klassenermittlung.class
 de\apollon\domain\regelwerk\Regelwerk.class
 de\apollon\domain\regelwerk\ifaa\IfaaMeistertitel$Medaille.class
-de\apollon\domain\finale\Finalzettel$1.class
 de\apollon\domain\planung\Wettkampfvorgabe$Auflage.class
 de\apollon\domain\regelwerk\Klasseneroeffnung.class
 de\apollon\domain\model\Geschlecht.class
@@ -48,10 +48,12 @@ de\apollon\domain\ablauf\Ablaufleiste$Eintrag.class
 de\apollon\domain\regelwerk\Bogenklasse.class
 de\apollon\domain\finale\Finalbaum.class
 de\apollon\domain\util\QrCode.class
+de\apollon\domain\finale\Finalfreigabe$Vorgaenger.class
 de\apollon\domain\finale\Matchwertung.class
 de\apollon\domain\mannschaft\Mixedbildung.class
 de\apollon\domain\regelwerk\wa\WaRegelwerk.class
 de\apollon\domain\wertung\Wertungseintrag.class
+de\apollon\domain\finale\Matchwertung$Pfeilstand.class
 de\apollon\domain\mannschaft\Mannschaftswertung.class
 de\apollon\domain\regelwerk\Gleichstandsregel$AnzahlTreffer.class
 de\apollon\domain\regelwerk\Runde.class
@@ -75,6 +77,7 @@ de\apollon\domain\planung\Umgruppierung$Eintrag.class
 de\apollon\domain\protokoll\Aenderungsart.class
 de\apollon\domain\planung\Wettkampfvorgabe.class
 de\apollon\domain\regelwerk\Eroeffnungsvorschlag.class
+de\apollon\domain\finale\Matchstatus.class
 de\apollon\domain\planung\Scheibenplan.class
 de\apollon\domain\regelwerk\Wettkampfklasse.class
 de\apollon\domain\regelwerk\ifaa\IfaaWertung.class
@@ -90,10 +93,12 @@ de\apollon\domain\ablauf\Ablaufleiste.class
 de\apollon\domain\planung\Scheibenplan$Plan.class
 de\apollon\domain\protokoll\Begruendungspflicht$Fehlt.class
 de\apollon\domain\model\Ergebnisvergleich.class
+de\apollon\domain\finale\Stechregel.class
 de\apollon\domain\regelwerk\ifaa\IfaaMeistertitel.class
 de\apollon\domain\regelwerk\Gleichstandsregel$Zaehler.class
 de\apollon\domain\ablauf\Station.class
 de\apollon\domain\planung\Wettkampfvorgabe$1.class
+de\apollon\domain\finale\Matchwertung$Matchpfeile.class
 de\apollon\domain\model\Bogenart.class
 de\apollon\domain\regelwerk\dbsv\DbsvWertung.class
 de\apollon\domain\regelwerk\Pflock.class
@@ -130,6 +135,7 @@ de\apollon\domain\monitor\Laufleiste.class
 de\apollon\domain\model\Ergebnis.class
 de\apollon\domain\zettel\Zettelregel.class
 de\apollon\domain\regelwerk\Disziplin.class
+de\apollon\domain\finale\Finalfreigabe.class
 de\apollon\domain\regelwerk\wa\WaRegelwerk$1.class
 de\apollon\domain\regelwerk\Finalregel.class
 de\apollon\domain\klassen\Klassenschluessel.class

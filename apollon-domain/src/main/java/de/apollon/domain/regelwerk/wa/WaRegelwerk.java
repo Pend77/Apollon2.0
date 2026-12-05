@@ -422,6 +422,14 @@ public final class WaRegelwerk implements Regelwerksdefinition {
         return Optional.of(new Finalregel(Finalregel.Art.SETZLISTE, List.of(4, 8, 16), 16, 4));
     }
 
+    /** Book 3, 12.5.2: Team und Mixed nach Summe, dann bester, dann zweitbester Pfeil (docs/08_Regelwerke.md). */
+    @Override
+    public de.apollon.domain.finale.Stechregel stechregel(Wettbewerb wettbewerb) {
+        return wettbewerb == Wettbewerb.MANNSCHAFT || wettbewerb == Wettbewerb.MIXED
+                ? de.apollon.domain.finale.Stechregel.SUMME_BESTER_PFEIL
+                : de.apollon.domain.finale.Stechregel.SUMME_NAEHER;
+    }
+
     /**
      * Book 2, 4.5.1.2 und Book 3, 12.1.4: Recurve und Barebow im Satzsystem (Einzel 5 Sätze zu 3 Pfeilen, Team 4 zu 6,
      * Mixed 4 zu 4), Compound kumulativ. Feld und 3D Ringe über 6 Ziele, in den Finalrunden 4 Ziele.

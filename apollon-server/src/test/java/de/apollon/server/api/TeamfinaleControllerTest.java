@@ -85,9 +85,13 @@ class TeamfinaleControllerTest {
 
     private String passen(long match, String a, String b, String rest) throws Exception {
         int version = JsonPath.<List<Integer>>read(finale(), "$[*].runden[*].matches[?(@.id == " + match + ")].version").get(0);
-        return mvc.perform(put(t.basis + "/finale/match/" + match).contentType(MediaType.APPLICATION_JSON)
+        var antwort = mvc.perform(put(t.basis + "/finale/match/" + match).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"passenA\":[" + a + "],\"passenB\":[" + b + "]," + rest + "\"version\":" + version + "}"))
-                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+                .andReturn().getResponse();
+        if (antwort.getStatus() != 200) return antwort.getContentAsString(StandardCharsets.UTF_8);
+        // Summen aus W7, danach unterschreiben alle (07 D3)
+        t.matchAmtlich(match);
+        return finale();
     }
 
     private long match(String json, String wettbewerb, int runde, int nummer) {

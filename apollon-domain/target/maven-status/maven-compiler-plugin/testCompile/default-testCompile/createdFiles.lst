@@ -15,6 +15,7 @@ de\apollon\domain\RanglisteTest.class
 de\apollon\domain\NationenTest.class
 de\apollon\domain\PlanungTest.class
 de\apollon\domain\RegelwerkIfaaTest.class
+de\apollon\domain\FinalpfeileTest.class
 de\apollon\domain\RegelwerkDbsvTest.class
 de\apollon\domain\WertungAllgemeinTest.class
 de\apollon\domain\FinalbaumTest.class

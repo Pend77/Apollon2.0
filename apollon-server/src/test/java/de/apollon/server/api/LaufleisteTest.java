@@ -40,6 +40,7 @@ class LaufleisteTest {
         mvc.perform(put(t.basis + "/finale/match/" + match).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"passenA\":[" + a + "],\"passenB\":[" + b + "],\"stechenSieger\":null,\"version\":" + version + "}"))
                 .andExpect(status().isOk());
+        t.matchAmtlich(match);
     }
 
     /** Klasse mit 16 Schützen und gestartetem Finale meldet Achtelfinale, danach das Viertelfinale mit Uhrzeit. */
