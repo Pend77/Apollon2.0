@@ -95,6 +95,14 @@ public class Klasse {
     @Column(name = "quali_anzahl")
     private Integer qualiAnzahl;
 
+    /** Scheiben der Klasse im Limitrechner, null = Vorschlag nach Anteil (04_Offene_Fragen Nr. 42). */
+    @Column(name = "limit_scheiben")
+    private Integer limitScheiben;
+
+    /** Bestätigtes Limit für den Start bei dieser Meisterschaft, null = alle starten. */
+    @Column(name = "zulassung_ringe")
+    private Integer zulassungRinge;
+
     protected Klasse() {
     }
 
@@ -156,4 +164,24 @@ public class Klasse {
     public BigDecimal getStartgeld() { return startgeld; }
     public Integer getQualiRinge() { return qualiRinge; }
     public Integer getQualiAnzahl() { return qualiAnzahl; }
+
+    /** Limitzahl der nächsten Meisterschaft (07 E2), null = noch nicht bekannt. */
+    public void setQualiRinge(Integer qualiRinge) {
+        if (qualiRinge != null && qualiRinge < 0) throw new IllegalArgumentException("Die Limitzahl darf nicht negativ sein.");
+        this.qualiRinge = qualiRinge;
+    }
+
+    /** Verfügbare Plätze der nächsten Meisterschaft, nur zur Information (04_Offene_Fragen Nr. 43). */
+    public void setQualiAnzahl(Integer qualiAnzahl) {
+        if (qualiAnzahl != null && qualiAnzahl < 0) throw new IllegalArgumentException("Die Zahl der Plätze darf nicht negativ sein.");
+        this.qualiAnzahl = qualiAnzahl;
+    }
+
+    public Integer getLimitScheiben() { return limitScheiben; }
+    public void setLimitScheiben(Integer limitScheiben) {
+        if (limitScheiben != null && limitScheiben < 0) throw new IllegalArgumentException("Die Zahl der Scheiben darf nicht negativ sein.");
+        this.limitScheiben = limitScheiben;
+    }
+    public Integer getZulassungRinge() { return zulassungRinge; }
+    public void setZulassungRinge(Integer zulassungRinge) { this.zulassungRinge = zulassungRinge; }
 }

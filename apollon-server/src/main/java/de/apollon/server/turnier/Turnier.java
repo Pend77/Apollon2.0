@@ -88,6 +88,12 @@ public class Turnier {
     @Column(name = "eroeffnung_mindestens_jugend")
     private Integer eroeffnungMindestensJugend;
 
+    /** Limitrechner (04_Offene_Fragen Nr. 42): Scheiben für die Meldungen und Schützen je Scheibe, null = nicht eingegeben. */
+    @Column(name = "limit_scheiben")
+    private Integer limitScheiben;
+    @Column(name = "limit_je_scheibe")
+    private Integer limitJeScheibe;
+
     @Column(name = "einladung_text")
     private String einladungText;
     private String bankverbindung;
@@ -191,6 +197,18 @@ public class Turnier {
         return new de.apollon.domain.regelwerk.Klasseneroeffnung(
                 eroeffnungMindestens != null ? eroeffnungMindestens : v.mindestens(),
                 eroeffnungMindestensJugend != null ? eroeffnungMindestensJugend : v.mindestensJugend(), v.mannschaften());
+    }
+
+    public Integer getLimitScheiben() { return limitScheiben; }
+    public Integer getLimitJeScheibe() { return limitJeScheibe; }
+
+    public void setLimitPlanung(Integer scheiben, Integer jeScheibe) {
+        if (scheiben != null && scheiben < 0) throw new IllegalArgumentException("Die Zahl der Scheiben darf nicht negativ sein.");
+        if (jeScheibe != null && (jeScheibe < 1 || jeScheibe > 6)) {
+            throw new IllegalArgumentException("Wie viele Schützen schießen auf eine Scheibe? Möglich sind 1 bis 6.");
+        }
+        this.limitScheiben = scheiben;
+        this.limitJeScheibe = jeScheibe;
     }
 
     public void setEroeffnung(Integer mindestens, Integer mindestensJugend) {

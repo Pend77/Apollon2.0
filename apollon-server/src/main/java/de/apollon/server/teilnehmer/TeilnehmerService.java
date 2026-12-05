@@ -37,7 +37,14 @@ public class TeilnehmerService {
     /** Angaben zu einem Teilnehmer, aus der Eingabe, dem Stamm oder einer Importzeile. */
     public record Angaben(String vorname, String nachname, String verein, String bogen, Geschlecht geschlecht,
                           LocalDate geburtsdatum, String passnummer, Integer klasseNummer, Integer durchgang,
-                          Long schuetzeId, de.apollon.domain.planung.Wettkampfvorgabe.Auflage auflage, String nation) {
+                          Long schuetzeId, de.apollon.domain.planung.Wettkampfvorgabe.Auflage auflage, String nation,
+                          de.apollon.domain.meldung.Weitermeldung.Wunsch weitermeldung, Integer vorleistung) {
+        public Angaben(String vorname, String nachname, String verein, String bogen, Geschlecht geschlecht,
+                       LocalDate geburtsdatum, String passnummer, Integer klasseNummer, Integer durchgang, Long schuetzeId,
+                       de.apollon.domain.planung.Wettkampfvorgabe.Auflage auflage, String nation) {
+            this(vorname, nachname, verein, bogen, geschlecht, geburtsdatum, passnummer, klasseNummer, durchgang, schuetzeId, auflage, nation, null, null);
+        }
+
         public Angaben(String vorname, String nachname, String verein, String bogen, Geschlecht geschlecht,
                        LocalDate geburtsdatum, String passnummer, Integer klasseNummer, Integer durchgang, Long schuetzeId,
                        de.apollon.domain.planung.Wettkampfvorgabe.Auflage auflage) {
@@ -145,6 +152,8 @@ public class TeilnehmerService {
         if (!trotzDublette) pruefeDublette(t, s, k, null);
         Teilnehmer neu = new Teilnehmer(t, s, k, durchgang(a.durchgang(), k));
         if (a.auflage() != null) neu.setAuflage(pruefeAuflage(t, k, a.auflage()));
+        if (a.weitermeldung() != null) neu.setWeitermeldung(a.weitermeldung());
+        if (a.vorleistung() != null) neu.setVorleistung(a.vorleistung());
         s.gestartet(k.getBogenklasse(), t.getDatum());
         if (s.getId() == null) schuetzen.save(s);
         return teilnehmer.save(neu);
@@ -158,9 +167,21 @@ public class TeilnehmerService {
     /** Wie oben, dazu das Kennzeichen Gaststarter (null lässt es, wie es ist). */
     public Teilnehmer aendern(long turnierId, long id, Angaben a, Boolean abmeldungEinzel, Boolean abmeldungMannschaft,
                               Boolean gaststarter) {
+        return aendern(turnierId, id, a, abmeldungEinzel, abmeldungMannschaft, gaststarter, null, null);
+    }
+
+    /**
+     * Wie oben, dazu der Wunsch nach Weitermeldung (07 E1) und die Vorleistung für den Limitrechner (04 Nr. 42), null
+     * lässt beide, wie sie sind. Auch nach dem Abschluss änderbar, dann wie jede Änderung mit Begründung und Bestätigung.
+     */
+    public Teilnehmer aendern(long turnierId, long id, Angaben a, Boolean abmeldungEinzel, Boolean abmeldungMannschaft,
+                              Boolean gaststarter, de.apollon.domain.meldung.Weitermeldung.Wunsch weitermeldung,
+                              Integer vorleistung) {
         var vorher = protokoll.bild(turnierId);
         Teilnehmer tn = aendernOhneProtokoll(turnierId, id, a, abmeldungEinzel, abmeldungMannschaft);
         if (gaststarter != null) tn.setGaststarter(gaststarter);
+        if (weitermeldung != null) tn.setWeitermeldung(weitermeldung);
+        if (vorleistung != null) tn.setVorleistung(vorleistung);
         teilnehmer.flush();
         protokoll.vergleiche(tn.getTurnier(), vorher);
         return tn;
@@ -271,7 +292,36 @@ public class TeilnehmerService {
             h.add("Ohne Mitgliedsnummer kann das Ergebnis nicht in die Score Card eingetragen werden.");
         }
         if (tn.isGaststarter()) h.add("Gaststarter.");
+        if (tn.isUnterLimit()) {
+            h.add("Abgemeldet, weil die Vorleistung von " + tn.getVorleistung() + " Ringen unter dem Limit von "
+                    + tn.getKlasse().getZulassungRinge() + " Ringen liegt.");
+        }
+        if (tn.getWeitermeldung() == de.apollon.domain.meldung.Weitermeldung.Wunsch.NEIN && weitermeldungFragen(t)) {
+            h.add("Möchte nicht weitergemeldet werden.");
+        }
         return h;
+    }
+
+    /** Setzt nur den Wunsch nach Weitermeldung (W8, 07 E1). Protokolliert wie jede Änderung am Teilnehmer. */
+    public Teilnehmer weitermeldungSetzen(long turnierId, long id, de.apollon.domain.meldung.Weitermeldung.Wunsch wunsch) {
+        if (wunsch == null) throw new IllegalArgumentException("Möchte die Person weitergemeldet werden?");
+        var vorher = protokoll.bild(turnierId);
+        Teilnehmer tn = laden(turnierId, id);
+        if (!weitermeldungFragen(tn.getTurnier())) {
+            throw new IllegalArgumentException("Bei diesem Turnier wird nicht an eine nächste Meisterschaft weitergemeldet.");
+        }
+        tn.setWeitermeldung(wunsch);
+        teilnehmer.flush();
+        protokoll.vergleiche(tn.getTurnier(), vorher);
+        return tn;
+    }
+
+    /**
+     * true, wenn W2 nach der Weitermeldung fragt (07 E1): nur bei Meisterschaften unterhalb der Deutschen Meisterschaft
+     * und nur, wenn das Regelwerk weitermeldet (nicht beim DFBV).
+     */
+    public static boolean weitermeldungFragen(Turnier t) {
+        return t.isMeisterschaft() && t.getEbene() != de.apollon.domain.model.Ebene.DEUTSCH && t.regeln().weitermeldung();
     }
 
     /** Höhermeldung des Schützen für das Sportjahr des Turniers oder null. */

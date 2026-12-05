@@ -1,17 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { AbschlussApi, Ergebnisse } from '../../api/abschluss-api';
+import { AbschlussApi, Ergebnisse, Meldezeile } from '../../api/abschluss-api';
 import { fehlertext } from '../../api/turnier-api';
 import { Info } from '../shared/info';
 import { ergebnisHtml } from './ergebnis-html';
+import { Limitzahlen } from './limitzahlen';
 
 type Art = 'EINZEL' | 'MANNSCHAFT';
 
 /** Wizard 8 "Abschluss" (docs/02_Wizards.md W8). */
 @Component({
   selector: 'app-abschluss-seite',
-  imports: [RouterLink, Info],
+  imports: [RouterLink, Info, Limitzahlen],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './abschluss-seite.html',
 })
@@ -69,6 +70,21 @@ export class AbschlussSeite {
     a.download = `ergebnisse-${e.datum}.html`;
     a.click();
     URL.revokeObjectURL(a.href);
+  }
+
+  protected async neuLaden(): Promise<void> {
+    await this.laden(this.turnier(), this.durchgang());
+  }
+
+  /** Verzicht auf die Weitermeldung umschalten (07 E1). Der Begründungsdialog kommt bei Bedarf vom Interceptor. */
+  protected async weitermeldung(z: Meldezeile, ja: boolean): Promise<void> {
+    try {
+      await firstValueFrom(this.api.weitermeldung(this.turnier(), z.teilnehmerId, ja ? 'JA' : 'NEIN'));
+      await this.laden(this.turnier(), this.durchgang());
+    } catch (e) {
+      this.fehler.set(fehlertext(e));
+      await this.laden(this.turnier(), this.durchgang());
+    }
   }
 
   protected async abschliessen(ja: boolean): Promise<void> {

@@ -10,6 +10,7 @@ import {
   Klassenvorschlag,
   KlassenZaehler,
   TeilnehmerApi,
+  Weitermeldungswunsch,
 } from '../../api/teilnehmer-api';
 import { Info } from '../shared/info';
 
@@ -106,6 +107,16 @@ import { Info } from '../shared/info';
         </div>
       }
 
+      @if (weitermeldungFragen()) {
+        <div class="feld">
+          <span>Möchte die Person bei Qualifikation weitergemeldet werden?</span>
+          <div class="umschalter">
+            <button type="button" [class.an]="weitermeldung() === 'JA'" (click)="weitermeldung.set('JA')">Ja</button>
+            <button type="button" [class.an]="weitermeldung() === 'NEIN'" (click)="weitermeldung.set('NEIN')">Nein, verzichtet</button>
+          </div>
+        </div>
+      }
+
       @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
       @if (meldung(); as m) { <p class="hinweis erfolg" role="status">{{ m }}</p> }
 
@@ -120,6 +131,8 @@ export class NeuEingeben {
   readonly klassen = input.required<KlassenZaehler[]>();
   readonly durchgaenge = input(1);
   readonly meisterschaft = input(false);
+  /** Nur bei Meisterschaften mit Weitermeldung (07 E1). */
+  readonly weitermeldungFragen = input(false);
   readonly angelegt = output<void>();
 
   private readonly vornameFeld = viewChild<ElementRef<HTMLInputElement>>('vornameFeld');
@@ -140,6 +153,8 @@ export class NeuEingeben {
   /** null = Vorschlag (erste wählbare Auflage). */
   protected readonly auflage = signal<string | null>(null);
   protected readonly auflageText = AUFLAGE_TEXT;
+  /** Vorschlag Ja (07 E1 Punkt 1). */
+  protected readonly weitermeldung = signal<Weitermeldungswunsch>('JA');
   protected readonly fehler = signal<string | null>(null);
   protected readonly meldung = signal<string | null>(null);
   protected readonly beschaeftigt = signal(false);
@@ -194,6 +209,7 @@ export class NeuEingeben {
         klasseNummer: this.klasseNummer(),
         durchgang: this.durchgang(),
         auflage: this.auflage(),
+        weitermeldung: this.weitermeldungFragen() ? this.weitermeldung() : null,
       }, trotzDublette));
       this.meldung.set(`${t.vorname} ${t.nachname} ist angelegt (${t.klasse}${t.auflage ? ', ' + t.auflage : ''}, ${t.durchgang}. Startgruppe).`);
       // Verein, Bogen und Durchgang bleiben stehen, das beschleunigt Vereinslisten
@@ -204,6 +220,7 @@ export class NeuEingeben {
       this.geschlecht.set(null);
       this.klasseNummer.set(null);
       this.vorschlag.set(null);
+      this.weitermeldung.set('JA');
       this.angelegt.emit();
       this.vornameFeld()?.nativeElement.focus();
     } catch (e) {

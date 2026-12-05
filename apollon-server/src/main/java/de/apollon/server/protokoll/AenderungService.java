@@ -179,6 +179,9 @@ public class AenderungService {
         f.put("Einzelwertung", new Wert(Aenderungsart.ABMELDUNG, x.isAbmeldungEinzel() ? "abgemeldet" : "angemeldet"));
         f.put("Mannschaftswertung", new Wert(Aenderungsart.ABMELDUNG, x.isAbmeldungMannschaft() ? "abgemeldet" : "angemeldet"));
         f.put("Gaststarter", new Wert(Aenderungsart.TEILNEHMER, x.isGaststarter() ? "ja" : null));
+        f.put("Weitermeldung", new Wert(Aenderungsart.TEILNEHMER,
+                x.getWeitermeldung() == de.apollon.domain.meldung.Weitermeldung.Wunsch.NEIN ? "verzichtet" : null));
+        f.put("Vorleistung", new Wert(Aenderungsart.TEILNEHMER, x.getVorleistung() == null ? null : x.getVorleistung() + " Ringe"));
         f.put("Nation", new Wert(Aenderungsart.TEILNEHMER, s.getNation()));
         f.put("Stechen", new Wert(Aenderungsart.STECHEN, stechen(x.getStechen())));
         f.put("Los", new Wert(Aenderungsart.LOS, x.getLos() == 0 ? null : "Los " + x.getLos()));

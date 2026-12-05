@@ -70,6 +70,14 @@ public interface Regelwerksdefinition {
     }
 
     /**
+     * true, wenn Meisterschaften nach diesem Regelwerk Schützen an die nächste Meisterschaft weitermelden (07 E1).
+     * Beim DFBV entscheidet das Limit nur über den Meistertitel (DFBV Sportordnung 2, 07 B6), dort gibt es keine Weitermeldung.
+     */
+    default boolean weitermeldung() {
+        return true;
+    }
+
+    /**
      * Wer das Stechen eines Finalmatches gewinnt (07 D3). Standard: die Summe der Stechpfeile, dann der Pfeil näher am
      * Zentrum (DSB SpO 6.4.3.2 und 6.5.3.3.8).
      */

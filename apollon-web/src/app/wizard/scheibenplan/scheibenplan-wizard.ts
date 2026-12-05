@@ -5,6 +5,7 @@ import { DurchgangPlan, Eroeffnung, Eroeffnungsvorschlag, PlanungApi, Scheibenpl
 import { fehlertext } from '../../api/turnier-api';
 import { Info } from '../shared/info';
 import { WizardRahmen } from '../shared/wizard-rahmen';
+import { LimitrechnerKarte } from './limitrechner';
 
 type Art = Verteilung | 'HAND';
 
@@ -17,7 +18,7 @@ interface Auswahl {
 /** Wizard 3 "Scheibenplan" (docs/02_Wizards.md W3). */
 @Component({
   selector: 'app-scheibenplan-wizard',
-  imports: [WizardRahmen, Info],
+  imports: [WizardRahmen, Info, LimitrechnerKarte],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './scheibenplan-wizard.html',
 })
@@ -74,7 +75,7 @@ export class ScheibenplanWizard {
     });
   }
 
-  private async laden(start = false): Promise<void> {
+  protected async laden(start = false): Promise<void> {
     try {
       const p = await firstValueFrom(this.api.plan(this.turnier()));
       this.plan.set(p);

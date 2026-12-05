@@ -27,7 +27,7 @@
       @switch (einstieg()) {
         @case ('neu') {
           <app-neu-eingeben [turnier]="turnier()" [klassen]="l.klassen" [durchgaenge]="l.durchgaenge"
-                            [meisterschaft]="l.meisterschaft" (angelegt)="laden()" />
+                            [meisterschaft]="l.meisterschaft" [weitermeldungFragen]="l.weitermeldungFragen ?? false" (angelegt)="laden()" />
         }
         @case ('stamm') {
           <app-stamm-uebernehmen [turnier]="turnier()" [durchgaenge]="l.durchgaenge" (angelegt)="laden()" />
@@ -170,6 +170,20 @@
             <input type="checkbox" [checked]="b.gaststarter" (change)="speichern(b, { gaststarter: $any($event.target).checked })" />
             Startet als Gast (nicht in Ligawertungen)
           </label>
+          @if (l.meisterschaft) {
+            <label class="feld">
+              <span>Mit wie vielen Ringen wurde gemeldet? <small>(Vorleistung aus der unteren Meisterschaft)</small></span>
+              <input type="number" min="0" [value]="b.vorleistung ?? ''"
+                     (change)="wert($event) && speichern(b, { vorleistung: +wert($event) })" />
+            </label>
+          }
+          @if (l.weitermeldungFragen) {
+            <label class="haken">
+              <input type="checkbox" [checked]="b.weitermeldung !== 'NEIN'"
+                     (change)="speichern(b, { weitermeldung: $any($event.target).checked ? 'JA' : 'NEIN' })" />
+              Bei Qualifikation an die nächste Meisterschaft weitermelden
+            </label>
+          }
           @for (h of b.hinweise; track h) { <p class="hinweis warnung">{{ h }}</p> }
           <p class="leise">Änderungen werden sofort gespeichert. Ein Wechsel der Klasse oder Startgruppe löscht den Startplatz.</p>
           <div class="knopfreihe">

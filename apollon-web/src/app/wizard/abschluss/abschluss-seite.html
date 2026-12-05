@@ -111,12 +111,49 @@
     <!-- 4 Meisterschaft -->
     @if (e.meisterschaft) {
       <section class="karte">
-        <h2>4. Wer ist für die nächste Meisterschaft qualifiziert?</h2>
+        <h2>4. Wer wird an die nächste Meisterschaft gemeldet?
+          <app-info text="Es zählen nur die Ringe. Wer die Limitzahl erreicht und nicht verzichtet, ist qualifiziert, bei gleichen Ringen alle. Ohne Limitzahl werden alle mit Ergebnis gemeldet, die nicht verzichten." />
+        </h2>
+        @if (!e.qualifikation.length) {
+          <p class="leise">Bei diesem Turnier wird nicht an eine nächste Meisterschaft weitergemeldet.</p>
+        } @else {
+          <app-limitzahlen [turnier]="turnier()" (geaendert)="neuLaden()" />
+          <div class="knopfreihe">
+            <a class="knopf zweitrangig" target="_blank" rel="noopener" [href]="'/api/turnier/' + turnier() + '/pdf/GEMELDETE'">Gemeldetenliste (PDF)</a>
+            <a class="knopf zweitrangig" [href]="'/api/turnier/' + turnier() + '/meldung.csv'" download>Meldedatei für die nächste Meisterschaft (CSV)</a>
+            <app-info text="Die Meldedatei enthält alle, die weitergehen, mit ihren Ringen als Vorleistung. Die nächste Meisterschaft liest sie in W2 wie eine Teilnehmerliste ein." />
+          </div>
+        }
         @for (q of e.qualifikation; track q.klasse) {
-          <p><strong>{{ q.klasse }}</strong>
-            <small class="leise">@if (q.qualiRinge) {ab {{ q.qualiRinge }} Ringen}@if (q.qualiAnzahl) {, höchstens {{ q.qualiAnzahl }}}</small><br />
-            {{ q.namen.length ? q.namen.join(', ') : 'niemand' }}
-          </p>
+          <h3>{{ q.klasse }}
+            <small class="leise">
+              @if (q.qualiRinge) { Limit {{ q.qualiRinge }} Ringe } @else { Limitzahl noch nicht bekannt }
+              @if (q.qualiAnzahl) { , {{ q.qualiAnzahl }} Plätze bei der nächsten Meisterschaft }
+            </small>
+          </h3>
+          <table class="tabelle">
+            <thead>
+              <tr><th>Platz</th><th>Name</th><th>Verein</th><th>Ringe</th><th>Stand</th><th>Weitermelden?</th></tr>
+            </thead>
+            <tbody>
+              @for (z of q.meldungen; track z.teilnehmerId) {
+                <tr [class.leise]="!z.weiter">
+                  <td>{{ z.platz ?? '' }}</td>
+                  <td>{{ z.nachname }}, {{ z.vorname }}</td>
+                  <td>{{ z.verein ?? '' }}</td>
+                  <td>{{ z.ringe }}</td>
+                  <td>{{ z.statusText }}</td>
+                  <td>
+                    <label class="haken">
+                      <input type="checkbox" [checked]="z.status !== 'VERZICHTET'"
+                             (change)="weitermeldung(z, $any($event.target).checked)" />
+                      Ja
+                    </label>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
         }
       </section>
     }

@@ -2,6 +2,7 @@ de\apollon\domain\export\CsvExport.class
 de\apollon\domain\wertung\Zonenwertung.class
 de\apollon\domain\finale\Finalzettel.class
 de\apollon\domain\finale\Matchformat.class
+de\apollon\domain\meldung\Limitliste$Spalte.class
 de\apollon\domain\monitor\Platzverlauf.class
 de\apollon\domain\finale\Matchwertung$1.class
 de\apollon\domain\model\Turniertyp.class
@@ -17,7 +18,9 @@ de\apollon\domain\zettel\Ergebnisstatus.class
 de\apollon\domain\mannschaft\Mixedbildung$Paar.class
 de\apollon\domain\mannschaft\Mannschaftsregel.class
 de\apollon\domain\util\Namen.class
+de\apollon\domain\meldung\Limitliste.class
 de\apollon\domain\klassen\Klassenermittlung.class
+de\apollon\domain\meldung\Limitrechner.class
 de\apollon\domain\regelwerk\Regelwerk.class
 de\apollon\domain\regelwerk\ifaa\IfaaMeistertitel$Medaille.class
 de\apollon\domain\planung\Wettkampfvorgabe$Auflage.class
@@ -31,10 +34,13 @@ de\apollon\domain\protokoll\Begruendungspflicht.class
 de\apollon\domain\zettel\Aushangfrist.class
 de\apollon\domain\mannschaft\Mannschaftsergebnis$Status.class
 de\apollon\domain\protokoll\Pruefkette.class
+de\apollon\domain\meldung\Weitermeldung.class
 de\apollon\domain\monitor\Monitoransicht.class
+de\apollon\domain\meldung\Weitermeldung$Eintrag.class
 de\apollon\domain\planung\Einheiten.class
 de\apollon\domain\planung\Umgruppierung.class
 de\apollon\domain\regelwerk\dsb\DsbRegelwerk$1.class
+de\apollon\domain\meldung\Limitliste$Kandidat.class
 de\apollon\domain\regelwerk\dsb\DsbRegelwerk.class
 de\apollon\domain\klassen\Dubletten$Person.class
 de\apollon\domain\protokoll\Pruefkette$Glied.class
@@ -65,9 +71,11 @@ de\apollon\domain\regelwerk\Gleichstandsregel$Sonderverfahren.class
 de\apollon\domain\ablauf\Ablaufleiste$Fortschritt.class
 de\apollon\domain\wertung\Platzierung.class
 de\apollon\domain\export\Feldkatalog.class
+de\apollon\domain\meldung\Limitliste$Zeile.class
 de\apollon\domain\regelwerk\Gleichstandsregel.class
 de\apollon\domain\regelwerk\dbsv\DbsvRegelwerk.class
 de\apollon\domain\model\Altersklasse.class
+de\apollon\domain\meldung\Weitermeldung$Meldung.class
 de\apollon\domain\wertung\Plausibilitaet.class
 de\apollon\domain\regelwerk\dbsv\DbsvRegelwerk$1.class
 de\apollon\domain\klassen\Dubletten.class
@@ -78,8 +86,10 @@ de\apollon\domain\protokoll\Aenderungsart.class
 de\apollon\domain\planung\Wettkampfvorgabe.class
 de\apollon\domain\regelwerk\Eroeffnungsvorschlag.class
 de\apollon\domain\finale\Matchstatus.class
+de\apollon\domain\meldung\Limitliste$Grund.class
 de\apollon\domain\planung\Scheibenplan.class
 de\apollon\domain\regelwerk\Wettkampfklasse.class
+de\apollon\domain\meldung\Limitliste$Treffer.class
 de\apollon\domain\regelwerk\ifaa\IfaaWertung.class
 de\apollon\domain\util\QrCode$Bits.class
 de\apollon\domain\finale\Endplatzierung$Zeile.class
@@ -88,6 +98,7 @@ de\apollon\domain\model\Nationen.class
 de\apollon\domain\planung\Rundenvorgabe.class
 de\apollon\domain\regelwerk\Rekordregel.class
 de\apollon\domain\finale\Finaltabelle$Paarung.class
+de\apollon\domain\meldung\Weitermeldung$Wunsch.class
 de\apollon\domain\model\Nationen$Nation.class
 de\apollon\domain\ablauf\Ablaufleiste.class
 de\apollon\domain\planung\Scheibenplan$Plan.class
@@ -113,6 +124,7 @@ de\apollon\domain\model\Wertungsschema.class
 de\apollon\domain\monitor\Platzverlauf$Wechsel.class
 de\apollon\domain\wertung\Gleichstandspruefung.class
 de\apollon\domain\klassen\Hoehermeldung.class
+de\apollon\domain\meldung\Weitermeldung$Status.class
 de\apollon\domain\model\Ebene.class
 de\apollon\domain\wertung\Gleichstandsfall.class
 de\apollon\domain\mannschaft\Mannschaftswertung$Mitglied.class
@@ -123,10 +135,12 @@ de\apollon\domain\export\ExportVorlage$Spalte.class
 de\apollon\domain\protokoll\Begruendungspflicht$Stufe.class
 de\apollon\domain\regelwerk\dbsv\DbsvRegelwerk$Entfernung.class
 de\apollon\domain\monitor\Platzverlauf$Trend.class
+de\apollon\domain\meldung\Limitliste$Ergebnis.class
 de\apollon\domain\ablauf\Ablaufleiste$Ampel.class
 de\apollon\domain\finale\Finalbaum$Ziel.class
 de\apollon\domain\finale\Finaltabelle.class
 de\apollon\domain\finale\Matchwertung$Seite.class
+de\apollon\domain\meldung\Limitrechner$Vorschlag.class
 de\apollon\domain\regelwerk\Eingabeart.class
 de\apollon\domain\regelwerk\Finalregel$Art.class
 de\apollon\domain\wertung\Gleichstandsfall$Art.class

@@ -13,7 +13,7 @@ Offline-Anwendung mit Spring Boot und Angular. Bedienung über Wizards, auch fü
 | `docs/04_Offene_Fragen.md` | Entscheidungen und daraus folgende Aufgaben | alle Fragen am 03.12.2026 entschieden |
 | `docs/05_SpO_Regeln.md` | Alle für Apollon relevanten Regeln der SpO 2027 mit Fundstellen | Referenz |
 | `docs/06_Umsetzung_Review.md` | Anweisungen zur Umsetzung der Reviews gegen die SpO | Aufgaben 1 bis 12 erledigt |
-| `docs/07_Neue_Anforderungen.md` | Neue Anforderungen vom 04.12.2026 als Aufgaben in den Phasen A bis J | A1, A2 und Phase B erledigt, A3 Entwurf wartet auf Freigabe, Phase C erledigt, D1 und D2 erledigt |
+| `docs/07_Neue_Anforderungen.md` | Neue Anforderungen vom 04.12.2026 als Aufgaben in den Phasen A bis J | A1, A2 und Phase B erledigt, A3 Entwurf wartet auf Freigabe, Phasen C und D erledigt, Phase E gebaut (Tests auf dem Rechner noch offen) |
 | `docs/08_Regelwerke.md` | Regeln von World Archery, DBSV und IFAA (DFBV) mit Fundstellen | Referenz |
 | `apollon-domain/` | Fachkern ohne Framework: Klassen, Plausibilität, Rangliste nach SpO-Gleichstandsregeln, Stechen, Los per Zufall für die Setzliste, Mannschaften, Finalmatches und Finaltabelle nach SpO-Anhang, Entfernung und Auflage je Klasse, Scheibenplan, Umgruppieren Feld, CSV-Export nach Vorlage, QR-Kodierer, Begründungspflicht und Prüfkette des Änderungsprotokolls, Regelwerke DSB, WA, DBSV und IFAA, Ansicht des Monitors, Status und Aushangfrist der Papierzettel, Aufbau der Finalzettel | kompiliert, 198 Tests grün |
 | `apollon-server/` | Spring Boot: H2-Datei-DB, Flyway V1 bis V27, alle Wizard-APIs, Zettelkontrolle mit Papierzettel als führendem Ergebnis, Monitor, CSV-Export, Vollsicherung, Löschen, QR-Codes, Einzel-, Mannschafts- und Mixed-Finale, Ergebnisliste, Änderungsprotokoll und Finalzettel als PDF mit OpenPDF, Änderungshistorie mit Prüfsummen, Monitor mit Server-Sent Events | kompiliert, 119 Tests grün |
@@ -134,10 +134,11 @@ Stand je Aufgabe in `docs/fortschritt.md`.
 - Erledigt (07_Neue_Anforderungen A1): Der Server erzeugt PDF mit OpenPDF, die Schrift Liberation Sans ist eingebettet. Bausteine in `server/pdf` (Kopf, Fußzeile mit Seite x von y, Tabellen, QR-Code als Vektor). Bisher nur die Ergebnisliste (`/api/turnier/{id}/pdf/ERGEBNISLISTE`, Knopf in der Druckansicht).
 - Erledigt (07_Neue_Anforderungen A2): Änderungshistorie ab dem ersten Ergebnis mit Prüfsummenkette, Seite „Änderungen“ in W8 mit Filter nach Art und Schütze und als PDF. Beim Drucken der Ergebnisliste fragt Apollon nach dem Aushang, danach brauchen Korrekturen eine Begründung, nach dem Abschluss zusätzlich eine Bestätigung. Beim Löschen eines Turniers bleibt das Protokoll als PDF im Datenordner.
 - Offen zu A2: Änderungen am Schützenstamm außerhalb eines Turniers werden nicht protokolliert. Das Löschen des letzten Eintrags direkt in der Datenbank erkennt die Prüfkette nicht.
-- Offen: die übrigen Drucksachen als PDF, jeweils in der Aufgabe, die sie braucht (QR-Codes auf den Zetteln D5, Gemeldetenliste E3, Rekordliste F3). Erledigt: Finalzettel (D2) als PDF aus W7.
+- Offen: die übrigen Drucksachen als PDF, jeweils in der Aufgabe, die sie braucht (Rekordliste F3). Erledigt: Finalzettel (D2) als PDF aus W7, Gemeldetenliste (E3) als PDF aus W8.
+- Gebaut (07 Phase E, Tests auf dem Rechner noch offen): Weitermeldung nur nach Ringen mit Verzicht je Start (W2, W8), Limitrechner der höheren Meisterschaft in W3 Schritt 1 (Vorleistung, Scheiben nach Anteil, Grenzfall, Abmelden unter dem Limit), Limitzahlen in W8 pflegen und aus CSV oder Excel einlesen (Apache POI), Gemeldetenliste als PDF und Meldedatei `meldung.csv`. Einzelheiten und Annahmen in `docs/fortschritt.md`.
 - Urkunden und Startkarten nach den Berichten der `Apollon_11_4.mdb` (Nr. 4).
 - Import der `.mdb` mit allen Turnieren über Jackcess (Nr. 6).
-- Meldekette Kreis, Bezirk, Land, DSB mit Qualifikationsringzahl je Klasse, ersetzt Apollon Quali (Nr. 3).
+- Meldekette Kreis, Bezirk, Land, DSB mit Qualifikationsringzahl je Klasse, ersetzt Apollon Quali (Nr. 3). Teilweise: Meldedatei, Import mit Vorleistung und Limitrechner gibt es seit Phase E. Es fehlt eine eigene Ansicht, die mehrere untere Meisterschaften zusammenführt.
 
 ## Nächste Schritte
 

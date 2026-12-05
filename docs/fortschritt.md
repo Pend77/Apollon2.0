@@ -409,3 +409,55 @@ Stand 05.12.2026, erledigt.
 Offen:
 - Layout der Zettel mit QR-Code nur über Seitenzahl und Text geprüft, nicht gedruckt angesehen. Den Code mit einem echten Handy scannen (wie bei Punkt 17).
 - Das Bündel der Oberfläche liegt mit 610 kB über der Warnschwelle von 500 kB (schon vor D5 609 kB, Fehler erst ab 1 MB).
+
+# Phase E: Weitermeldung
+
+Entscheidungen in `04_Offene_Fragen.md` Nr. 41 bis 47 (05.12.2026). Wichtigste Abweichung von 07 E1: Qualifiziert wird nur nach Ringen, nicht nach Plätzen. Die Limitzahl rechnet die höhere Meisterschaft aus ihren Scheiben, deshalb gibt es zusätzlich den Limitrechner.
+
+Stand: Code fertig, Bau und Tests noch offen. In dieser Sitzung standen weder Java 21 noch Maven zur Verfügung. Geprüft sind der Fachkern (kompiliert, die neuen Tests laufen mit einer Ersatz-JUnit grün) und die Oberfläche (Angular-Compiler und `tsc` für die Tests ohne Fehler). Der Server ist nicht kompiliert. Bitte `mvnw clean verify` laufen lassen (04 Nr. 47).
+
+## E1: Weitermeldung gewünscht oder nicht
+
+- Fachkern `meldung/Weitermeldung`: Status je Start QUALIFIZIERT, GEMELDET (noch keine Limitzahl), VERZICHTET, UNTER_LIMIT, OHNE_ERGEBNIS. Gleiche Ringe an der Grenze sind alle qualifiziert. Test `WeitermeldungTest` (3).
+- `Regelwerksdefinition.weitermeldung()`, beim DFBV false (07 E1 Punkt 5). Gefragt wird nur bei Meisterschaften unterhalb der DM (`TeilnehmerService.weitermeldungFragen`).
+- V30 `teilnehmer.weitermeldung` (JA, NEIN, NULL = nicht gefragt, zählt wie Ja).
+- W2 fragt beim Anlegen „Möchte die Person bei Qualifikation weitergemeldet werden?“, im Dialog „Ändern“ ein Haken. Der Import liest die Spalte Weitermeldung (Ja oder Nein). Das Änderungsprotokoll kennt das Feld.
+- `ErgebnisService.quali` nutzt die Regel, `quali_anzahl` schneidet nichts mehr ab (Nr. 43). Die Quali hat jetzt `meldungen` mit Status je Start.
+- W8 Abschnitt 4 zeigt je Klasse eine Tabelle mit Haken „Weitermelden?“. `PUT /teilnehmer/{id}/weitermeldung`, nach dem Abschluss mit Begründung.
+- Server-Test `WeitermeldungTest` (4): Verzicht und Gleichstand an der Grenze, Änderung nach Abschluss mit Protokoll, kein Weitermelden beim DFBV, Gemeldetenliste und Meldedatei.
+
+## Limitrechner (Nr. 42, 45, 46)
+
+- Fachkern `meldung/Limitrechner`: Scheiben nach Anteil der Meldungen (größte Reste, jede Klasse mit Meldungen mindestens eine Scheibe), Limit aus den Plätzen, bei Gleichstand an der Grenze beide Möglichkeiten. Test `LimitrechnerTest` (4).
+- V31: `teilnehmer.vorleistung`, `teilnehmer.unter_limit`, `turnier.limit_scheiben`, `turnier.limit_je_scheibe`, `klasse.limit_scheiben`, `klasse.zulassung_ringe`.
+- Vorleistung kommt über den Import (Spalte Vorleistung, Ringe oder Quali) oder W2 „Ändern“.
+- `teilnehmer/LimitService`, `GET/PUT /api/turnier/{id}/limit`, `POST /limit/bestaetigen`. Bestätigen meldet ab, wer darunter liegt (Startplatz wird frei), und wieder an, wer nur wegen eines höheren Limits abgemeldet war. Nach dem ersten Ergebnis gesperrt.
+- W3 Schritt 1: Karte „Wie viele Schützen passen in jede Klasse?“ (`scheibenplan/limitrechner.ts`), nur bei Meisterschaften mit Vorleistungen.
+- Server-Test `LimitrechnerTest` (3).
+
+Annahmen:
+- Meldungen ohne Vorleistung starten immer und nehmen einen Platz (Freistart, Titelverteidiger).
+- Jede Klasse mit Meldungen bekommt mindestens eine Scheibe, solange genug Scheiben da sind.
+- Wer von Hand wieder angemeldet wird, gilt nicht mehr als „unter dem Limit“.
+
+## E2: Limitzahlen pflegen und einlesen
+
+- Fachkern `meldung/Limitliste`: Spalten an der Kopfzeile erkennen oder von Hand vorgeben, Zuordnung über Kürzel, Nummer, Name oder gemerkte Zuordnung. Test `LimitlisteTest` (3).
+- Apache POI 5.5.1 (`poi-ooxml`) in `apollon-server/pom.xml` (Nr. 27). `datei/Tabellendatei` liest CSV (UTF-8 oder Windows) und Excel (erstes Blatt). PDF und Fotos lehnt der Server mit Hinweis auf die KI ab.
+- V32 `limit_zuordnung` merkt von Hand gewählte Zuordnungen je Regelwerk.
+- `abschluss/LimitzahlService`, `GET/PUT /api/turnier/{id}/limitzahlen`, `POST /limitzahlen/vorschau` (Datei als Multipart, Spalten optional), `POST /limitzahlen/uebernehmen`. Ohne Klärung jeder Zeile wird nichts gespeichert.
+- W8: `abschluss/limitzahlen.ts` mit Tabelle zum direkten Ändern, Einlesen mit Vorschau, Spaltenwahl und Klassenwahl je Zeile. „PDF oder Foto einlesen“ ist ausgegraut.
+- Server-Test `LimitzahlTest` (3).
+
+## E3: Gemeldetenliste und Meldedatei
+
+- `abschluss/GemeldetenlistePdf`, `GET /api/turnier/{id}/pdf/GEMELDETE`: je Klasse Limit, Qualifizierte (oder Gemeldete), darunter „Unter dem Limit“ und „Verzichtet“, im Fuß Ausrichter, Datum, Unterschrift.
+- `GET /api/turnier/{id}/meldung.csv`: alle, die weitergehen, mit Vorleistung, Weitermeldung und Stand. Die höhere Meisterschaft liest sie in W2 wie eine Teilnehmerliste ein, die Ringe werden Vorleistung. Damit ist der erste Schritt der Meldekette (04 Nr. 3) gemacht.
+
+Offen nach Phase E:
+- Bau und alle Tests auf dem Rechner des Anwenders.
+- Der alte CSV-Export (Apollon-Spalten) bleibt unverändert, die Weitermeldung steht nur in der neuen Meldedatei.
+- Zusammenführen mehrerer unterer Meisterschaften geht über mehrfachen Import in W2. Eine eigene Ansicht der Meldekette (Nr. 3) fehlt noch.
+- Klassenmodell der nächsten Meisterschaft (Funktionslandkarte 18.2) nicht gebaut (Nr. 44).
+- Vorleistung lässt sich in W2 ändern, aber nicht leeren.
+- Die Limitzahlen in W8 werden nicht protokolliert.

@@ -66,6 +66,40 @@ export interface Eroeffnung {
   vorschlaege: Eroeffnungsvorschlag[];
 }
 
+/** Limitrechner einer Klasse (04_Offene_Fragen Nr. 42). */
+export interface KlassenLimit {
+  nummer: number;
+  klasse: string;
+  meldungen: number;
+  ohneVorleistung: number;
+  /** Anteil an allen Meldungen in Prozent. */
+  anteil: number;
+  scheiben: number;
+  /** true = Vorschlag nach Anteil, false = eigene Zahl. */
+  scheibenVorschlag: boolean;
+  plaetze: number;
+  /** Limit, null = alle bekommen einen Platz. */
+  ringe: number | null;
+  zugelassen: number;
+  grenzfall: boolean;
+  ringeHoeher: number | null;
+  zugelassenHoeher: number;
+  /** Bestätigtes Limit, null ohne Bestätigung. */
+  bestaetigt: number | null;
+  /** Wegen des Limits abgemeldet. */
+  abgemeldet: number;
+  text: string;
+}
+
+export interface Limitrechner {
+  aktiv: boolean;
+  scheiben: number | null;
+  jeScheibe: number;
+  verteilt: number;
+  ohneVorleistung: number;
+  klassen: KlassenLimit[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class PlanungApi {
   private readonly http = inject(HttpClient);
@@ -88,6 +122,21 @@ export class PlanungApi {
 
   eroeffnungBestaetigen(turnier: number, klasseNummer: number): Observable<Eroeffnung> {
     return this.http.post<Eroeffnung>(`/api/turnier/${turnier}/eroeffnung/bestaetigen`, { klasseNummer });
+  }
+
+  limit(turnier: number): Observable<Limitrechner> {
+    return this.http.get<Limitrechner>(`/api/turnier/${turnier}/limit`);
+  }
+
+  /** Scheiben und Schützen je Scheibe. klassen: Nummer zu Scheiben, null nimmt den Vorschlag. */
+  limitPlanung(turnier: number, scheiben: number | null, jeScheibe: number | null,
+               klassen: Record<number, number | null> = {}, klassenZuruecksetzen = false): Observable<Limitrechner> {
+    return this.http.put<Limitrechner>(`/api/turnier/${turnier}/limit`, { scheiben, jeScheibe, klassen, klassenZuruecksetzen });
+  }
+
+  /** Limit einer Klasse bestätigen. Wer darunter liegt, wird abgemeldet. null = alle starten. */
+  limitBestaetigen(turnier: number, klasseNummer: number, ringe: number | null): Observable<Limitrechner> {
+    return this.http.post<Limitrechner>(`/api/turnier/${turnier}/limit/bestaetigen`, { klasseNummer, ringe });
   }
 
   setzen(turnier: number, teilnehmerId: number, scheibe: number | null, position: string | null): Observable<Scheibenplan> {

@@ -65,7 +65,20 @@ public class ErgebnisService {
     public record MannschaftListe(String titel, List<MannschaftZeile> zeilen) {
     }
 
-    public record Quali(String klasse, Integer qualiRinge, Integer qualiAnzahl, List<String> namen) {
+    /**
+     * Weitermeldung einer Klasse (07 E1, 04_Offene_Fragen Nr. 41 bis 43).
+     *
+     * @param qualiAnzahl verfügbare Plätze der nächsten Meisterschaft, nur zur Information
+     * @param namen       wer weitergeht (qualifiziert oder ohne Limitzahl gemeldet)
+     * @param meldungen   alle Starts der Klasse mit Status, in der Reihenfolge der Ergebnisliste
+     */
+    public record Quali(String klasse, Integer qualiRinge, Integer qualiAnzahl, List<String> namen,
+                        List<Meldezeile> meldungen, int nummer) {
+    }
+
+    /** @param status Schlüssel aus {@link de.apollon.domain.meldung.Weitermeldung.Status}, statusText für die Anzeige */
+    public record Meldezeile(Integer platz, long teilnehmerId, String vorname, String nachname, String verein,
+                             String passnummer, int ringe, String status, String statusText, boolean weiter) {
     }
 
     /** Platz im Finale aller Bogenklassen (DBSV Parcours, WKO 7.5). */
@@ -137,7 +150,7 @@ public class ErgebnisService {
                         t.nation(x.getSchuetze()), de.apollon.domain.model.Nationen.flagge(t.nation(x.getSchuetze())));
             }).toList();
             klassen.add(new KlassenListe(k.getNummer(), k.getName(), k.getSpoZiffer(), !finalPlaetze.isEmpty(), zeilen));
-            if (t.isMeisterschaft()) quali.add(quali(k, zeilen));
+            if (durchgang == null && de.apollon.server.teilnehmer.TeilnehmerService.weitermeldungFragen(t)) quali.add(quali(k, zeilen, staende));
         }
         // Frist auf der Liste, wenn das Regelwerk sie verlangt (DBSV WKO 1.10.4). Das Büro kann sie ändern (07 D1).
         java.time.Duration frist = t.regeln().einspruchsfrist().isPresent() ? t.aushangfrist() : null;
@@ -175,16 +188,27 @@ public class ErgebnisService {
     }
 
     /**
-     * Weitermeldung zur nächsten Meisterschaft (Funktionslandkarte 18.3): wer die Quali-Ringzahl erreicht,
-     * höchstens so viele wie Quali-Plätze. Ohne Angaben gilt keine Grenze.
+     * Weitermeldung zur nächsten Meisterschaft (Funktionslandkarte 18.3, 07 E1): nur nach Ringen. Qualifiziert ist, wer
+     * die Limitzahl erreicht und nicht verzichtet, bei gleichen Ringen alle (04_Offene_Fragen Nr. 41). Die Zahl der
+     * Quali-Plätze schneidet nichts ab (Nr. 43). Ohne Limitzahl wird jeder mit Ergebnis gemeldet, der nicht verzichtet.
      */
-    private static Quali quali(Klasse k, List<Zeile> zeilen) {
-        List<String> namen = zeilen.stream()
-                .filter(z -> z.vollstaendig() && z.platz() != null)
-                .filter(z -> k.getQualiRinge() == null || z.ringe() >= k.getQualiRinge())
-                .limit(k.getQualiAnzahl() == null ? Long.MAX_VALUE : k.getQualiAnzahl())
-                .map(z -> z.vorname() + " " + z.nachname()).toList();
-        return new Quali(k.getName(), k.getQualiRinge(), k.getQualiAnzahl(), namen);
+    private static Quali quali(Klasse k, List<Zeile> zeilen, Map<Long, Auswertung.Stand> staende) {
+        List<de.apollon.domain.meldung.Weitermeldung.Eintrag> eintraege = zeilen.stream()
+                .map(z -> new de.apollon.domain.meldung.Weitermeldung.Eintrag(String.valueOf(z.teilnehmerId()), z.platz(),
+                        z.ringe(), z.vollstaendig(), staende.get(z.teilnehmerId()).teilnehmer().getWeitermeldung()))
+                .toList();
+        List<de.apollon.domain.meldung.Weitermeldung.Meldung> meldungen =
+                de.apollon.domain.meldung.Weitermeldung.ermittle(eintraege, k.getQualiRinge());
+        List<Meldezeile> liste = new ArrayList<>();
+        for (int i = 0; i < zeilen.size(); i++) {
+            Zeile z = zeilen.get(i);
+            var status = meldungen.get(i).status();
+            Teilnehmer x = staende.get(z.teilnehmerId()).teilnehmer();
+            liste.add(new Meldezeile(z.platz(), z.teilnehmerId(), z.vorname(), z.nachname(), z.verein(),
+                    x.getSchuetze().getPassnummer(), z.ringe(), status.name(), status.text(), status.weiter()));
+        }
+        List<String> namen = liste.stream().filter(Meldezeile::weiter).map(m -> m.vorname() + " " + m.nachname()).toList();
+        return new Quali(k.getName(), k.getQualiRinge(), k.getQualiAnzahl(), namen, liste, k.getNummer());
     }
 
     /** Zeilen einer Mannschaftsliste mit Klasse und Wettbewerb, damit die Plätze aus dem Finale passen. */
@@ -283,6 +307,40 @@ public class ErgebnisService {
             i = j;
         }
         return out;
+    }
+
+    /**
+     * Meldedatei für die nächste Meisterschaft (07 E3 Punkt 3, Meldekette 04 Nr. 3): alle, die weitergehen, mit
+     * Vorleistung und Weitermeldung. Die Spalten liest der Teilnehmer-Import der höheren Meisterschaft direkt ein, die
+     * Ringe landen dort als Vorleistung für den Limitrechner. UTF-8 mit BOM, damit Excel die Umlaute richtig zeigt.
+     */
+    @Transactional(readOnly = true)
+    public byte[] meldedatei(long turnierId) {
+        Turnier t = turnier(turnierId);
+        Ergebnisse e = ergebnisse(turnierId, null);
+        Map<Long, Auswertung.Stand> staende = auswertung.staende(turnierId);
+        StringBuilder sb = new StringBuilder("\uFEFF");
+        sb.append("Vorname;Nachname;Verein;Bogen;Geschlecht;Geburtsdatum;Passnummer;Nation;Klasse;Kürzel;Platz;Vorleistung;Weitermeldung;Stand\r\n");
+        java.time.format.DateTimeFormatter datum = java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy");
+        for (Quali q : e.qualifikation()) {
+            Klasse k = t.klasse(q.nummer());
+            for (Meldezeile z : q.meldungen()) {
+                if (!z.weiter()) continue;
+                var s = staende.get(z.teilnehmerId()).teilnehmer().getSchuetze();
+                List<Object> w = java.util.Arrays.asList(s.getVorname(), s.getNachname(), s.vereinsname(), k.getBogenklasse(),
+                        s.getGeschlecht() == null ? null : s.getGeschlecht() == de.apollon.domain.model.Geschlecht.WEIBLICH ? "w" : "m",
+                        s.getGeburtsdatum() == null ? null : datum.format(s.getGeburtsdatum()), s.getPassnummer(), s.getNation(),
+                        k.getName(), k.getSpoZiffer(), z.platz(), z.ringe(), "ja", z.statusText());
+                sb.append(w.stream().map(ErgebnisService::csvFeld).collect(Collectors.joining(";"))).append("\r\n");
+            }
+        }
+        return sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private static String csvFeld(Object o) {
+        if (o == null) return "";
+        String s = String.valueOf(o);
+        return s.contains(";") || s.contains("\"") || s.contains("\n") ? "\"" + s.replace("\"", "\"\"") + "\"" : s;
     }
 
     /** CSV mit den Spalten des alten Apollon-Excel-Exports (Handbuch 13.2.4), Windows-Zeichensatz für deutsches Excel. */

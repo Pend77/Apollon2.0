@@ -80,7 +80,7 @@ export interface Ergebnisse {
     zeilen: { platz: number | null; name: string; verein: string | null; mitglieder: { name: string; ringe: number | null; gestrichen: boolean }[];
       ringe: number | null; zaehler1: number | null; zaehler2: number | null; zaehler3: number | null; geplatzt: boolean }[];
   }[];
-  qualifikation: { klasse: string; qualiRinge: number | null; qualiAnzahl: number | null; namen: string[] }[];
+  qualifikation: Quali[];
   /** Zeitpunkt der letzten Änderung nach dem ersten Abschluss, sonst null (07 A2). */
   geaendertNachAbschluss: string | null;
   /** Einspruchsfrist nach dem ersten Aushang in Minuten, null ohne Frist (DBSV WKO 1.10.4). */
@@ -91,6 +91,78 @@ export interface Ergebnisse {
   gesamtfinale?: { platz: number; name: string; verein: string | null; klasse: string }[];
   /** Alle Ergebnisse der Liste sind amtlich (07 D1), sonst ist sie vorläufig. */
   amtlich?: boolean;
+}
+
+/** Status eines Starts bei der Weitermeldung (07 E1), Schlüssel aus dem Fachkern. */
+export type Meldestatus = 'QUALIFIZIERT' | 'GEMELDET' | 'VERZICHTET' | 'UNTER_LIMIT' | 'OHNE_ERGEBNIS';
+
+export interface Meldezeile {
+  platz: number | null;
+  teilnehmerId: number;
+  vorname: string;
+  nachname: string;
+  verein: string | null;
+  passnummer: string | null;
+  ringe: number;
+  status: Meldestatus;
+  statusText: string;
+  /** Geht an die nächste Meisterschaft. */
+  weiter: boolean;
+}
+
+/** Weitermeldung einer Klasse. Qualifiziert wird nur nach Ringen (04_Offene_Fragen Nr. 41). */
+export interface Quali {
+  klasse: string;
+  nummer: number;
+  /** Limitzahl der nächsten Meisterschaft, null solange sie nicht bekannt ist. */
+  qualiRinge: number | null;
+  /** Verfügbare Plätze der nächsten Meisterschaft, nur zur Information (Nr. 43). */
+  qualiAnzahl: number | null;
+  namen: string[];
+  meldungen: Meldezeile[];
+}
+
+/** Limitzahl einer Klasse für die nächste Meisterschaft (07 E2). */
+export interface Klassenzahl {
+  nummer: number;
+  name: string;
+  kuerzel: string | null;
+  ringe: number | null;
+  plaetze: number | null;
+}
+
+export type LimitSpalte = 'KLASSE' | 'KUERZEL' | 'RINGE' | 'PLAETZE';
+
+export interface LimitVorschauzeile {
+  zeile: number;
+  text: string;
+  ringe: number | null;
+  plaetze: number | null;
+  klasse: number | null;
+  klassenname: string | null;
+  grund: 'KUERZEL' | 'NUMMER' | 'NAME' | 'GEMERKT' | 'OFFEN';
+  grundText: string;
+  bisher: number | null;
+  abweichung: boolean;
+  doppelt: boolean;
+  fehler: string | null;
+}
+
+export interface LimitVorschau {
+  kopf: string[];
+  spalten: Partial<Record<LimitSpalte, number>>;
+  zeilen: LimitVorschauzeile[];
+  offen: number;
+  klassen: Klassenzahl[];
+}
+
+export interface LimitUebernahme {
+  text: string;
+  klasse: number | null;
+  ringe: number | null;
+  plaetze: number | null;
+  ignorieren: boolean;
+  vonHand: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -133,6 +205,35 @@ export class AbschlussApi {
 
   aenderungen(turnier: number): Observable<Protokoll> {
     return this.http.get<Protokoll>(`/api/turnier/${turnier}/aenderungen`);
+  }
+
+  /** „Möchte die Person bei Qualifikation weitergemeldet werden?“ (07 E1). Nach dem Abschluss mit Begründung. */
+  weitermeldung(turnier: number, teilnehmer: number, weitermeldung: 'JA' | 'NEIN'): Observable<unknown> {
+    return this.http.put(`/api/turnier/${turnier}/teilnehmer/${teilnehmer}/weitermeldung`, { weitermeldung });
+  }
+
+  limitzahlen(turnier: number): Observable<Klassenzahl[]> {
+    return this.http.get<Klassenzahl[]>(`/api/turnier/${turnier}/limitzahlen`);
+  }
+
+  limitzahlenSpeichern(turnier: number, zahlen: Klassenzahl[]): Observable<Klassenzahl[]> {
+    return this.http.put<Klassenzahl[]>(`/api/turnier/${turnier}/limitzahlen`, zahlen);
+  }
+
+  /** CSV oder Excel lesen und zuordnen, speichert nichts. Spalten von Hand als Index, sonst an der Kopfzeile erkannt. */
+  limitVorschau(turnier: number, datei: File, spalten: Partial<Record<LimitSpalte, number>> = {}): Observable<LimitVorschau> {
+    const form = new FormData();
+    form.append('datei', datei, datei.name);
+    const params: Record<string, number> = {};
+    if (spalten.KLASSE !== undefined) params['klasse'] = spalten.KLASSE;
+    if (spalten.KUERZEL !== undefined) params['kuerzel'] = spalten.KUERZEL;
+    if (spalten.RINGE !== undefined) params['ringe'] = spalten.RINGE;
+    if (spalten.PLAETZE !== undefined) params['plaetze'] = spalten.PLAETZE;
+    return this.http.post<LimitVorschau>(`/api/turnier/${turnier}/limitzahlen/vorschau`, form, { params });
+  }
+
+  limitUebernehmen(turnier: number, zeilen: LimitUebernahme[]): Observable<Klassenzahl[]> {
+    return this.http.post<Klassenzahl[]>(`/api/turnier/${turnier}/limitzahlen/uebernehmen`, { zeilen });
   }
 
   abschliessen(turnier: number, abgeschlossen: boolean): Observable<void> {

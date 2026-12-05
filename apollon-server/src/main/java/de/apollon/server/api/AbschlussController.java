@@ -77,6 +77,16 @@ class AbschlussController {
                 .body(ergebnisse.csv(turnierId));
     }
 
+    /** Meldedatei für die nächste Meisterschaft mit Vorleistung und Weitermeldung (07 E3). */
+    @GetMapping("/meldung.csv")
+    ResponseEntity<byte[]> meldedatei(@PathVariable long turnierId) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename("meldung-" + turnierId + ".csv").build().toString())
+                .contentType(new MediaType("text", "csv", java.nio.charset.StandardCharsets.UTF_8))
+                .body(ergebnisse.meldedatei(turnierId));
+    }
+
     @PostMapping("/abschliessen")
     void abschliessen(@PathVariable long turnierId, @RequestParam(defaultValue = "true") boolean abgeschlossen) {
         ergebnisse.abschliessen(turnierId, abgeschlossen);

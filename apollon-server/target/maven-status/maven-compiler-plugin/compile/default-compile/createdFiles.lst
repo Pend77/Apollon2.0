@@ -4,6 +4,7 @@ de\apollon\server\ergebnis\EingabeService$DurchgangStatus.class
 de\apollon\server\abschluss\ErgebnisService$Quali.class
 de\apollon\server\finale\FinalpfeilService$Eingabe.class
 de\apollon\server\api\TurnierWizardController$TypVorschlag.class
+de\apollon\server\abschluss\LimitzahlService.class
 de\apollon\server\api\GleichstandController$StechAnfrage.class
 de\apollon\server\api\AenderungController.class
 de\apollon\server\monitor\MonitorStrom$Abonnement.class
@@ -20,11 +21,13 @@ de\apollon\server\ergebnis\EingabeService$DistanzVorgabe.class
 de\apollon\server\teilnehmer\KlasseneroeffnungService$Uebersicht.class
 de\apollon\server\api\QrController.class
 de\apollon\server\finale\FinaleService$Runde.class
+de\apollon\server\api\LimitController$Planung.class
 de\apollon\server\teilnehmer\Auflagen.class
 de\apollon\server\stamm\Verein.class
 de\apollon\server\teilnehmer\TeilnehmerService$Angaben.class
 de\apollon\server\planung\ScheibenplanService$DurchgangPlan.class
 de\apollon\server\api\KlasseneroeffnungController$Mindestzahlen.class
+de\apollon\server\api\LimitzahlController$Uebernahmen.class
 de\apollon\server\api\ZettelController$SpeicherAnfrage.class
 de\apollon\server\protokoll\AenderungsprotokollPdf.class
 de\apollon\server\protokoll\Aenderungskontext$Daten.class
@@ -39,6 +42,7 @@ de\apollon\server\monitor\MonitorService$Zeile.class
 db\migration\V27__papierzettel_vermerk.class
 de\apollon\server\ergebnis\Teamauswertung.class
 db\migration\V17__aenderung_uebernahme.class
+de\apollon\server\teilnehmer\LimitService.class
 de\apollon\server\ergebnis\Teamauswertung$Team.class
 de\apollon\server\gleichstand\GleichstandService.class
 de\apollon\server\api\TeilnehmerController$HoehermeldungAnfrage.class
@@ -58,6 +62,7 @@ de\apollon\server\ergebnis\EingabeService$Uebersicht.class
 de\apollon\server\api\TurnierController$NaechsterSchritt.class
 de\apollon\server\web\Netzadressen.class
 de\apollon\server\finale\FinaleService.class
+de\apollon\server\teilnehmer\LimitService$KlassenLimit.class
 de\apollon\server\web\Browser.class
 de\apollon\server\api\ScheibenplanController.class
 de\apollon\server\api\TurnierWizardController$RegelVorschlag.class
@@ -71,6 +76,7 @@ de\apollon\server\api\TurnierController$StationDaten.class
 de\apollon\server\protokoll\AenderungService$Bild.class
 de\apollon\server\finale\Finalmatch$Quelle.class
 de\apollon\server\abschluss\ErgebnisService$Ergebnisse.class
+de\apollon\server\abschluss\LimitzahlService$Vorschau.class
 de\apollon\server\teilnehmer\TeilnehmerImport$Zeile.class
 de\apollon\server\api\FinaleController$UnterschriftAnfrage.class
 de\apollon\server\druck\DruckService$Person.class
@@ -84,7 +90,9 @@ de\apollon\server\finale\FinalbaumService$Finalbaum.class
 de\apollon\server\planung\ScheibenplanService$Verteilung.class
 de\apollon\server\teilnehmer\KlasseneroeffnungService$Vorschlag.class
 de\apollon\server\ergebnis\ZettelService$Unterschrift.class
+de\apollon\server\abschluss\LimitzahlService$Uebernahme.class
 de\apollon\server\planung\ScheibenplanService$Scheibe.class
+de\apollon\server\teilnehmer\LimitService$Uebersicht.class
 de\apollon\server\api\EingabeController$PruefAntwort.class
 de\apollon\server\druck\DruckService$TurnierKopf.class
 de\apollon\server\ergebnis\Teamauswertung$Wettkampf.class
@@ -139,6 +147,7 @@ de\apollon\server\api\ZettelController$ZeilenAnfrage.class
 de\apollon\server\monitor\MonitorStrom.class
 de\apollon\server\teilnehmer\TeilnehmerImport.class
 de\apollon\server\abschluss\ErgebnisService$GesamtPlatz.class
+de\apollon\server\api\LimitzahlController.class
 de\apollon\server\api\GleichstandController$GroessenAnfrage.class
 de\apollon\server\api\KlasseneroeffnungController$Bestaetigung.class
 de\apollon\server\api\KlasseneroeffnungController.class
@@ -158,9 +167,11 @@ de\apollon\server\api\TurnierWizardController$EbeneWahl.class
 de\apollon\server\finale\FinalbaumService$Runde.class
 de\apollon\server\ablauf\FortschrittService.class
 de\apollon\server\finale\FinaleService$LaufendeRunde.class
+de\apollon\server\datei\Tabellendatei.class
 de\apollon\server\api\FinalbaumController.class
 de\apollon\server\api\MonitorController.class
 de\apollon\server\web\StartHinweis.class
+de\apollon\server\api\LimitController.class
 de\apollon\server\planung\ScheibenplanService$Plan.class
 db\migration\V14__teamfinale.class
 de\apollon\server\finale\FinaleService$MatchDaten.class
@@ -175,6 +186,8 @@ de\apollon\server\api\Fehlerbehandlung.class
 de\apollon\server\api\TurnierWizardController$AnlageAnfrage.class
 de\apollon\server\gleichstand\Auslosung.class
 de\apollon\server\api\TeilnehmerController$MannschaftZeile.class
+de\apollon\server\api\LimitController$Bestaetigung.class
+de\apollon\server\abschluss\ErgebnisService$Meldezeile.class
 de\apollon\server\abschluss\ErgebnislistePdf.class
 de\apollon\server\api\ScheibenplanController$StartzeitAnfrage.class
 de\apollon\server\api\TurnierWizardController.class
@@ -214,6 +227,7 @@ de\apollon\server\api\StammController.class
 de\apollon\server\api\NationenController.class
 de\apollon\server\api\PlausibilitaetController.class
 de\apollon\server\finale\FinalpfeilService$MatchEingabe.class
+de\apollon\server\api\TeilnehmerController$WeitermeldungAnfrage.class
 de\apollon\server\api\FinalEingabeController.class
 de\apollon\server\api\PlausibilitaetController$Anfrage.class
 de\apollon\server\api\TeilnehmerController$TeilnehmerZeile.class
@@ -223,6 +237,7 @@ de\apollon\server\abschluss\ErgebnisService$MannschaftZeile.class
 de\apollon\server\ergebnis\Auswertung$Stand.class
 de\apollon\server\protokoll\Aenderung.class
 de\apollon\server\api\PlausibilitaetController$Antwort.class
+de\apollon\server\abschluss\GemeldetenlistePdf.class
 de\apollon\server\pdf\PdfSchrift.class
 de\apollon\server\planung\ScheibenplanService$Material.class
 de\apollon\server\finale\FinaleService$Endplatz.class
@@ -241,9 +256,11 @@ de\apollon\server\planung\ScheibenplanService$Platz.class
 de\apollon\server\api\SystemController.class
 de\apollon\server\teilnehmer\TeilnehmerService$ImportZeile.class
 de\apollon\server\api\FinaleController.class
+de\apollon\server\abschluss\LimitzahlService$Vorschauzeile.class
 de\apollon\server\ergebnis\EingabeService$Schuetze.class
 de\apollon\server\api\TurnierWizardController$MeisterschaftsVorschlag.class
 de\apollon\server\druck\DruckService$DokumentDaten.class
+de\apollon\server\abschluss\LimitzahlService$Klassenzahl.class
 de\apollon\server\ergebnis\Freigabe$Lage.class
 de\apollon\server\api\ScheibenplanController$ErstellAnfrage.class
 de\apollon\server\abschluss\ErgebnisService$Mitglied.class

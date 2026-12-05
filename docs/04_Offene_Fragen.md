@@ -111,3 +111,15 @@ Grundlage ist `07_Neue_Anforderungen.md`. Die Spalte Aufgabe verweist auf die Au
 | 40 | D3 | Gilt die Frist auch zwischen den Finalrunden? | Nein. Zwischen den Finalrunden reicht ein amtliches Match. |
 
 Nr. 34 nennt noch „Zettel mit „Tablet gilt““. Seit D1 gibt es „Tablet gilt“ nicht mehr, bei Abweichung gilt immer der Zettel.
+
+## Entscheidungen der siebten Runde (05.12.2026)
+
+| Nr. | Aufgabe | Frage | Entscheidung |
+|---|---|---|---|
+| 41 | E1 | Wer ist für die nächste Meisterschaft qualifiziert? | Nur nach Ringen. Qualifiziert ist, wer die Limitzahl erreicht und nicht verzichtet. Haben mehrere genau die Limitzahl, sind alle qualifiziert. Eine Begrenzung nach Plätzen und Nachrücker nach Plätzen gibt es nicht (weicht von 07 E1 ab). |
+| 42 | E1 | Wie entsteht die Limitzahl? | Die höhere Meisterschaft rechnet sie, wenn alle Meldungen da sind. Aus der Zahl der Scheiben, dem Anteil der Klasse an den Meldungen und den Schützen je Scheibe ergeben sich die Plätze der Klasse, zum Beispiel 50 Scheiben, 10 Prozent Junioren, 4 Schützen je Scheibe, also 20 Plätze. Die Limitzahl sind die Ringe des letzten, der noch einen Platz bekommt. Wer verzichtet, zählt nicht mit. Haben mehrere genau diese Ringzahl, plant der Verantwortliche eine Scheibe mehr oder setzt die Ringzahl eins höher. Apollon zeigt beides. Der Rechner wird in Phase E gebaut. |
+| 43 | E1 | Was wird aus „Anzahl Quali-Plätze“ (`klasse.quali_anzahl`)? | Bleibt als Angabe „verfügbare Plätze der nächsten Meisterschaft“, schneidet die Liste der Qualifizierten aber nicht mehr ab. |
+| 44 | E2 | Wie weit geht das Einlesen der Limitzahlen? | Limit je Klasse dieses Turniers. Zeilen des Dokuments werden eigenen Klassen zugeordnet. CSV und Excel (Apache POI, Nr. 27), PDF und Foto erst mit Phase I. Ein eigenes Klassenmodell der nächsten Meisterschaft (Funktionslandkarte 18.2) folgt später. |
+| 45 | E1 | Was passiert mit Gemeldeten unter dem errechneten Limit? | Sie werden abgemeldet und als „unter dem Limit“ gemerkt. Sinkt das Limit später, meldet Apollon sie wieder an. Wer keine Vorleistung hat, bleibt angemeldet und erscheint als Hinweis (Annahme). |
+| 46 | E1 | Wo steht der Limitrechner? | In W3 Schritt 1 neben der Klasseneröffnung, vor dem Scheibenplan. |
+| 47 | Build | Wer baut und testet? | Der Anwender startet `mvnw clean verify` in VS Code mit Claude Code. |

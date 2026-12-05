@@ -406,6 +406,8 @@ Grundlage in den Regelwerken:
 
 ## Aufgabe E1: Weitermeldung gewünscht oder nicht
 
+**Geändert am 05.12.2026 (04_Offene_Fragen Nr. 41 bis 46):** Qualifiziert wird nur nach Ringen. Eine Begrenzung nach Plätzen und Nachrücker nach Plätzen gibt es nicht, Punkt 3 und der Test unten gelten so nicht mehr. Dazu kommt ein Limitrechner für die höhere Meisterschaft in W3 Schritt 1. Umsetzung in `fortschritt.md`.
+
 **Fachlich.** Nicht jeder Qualifizierte will zur nächsten Meisterschaft. Wer verzichtet, wird nicht gemeldet. Der Nächste rückt nach.
 
 1. Migration: `teilnehmer.weitermeldung VARCHAR(10)` mit `JA`, `NEIN`, NULL für „nicht gefragt“. Vorschlag JA.

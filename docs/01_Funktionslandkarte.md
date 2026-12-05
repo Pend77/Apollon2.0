@@ -110,7 +110,9 @@ Legende Spalte "Neu":
 | Klassen der nächsten Meisterschaft, ungültige Klassen (18.2) | W8 Meldung | |
 | Abmeldung Einzel und Mannschaft (18.3) | W2 + W8 | |
 | Ergebnisliste mit Pass- und Vereinsnummer, Abgemeldete durchgestrichen (18.3) | W8 | |
-| Export Weitermeldung (Archivdateien) (18.3) | W8 | |
+| Export Weitermeldung (Archivdateien) (18.3) | W8 | Meldedatei `meldung.csv` mit Vorleistung und Weitermeldung, Gemeldetenliste als PDF (07 E3). Verzicht je Start in W2 und W8 (07 E1). |
+| Limitzahlen der nächsten Meisterschaft | W8 | Direkt eintragen oder aus CSV und Excel einlesen, Zuordnung der Klassen wird gemerkt (07 E2). Qualifiziert nur nach Ringen (04 Nr. 41). |
+| Limit der eigenen Meisterschaft aus Scheiben und Anteil (ersetzt Apollon Quali) | W3 Schritt 1 | Limitrechner mit Vorleistung je Teilnehmer, unter dem Limit wird abgemeldet (04 Nr. 42, 45). |
 | Export DSB Sportlerdatenbank / David (18.3) | W8 Export-Wizard | Spalten frei zuordenbar, Vorlage speicherbar. |
 | Startdaten je Klasse: Startgeld, Quali-Ringzahl, Anzahl, Startzeiten (19.1) | W1 Schritt 7 (nur bei Meisterschaft) | |
 | Texte Vereinseinladung, Bankverbindung, Mannschaftsstartgeld (19.2) | W1 Schritt 7 | |

@@ -39,6 +39,7 @@
             </section>
           }
         }
+        <app-limitrechner [turnier]="turnier()" (geaendert)="laden()" />
         <div class="auswahlknoepfe gross" role="radiogroup" aria-label="Schützen pro Scheibe">
           @for (n of anzahlen(); track n) {
             <button type="button" role="radio" [attr.aria-checked]="proScheibe() === n" [class.an]="proScheibe() === n"

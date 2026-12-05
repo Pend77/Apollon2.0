@@ -629,6 +629,8 @@ select.klein { min-height: 40px; width: auto; font-size: 0.85rem; }
 .eroeffnung { margin-bottom: 1.5rem; }
 .eroeffnung .zeile input { max-width: 80px; }
 .eroeffnung .hinweis button { margin-left: 0.5rem; }
+.eroeffnung td input { max-width: 70px; text-align: right; }
+.eroeffnung td .knopfreihe { margin-top: 0.35rem; }
 
 /* Landesflagge mit Kürzel (07 C5) */
 .flagge { display: inline-flex; align-items: center; gap: 0.3em; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -697,3 +699,9 @@ select.klein { min-height: 40px; width: auto; font-size: 0.85rem; }
 .zettelblatt .zettel-qr { margin: 0 0 0 4mm; display: flex; flex-direction: column; align-items: center; }
 .zettelblatt .zettel-qr img { width: 20mm; height: 20mm; }
 .zettelblatt .zettel-qr figcaption { font-size: 7pt; }
+
+/* W8 Limitzahlen (07 E2) */
+.tabelle input.schmal { max-width: 90px; text-align: right; }
+.karte.innen { margin-top: 1rem; border: 1px solid var(--farbe-rand); box-shadow: none; }
+.karte.innen .zeile { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
+small.fehler { color: var(--farbe-fehler, #b42318); }

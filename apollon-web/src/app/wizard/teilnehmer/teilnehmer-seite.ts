@@ -80,6 +80,8 @@ export class TeilnehmerSeite {
         abmeldungEinzel: aenderung.abmeldungEinzel,
         abmeldungMannschaft: aenderung.abmeldungMannschaft,
         gaststarter: aenderung.gaststarter,
+        weitermeldung: aenderung.weitermeldung ?? undefined,
+        vorleistung: aenderung.vorleistung ?? undefined,
         nation: aenderung.nation !== undefined ? (aenderung.nation ?? '') : undefined,
         auflage: aenderung.auflage,
       }));

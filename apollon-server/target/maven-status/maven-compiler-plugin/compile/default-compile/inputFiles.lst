@@ -5,6 +5,8 @@ C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\db\migration\V29__f
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\ablauf\FortschrittService.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\abschluss\ErgebnislistePdf.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\abschluss\ErgebnisService.java
+C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\abschluss\GemeldetenlistePdf.java
+C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\abschluss\LimitzahlService.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\abschluss\TurnierLoeschService.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\api\AbschlussController.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\api\AenderungController.java
@@ -15,6 +17,8 @@ C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\a
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\api\FinalEingabeController.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\api\GleichstandController.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\api\KlasseneroeffnungController.java
+C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\api\LimitController.java
+C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\api\LimitzahlController.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\api\MonitorController.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\api\NationenController.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\api\NichtGefunden.java
@@ -30,6 +34,7 @@ C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\a
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\api\TurnierWizardController.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\api\ZettelController.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\ApollonApplication.java
+C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\datei\Tabellendatei.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\druck\DruckService.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\ergebnis\Auswertung.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\ergebnis\EingabeService.java
@@ -76,6 +81,7 @@ C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\s
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\stamm\VereinRepository.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\teilnehmer\Auflagen.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\teilnehmer\KlasseneroeffnungService.java
+C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\teilnehmer\LimitService.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\teilnehmer\Mannschaft.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\teilnehmer\MannschaftRepository.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\teilnehmer\MannschaftService.java

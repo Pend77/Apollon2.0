@@ -44,7 +44,15 @@ export interface TeilnehmerZeile {
   /** Land nach IOC (07 C5), am Schützen gespeichert. */
   nation: string | null;
   flagge: string | null;
+  /** Weitermeldung an die nächste Meisterschaft (07 E1), null = nicht gefragt, zählt wie Ja. */
+  weitermeldung: Weitermeldungswunsch | null;
+  /** Ringe aus der unteren Meisterschaft für den Limitrechner (04 Nr. 42). */
+  vorleistung: number | null;
+  /** Abgemeldet, weil die Vorleistung unter dem Limit liegt (04 Nr. 45). */
+  unterLimit: boolean;
 }
+
+export type Weitermeldungswunsch = 'JA' | 'NEIN';
 
 /** Kurznamen der Auflagen wie auf dem Platz. */
 export const AUFLAGE_TEXT: Record<string, string> = {
@@ -80,6 +88,8 @@ export interface TeilnehmerListe {
   meisterschaft: boolean;
   sportjahr: number;
   international?: boolean;
+  /** W2 fragt nach der Weitermeldung (Meisterschaft unterhalb der DM, nicht beim DFBV, 07 E1). */
+  weitermeldungFragen?: boolean;
 }
 
 export interface Angaben {
@@ -99,6 +109,8 @@ export interface Angaben {
   gaststarter?: boolean;
   /** Land nach IOC, leer löscht (07 C5). */
   nation?: string | null;
+  weitermeldung?: Weitermeldungswunsch | null;
+  vorleistung?: number | null;
 }
 
 /** Ein Land zur Auswahl (07 C5). */

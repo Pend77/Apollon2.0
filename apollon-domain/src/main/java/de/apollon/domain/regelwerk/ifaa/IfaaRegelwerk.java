@@ -446,4 +446,10 @@ public final class IfaaRegelwerk implements Regelwerksdefinition {
     public java.time.Duration aushangfrist() {
         return java.time.Duration.ofMinutes(60);
     }
+
+    /** Das Limit entscheidet beim DFBV nur über den Meistertitel (DFBV SpO 6.10, 07 E1 Punkt 5). */
+    @Override
+    public boolean weitermeldung() {
+        return false;
+    }
 }

@@ -58,6 +58,18 @@ public class Teilnehmer {
     @Column(nullable = false)
     private boolean gaststarter;
 
+    /** Weitermeldung zur nächsten Meisterschaft (07 E1). null = nicht gefragt, zählt wie JA. */
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(length = 10)
+    private de.apollon.domain.meldung.Weitermeldung.Wunsch weitermeldung;
+
+    /** Ringe, mit denen die untere Meisterschaft gemeldet hat (Limitrechner, 04_Offene_Fragen Nr. 42). */
+    private Integer vorleistung;
+
+    /** Abgemeldet, weil die Vorleistung unter dem Limit liegt. Sinkt das Limit, wird wieder angemeldet (Nr. 45). */
+    @Column(name = "unter_limit", nullable = false)
+    private boolean unterLimit;
+
     /** Platz im Stechen, höher ist besser, 0 = kein Stechen. */
     @Column(nullable = false)
     private int stechen;
@@ -132,6 +144,8 @@ public class Teilnehmer {
     public void setAbmeldung(boolean einzel, boolean mannschaft) {
         this.abmeldungEinzel = einzel;
         this.abmeldungMannschaft = mannschaft;
+        // Von Hand wieder angemeldet: das Limit gilt für diesen Schützen nicht mehr als Grund
+        if (!einzel) this.unterLimit = false;
     }
     public void setStechen(int stechen) { this.stechen = stechen; }
     public void setLos(int los) { this.los = los; }
@@ -169,6 +183,27 @@ public class Teilnehmer {
     public boolean isAbmeldungMannschaft() { return abmeldungMannschaft; }
     public boolean isGaststarter() { return gaststarter; }
     public void setGaststarter(boolean gaststarter) { this.gaststarter = gaststarter; }
+    public de.apollon.domain.meldung.Weitermeldung.Wunsch getWeitermeldung() { return weitermeldung; }
+    public void setWeitermeldung(de.apollon.domain.meldung.Weitermeldung.Wunsch w) { this.weitermeldung = w; }
+    public Integer getVorleistung() { return vorleistung; }
+    public void setVorleistung(Integer vorleistung) {
+        if (vorleistung != null && vorleistung < 0) throw new IllegalArgumentException("Die Vorleistung darf nicht negativ sein.");
+        this.vorleistung = vorleistung;
+    }
+    public boolean isUnterLimit() { return unterLimit; }
+
+    /** Limit bestätigt: unter dem Limit abmelden, über dem Limit wieder anmelden, wenn nur das Limit abgemeldet hatte. */
+    public void limitAnwenden(Integer ringe) {
+        boolean darunter = ringe != null && vorleistung != null && vorleistung < ringe;
+        if (darunter && !abmeldungEinzel) {
+            abmeldungEinzel = true;
+            unterLimit = true;
+            startplatzLoeschen();
+        } else if (!darunter && unterLimit) {
+            abmeldungEinzel = false;
+            unterLimit = false;
+        }
+    }
     public int getStechen() { return stechen; }
     public int getLos() { return los; }
     public int getVersion() { return version; }

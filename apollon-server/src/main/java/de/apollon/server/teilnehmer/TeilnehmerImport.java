@@ -36,6 +36,10 @@ final class TeilnehmerImport {
         SPALTEN.put("pass", List.of("passnummer", "pass", "pass-nr", "passnr", "pass-nr."));
         SPALTEN.put("durchgang", List.of("startgruppe", "durchgang", "gruppe"));
         SPALTEN.put("nation", List.of("nation", "land", "country", "nat", "ioc"));
+        // Ringe aus der unteren Meisterschaft für den Limitrechner (04_Offene_Fragen Nr. 42)
+        SPALTEN.put("vorleistung", List.of("vorleistung", "ringe", "qualiringe", "quali", "ergebnis", "meldeergebnis"));
+        // Weitermeldung an die nächste Meisterschaft (07 E1), Ja oder Nein
+        SPALTEN.put("weitermeldung", List.of("weitermeldung", "weitermelden"));
     }
 
     private static final DateTimeFormatter DEUTSCH = DateTimeFormatter.ofPattern("d.M.yyyy");
@@ -70,12 +74,35 @@ final class TeilnehmerImport {
                         wert(w, spalte, "vorname"), wert(w, spalte, "nachname"), wert(w, spalte, "verein"),
                         bogen(wert(w, spalte, "bogen"), regeln), geschlecht(wert(w, spalte, "geschlecht")),
                         datum(wert(w, spalte, "geburtsdatum")), wert(w, spalte, "pass"), null,
-                        durchgang(wert(w, spalte, "durchgang")), null, null, nation(wert(w, spalte, "nation"))), null));
+                        durchgang(wert(w, spalte, "durchgang")), null, null, nation(wert(w, spalte, "nation")),
+                        weitermeldung(wert(w, spalte, "weitermeldung")), vorleistung(wert(w, spalte, "vorleistung"))), null));
             } catch (IllegalArgumentException e) {
                 out.add(new Zeile(z + 1, null, e.getMessage()));
             }
         }
         return out;
+    }
+
+    /** Ringe der Vorleistung, leer = keine. */
+    static Integer vorleistung(String text) {
+        if (text == null) return null;
+        try {
+            int r = Integer.parseInt(text.trim());
+            if (r < 0) throw new NumberFormatException();
+            return r;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Vorleistung „" + text.trim() + "“ ist keine Ringzahl.");
+        }
+    }
+
+    /** Ja, J, X oder 1 heißt weitermelden, Nein, N oder 0 heißt verzichtet, leer = nicht gefragt. */
+    static de.apollon.domain.meldung.Weitermeldung.Wunsch weitermeldung(String text) {
+        if (text == null) return null;
+        return switch (text.trim().toLowerCase(Locale.GERMAN)) {
+            case "ja", "j", "x", "1", "yes", "y" -> de.apollon.domain.meldung.Weitermeldung.Wunsch.JA;
+            case "nein", "n", "0", "no" -> de.apollon.domain.meldung.Weitermeldung.Wunsch.NEIN;
+            default -> throw new IllegalArgumentException("Weitermeldung „" + text.trim() + "“: bitte Ja oder Nein.");
+        };
     }
 
     /** Land nach IOC oder ISO, unbekannte Kürzel melden die Zeile (07 C5). */

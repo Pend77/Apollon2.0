@@ -26,11 +26,14 @@ class PdfController {
     private final ErgebnislistePdf ergebnisliste;
     private final AenderungsprotokollPdf aenderungen;
     private final FinalzettelPdf finalzettel;
+    private final de.apollon.server.abschluss.GemeldetenlistePdf gemeldete;
 
     @org.springframework.beans.factory.annotation.Value("${server.port:8080}")
     private int port;
 
-    PdfController(ErgebnislistePdf ergebnisliste, AenderungsprotokollPdf aenderungen, FinalzettelPdf finalzettel) {
+    PdfController(ErgebnislistePdf ergebnisliste, AenderungsprotokollPdf aenderungen, FinalzettelPdf finalzettel,
+                  de.apollon.server.abschluss.GemeldetenlistePdf gemeldete) {
+        this.gemeldete = gemeldete;
         this.ergebnisliste = ergebnisliste;
         this.aenderungen = aenderungen;
         this.finalzettel = finalzettel;
@@ -60,6 +63,7 @@ class PdfController {
                                @RequestParam(required = false) String adresse) {
         return switch (dokument) {
             case "ERGEBNISLISTE" -> antwort(ergebnisliste.erzeuge(turnierId, durchgang), ergebnisliste.dateiname(turnierId, durchgang));
+            case "GEMELDETE" -> antwort(gemeldete.erzeuge(turnierId), gemeldete.dateiname(turnierId));
             case "AENDERUNGEN" -> antwort(aenderungen.erzeuge(turnierId, art, person), aenderungen.dateiname(turnierId));
             case "FINALZETTEL" -> {
                 if (klasse == null) throw new IllegalArgumentException("Für welche Klasse sollen die Finalzettel gedruckt werden?");
