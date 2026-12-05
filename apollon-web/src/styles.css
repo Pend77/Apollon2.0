@@ -634,3 +634,8 @@ select.klein { min-height: 40px; width: auto; font-size: 0.85rem; }
 .flagge { display: inline-flex; align-items: center; gap: 0.3em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .flagge img { width: 1.35em; height: auto; aspect-ratio: 4 / 3; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15); }
 .frist input.kurz { width: 5em; margin-left: 0.4rem; }
+
+/* Finalzettel in W7 (07 D2) */
+.finalzettel { margin-top: 1rem; }
+.finalzettel-runden { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.papierfrage { display: flex; gap: 0.5rem; align-items: center; margin: 0 0 1rem; }

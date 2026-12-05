@@ -58,14 +58,23 @@ public final class PdfDokument {
 
     /** @param quer Querformat, für breite Tabellen wie das Änderungsprotokoll */
     public static byte[] erzeuge(Kopf kopf, boolean quer, Consumer<PdfDokument> inhalt) {
-        int seiten = setze(kopf, quer, inhalt, 0).seiten();
-        return setze(kopf, quer, inhalt, seiten).pdf();
+        int seiten = setze(kopf, quer, true, inhalt, 0).seiten();
+        return setze(kopf, quer, true, inhalt, seiten).pdf();
+    }
+
+    /**
+     * Für Blätter mit eigenem Kopf je Seite, z. B. ein Finalzettel je Match. Der Kopf des Dokuments erscheint nur als
+     * Titel im PDF und in der Fußzeile.
+     */
+    public static byte[] erzeugeBlaetter(Kopf kopf, Consumer<PdfDokument> inhalt) {
+        int seiten = setze(kopf, false, false, inhalt, 0).seiten();
+        return setze(kopf, false, false, inhalt, seiten).pdf();
     }
 
     private record Lauf(byte[] pdf, int seiten) {
     }
 
-    private static Lauf setze(Kopf kopf, boolean quer, Consumer<PdfDokument> inhalt, int seitenGesamt) {
+    private static Lauf setze(Kopf kopf, boolean quer, boolean mitKopf, Consumer<PdfDokument> inhalt, int seitenGesamt) {
         ByteArrayOutputStream puffer = new ByteArrayOutputStream();
         Document d = new Document(quer ? PageSize.A4.rotate() : PageSize.A4, 42, 42, 42, 56);
         PdfWriter w = PdfWriter.getInstance(d, puffer);
@@ -74,7 +83,7 @@ public final class PdfDokument {
         d.addCreator("Apollon Neu");
         d.open();
         PdfDokument pdf = new PdfDokument(d, w);
-        pdf.kopf(kopf);
+        if (mitKopf) pdf.kopf(kopf);
         inhalt.accept(pdf);
         int seiten = w.getPageNumber();
         d.close();
@@ -140,6 +149,11 @@ public final class PdfDokument {
     /** QR-Code im Textfluss, Kantenlänge in Millimetern. */
     public void qr(String text, float kanteMm) {
         hinzu(PdfQr.bild(writer.getDirectContent(), text, kanteMm * 72f / 25.4f));
+    }
+
+    /** Beliebiger Baustein von OpenPDF, z. B. eine eigene Tabelle. */
+    public void element(Element e) {
+        hinzu(e);
     }
 
     public void neueSeite() {

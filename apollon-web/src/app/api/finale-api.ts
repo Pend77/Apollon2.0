@@ -13,6 +13,8 @@ export interface Seitendaten {
   setz: number | null;
   /** Namen der Mitglieder bei Mannschaft und Mixed. */
   mitglieder: string[];
+  /** Land nach IOC bei internationalen Turnieren (07 C5), sonst null. */
+  nation?: string | null;
 }
 
 export interface MatchDaten {

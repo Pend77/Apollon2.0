@@ -91,6 +91,7 @@ Legende Spalte "Neu":
 | Rekordliste alt und neu (15) | W8 | |
 | Stechen und Losen prüfen, Stechzettel (16.1) | W6 | |
 | Übergabe an Final Apollon, Zusatzklassen, Mixed (16.2) | W7 | Finale ist integriert. Keine Übergabe mehr. |
+| Finalzettel je Match (neu, 07 D2) | W7 | PDF, ein Blatt je Match mit beiden Seiten, Zeilen nach dem Matchformat, Stechen und drei Unterschriften. Auf Papier zwei Exemplare. Leerzettel für Runden ohne Paarung. |
 | Archiv auslagern und laden, XML (17) | W8 + ST | Vollsicherung als eine Datei. Import der alten Archiv-XML für die Migration. |
 | NEU Änderungsprotokoll (07 A2) | W8 Seite „Änderungen“ | Jede Änderung ab dem ersten Ergebnis mit Zeitpunkt, Gerät, vorher, nachher und Begründung. Filter nach Art und Schütze, als PDF. Gegen nachträgliche Änderung durch eine Prüfsummenkette gesichert. Beim Löschen des Turniers bleibt es als PDF im Datenordner. |
 | NEU Designsystem (07 A3) | `/entwurf`, später alle Seiten | Entwurf zur Freigabe: helle und dunkle Farben, große Titel, gruppierte Listen, Segmentsteuerung, Schalter, Blatt, Fortschrittsring. Ablaufleiste als Seitenleiste am Laptop und als Tab-Leiste am Tablet, Monitor mit eigenem dunklem Thema. |

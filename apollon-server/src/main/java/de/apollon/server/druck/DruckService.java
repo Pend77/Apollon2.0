@@ -33,6 +33,8 @@ public class DruckService {
         MANNSCHAFTEN("Mannschaftsliste", false, false),
         AUFLAGENPLAN("Auflagenplan für die Helfer", false, false),
         QRCODES("QR-Codes für die Scheiben", false, false),
+        /** Ein Blatt je Finalmatch, nur als PDF, gedruckt in W7 (07 D2). */
+        FINALZETTEL("Finalzettel", false, false),
         STARTKARTEN("Startkarten", false, true),
         STARTGELD("Startgeld je Verein", false, true);
 
@@ -111,6 +113,7 @@ public class DruckService {
             if (d.nurMeisterschaft && !t.isMeisterschaft()) continue;
             if (d == Dokument.MANNSCHAFTEN && !t.isMannschaften()) continue;
             if (d == Dokument.AUFLAGENPLAN && t.runde().parcours()) continue;
+            if (d == Dokument.FINALZETTEL) continue;
             dokumente.add(new DokumentDaten(d.name(), d.titel, d.pflicht, gedruckt.contains(d.name())));
         }
 

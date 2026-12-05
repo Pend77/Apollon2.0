@@ -39,8 +39,9 @@ public class FinaleService {
      *
      * @param id         Teilnehmer-ID beim Einzel, Mannschafts-ID bei Mannschaft und Mixed
      * @param mitglieder bei Mannschaft und Mixed die Namen der Mitglieder, sonst leer
+     * @param nation     Land nach IOC beim Einzel eines internationalen Turniers (07 C5), sonst null
      */
-    public record Seitendaten(Long id, String name, String verein, Integer setz, List<String> mitglieder) {
+    public record Seitendaten(Long id, String name, String verein, Integer setz, List<String> mitglieder, String nation) {
     }
 
     /** @param stechenA Pfeile im Stechen je Teammitglied (SpO 6.5.3.3.8), beim Einzel leer */
@@ -425,7 +426,7 @@ public class FinaleService {
     }
 
     /** Halbfinale, Finale und Platz 3. Dort schießen Feld und 3D (World Archery) 4 statt 6 Ziele. */
-    private static boolean finalrunde(int groesse, int runde) {
+    static boolean finalrunde(int groesse, int runde) {
         return runde == 0 || runde >= Finalbaum.runden(groesse) - 1;
     }
 
@@ -445,9 +446,10 @@ public class FinaleService {
     private static Seitendaten seite(Teilnehmer t, Mannschaft m, Integer setz) {
         if (m != null) {
             return new Seitendaten(m.getId(), m.getName(), m.getVerein() == null ? null : m.getVerein().getName(), setz,
-                    m.getMitglieder().stream().map(Teilnehmer::anzeigename).toList());
+                    m.getMitglieder().stream().map(Teilnehmer::anzeigename).toList(), null);
         }
-        return t == null ? null : new Seitendaten(t.getId(), t.anzeigename(), t.getSchuetze().vereinsname(), setz, List.of());
+        return t == null ? null : new Seitendaten(t.getId(), t.anzeigename(), t.getSchuetze().vereinsname(), setz, List.of(),
+                t.getTurnier().nation(t.getSchuetze()));
     }
 
     private static List<Endplatz> platzierung(int groesse, List<Finalmatch> alle) {

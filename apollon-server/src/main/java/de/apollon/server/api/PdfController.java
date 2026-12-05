@@ -1,7 +1,9 @@
 package de.apollon.server.api;
 
 import de.apollon.domain.protokoll.Aenderungsart;
+import de.apollon.domain.finale.Wettbewerb;
 import de.apollon.server.abschluss.ErgebnislistePdf;
+import de.apollon.server.finale.FinalzettelPdf;
 import de.apollon.server.protokoll.AenderungsprotokollPdf;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -23,10 +25,12 @@ class PdfController {
 
     private final ErgebnislistePdf ergebnisliste;
     private final AenderungsprotokollPdf aenderungen;
+    private final FinalzettelPdf finalzettel;
 
-    PdfController(ErgebnislistePdf ergebnisliste, AenderungsprotokollPdf aenderungen) {
+    PdfController(ErgebnislistePdf ergebnisliste, AenderungsprotokollPdf aenderungen, FinalzettelPdf finalzettel) {
         this.ergebnisliste = ergebnisliste;
         this.aenderungen = aenderungen;
+        this.finalzettel = finalzettel;
     }
 
     /**
@@ -35,15 +39,28 @@ class PdfController {
      * @param durchgang nur ERGEBNISLISTE: eine Startgruppe
      * @param art       nur AENDERUNGEN: Filter nach Art
      * @param person    nur AENDERUNGEN: Filter nach betroffener Person oder Mannschaft
+     * @param klasse     nur FINALZETTEL: Nummer der Klasse, beim Gesamtfinale die erste Klasse
+     * @param wettbewerb nur FINALZETTEL: Einzel, Mannschaft, Mixed oder Gesamt
+     * @param runde      nur FINALZETTEL: eine Runde (0 = um Platz 3), sonst alle
+     * @param papier     nur FINALZETTEL: Ergebnisse nur auf Papier, dann zwei Exemplare je Match (07 D2)
      */
     @GetMapping("/api/turnier/{turnierId}/pdf/{dokument}")
     ResponseEntity<byte[]> pdf(@PathVariable long turnierId, @PathVariable String dokument,
                                @RequestParam(required = false) Integer durchgang,
                                @RequestParam(required = false) Aenderungsart art,
-                               @RequestParam(required = false) String person) {
+                               @RequestParam(required = false) String person,
+                               @RequestParam(required = false) Integer klasse,
+                               @RequestParam(defaultValue = "EINZEL") Wettbewerb wettbewerb,
+                               @RequestParam(required = false) Integer runde,
+                               @RequestParam(defaultValue = "false") boolean papier) {
         return switch (dokument) {
             case "ERGEBNISLISTE" -> antwort(ergebnisliste.erzeuge(turnierId, durchgang), ergebnisliste.dateiname(turnierId, durchgang));
             case "AENDERUNGEN" -> antwort(aenderungen.erzeuge(turnierId, art, person), aenderungen.dateiname(turnierId));
+            case "FINALZETTEL" -> {
+                if (klasse == null) throw new IllegalArgumentException("Für welche Klasse sollen die Finalzettel gedruckt werden?");
+                yield antwort(finalzettel.erzeuge(turnierId, klasse, wettbewerb, runde, papier),
+                        finalzettel.dateiname(turnierId, klasse, wettbewerb, runde));
+            }
             default -> throw new IllegalArgumentException("Diese Drucksache gibt es noch nicht als PDF.");
         };
     }

@@ -41,6 +41,7 @@ C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\e
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\finale\FinaleService.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\finale\Finalmatch.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\finale\FinalmatchRepository.java
+C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\finale\FinalzettelPdf.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\gleichstand\Auslosung.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\gleichstand\AuslosungRepository.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\gleichstand\GleichstandService.java

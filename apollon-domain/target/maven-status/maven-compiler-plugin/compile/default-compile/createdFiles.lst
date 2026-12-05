@@ -1,5 +1,6 @@
 de\apollon\domain\export\CsvExport.class
 de\apollon\domain\wertung\Zonenwertung.class
+de\apollon\domain\finale\Finalzettel.class
 de\apollon\domain\finale\Matchformat.class
 de\apollon\domain\monitor\Platzverlauf.class
 de\apollon\domain\model\Turniertyp.class
@@ -18,6 +19,7 @@ de\apollon\domain\util\Namen.class
 de\apollon\domain\klassen\Klassenermittlung.class
 de\apollon\domain\regelwerk\Regelwerk.class
 de\apollon\domain\regelwerk\ifaa\IfaaMeistertitel$Medaille.class
+de\apollon\domain\finale\Finalzettel$1.class
 de\apollon\domain\planung\Wettkampfvorgabe$Auflage.class
 de\apollon\domain\regelwerk\Klasseneroeffnung.class
 de\apollon\domain\model\Geschlecht.class

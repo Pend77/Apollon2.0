@@ -15,6 +15,8 @@ interface Bearbeitung {
   stechenB: string[];
 }
 
+const PAPIER = 'apollon.finalzettel.papier';
+
 /** Wizard 7 "Finale" (docs/02_Wizards.md W7). Ersetzt das separate Final Apollon. */
 @Component({
   selector: 'app-finale-seite',
@@ -31,7 +33,8 @@ export class FinaleSeite {
   protected readonly fehler = signal<string | null>(null);
   protected readonly dialogFehler = signal<string | null>(null);
   protected readonly bearbeitung = signal<Bearbeitung | null>(null);
-  protected readonly druck = signal<string | null>(null);
+  /** Ergebnisse der Finals nur auf Papier: dann zwei Zettel je Match (07 D2, WA Book 3, 12.1.1). */
+  protected readonly nurPapier = signal(localStorage.getItem(PAPIER) === '1');
 
   /** Eindeutig je Klasse und Wettbewerb. */
   protected schluessel(k: KlassenFinale): string {
@@ -118,12 +121,20 @@ export class FinaleSeite {
     }
   }
 
-  protected drucken(k: KlassenFinale): void {
-    this.druck.set(this.schluessel(k));
-    setTimeout(() => {
-      window.print();
-      this.druck.set(null);
-    });
+  protected papierSetzen(ja: boolean): void {
+    this.nurPapier.set(ja);
+    localStorage.setItem(PAPIER, ja ? '1' : '0');
+  }
+
+  /**
+   * Finalzettel als PDF aus dem Server (07 D2), ein Blatt je Match.
+   * @param runde eine Runde (0 = um Platz 3), ohne Angabe alle Runden
+   */
+  protected zettelLink(k: KlassenFinale, runde?: number): string {
+    const p = new URLSearchParams({ klasse: String(k.nummer), wettbewerb: k.wettbewerb });
+    if (runde !== undefined) p.set('runde', String(runde));
+    if (this.nurPapier()) p.set('papier', 'true');
+    return `/api/turnier/${this.turnier()}/pdf/FINALZETTEL?${p}`;
   }
 
   protected stand(k: KlassenFinale, m: MatchDaten): string {

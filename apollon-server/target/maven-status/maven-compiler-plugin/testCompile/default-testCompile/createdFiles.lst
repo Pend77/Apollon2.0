@@ -16,6 +16,7 @@ de\apollon\server\api\RundenvorgabeEingabeTest.class
 de\apollon\server\api\PositionswechselTest.class
 de\apollon\server\api\GleichstandControllerTest.class
 de\apollon\server\api\LaufleisteTest.class
+de\apollon\server\api\FinalzettelTest.class
 de\apollon\server\api\DbsvTurnierTest.class
 de\apollon\server\api\RegelwerkAuswahlTest.class
 de\apollon\server\api\RegelwerkAnlageTest.class

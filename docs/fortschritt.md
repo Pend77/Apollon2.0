@@ -325,3 +325,18 @@ Stand: erledigt.
 - Tests: `ZettelTest` (8), `PapierzettelTest` (6). Bestehende Tests rufen vor Stechen und Finale `TestTurnier.amtlich()` auf (mit Zustimmung des Anwenders). Der Test „Tablet gilt“ prüft jetzt, dass der Zettel immer gilt. Vier Korrekturen nach dem Aushang schicken eine Begründung mit.
 
 Offen: Das Büro kann Zettel nur am Laptop erfassen. Ein Foto des Zettels gibt es nicht.
+
+## D2: Schießzettel für das Finale
+
+Stand: erledigt.
+
+- Fachkern: `finale/Finalzettel` beschreibt das Blatt nach dem Matchformat: Wort der Zeile (Satz, Passe, Ziel, Stand), Zahl der Zeilen und Pfeilfelder, Satzpunkte oder laufende Summe, Kürzelfeld bei Mannschaft und Mixed, Pfeile im Stechen. `Finalzettel.exemplare` gibt zwei Zettel bei reiner Papiererfassung, sonst einen (WA Book 3, 12.1.1). Test `FinalzettelTest` (7) im Fachkern.
+- Server: `finale/FinalzettelPdf`, abrufbar über `GET /api/turnier/{id}/pdf/FINALZETTEL?klasse=&wettbewerb=&runde=&papier=`. Ein A4-Blatt je Match. Kopf mit Turnier, Datum, Ort, Klasse und Wettbewerb, Runde nach `Finalbaum.medaillenname` (Gold, Bronze), Match, Scheibe und einem Feld für die Uhrzeit. Je Seite Name, Setzplatz, Verein, Land bei internationalen Turnieren, bei Mannschaften die Mitglieder mit Kürzel. Darunter Stechen mit „Näher am Zentrum“ zum Ankreuzen und Abstand in mm, im Fuß Sieger, Endstand und drei Unterschriften. Freilose bekommen kein Blatt. Steht eine Paarung noch nicht fest oder ist der Finalbaum noch nicht erstellt, bleiben die Namen leer. `PdfDokument.erzeugeBlaetter` setzt Blätter mit eigenem Kopf je Seite. `FINALZETTEL` steht in `DruckService.Dokument`, erscheint aber nicht in W4. `Seitendaten` hat jetzt `nation`.
+- Oberfläche W7: „Matchzettel drucken“ ist ersetzt durch „Finalzettel drucken“ mit einem Knopf je Runde und „Alle Runden“. Vor dem Erstellen gibt es „Leere Finalzettel für alle Runden drucken“. Oben fragt W7 „Werden die Finals nur auf Papier geschrieben?“, die Antwort merkt sich der Browser.
+- Tests: Server `FinalzettelTest` (4): Halbfinale mit beiden Namen, Runde und drei Unterschriften, zwei Exemplare auf Papier, Leerzettel, falsche Angaben, Mannschaft mit Mitgliedern, Kürzel und 6 Pfeilen. Beispiel-PDFs schreibt der Test nach `apollon-server/target/testdaten`.
+
+Offen:
+- QR-Codes auf dem Finalzettel kommen mit D5.
+- Eine geplante Uhrzeit je Finalrunde gibt es nicht. Der Zettel hat dafür ein leeres Feld.
+- W7 bietet die Zettel der nächsten Runde noch nicht erst nach amtlichem Match an, das kommt mit D3.
+- Das Aussehen des PDF ist nicht im Bild geprüft, nur über den ausgelesenen Text. Bitte einmal ausdrucken und anschauen.

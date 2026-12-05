@@ -1,4 +1,4 @@
-<div class="seite breit" [class.druckmodus]="druck() !== null">
+<div class="seite breit">
   <a [routerLink]="['/turnier', turnier()]" class="zurueck-link">Zurück zur Übersicht</a>
   <h1>Wer kommt ins Finale und wer gewinnt?</h1>
   @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
@@ -7,8 +7,14 @@
     @if (!liste.length) {
       <p class="hinweis">In diesem Turnier wird kein Finale geschossen.</p>
     }
+    @else {
+      <label class="papierfrage">
+        <input type="checkbox" [checked]="nurPapier()" (change)="papierSetzen($any($event.target).checked)" />
+        Werden die Finals nur auf Papier geschrieben? Dann druckt Apollon zwei Zettel je Match.
+      </label>
+    }
     @for (k of liste; track schluessel(k)) {
-      <section class="karte" [class.druck-aus]="druck() !== null && druck() !== schluessel(k)">
+      <section class="karte">
         <h2>{{ k.name }}
           <small class="leise">
             {{ k.satzsystem ? 'Satzsystem, ' + k.pfeileProPasse + ' Pfeile je Satz' : k.maxPassen + (k.parcours ? ' Ziele zu ' : ' Passen zu ') + k.pfeileProPasse + ' Pfeilen, Ringe zählen' }}
@@ -28,6 +34,9 @@
           } @else {
             <p>Die Setzliste aus der Qualifikation steht fest.</p>
             <button type="button" class="knopf haupt" (click)="erstellen(k)">Finalbaum erstellen</button>
+          }
+          @if (k.groesse >= 2) {
+            <p class="finalzettel"><a [href]="zettelLink(k)" target="_blank" rel="noopener">Leere Finalzettel für alle Runden drucken</a></p>
           }
         } @else {
           <div class="finalbaum">
@@ -60,7 +69,16 @@
               }
             </ol>
           }
-          <button type="button" class="knopf zweitrangig" (click)="drucken(k)">Matchzettel drucken</button>
+          <div class="finalzettel">
+            <h3 class="unterueberschrift">Finalzettel drucken</h3>
+            <p class="leise">Ein Blatt je Match. Der unterschriebene Zettel gilt, auch wenn das Tablet etwas anderes zeigt.</p>
+            <div class="finalzettel-runden">
+              @for (r of k.runden; track r.runde) {
+                <a class="knopf zweitrangig" [href]="zettelLink(k, r.runde)" target="_blank" rel="noopener">{{ r.name }}</a>
+              }
+              <a class="knopf zweitrangig" [href]="zettelLink(k)" target="_blank" rel="noopener">Alle Runden</a>
+            </div>
+          </div>
         }
       </section>
     }
