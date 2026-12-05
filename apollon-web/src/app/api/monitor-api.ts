@@ -50,6 +50,8 @@ export interface MonitorDaten {
   meldung: string | null;
   /** Laufgeschwindigkeit in Pixel je Sekunde (C3). */
   tempo: number;
+  /** Laufleiste (C4): laufende Finals, Meldung, nächste Startgruppe. Leer = ausblenden. */
+  laufleiste: string[];
 }
 
 export interface MonitorEinstellung {

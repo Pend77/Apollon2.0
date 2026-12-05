@@ -120,6 +120,7 @@ de\apollon\domain\regelwerk\Eingabeart.class
 de\apollon\domain\regelwerk\Finalregel$Art.class
 de\apollon\domain\wertung\Gleichstandsfall$Art.class
 de\apollon\domain\finale\Teamfinale.class
+de\apollon\domain\monitor\Laufleiste.class
 de\apollon\domain\model\Ergebnis.class
 de\apollon\domain\regelwerk\Disziplin.class
 de\apollon\domain\regelwerk\wa\WaRegelwerk$1.class

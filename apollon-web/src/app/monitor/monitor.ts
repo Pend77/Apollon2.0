@@ -30,7 +30,6 @@ import { startanzeige } from './zeit';
             <span>{{ m.erfasst }} von {{ m.gesamt }} Ergebnissen erfasst</span>
           }
         </header>
-        @if (m.meldung) { <p class="monitor-meldung" role="status">{{ m.meldung }}</p> }
 
         <div class="monitor-lauf" #lauf>
 
@@ -77,6 +76,11 @@ import { startanzeige } from './zeit';
           }
         }
         </div>
+        @if (leiste(); as text) {
+          <div class="monitor-leiste" role="marquee" [attr.aria-label]="text">
+            <span class="monitor-leiste-band" [style.animation-duration.s]="leisteDauer()">{{ text }}</span>
+          </div>
+        }
       } @else if (fehler(); as f) {
         <p class="monitor-fehler">{{ f }}</p>
       }
@@ -100,6 +104,10 @@ export class Monitor implements OnDestroy {
     const m = this.m();
     return m ? startanzeige(m.startzeit, m.serverzeit, this.empfangen(), this.jetzt()) : ({ art: 'keine' } as const);
   });
+  /** Laufleiste (07 C4): alle Einträge in einer Zeile, getrennt durch einen Punkt. Leer = ausgeblendet. */
+  protected readonly leiste = computed(() => (this.m()?.laufleiste ?? []).join('   •   ') || null);
+  /** Gleiches Tempo unabhängig von der Länge: etwa 6 Zeichen je Sekunde, mindestens 15 Sekunden für einen Durchlauf. */
+  protected readonly leisteDauer = computed(() => Math.max(15, Math.round((this.leiste()?.length ?? 0) / 6)));
   protected readonly starttext = computed(() => {
     const s = this.start();
     return s.art === 'keine' ? '' : s.text;

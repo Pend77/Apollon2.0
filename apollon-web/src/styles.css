@@ -341,6 +341,14 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
 .monitor-vorlauf td.platz { font-weight: 700; color: #fff; }
 .janein.startzeit { flex-wrap: wrap; gap: 0.75rem; align-items: center; }
 .monitor-klasse td.wechsel { width: 2.6rem; padding-left: 0; padding-right: 0; }
+/* Laufleiste (07 C4): läuft von rechts nach links, steht unten fest */
+.monitor-leiste { flex-shrink: 0; overflow: hidden; white-space: nowrap; margin: 0 -2rem; padding: 0.55rem 0; background: #ffd34d; color: #0f1a2b; font-size: 1.5rem; font-weight: 700; }
+.monitor-leiste-band { display: inline-block; padding-left: 100%; animation: monitor-leiste 30s linear infinite; }
+@keyframes monitor-leiste { to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .monitor-leiste { white-space: normal; padding: 0.55rem 2rem; }
+  .monitor-leiste-band { padding-left: 0; animation: none; }
+}
 .trend { display: inline-flex; align-items: center; gap: 0.15rem; font-size: 0.95rem; font-weight: 700; }
 .trend svg { width: 1rem; height: 1rem; fill: currentColor; }
 .trend.hoch { color: #4cd471; }

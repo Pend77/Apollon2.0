@@ -265,3 +265,15 @@ Stand: erledigt.
 - Der Vorlauf läuft genauso (C1.4).
 - Bei `prefers-reduced-motion` blättert der Monitor wie bisher alle 12 s eine Seite weiter.
 - Tests: `lauf.spec.ts` (46 Tests grün).
+
+## C4: Laufleiste mit Finals
+
+Stand: erledigt.
+
+Festlegung: „Halbfinale ab 15:10“ ist der Zeitpunkt, zu dem das letzte Match der vorigen Runde entschieden war. Eine geplante Uhrzeit je Finalrunde gibt es bisher nicht. Dafür speichert V24 je Match `begonnen_am` (erste Passe) und `entschieden_am` (Sieger steht fest, auch bei Freilos). Ältere Matches ohne Zeit melden „Halbfinale als Nächstes“.
+
+- Fachkern: `Finalbaum.medaillenname` (1/16-Finale, Achtelfinale, Viertelfinale, Halbfinale, Bronze, Gold, `rundenname` bleibt für W7) und `monitor.Laufleiste` für die Texte („Recurve Herren: Achtelfinale auf Scheibe 1 bis 8“, „Scheiben 1, 3 und 5“, „Als Nächstes: 2. Startgruppe, Beginn 14:00 Uhr“).
+- Server: `FinaleService.laufendeRunden(turnierId)` liefert je Klasse und Wettbewerb Name, Runde, Scheiben der offenen Matches, Beginn und ob sie läuft. Dran ist die früheste Runde mit einem offenen Match, in dem beide Seiten feststehen, Gold und Bronze zählen zusammen. Ein Finale ohne jede Passe fehlt.
+- `MonitorService` setzt `laufleiste` aus den Finals, der Meldung des Büros und, wenn in Station 5 gewünscht, der nächsten Startgruppe zusammen.
+- Oberfläche: Die Leiste steht unten fest und läuft von rechts nach links, gleiches Tempo unabhängig von der Länge. Ohne Eintrag ist sie ausgeblendet. Die Meldung des Büros läuft jetzt in der Leiste statt als Band unter dem Kopf. Bei reduzierter Bewegung steht der Text still.
+- Tests: `MonitorTest` (Rundennamen, Texte), `LaufleisteTest` (16 Schützen, gestartetes Finale meldet Achtelfinale, danach Viertelfinale mit Uhrzeit, Meldung kommt dazu).

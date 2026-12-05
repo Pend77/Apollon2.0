@@ -3,6 +3,7 @@ de\apollon\server\api\GleichstandControllerTest.class
 de\apollon\server\api\AbschlussControllerTest.class
 de\apollon\server\api\ScheibenplanControllerTest.class
 de\apollon\server\api\FinaleControllerTest.class
+de\apollon\server\api\LaufleisteTest.class
 de\apollon\server\api\DbsvTurnierTest.class
 de\apollon\server\api\PdfControllerTest.class
 de\apollon\server\api\RegelwerkAuswahlTest.class

@@ -1,6 +1,7 @@
 package de.apollon.server.monitor;
 
 import de.apollon.domain.model.Ergebnis;
+import de.apollon.domain.monitor.Laufleiste;
 import de.apollon.domain.monitor.Monitoransicht;
 import de.apollon.domain.monitor.Platzverlauf;
 import de.apollon.server.ergebnis.Auswertung;
@@ -54,22 +55,25 @@ public class MonitorService {
      * @param startgruppe die Startgruppe, um die es geht (gewählt oder die laufende)
      * @param startzeit  Beginn dieser Startgruppe oder null
      * @param tempo      Laufgeschwindigkeit in Pixel je Sekunde (C3)
+     * @param laufleiste Texte der Laufleiste (C4): laufende Finals, Meldung des Büros, nächste Startgruppe. Leer = ausblenden
      */
     public record Monitor(String turnier, Integer durchgang, int durchgaenge, String zaehler1, String zaehler2,
                           long erfasst, long gesamt, List<KlassenTabelle> klassen, String zaehler3,
                           Monitoransicht ansicht, LocalDateTime serverzeit, int startgruppe, String startgruppeTitel,
-                          LocalDateTime startzeit, List<VorlaufZeile> vorlauf, String meldung, int tempo) {
+                          LocalDateTime startzeit, List<VorlaufZeile> vorlauf, String meldung, int tempo,
+                          List<String> laufleiste) {
 
         /** Derselbe Stand ohne die Uhrzeit. Danach entscheidet der Strom, ob er etwas schicken muss. */
         public Monitor ohneZeit() {
             return new Monitor(turnier, durchgang, durchgaenge, zaehler1, zaehler2, erfasst, gesamt, klassen, zaehler3,
-                    ansicht, null, startgruppe, startgruppeTitel, startzeit, vorlauf, meldung, tempo);
+                    ansicht, null, startgruppe, startgruppeTitel, startzeit, vorlauf, meldung, tempo, laufleiste);
         }
     }
 
     private final TurnierRepository turniere;
     private final Auswertung auswertung;
     private final FinalmatchRepository finalmatches;
+    private final de.apollon.server.finale.FinaleService finale;
     /** Bei „Nur Summen“: die letzten beiden verschiedenen Platzlisten je Monitor und Startgruppe (07 C2.4). */
     private final Map<String, Verlauf> gedaechtnis = new ConcurrentHashMap<>();
 
@@ -77,7 +81,9 @@ public class MonitorService {
     private record Verlauf(Map<Long, Integer> vorher, Map<Long, Integer> jetzt) {
     }
 
-    public MonitorService(TurnierRepository turniere, Auswertung auswertung, FinalmatchRepository finalmatches) {
+    public MonitorService(TurnierRepository turniere, Auswertung auswertung, FinalmatchRepository finalmatches,
+                          de.apollon.server.finale.FinaleService finale) {
+        this.finale = finale;
         this.turniere = turniere;
         this.auswertung = auswertung;
         this.finalmatches = finalmatches;
@@ -135,7 +141,23 @@ public class MonitorService {
         return new Monitor(t.getName(), durchgang, t.getDurchgaenge(), t.gleichstand().bezeichnung(1),
                 t.gleichstand().bezeichnung(2), erfasst, gesamt, klassen, t.gleichstand().bezeichnung(3),
                 ansicht, LocalDateTime.now().withNano(0), gruppe, d == null ? gruppe + ". Startgruppe" : d.getTitel(),
-                d == null ? null : d.getStartzeit(), vorlauf, t.getMonitorMeldung(), t.getMonitorTempo());
+                d == null ? null : d.getStartzeit(), vorlauf, t.getMonitorMeldung(), t.getMonitorTempo(),
+                laufleiste(t, gruppe));
+    }
+
+    /** Laufleiste (07 C4): laufende Finals, die Meldung des Büros und auf Wunsch die nächste Startgruppe. */
+    private List<String> laufleiste(Turnier t, int gruppe) {
+        List<String> out = new ArrayList<>();
+        for (var r : finale.laufendeRunden(t.getId())) {
+            out.add(Laufleiste.finale(r.name(), r.runde(), r.scheiben(),
+                    r.beginn() == null ? null : r.beginn().toLocalTime(), r.laeuft()));
+        }
+        if (t.getMonitorMeldung() != null) out.add(t.getMonitorMeldung());
+        if (t.isMonitorNaechste()) {
+            t.getDurchgangsplan().stream().filter(x -> x.getNummer() == gruppe + 1).findFirst()
+                    .ifPresent(n -> out.add(Laufleiste.naechsteStartgruppe(n.getTitel(), n.getStartzeit())));
+        }
+        return out;
     }
 
     private static Map<Long, Integer> plaetze(Map<Klasse, List<Auswertung.Rang>> ranglisten) {

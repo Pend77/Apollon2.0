@@ -79,6 +79,58 @@ public class FinaleService {
     private final GleichstandService gleichstaende;
     private final de.apollon.server.protokoll.AenderungService protokoll;
 
+    /**
+     * Eine Runde für die Laufleiste des Monitors (07 C4).
+     *
+     * @param name     „Recurve Herren“ oder „Recurve Herren, Mixed“
+     * @param runde    Rundenname nach {@link Finalbaum#medaillenname}
+     * @param scheiben Scheiben der offenen Matches
+     * @param beginn   bei einer laufenden Runde die erste Passe, sonst ab wann die Runde geschossen werden kann
+     * @param laeuft   true, wenn schon eine Passe der Runde eingetragen ist
+     */
+    public record LaufendeRunde(String name, Wettbewerb wettbewerb, String runde, List<Integer> scheiben,
+                                java.time.LocalDateTime beginn, boolean laeuft) {
+    }
+
+    /**
+     * Runden, die gerade geschossen werden oder als Nächstes dran sind, je Klasse und Wettbewerb (07 C4). Dran ist die
+     * früheste Runde mit einem offenen Match, in dem beide Seiten feststehen. Gold und Bronze zählen zusammen.
+     * Ein Finale, in dem noch keine Passe eingetragen ist, fehlt.
+     */
+    public List<LaufendeRunde> laufendeRunden(long turnierId) {
+        Map<String, List<Finalmatch>> jeFinale = new java.util.LinkedHashMap<>();
+        matches.imTurnier(turnierId).stream()
+                .sorted(java.util.Comparator.comparing((Finalmatch m) -> m.getKlasse().getNummer()).thenComparing(Finalmatch::getWettbewerb))
+                .forEach(m -> jeFinale.computeIfAbsent(m.getKlasse().getId() + "|" + m.getWettbewerb(), k -> new ArrayList<>()).add(m));
+        List<LaufendeRunde> out = new ArrayList<>();
+        for (List<Finalmatch> ms : jeFinale.values()) {
+            if (ms.stream().allMatch(m -> m.getBegonnenAm() == null && m.getPassenA().isEmpty() && m.getPassenB().isEmpty())) continue;
+            int groesse = 2 * (int) ms.stream().filter(m -> m.getRunde() == 1).count();
+            int letzte = Finalbaum.runden(groesse);
+            java.util.function.ToIntFunction<Finalmatch> stufe = m -> m.getRunde() == 0 ? letzte : m.getRunde();
+            List<Finalmatch> offen = ms.stream().filter(m -> m.getSieger() == null && m.hatA() && m.hatB()).toList();
+            if (offen.isEmpty()) continue;
+            int jetzt = offen.stream().mapToInt(stufe).min().orElseThrow();
+            Finalmatch erstes = ms.getFirst();
+            String name = erstes.getKlasse().getName()
+                    + (erstes.getWettbewerb() == Wettbewerb.EINZEL ? "" : ", " + erstes.getWettbewerb().bezeichnung());
+            java.time.LocalDateTime ab = ms.stream().filter(m -> stufe.applyAsInt(m) == jetzt - 1)
+                    .map(Finalmatch::getEntschiedenAm).filter(java.util.Objects::nonNull).max(java.util.Comparator.naturalOrder()).orElse(null);
+            // Bronze (Runde 0) vor Gold
+            offen.stream().filter(m -> stufe.applyAsInt(m) == jetzt).map(Finalmatch::getRunde).distinct().sorted().forEach(r -> {
+                List<Finalmatch> inRunde = offen.stream().filter(m -> m.getRunde() == r).toList();
+                List<Finalmatch> ganzeRunde = ms.stream().filter(m -> m.getRunde() == r).toList();
+                java.time.LocalDateTime begonnen = ganzeRunde.stream().map(Finalmatch::getBegonnenAm).filter(java.util.Objects::nonNull)
+                        .min(java.util.Comparator.naturalOrder()).orElse(null);
+                boolean laeuft = begonnen != null || ganzeRunde.stream().anyMatch(m -> !m.getPassenA().isEmpty() || !m.getPassenB().isEmpty());
+                out.add(new LaufendeRunde(name, erstes.getWettbewerb(), Finalbaum.medaillenname(groesse, r),
+                        inRunde.stream().map(Finalmatch::getScheibe).filter(java.util.Objects::nonNull).sorted().toList(),
+                        laeuft ? begonnen : ab, laeuft));
+            });
+        }
+        return out;
+    }
+
     /** "Recurve Herren, Mixed, Runde 2 Match 3" */
     private static String matchName(Finalmatch m) {
         return m.getKlasse().getName() + (m.getWettbewerb() == Wettbewerb.EINZEL ? "" : ", " + m.getWettbewerb().bezeichnung())

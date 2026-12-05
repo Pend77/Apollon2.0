@@ -97,6 +97,7 @@ Legende Spalte "Neu":
 | NEU Ansichten des Monitors (07 C1) | W5 Monitor, Station 5 | Vor dem ersten Ergebnis Scheibenplan der Startgruppe mit Startzeit, ab 60 Minuten vorher Countdown nach der Uhr des Laptops. Danach Ergebnisse, während eines Finales das Finale. Das Büro kann die Ansicht festlegen und eine Meldung einblenden. Der Monitor bekommt den Stand per Server-Sent Events. |
 | NEU Positionswechsel (07 C2) | W5 Monitor | Pfeil nach oben, nach unten oder Strich neben dem Platz, verglichen mit dem Stand nach der vorherigen Passe der Startgruppe. Form und Farbe, ab zwei Plätzen mit Zahl. |
 | NEU Ruhiges Laufen (07 C3) | W5 Monitor | Lange Listen laufen gleichmäßig hoch und runter, Geschwindigkeit in Station 5. Klassenüberschriften bleiben oben stehen. Bei reduzierter Bewegung seitenweise. |
+| NEU Laufleiste (07 C4) | W5 Monitor, Station 5 | Unten durchlaufend: welche Finalrunde auf welchen Scheiben läuft, ab wann die nächste Runde dran ist, die Meldung des Büros und auf Wunsch die nächste Startgruppe. |
 
 ## 6. Meisterschaftsfunktionen
 

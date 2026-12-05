@@ -24,7 +24,7 @@ import { Info } from '../shared/info';
             }
           </div>
           <label class="feld">
-            <span>Welche Meldung soll eingeblendet werden? <small>(leer = keine)</small></span>
+            <span>Welche Meldung soll unten durchlaufen? <small>(leer = keine)</small></span>
             <input type="text" maxlength="300" [value]="e().meldung ?? ''" placeholder="z. B. Pause bis 14:30"
                    (input)="setze({ meldung: wert($event) })" />
           </label>

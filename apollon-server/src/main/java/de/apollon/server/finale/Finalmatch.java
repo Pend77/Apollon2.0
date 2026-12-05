@@ -78,6 +78,14 @@ public class Finalmatch {
     @Column(name = "stechen_b", nullable = false)
     private String stechenB = "";
 
+    /** Erste Passe eingetragen (07 C4). */
+    @Column(name = "begonnen_am")
+    private java.time.LocalDateTime begonnenAm;
+
+    /** Sieger feststand, auch bei Freilos (07 C4). */
+    @Column(name = "entschieden_am")
+    private java.time.LocalDateTime entschiedenAm;
+
     @Column(name = "passen_a", nullable = false)
     private String passenA = "";
 
@@ -136,12 +144,17 @@ public class Finalmatch {
     public void setPassen(List<Integer> a, List<Integer> b, Seite stechen) {
         this.passenA = text(a);
         this.passenB = text(b);
+        if (begonnenAm == null && (!this.passenA.isEmpty() || !this.passenB.isEmpty())) begonnenAm = java.time.LocalDateTime.now().withNano(0);
         this.stechenSieger = stechen == null ? null : stechen.name().charAt(0);
     }
 
     public void scheibeSetzen(Integer scheibe) { this.scheibe = scheibe; }
 
-    public void setSieger(Seite s) { this.sieger = s == null ? null : s.name().charAt(0); }
+    public void setSieger(Seite s) {
+        if (s == null) entschiedenAm = null;
+        else if (sieger == null || sieger != s.name().charAt(0)) entschiedenAm = java.time.LocalDateTime.now().withNano(0);
+        this.sieger = s == null ? null : s.name().charAt(0);
+    }
 
     public boolean begonnen() {
         return !passenA.isEmpty() || sieger != null;
@@ -194,4 +207,6 @@ public class Finalmatch {
     public List<Integer> getStechenA() { return liste(stechenA); }
     public List<Integer> getStechenB() { return liste(stechenB); }
     public int getVersion() { return version; }
+    public java.time.LocalDateTime getBegonnenAm() { return begonnenAm; }
+    public java.time.LocalDateTime getEntschiedenAm() { return entschiedenAm; }
 }

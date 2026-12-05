@@ -54,6 +54,15 @@ public final class Finalbaum {
     }
 
     /**
+     * Rundenname für Laufleiste und Finalbaum (07 C4): 1/16-Finale, Achtelfinale, Viertelfinale, Halbfinale, Bronze,
+     * Gold. Anders als {@link #rundenname} heißen die Medaillenmatches nach der Medaille.
+     */
+    public static String medaillenname(int groesse, int runde) {
+        if (runde == 0) return "Bronze";
+        return matches(groesse, runde) == 1 ? "Gold" : rundenname(groesse, runde);
+    }
+
+    /**
      * Endplatz eines Verlierers. Verlierer einer Runde mit n Matches teilen sich Platz n + 1
      * (z. B. Viertelfinale: Platz 5). Finale und Platz 3 entscheiden die Plätze 1 bis 4.
      */
