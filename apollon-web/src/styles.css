@@ -313,13 +313,15 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
 .adresse { font-size: 1.6rem; font-weight: 700; font-family: ui-monospace, Consolas, monospace; margin: 0.25rem 0; word-break: break-all; }
 
 /* Monitor */
-.monitor { background: #0f1a2b; color: #f2f5fa; min-height: 100vh; padding: 1.5rem 2rem; }
-.monitor-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; border-bottom: 2px solid #33445e; margin-bottom: 1rem; }
+.monitor { background: #0f1a2b; color: #f2f5fa; height: 100vh; padding: 1.5rem 2rem 0; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; }
+/* Nur dieser Bereich läuft (07 C3), Kopf und Laufleiste stehen */
+.monitor-lauf { flex: 1; min-height: 0; overflow: hidden; padding-bottom: 1.5rem; }
+.monitor-kopf { display: flex; flex-shrink: 0; justify-content: space-between; align-items: baseline; gap: 1rem; border-bottom: 2px solid #33445e; margin-bottom: 1rem; }
 .monitor-kopf h1 { font-size: 2.2rem; margin: 0 0 0.5rem; }
 .monitor-kopf span { color: #a9b6c9; font-size: 1.1rem; }
-.monitor-klassen { columns: 2 520px; column-gap: 2rem; }
+.monitor-klassen { max-width: 1400px; }
 .monitor-klasse { break-inside: avoid; margin-bottom: 1.5rem; }
-.monitor-klasse h2 { color: #8fc1ff; font-size: 1.4rem; margin: 0 0 0.35rem; }
+.monitor-klasse h2 { color: #8fc1ff; font-size: 1.4rem; margin: 0 0 0.35rem; position: sticky; top: 0; z-index: 1; background: #0f1a2b; padding: 0.25rem 0; }
 .monitor-klasse table { width: 100%; border-collapse: collapse; font-size: 1.25rem; }
 .monitor-klasse td { padding: 0.25rem 0.4rem; border-bottom: 1px solid #22324a; }
 .monitor-klasse td.rang { width: 2.5rem; font-weight: 700; text-align: right; }
@@ -329,11 +331,11 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
 .monitor-klasse tr.offen td.summe { color: #a9b6c9; }
 .monitor-fehler { font-size: 1.5rem; }
 .monitor-kopf h1 small { display: block; font-size: 1.2rem; font-weight: 400; color: #a9b6c9; }
-.monitor-meldung { background: #ffd34d; color: #0f1a2b; font-size: 1.5rem; font-weight: 700; padding: 0.5rem 1rem; border-radius: 6px; margin: 0 0 1rem; }
+.monitor-meldung { flex-shrink: 0; background: #ffd34d; color: #0f1a2b; font-size: 1.5rem; font-weight: 700; padding: 0.5rem 1rem; border-radius: 6px; margin: 0 0 1rem; }
 .monitor-kopf .monitor-countdown { color: #ffd34d; font-size: 2.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .monitor-kopf .monitor-uhr { color: #fff; font-size: 1.6rem; font-weight: 700; }
 .monitor-vorlauf { width: 100%; border-collapse: collapse; font-size: 1.35rem; }
-.monitor-vorlauf th { text-align: left; color: #8fc1ff; font-weight: 600; padding: 0.3rem 0.5rem; border-bottom: 2px solid #33445e; }
+.monitor-vorlauf th { text-align: left; color: #8fc1ff; font-weight: 600; padding: 0.3rem 0.5rem; border-bottom: 2px solid #33445e;  position: sticky; top: 0; background: #0f1a2b; }
 .monitor-vorlauf td { padding: 0.3rem 0.5rem; border-bottom: 1px solid #22324a; }
 .monitor-vorlauf .zahl { text-align: right; font-variant-numeric: tabular-nums; }
 .monitor-vorlauf td.platz { font-weight: 700; color: #fff; }

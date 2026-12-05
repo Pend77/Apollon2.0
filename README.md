@@ -17,7 +17,7 @@ Offline-Anwendung mit Spring Boot und Angular. Bedienung über Wizards, auch fü
 | `docs/08_Regelwerke.md` | Regeln von World Archery, DBSV und IFAA (DFBV) mit Fundstellen | Referenz |
 | `apollon-domain/` | Fachkern ohne Framework: Klassen, Plausibilität, Rangliste nach SpO-Gleichstandsregeln, Stechen, Los per Zufall für die Setzliste, Mannschaften, Finalmatches und Finaltabelle nach SpO-Anhang, Entfernung und Auflage je Klasse, Scheibenplan, Umgruppieren Feld, CSV-Export nach Vorlage, QR-Kodierer, Begründungspflicht und Prüfkette des Änderungsprotokolls, Regelwerke DSB, WA, DBSV und IFAA, Ansicht des Monitors | kompiliert, 178 Tests grün |
 | `apollon-server/` | Spring Boot: H2-Datei-DB, Flyway V1 bis V23, alle Wizard-APIs, Zettelkontrolle, Monitor, CSV-Export, Vollsicherung, Löschen, QR-Codes, Einzel-, Mannschafts- und Mixed-Finale, Ergebnisliste und Änderungsprotokoll als PDF mit OpenPDF, Änderungshistorie mit Prüfsummen, Monitor mit Server-Sent Events | kompiliert, 102 Tests grün |
-| `apollon-web/` | Angular: Startseite, Ablaufleiste, Wizards W1 bis W8, Helfer-Eingabe, Monitor, Druckansichten, Änderungsprotokoll, Begründungsdialog, Monitor mit Vorlauf, Countdown und Positionswechsel | 42 Tests grün |
+| `apollon-web/` | Angular: Startseite, Ablaufleiste, Wizards W1 bis W8, Helfer-Eingabe, Monitor, Druckansichten, Änderungsprotokoll, Begründungsdialog, Monitor mit Vorlauf, Countdown, Positionswechsel und ruhigem Laufen | 46 Tests grün |
 
 ## Starten
 

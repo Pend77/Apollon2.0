@@ -254,3 +254,14 @@ Zwischenstand Fachkern und Server (Tests `MonitorTest` und `PositionswechselTest
 Zwischenstand Oberfläche (42 Tests grün):
 - `monitor/trend.ts` (`app-trend`) zeichnet den Wechsel als SVG: Dreieck nach oben grün, Dreieck nach unten rot, Strich grau. Ab zwei Plätzen steht die Zahl daneben. Für Vorleser trägt das Zeichen einen Text („3 Plätze schlechter“).
 - Die Ergebnisse auf dem Monitor haben dafür eine schmale Spalte hinter dem Platz.
+
+## C3: Gleichmäßiges Hoch- und Runterlaufen
+
+Stand: erledigt.
+
+- `monitor/lauf.ts` rechnet das Laufen ohne Browser: oben 5 s halten, mit der eingestellten Geschwindigkeit (Pixel je Sekunde aus Station 5, Vorschlag 40) nach unten, unten 5 s halten, zurück nach oben. Passt alles auf den Bildschirm, steht die Liste.
+- Der Monitor ist jetzt ein Rahmen über die ganze Bildschirmhöhe. Kopf und Meldung (und die Laufleiste aus C4) stehen, nur der Bereich `monitor-lauf` dazwischen läuft. Die Position kommt aus dem eigenen Laufstand, neue Daten ändern sie nicht. Wird die Liste kürzer, rückt sie an das neue Ende.
+- Klassenüberschriften und der Kopf der Vorlauf-Tabelle haften oben (`position: sticky`). Weil das in mehrspaltigem Satz nicht zuverlässig geht, stehen die Klassen jetzt untereinander statt in zwei Spalten.
+- Der Vorlauf läuft genauso (C1.4).
+- Bei `prefers-reduced-motion` blättert der Monitor wie bisher alle 12 s eine Seite weiter.
+- Tests: `lauf.spec.ts` (46 Tests grün).

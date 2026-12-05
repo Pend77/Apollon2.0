@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, OnDestroy, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, OnDestroy, signal, viewChild } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { MonitorApi, MonitorDaten } from '../api/monitor-api';
 import { fehlertext } from '../api/turnier-api';
+import { Lauf, laufSchritt, SEITE_MS, seiteWeiter, START } from './lauf';
 import { TrendZeichen } from './trend';
 import { startanzeige } from './zeit';
 
@@ -30,6 +31,8 @@ import { startanzeige } from './zeit';
           }
         </header>
         @if (m.meldung) { <p class="monitor-meldung" role="status">{{ m.meldung }}</p> }
+
+        <div class="monitor-lauf" #lauf>
 
         @switch (m.ansicht) {
           @case ('VORLAUF') {
@@ -73,6 +76,7 @@ import { startanzeige } from './zeit';
             </div>
           }
         }
+        </div>
       } @else if (fehler(); as f) {
         <p class="monitor-fehler">{{ f }}</p>
       }
@@ -108,19 +112,42 @@ export class Monitor implements OnDestroy {
   }, 10_000);
 
   /**
-   * Passt nicht alles auf den Bildschirm, blättert der Monitor alle 12 Sekunden eine Bildschirmhöhe weiter
-   * und beginnt am Ende wieder oben. So sieht jeder seine Klasse, ohne dass jemand bedienen muss.
+   * Passt nicht alles auf den Bildschirm, läuft die Liste gleichmäßig hoch und runter (07 C3). Kopf, Meldung und
+   * Laufleiste stehen, nur der Bereich dazwischen läuft. Wer weniger Bewegung eingestellt hat, bekommt alle
+   * 12 Sekunden die nächste Seite.
    */
-  private readonly blaettern = setInterval(() => {
-    const unten = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 5;
-    window.scrollTo({ top: unten ? 0 : window.scrollY + window.innerHeight * 0.85, behavior: 'smooth' });
-  }, 12000);
+  private readonly lauf = viewChild<ElementRef<HTMLElement>>('lauf');
+  private stand: Lauf = START;
+  private bild = 0;
+  private zuletzt = 0;
+  private seite: ReturnType<typeof setInterval> | undefined;
 
   constructor() {
     queueMicrotask(() => {
       void this.laden();
       this.verbinden();
     });
+    afterNextRender(() => {
+      const ruhig = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (ruhig) this.seite = setInterval(() => this.blaettern(), SEITE_MS);
+      else this.bild = requestAnimationFrame((t) => this.laufen(t));
+    });
+  }
+
+  private laufen(t: number): void {
+    const el = this.lauf()?.nativeElement;
+    const dt = this.zuletzt ? Math.min(t - this.zuletzt, 200) : 0;
+    this.zuletzt = t;
+    if (el) {
+      this.stand = laufSchritt(this.stand, dt, el.scrollHeight - el.clientHeight, this.m()?.tempo || 40);
+      el.scrollTop = this.stand.pos;
+    }
+    this.bild = requestAnimationFrame((n) => this.laufen(n));
+  }
+
+  private blaettern(): void {
+    const el = this.lauf()?.nativeElement;
+    if (el) el.scrollTop = seiteWeiter(el.scrollTop, el.scrollHeight - el.clientHeight, el.clientHeight);
   }
 
   private nummer(): number | null {
@@ -154,6 +181,7 @@ export class Monitor implements OnDestroy {
     this.quelle?.close();
     clearInterval(this.sekunde);
     clearInterval(this.rueckfall);
-    clearInterval(this.blaettern);
+    clearInterval(this.seite);
+    cancelAnimationFrame(this.bild);
   }
 }

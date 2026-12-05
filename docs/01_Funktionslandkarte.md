@@ -96,6 +96,7 @@ Legende Spalte "Neu":
 | NEU Aushang der Ergebnisliste (07 A2) | W4 und W8 Druckansicht | Beim Drucken fragt Apollon „Wird diese Liste ausgehängt?“. Danach brauchen Korrekturen eine Begründung, nach dem Abschluss zusätzlich eine Bestätigung und die Ergebnisliste trägt einen Vermerk. |
 | NEU Ansichten des Monitors (07 C1) | W5 Monitor, Station 5 | Vor dem ersten Ergebnis Scheibenplan der Startgruppe mit Startzeit, ab 60 Minuten vorher Countdown nach der Uhr des Laptops. Danach Ergebnisse, während eines Finales das Finale. Das Büro kann die Ansicht festlegen und eine Meldung einblenden. Der Monitor bekommt den Stand per Server-Sent Events. |
 | NEU Positionswechsel (07 C2) | W5 Monitor | Pfeil nach oben, nach unten oder Strich neben dem Platz, verglichen mit dem Stand nach der vorherigen Passe der Startgruppe. Form und Farbe, ab zwei Plätzen mit Zahl. |
+| NEU Ruhiges Laufen (07 C3) | W5 Monitor | Lange Listen laufen gleichmäßig hoch und runter, Geschwindigkeit in Station 5. Klassenüberschriften bleiben oben stehen. Bei reduzierter Bewegung seitenweise. |
 
 ## 6. Meisterschaftsfunktionen
 
