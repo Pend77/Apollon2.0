@@ -206,3 +206,32 @@ Zwischenstand Oberfläche (38 Tests grün):
 - Der Entwurf merkt Regelwerk und Runde (`regelwerkWaehlen`, `klassenSchluessel` mit Regelwerk und Runde) und holt Klassen, Finalgrößen, Mannschaftsregel und Sportjahr mit beiden vom Server. Schritt 5 zeigt die Hinweise zu nicht angebotenen Bogenklassen, Schritt 8 das Regelwerk.
 - Begründung für das folgende Sportjahr kommt vom Server (`SportjahrVorschlag.begruendung`, DSB und DBSV).
 - W2: Höhermeldung nur beim DSB (seit B4). Bei den anderen Regelwerken wählt das Büro die ältere Klasse je Start über die Klasse des Teilnehmers, W2 vermerkt „Startet in diesem Turnier in einer älteren Klasse.“ (Test `RegelwerkAuswahlTest.aeltereKlasseGiltJeStart`).
+
+# Phase C: Liveanzeige
+
+Entscheidungen aus 04: Server-Sent Events mit `SseEmitter`, die Abfrage bleibt als Rückfall (Nr. 25). Flaggen als SVG-Dateien aus `flag-icons` mit Lizenzhinweis (Nr. 26).
+
+## C1: Ansichten des Monitors und Vorlauf
+
+Stand: erledigt.
+
+Befund: `durchgang.startzeit` gibt es schon seit V1 (TIMESTAMP mit Datum), W1 fragt die Uhrzeit je Startgruppe ab und Meisterschaften übernehmen die Termine der Klassen über ihre Startgruppe. Eine neue Spalte ist deshalb nicht nötig. W3 bekommt die Möglichkeit, die Startzeit nachträglich zu ändern.
+
+Plan:
+- Fachkern: `monitor.Monitoransicht` entscheidet die Ansicht (von Hand festgelegt, sonst Vorlauf ohne Ergebnis, Finale bei laufendem Finale, sonst Ergebnisse).
+- Server: `monitor/MonitorService` baut die Anzeige (Ansicht, Serverzeit, Startzeit, Vorlauf mit Scheibenplan, Meldung). V23 speichert Ansicht, Meldung, Laufgeschwindigkeit und „nächste Startgruppe zeigen“ am Turnier. `GET /monitor/strom` schickt Server-Sent Events, die Seite fragt bei Störung weiter alle 10 s ab.
+- Oberfläche: Vorlauf mit Countdown nach Serverzeit, Station 5 legt Ansicht und Meldung fest, W3 ändert die Startzeit.
+
+Zwischenstand Fachkern und Server (Tests `MonitorTest` und `MonitorAnsichtTest` grün):
+- `domain/monitor/Monitoransicht` (AUTOMATISCH, VORLAUF, ERGEBNISSE, FINALE) mit `ermittle(festgelegt, hatErgebnis, finaleLaeuft)` und `COUNTDOWN_MINUTEN = 60`.
+- V23: `turnier.monitor_ansicht`, `monitor_meldung`, `monitor_tempo` (C3, Vorschlag 40), `monitor_naechste` (C4). Die Spalten für C3 und C4 kommen gleich mit, damit der Monitor nur eine Migration braucht.
+- `monitor/MonitorService` ersetzt die Logik im Controller. Ohne `?durchgang` nimmt der Vorlauf die erste Startgruppe, in der noch nicht alle fertig sind. Ein Finale läuft, wenn eine Klasse der Startgruppe eine Passe im Finale hat und noch ein Match ohne Sieger offen ist.
+- `monitor/MonitorStrom`: `GET /monitor/strom` (Server-Sent Events). Alle 2 s rechnet der Server je offenem Monitor neu und schickt nur bei Änderung, alle 30 s trotzdem (Uhrzeit).
+- `GET/PUT /monitor/einstellung` für Station 5, mit Zahl der offenen Monitore. `PUT /scheibenplan/startgruppe/{n}/startzeit` für W3, der Scheibenplan liefert die Startzeit je Startgruppe.
+
+Zwischenstand Oberfläche (41 Tests grün):
+- `api/monitor-api.ts` fasst alles zum Monitor zusammen (Daten, Strom, Einstellung). `eingabe-api.ts` hat den Monitor abgegeben.
+- `monitor/zeit.ts` rechnet Countdown und Uhrzeit mit der Serverzeit. Der Monitor merkt sich beim Empfang seine eigene Uhr und rechnet nur mit dem Abstand, eine falsch gestellte Uhr am Fernseher stört nicht (Test mit einer Stunde Abweichung). Ab 60 Minuten vorher läuft der Countdown, davor steht „Beginn 10:00 Uhr“, an einem anderen Tag mit Wochentag und Datum.
+- Der Monitor hört auf den Strom (`EventSource`) und fragt selbst alle 10 s ab, wenn 35 s lang nichts kam. Vorlauf zeigt Name, Verein, Klasse und Scheibe mit Position, die Meldung steht als gelbes Band unter dem Kopf.
+- Station 5 hat die Karte „Was zeigt der Monitor?“ mit Ansicht, Meldung, Laufgeschwindigkeit und Ankündigung der nächsten Startgruppe, dazu die Zahl der verbundenen Monitore.
+- W3 fragt je Startgruppe „Wann geht es los?“ mit Datum und Uhrzeit.

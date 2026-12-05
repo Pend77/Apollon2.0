@@ -40,8 +40,9 @@ public class ScheibenplanService {
     public record Material(String auflage, int schuetzen, int scheiben) {
     }
 
+    /** @param startzeit Beginn der Startgruppe oder null, W3 kann ihn ändern (07 C1) */
     public record DurchgangPlan(int nummer, List<Scheibe> scheiben, List<Platz> ohnePlatz, List<Material> material,
-                                List<String> warnungen) {
+                                List<String> warnungen, java.time.LocalDateTime startzeit) {
     }
 
     public record Plan(Turniertyp typ, String scheibenwort, int proScheibeVorschlag, int maxProScheibe, int maxScheiben,
@@ -101,7 +102,7 @@ public class ScheibenplanService {
             }
             dps.add(new DurchgangPlan(d, scheiben, ohne,
                     material.entrySet().stream().map(e -> new Material(e.getKey(), e.getValue()[0], scheibenJeAuflage.get(e.getKey()).size())).toList(),
-                    warnungen));
+                    warnungen, startzeit(t, d)));
         }
         int max = t.runde().gruppeMax();
         return new Plan(t.getTyp(), wort(t), Math.min(4, max), max, t.runde().maxScheiben(), dps, t.runde().einheit().kurz());
@@ -226,6 +227,18 @@ public class ScheibenplanService {
 
     private static Platz platz(Teilnehmer x, char position) {
         return new Platz(position, x.getId(), x.anzeigename(), x.getSchuetze().vereinsname(), x.getKlasse().getName(), Auflagen.kurz(x));
+    }
+
+    private static java.time.LocalDateTime startzeit(Turnier t, int startgruppe) {
+        return t.getDurchgangsplan().stream().filter(x -> x.getNummer() == startgruppe).findFirst()
+                .map(de.apollon.server.turnier.Durchgang::getStartzeit).orElse(null);
+    }
+
+    /** „Wann geht es los?“ Tag und Uhrzeit einer Startgruppe ändern (07 C1). Uhrzeit null = noch offen. */
+    public Plan startzeit(long turnierId, int startgruppe, java.time.LocalDate datum, java.time.LocalTime uhrzeit) {
+        turnier(turnierId).startzeitSetzen(startgruppe, datum, uhrzeit);
+        turniere.flush();
+        return plan(turnierId);
     }
 
     private Turnier turnier(long id) {

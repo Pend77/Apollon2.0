@@ -5,11 +5,12 @@ import { EingabeApi, EingabeUebersicht } from '../../api/eingabe-api';
 import { ZettelApi, ZettelUebersicht } from '../../api/zettel-api';
 import { fehlertext } from '../../api/turnier-api';
 import { Info } from '../shared/info';
+import { MonitorEinstellungKarte } from './monitor-einstellung';
 
 /** Station 5 für den Vorbereiter: Fortschritt, Adresse für Tablets, Monitor, Testdaten verwerfen, Feld umgruppieren. */
 @Component({
   selector: 'app-turniertag-seite',
-  imports: [RouterLink, Info],
+  imports: [RouterLink, Info, MonitorEinstellungKarte],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
@@ -73,6 +74,7 @@ import { Info } from '../shared/info';
             <a class="knopf zweitrangig" [href]="'/monitor/' + turnier()" target="_blank" rel="noopener">Monitor öffnen</a>
           </div>
         </section>
+        <app-monitor-einstellung [turnier]="turnier()" />
       } @else if (!fehler()) {
         <p class="leise">Wird geladen ...</p>
       }

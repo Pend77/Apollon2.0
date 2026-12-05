@@ -94,6 +94,7 @@ Legende Spalte "Neu":
 | NEU Änderungsprotokoll (07 A2) | W8 Seite „Änderungen“ | Jede Änderung ab dem ersten Ergebnis mit Zeitpunkt, Gerät, vorher, nachher und Begründung. Filter nach Art und Schütze, als PDF. Gegen nachträgliche Änderung durch eine Prüfsummenkette gesichert. Beim Löschen des Turniers bleibt es als PDF im Datenordner. |
 | NEU Designsystem (07 A3) | `/entwurf`, später alle Seiten | Entwurf zur Freigabe: helle und dunkle Farben, große Titel, gruppierte Listen, Segmentsteuerung, Schalter, Blatt, Fortschrittsring. Ablaufleiste als Seitenleiste am Laptop und als Tab-Leiste am Tablet, Monitor mit eigenem dunklem Thema. |
 | NEU Aushang der Ergebnisliste (07 A2) | W4 und W8 Druckansicht | Beim Drucken fragt Apollon „Wird diese Liste ausgehängt?“. Danach brauchen Korrekturen eine Begründung, nach dem Abschluss zusätzlich eine Bestätigung und die Ergebnisliste trägt einen Vermerk. |
+| NEU Ansichten des Monitors (07 C1) | W5 Monitor, Station 5 | Vor dem ersten Ergebnis Scheibenplan der Startgruppe mit Startzeit, ab 60 Minuten vorher Countdown nach der Uhr des Laptops. Danach Ergebnisse, während eines Finales das Finale. Das Büro kann die Ansicht festlegen und eine Meldung einblenden. Der Monitor bekommt den Stand per Server-Sent Events. |
 
 ## 6. Meisterschaftsfunktionen
 

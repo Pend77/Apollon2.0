@@ -1,4 +1,5 @@
 de\apollon\domain\TeilnehmerRegelnTest.class
+de\apollon\domain\MonitorTest.class
 de\apollon\domain\RundenvorgabeTest.class
 de\apollon\domain\MannschaftTest.class
 de\apollon\domain\PlausibilitaetTest.class

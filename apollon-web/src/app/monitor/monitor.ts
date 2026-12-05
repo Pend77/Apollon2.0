@@ -1,9 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject, input, OnDestroy, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnDestroy, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { EingabeApi, MonitorDaten } from '../api/eingabe-api';
+import { MonitorApi, MonitorDaten } from '../api/monitor-api';
 import { fehlertext } from '../api/turnier-api';
+import { startanzeige } from './zeit';
 
-/** Live-Anzeige für Beamer oder Fernseher. Zwischenstand, aktualisiert sich alle 10 Sekunden. */
+/**
+ * Live-Anzeige für Beamer oder Fernseher (07 Phase C). Bekommt den Stand per Server-Sent Events. Kommt 35 Sekunden
+ * lang nichts (der Server schickt spätestens alle 30 Sekunden), fragt sie selbst alle 10 Sekunden ab.
+ * Ansichten: Vorlauf mit Scheibenplan und Countdown, Ergebnisse, Finale.
+ */
 @Component({
   selector: 'app-monitor',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -11,29 +16,60 @@ import { fehlertext } from '../api/turnier-api';
     <div class="monitor">
       @if (m(); as m) {
         <header class="monitor-kopf">
-          <h1>{{ m.turnier }}@if (m.durchgang) { <small>{{ m.durchgang }}. Startgruppe</small> }</h1>
-          <span>{{ m.erfasst }} von {{ m.gesamt }} Ergebnissen erfasst</span>
-        </header>
-        @if (!m.klassen.length) { <p class="monitor-fehler">Noch keine Ergebnisse.</p> }
-        <div class="monitor-klassen">
-          @for (k of m.klassen; track k.klasse) {
-            <section class="monitor-klasse">
-              <h2>{{ k.klasse }}</h2>
-              <table>
-                <tbody>
-                  @for (z of k.zeilen; track $index) {
-                    <tr [class.offen]="!z.vollstaendig">
-                      <td class="rang">{{ z.platz ?? '' }}</td>
-                      <td class="name">{{ z.name }}<span>{{ z.verein ?? '' }}</span></td>
-                      <td class="zahl">{{ z.distanzen.join(' + ') }}</td>
-                      <td class="zahl summe">{{ z.platz ? z.ringe : '' }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </section>
+          <h1>{{ m.turnier }}@if (m.ansicht === 'VORLAUF' || m.durchgang) { <small>{{ m.startgruppeTitel }}</small> }</h1>
+          @if (m.ansicht === 'VORLAUF') {
+            @switch (start().art) {
+              @case ('countdown') { <span class="monitor-countdown" aria-live="off">Beginn in {{ starttext() }}</span> }
+              @case ('keine') {}
+              @default { <span class="monitor-uhr">{{ starttext() }}</span> }
+            }
+          } @else {
+            <span>{{ m.erfasst }} von {{ m.gesamt }} Ergebnissen erfasst</span>
           }
-        </div>
+        </header>
+        @if (m.meldung) { <p class="monitor-meldung" role="status">{{ m.meldung }}</p> }
+
+        @switch (m.ansicht) {
+          @case ('VORLAUF') {
+            @if (!m.vorlauf.length) { <p class="monitor-fehler">Für diese Startgruppe ist noch niemand eingeteilt.</p> }
+            <table class="monitor-vorlauf">
+              <thead><tr><th>Name</th><th>Verein</th><th>Klasse</th><th class="zahl">Scheibe</th></tr></thead>
+              <tbody>
+                @for (z of m.vorlauf; track $index) {
+                  <tr>
+                    <td class="name">{{ z.name }}</td>
+                    <td>{{ z.verein ?? '' }}</td>
+                    <td>{{ z.klasse }}</td>
+                    <td class="zahl platz">{{ z.scheibe ?? '' }}{{ z.position ?? '' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+          @default {
+            @if (m.ansicht === 'FINALE') { <p class="monitor-meldung">Das Finale läuft.</p> }
+            @if (!m.klassen.length) { <p class="monitor-fehler">Noch keine Ergebnisse.</p> }
+            <div class="monitor-klassen">
+              @for (k of m.klassen; track k.klasse) {
+                <section class="monitor-klasse">
+                  <h2>{{ k.klasse }}</h2>
+                  <table>
+                    <tbody>
+                      @for (z of k.zeilen; track $index) {
+                        <tr [class.offen]="!z.vollstaendig">
+                          <td class="rang">{{ z.platz ?? '' }}</td>
+                          <td class="name">{{ z.name }}<span>{{ z.verein ?? '' }}</span></td>
+                          <td class="zahl">{{ z.distanzen.join(' + ') }}</td>
+                          <td class="zahl summe">{{ z.platz ? z.ringe : '' }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </section>
+              }
+            </div>
+          }
+        }
       } @else if (fehler(); as f) {
         <p class="monitor-fehler">{{ f }}</p>
       }
@@ -41,14 +77,32 @@ import { fehlertext } from '../api/turnier-api';
   `,
 })
 export class Monitor implements OnDestroy {
-  private readonly api = inject(EingabeApi);
+  private readonly api = inject(MonitorApi);
 
   readonly id = input.required<string>();
-  /** ?durchgang=2 zeigt nur diesen Durchgang. */
+  /** ?durchgang=2 zeigt nur diese Startgruppe. */
   readonly durchgang = input<string>('');
   protected readonly m = signal<MonitorDaten | null>(null);
   protected readonly fehler = signal<string | null>(null);
-  private readonly takt = setInterval(() => void this.laden(), 10000);
+  /** Uhr dieses Geräts beim letzten Empfang. Die Serverzeit gilt für genau diesen Moment. */
+  private readonly empfangen = signal(Date.now());
+  private readonly jetzt = signal(Date.now());
+  private quelle: EventSource | null = null;
+
+  protected readonly start = computed(() => {
+    const m = this.m();
+    return m ? startanzeige(m.startzeit, m.serverzeit, this.empfangen(), this.jetzt()) : ({ art: 'keine' } as const);
+  });
+  protected readonly starttext = computed(() => {
+    const s = this.start();
+    return s.art === 'keine' ? '' : s.text;
+  });
+
+  private readonly sekunde = setInterval(() => this.jetzt.set(Date.now()), 1000);
+  /** Rückfall: hat der Strom 35 Sekunden lang nichts geschickt, selbst abfragen. */
+  private readonly rueckfall = setInterval(() => {
+    if (Date.now() - this.empfangen() > 35_000) void this.laden();
+  }, 10_000);
 
   /**
    * Passt nicht alles auf den Bildschirm, blättert der Monitor alle 12 Sekunden eine Bildschirmhöhe weiter
@@ -60,13 +114,33 @@ export class Monitor implements OnDestroy {
   }, 12000);
 
   constructor() {
-    queueMicrotask(() => void this.laden());
+    queueMicrotask(() => {
+      void this.laden();
+      this.verbinden();
+    });
+  }
+
+  private nummer(): number | null {
+    return Number(this.durchgang()) || null;
+  }
+
+  private setzen(daten: MonitorDaten): void {
+    this.m.set(daten);
+    this.empfangen.set(Date.now());
+    this.jetzt.set(Date.now());
+    this.fehler.set(null);
+  }
+
+  private verbinden(): void {
+    if (typeof EventSource === 'undefined') return;
+    this.quelle = new EventSource(this.api.stromAdresse(Number(this.id()), this.nummer()));
+    // EventSource verbindet sich nach einer Störung selbst neu
+    this.quelle.addEventListener('monitor', (ev) => this.setzen(JSON.parse((ev as MessageEvent<string>).data) as MonitorDaten));
   }
 
   private async laden(): Promise<void> {
     try {
-      this.m.set(await firstValueFrom(this.api.monitor(Number(this.id()), Number(this.durchgang()) || null)));
-      this.fehler.set(null);
+      this.setzen(await firstValueFrom(this.api.monitor(Number(this.id()), this.nummer())));
     } catch (e) {
       // bei kurzer Netzstörung den letzten Stand stehen lassen
       if (!this.m()) this.fehler.set(fehlertext(e));
@@ -74,7 +148,9 @@ export class Monitor implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    clearInterval(this.takt);
+    this.quelle?.close();
+    clearInterval(this.sekunde);
+    clearInterval(this.rueckfall);
     clearInterval(this.blaettern);
   }
 }

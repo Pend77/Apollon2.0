@@ -6,6 +6,7 @@ de\apollon\server\api\FinaleControllerTest.class
 de\apollon\server\api\DbsvTurnierTest.class
 de\apollon\server\api\PdfControllerTest.class
 de\apollon\server\api\RegelwerkAuswahlTest.class
+de\apollon\server\api\MonitorAnsichtTest.class
 de\apollon\server\api\RegelwerkAnlageTest.class
 de\apollon\server\api\MeisterschaftAblaufTest.class
 de\apollon\server\api\EingabeControllerTest.class

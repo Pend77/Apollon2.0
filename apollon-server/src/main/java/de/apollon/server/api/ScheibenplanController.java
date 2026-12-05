@@ -27,6 +27,9 @@ class ScheibenplanController {
     record SetzAnfrage(long teilnehmerId, Integer scheibe, Character position) {
     }
 
+    record StartzeitAnfrage(java.time.LocalDate datum, java.time.LocalTime uhrzeit) {
+    }
+
     @GetMapping
     Plan plan(@PathVariable long turnierId) {
         return service.plan(turnierId);
@@ -36,6 +39,12 @@ class ScheibenplanController {
     Plan erstellen(@PathVariable long turnierId, @RequestBody ErstellAnfrage a) {
         return service.erstellen(turnierId, a.durchgang(), a.proScheibe() == null ? 4 : a.proScheibe(),
                 a.verteilung() == null ? Verteilung.AUSLOSEN : a.verteilung(), a.zufallsSamen());
+    }
+
+    /** „Wann geht es los?“ (07 C1) */
+    @org.springframework.web.bind.annotation.PutMapping("/startgruppe/{startgruppe}/startzeit")
+    Plan startzeit(@PathVariable long turnierId, @PathVariable int startgruppe, @RequestBody StartzeitAnfrage a) {
+        return service.startzeit(turnierId, startgruppe, a.datum(), a.uhrzeit());
     }
 
     @PostMapping("/setzen")

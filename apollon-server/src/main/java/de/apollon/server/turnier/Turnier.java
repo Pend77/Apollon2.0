@@ -105,6 +105,22 @@ public class Turnier {
     private java.time.LocalDateTime geaendertNachAbschluss;
 
     /** Letzter erreichter Schritt in Wizard 1, damit ein Abbruch fortgesetzt werden kann. */
+    /** Vom Büro festgelegte Ansicht des Monitors, null = selbst wechseln (07 C1). */
+    @Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(name = "monitor_ansicht")
+    private de.apollon.domain.monitor.Monitoransicht monitorAnsicht;
+
+    @Column(name = "monitor_meldung")
+    private String monitorMeldung;
+
+    /** Laufgeschwindigkeit des Monitors in Pixel je Sekunde (07 C3). */
+    @Column(name = "monitor_tempo", nullable = false)
+    private int monitorTempo = 40;
+
+    /** Laufleiste zeigt die nächste Startgruppe (07 C4). */
+    @Column(name = "monitor_naechste", nullable = false)
+    private boolean monitorNaechste;
+
     @Column(name = "wizard_schritt")
     private int wizardSchritt = 1;
 
@@ -228,6 +244,27 @@ public class Turnier {
     public String getStartkartenText() { return startkartenText; }
     public int getWizardSchritt() { return wizardSchritt; }
     public List<Durchgang> getDurchgangsplan() { return List.copyOf(durchgangsplan); }
+    public de.apollon.domain.monitor.Monitoransicht getMonitorAnsicht() { return monitorAnsicht; }
+    public String getMonitorMeldung() { return monitorMeldung; }
+    public int getMonitorTempo() { return monitorTempo; }
+    public boolean isMonitorNaechste() { return monitorNaechste; }
+
+    /** Einstellungen des Monitors aus Station 5 (07 Phase C). */
+    public void setMonitor(de.apollon.domain.monitor.Monitoransicht ansicht, String meldung, int tempo, boolean naechste) {
+        if (tempo < 5 || tempo > 400) throw new IllegalArgumentException("Wie schnell soll die Liste laufen? Bitte 5 bis 400 Pixel je Sekunde.");
+        if (meldung != null && meldung.length() > 300) throw new IllegalArgumentException("Die Meldung ist zu lang, höchstens 300 Zeichen.");
+        this.monitorAnsicht = ansicht == de.apollon.domain.monitor.Monitoransicht.AUTOMATISCH ? null : ansicht;
+        this.monitorMeldung = meldung == null || meldung.isBlank() ? null : meldung.trim();
+        this.monitorTempo = tempo;
+        this.monitorNaechste = naechste;
+    }
+
+    /** „Wann geht es los?“ Neue Startzeit einer Startgruppe (07 C1, W3). */
+    public void startzeitSetzen(int startgruppe, java.time.LocalDate datum, java.time.LocalTime uhrzeit) {
+        Durchgang d = durchgangsplan.stream().filter(x -> x.getNummer() == startgruppe).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Diese Startgruppe gibt es nicht."));
+        d.setStartzeit(datum == null ? (d.getDatum() == null ? this.datum : d.getDatum()) : datum, uhrzeit);
+    }
     public List<Klasse> getKlassen() { return List.copyOf(klassen); }
 
     public Klasse klasse(int nummer) {

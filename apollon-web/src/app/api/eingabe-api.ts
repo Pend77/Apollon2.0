@@ -100,21 +100,6 @@ export interface Eintrag {
   version: number | null;
 }
 
-export interface MonitorDaten {
-  turnier: string;
-  durchgang: number | null;
-  durchgaenge: number;
-  zaehler1: string;
-  zaehler2: string;
-  zaehler3?: string | null;
-  erfasst: number;
-  gesamt: number;
-  klassen: {
-    klasse: string;
-    zeilen: { platz: number | null; name: string; verein: string | null; ringe: number; zaehler1: number; zaehler2: number; zaehler3: number; distanzen: number[]; vollstaendig: boolean }[];
-  }[];
-}
-
 @Injectable({ providedIn: 'root' })
 export class EingabeApi {
   private readonly http = inject(HttpClient);
@@ -152,12 +137,6 @@ export class EingabeApi {
 
   umgruppieren(turnier: number, durchgang: number): Observable<void> {
     return this.http.post<void>(`/api/turnier/${turnier}/eingabe/umgruppieren`, null, { params: { durchgang } });
-  }
-
-  monitor(turnier: number, durchgang: number | null = null): Observable<MonitorDaten> {
-    const params: Record<string, number> = {};
-    if (durchgang) params['durchgang'] = durchgang;
-    return this.http.get<MonitorDaten>(`/api/turnier/${turnier}/monitor`, { params });
   }
 
   adressen(): Observable<string[]> {

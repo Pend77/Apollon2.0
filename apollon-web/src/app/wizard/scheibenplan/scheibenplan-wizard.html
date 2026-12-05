@@ -100,6 +100,17 @@
               Zum Ändern einen Schützen auf einen anderen Platz ziehen oder erst den Schützen, dann den Zielplatz antippen.
             }
           </p>
+          <div class="janein startzeit">
+            <span>Wann geht es los?
+              <app-info text="Die Startzeit steht auf dem Monitor. Ab einer Stunde vorher läuft dort ein Countdown." />
+            </span>
+            <span class="knopfgruppe">
+              <input type="date" aria-label="Tag der Startgruppe" [value]="d.startzeit?.slice(0, 10) ?? ''"
+                     (change)="startzeitAendern(d.nummer, wert($event), d.startzeit?.slice(11, 16) ?? null)" />
+              <input type="time" aria-label="Uhrzeit der Startgruppe" [value]="d.startzeit?.slice(11, 16) ?? ''"
+                     (change)="startzeitAendern(d.nummer, d.startzeit?.slice(0, 10) ?? null, wert($event) || null)" />
+            </span>
+          </div>
           @for (w of d.warnungen; track w) { <p class="hinweis warnung">{{ w }}</p> }
 
           @if (d.ohnePlatz.length) {

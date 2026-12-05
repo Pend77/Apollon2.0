@@ -28,6 +28,8 @@ export interface DurchgangPlan {
   ohnePlatz: Platz[];
   material: { auflage: string; schuetzen: number; scheiben: number }[];
   warnungen: string[];
+  /** Beginn der Startgruppe ohne Zeitzone, null = noch offen (07 C1). */
+  startzeit?: string | null;
 }
 
 export interface Scheibenplan {
@@ -90,5 +92,10 @@ export class PlanungApi {
 
   setzen(turnier: number, teilnehmerId: number, scheibe: number | null, position: string | null): Observable<Scheibenplan> {
     return this.http.post<Scheibenplan>(`/api/turnier/${turnier}/scheibenplan/setzen`, { teilnehmerId, scheibe, position });
+  }
+
+  /** „Wann geht es los?“ Uhrzeit null = noch offen. */
+  startzeit(turnier: number, startgruppe: number, datum: string | null, uhrzeit: string | null): Observable<Scheibenplan> {
+    return this.http.put<Scheibenplan>(`/api/turnier/${turnier}/scheibenplan/startgruppe/${startgruppe}/startzeit`, { datum, uhrzeit });
   }
 }

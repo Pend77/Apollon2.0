@@ -26,6 +26,7 @@ de\apollon\domain\regelwerk\ifaa\IfaaMixedmannschaft$Mitglied.class
 de\apollon\domain\protokoll\Begruendungspflicht.class
 de\apollon\domain\mannschaft\Mannschaftsergebnis$Status.class
 de\apollon\domain\protokoll\Pruefkette.class
+de\apollon\domain\monitor\Monitoransicht.class
 de\apollon\domain\planung\Einheiten.class
 de\apollon\domain\planung\Umgruppierung.class
 de\apollon\domain\regelwerk\dsb\DsbRegelwerk$1.class

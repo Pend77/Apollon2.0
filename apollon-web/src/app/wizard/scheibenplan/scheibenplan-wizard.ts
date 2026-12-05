@@ -90,6 +90,20 @@ export class ScheibenplanWizard {
   }
 
   /** Das Büro übernimmt den Vorschlag: alle Schützen der Klasse starten in der Zielklasse. */
+  protected wert(ev: Event): string {
+    return (ev.target as HTMLInputElement).value;
+  }
+
+  /** „Wann geht es los?“ (07 C1) */
+  protected async startzeitAendern(startgruppe: number, datum: string | null, uhrzeit: string | null): Promise<void> {
+    try {
+      this.plan.set(await firstValueFrom(this.api.startzeit(this.turnier(), startgruppe, datum || null, uhrzeit)));
+      this.fehler.set([]);
+    } catch (e) {
+      this.fehler.set([fehlertext(e)]);
+    }
+  }
+
   protected async zusammenlegen(v: Eroeffnungsvorschlag): Promise<void> {
     if (!confirm(`Alle aus ${v.klasse} starten in der Klasse ${v.ziel}. Ihre Startplätze werden frei. Übernehmen?`)) return;
     try {
