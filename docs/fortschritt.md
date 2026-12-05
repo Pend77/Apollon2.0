@@ -345,7 +345,7 @@ Offen:
 
 Stand: erledigt.
 
-Annahmen aus dem Plan vom 05.12.2026. Der Anwender hat sie noch nicht bestätigt, bitte prüfen:
+Annahmen aus dem Plan vom 05.12.2026. Vom Anwender am 05.12.2026 alle bestätigt (04 Nr. 54):
 1. Der Status eines Matches wird gerechnet, nicht gespeichert (`finale.Matchstatus`). Gespeichert sind nur die Fakten: Zettel erfasst, drei Unterschriften, beanstandet. Das weicht von D3 Server Punkt 1 ab, der eine Spalte `status` nennt.
 2. Alte entschiedene Matches sind amtlich, die Unterschriften gelten als gegeben (Vermerk im Protokoll), wie bei D1.
 3. Auf dem Finalzettel werden nur die Pfeile abgetippt, Satzsummen und Sieger rechnet der Fachkern. Die Summe auf dem Zettel wird nicht erfasst, eine `Zettelregel` je Satz gibt es deshalb nicht.
@@ -565,4 +565,4 @@ Stand 05.12.2026: Entwurf geschrieben, Bau zurückgestellt. Nach 04_Offene_Frage
 - Offene Fragen Nr. 48 bis 53 in `docs/04_Offene_Fragen.md`, je mit Vorschlag.
 
 Offen:
-- Antworten auf Nr. 48 bis 53, danach Bau nach Phase H.
+- Nr. 48 bis 53 am 05.12.2026 entschieden (alle wie vorgeschlagen, keine weiteren Turniere mit zwei Runden). Bau nach Phase H.

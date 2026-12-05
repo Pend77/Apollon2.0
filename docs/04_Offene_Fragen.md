@@ -124,15 +124,17 @@ Nr. 34 nennt noch „Zettel mit „Tablet gilt““. Seit D1 gibt es „Tablet 
 | 46 | E1 | Wo steht der Limitrechner? | In W3 Schritt 1 neben der Klasseneröffnung, vor dem Scheibenplan. |
 | 47 | Build | Wer baut und testet? | Der Anwender startet `mvnw clean verify` in VS Code mit Claude Code. |
 
-## Offen: Modulares Turnier (G2, Stand 05.12.2026)
+## Entscheidungen der achten Runde (05.12.2026)
 
-Entwurf in `02_Wizards.md`, Abschnitt „Entwurf: Modulares Turnier“. Gebaut wird erst nach Phase H und diesen Antworten (Nr. 29).
+Modulares Turnier (G2): Entwurf in `02_Wizards.md`, Abschnitt „Entwurf: Modulares Turnier“. Gebaut wird nach Phase H (Nr. 29). Nr. 48 bis 53 sind alle wie vorgeschlagen entschieden.
 
-| Nr. | Aufgabe | Frage | Vorschlag |
+| Nr. | Aufgabe | Frage | Entscheidung |
 |---|---|---|---|
 | 48 | G2 | Feste Reihenfolge der Bausteine oder frei ordnen? | Fest: Qualifikation, Zweite Runde, Finale. |
 | 49 | G2 | Zweite Runde: gemeinsame Rangliste aus beiden Runden, je Runde eine eigene oder beides? | Beides, gemeinsame Liste als Endergebnis. |
 | 50 | G2 | Zweite Runde: Startet jeder in beiden Runden oder Meldung je Runde? | Jeder startet in beiden. |
 | 51 | G2 | Mannschaften in der Zweiten Runde getrennt oder gemeinsam gewertet? | Gemeinsam über beide Runden. |
-| 52 | G2 | Welche Turniere außer DBSV 3D Wald und Jagd und Feld an zwei Tagen brauchen zwei Runden? | Offen, Anwender fragen. |
+| 52 | G2 | Welche Turniere außer DBSV 3D Wald und Jagd und Feld an zwei Tagen brauchen zwei Runden? | Keine weiteren. |
 | 53 | G2 | Bausteine nachträglich hinzufügen, auch nach dem ersten Ergebnis? | Nur bis zum ersten Ergebnis, danach nur Finale nach Rückfrage. |
+| 54 | D3 | Gelten die Annahmen aus D3 (`fortschritt.md`, Abschnitt D3, Punkte 1 bis 6)? | Ja, alle bestätigt. |
+| 55 | H3 | Welche Art von Liga zuerst? | Zurückgestellt, bis die Ligaordnungen vorliegen (Nr. 30). |
