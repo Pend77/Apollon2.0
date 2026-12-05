@@ -48,6 +48,9 @@ type Zustand = { turniere: TurnierDaten[] | null; fehler: string | null };
           <p class="leise">Es gibt noch kein Turnier. Der Wizard führt Schritt für Schritt durch die Anlage.</p>
         }
       }
+
+      <h2>Stammdaten</h2>
+      <p><a class="knopf zweitrangig" routerLink="/rekorde">Rekorde</a></p>
     </div>
   `,
 })

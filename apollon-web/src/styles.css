@@ -705,3 +705,11 @@ select.klein { min-height: 40px; width: auto; font-size: 0.85rem; }
 .karte.innen { margin-top: 1rem; border: 1px solid var(--farbe-rand); box-shadow: none; }
 .karte.innen .zeile { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
 small.fehler { color: var(--farbe-fehler, #b42318); }
+
+/* Stammdaten „Rekorde“ (07 F1) */
+.rekorde .zeile { flex-wrap: wrap; align-items: flex-end; }
+.rekorde .zeile input { max-width: 220px; }
+.rekorde .zeile input.schmal { max-width: 90px; }
+.rekorde > .knopfreihe { margin: 1rem 0; }
+.rekordliste tr.abgeloest td { color: var(--farbe-leise); }
+.rekordliste td.knoepfe { white-space: nowrap; text-align: right; }

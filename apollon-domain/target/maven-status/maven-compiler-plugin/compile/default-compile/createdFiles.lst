@@ -22,6 +22,7 @@ de\apollon\domain\meldung\Limitliste.class
 de\apollon\domain\klassen\Klassenermittlung.class
 de\apollon\domain\meldung\Limitrechner.class
 de\apollon\domain\regelwerk\Regelwerk.class
+de\apollon\domain\rekord\Rekordliste$Treffer.class
 de\apollon\domain\regelwerk\ifaa\IfaaMeistertitel$Medaille.class
 de\apollon\domain\planung\Wettkampfvorgabe$Auflage.class
 de\apollon\domain\regelwerk\Klasseneroeffnung.class
@@ -29,11 +30,13 @@ de\apollon\domain\model\Geschlecht.class
 de\apollon\domain\regelwerk\ifaa\IfaaMixedmannschaft.class
 de\apollon\domain\finale\Matchwertung$Status.class
 de\apollon\domain\mannschaft\Vereinsmannschaften.class
+de\apollon\domain\rekord\Rekordliste$Vorgabe.class
 de\apollon\domain\regelwerk\ifaa\IfaaMixedmannschaft$Mitglied.class
 de\apollon\domain\protokoll\Begruendungspflicht.class
 de\apollon\domain\zettel\Aushangfrist.class
 de\apollon\domain\mannschaft\Mannschaftsergebnis$Status.class
 de\apollon\domain\protokoll\Pruefkette.class
+de\apollon\domain\rekord\Rekordliste$Spalte.class
 de\apollon\domain\meldung\Weitermeldung.class
 de\apollon\domain\monitor\Monitoransicht.class
 de\apollon\domain\meldung\Weitermeldung$Eintrag.class
@@ -48,6 +51,7 @@ de\apollon\domain\mannschaft\Vereinsmannschaften$Kandidat.class
 de\apollon\domain\finale\Wettbewerb.class
 de\apollon\domain\klassen\KlassenKatalog.class
 de\apollon\domain\mannschaft\Vereinsmannschaften$Vorschlag.class
+de\apollon\domain\rekord\Rekordliste$Ergebnis.class
 de\apollon\domain\klassen\Klassenwahl$Vorschlag.class
 de\apollon\domain\planung\Scheibenplan$Verteilung.class
 de\apollon\domain\ablauf\Ablaufleiste$Eintrag.class
@@ -55,6 +59,7 @@ de\apollon\domain\regelwerk\Bogenklasse.class
 de\apollon\domain\finale\Finalbaum.class
 de\apollon\domain\util\QrCode.class
 de\apollon\domain\finale\Finalfreigabe$Vorgaenger.class
+de\apollon\domain\rekord\Rekord.class
 de\apollon\domain\finale\Matchwertung.class
 de\apollon\domain\mannschaft\Mixedbildung.class
 de\apollon\domain\regelwerk\wa\WaRegelwerk.class
@@ -77,6 +82,7 @@ de\apollon\domain\regelwerk\dbsv\DbsvRegelwerk.class
 de\apollon\domain\model\Altersklasse.class
 de\apollon\domain\meldung\Weitermeldung$Meldung.class
 de\apollon\domain\wertung\Plausibilitaet.class
+de\apollon\domain\rekord\Rekord$Schluessel.class
 de\apollon\domain\regelwerk\dbsv\DbsvRegelwerk$1.class
 de\apollon\domain\klassen\Dubletten.class
 de\apollon\domain\mannschaft\Mixedbildung$Kandidat.class
@@ -112,10 +118,13 @@ de\apollon\domain\planung\Wettkampfvorgabe$1.class
 de\apollon\domain\finale\Matchwertung$Matchpfeile.class
 de\apollon\domain\model\Bogenart.class
 de\apollon\domain\regelwerk\dbsv\DbsvWertung.class
+de\apollon\domain\rekord\Rekordebene.class
 de\apollon\domain\regelwerk\Pflock.class
 de\apollon\domain\planung\Startplatz.class
 de\apollon\domain\planung\Scheibenplan$Belegung.class
 de\apollon\domain\model\Bogenart$1.class
+de\apollon\domain\rekord\Rekordbestand.class
+de\apollon\domain\rekord\Rekordliste$Zeile.class
 de\apollon\domain\wertung\Rangliste.class
 de\apollon\domain\klassen\Klassenwahl.class
 de\apollon\domain\regelwerk\Entfernungseinheit.class
@@ -147,6 +156,7 @@ de\apollon\domain\wertung\Gleichstandsfall$Art.class
 de\apollon\domain\finale\Teamfinale.class
 de\apollon\domain\monitor\Laufleiste.class
 de\apollon\domain\model\Ergebnis.class
+de\apollon\domain\rekord\Rekordliste.class
 de\apollon\domain\zettel\Zettelregel.class
 de\apollon\domain\regelwerk\Disziplin.class
 de\apollon\domain\finale\Finalfreigabe.class

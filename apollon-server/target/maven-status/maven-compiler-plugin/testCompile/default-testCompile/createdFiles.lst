@@ -27,6 +27,7 @@ de\apollon\server\api\MeisterschaftAblaufTest.class
 de\apollon\server\api\WeitermeldungTest.class
 de\apollon\server\api\LimitrechnerTest.class
 de\apollon\server\api\WaTurnierTest.class
+de\apollon\server\api\RekordTest.class
 de\apollon\server\api\AuflageUndQrTest.class
 de\apollon\server\api\IfaaTurnierTest.class
 de\apollon\server\api\TeamfinaleControllerTest.class

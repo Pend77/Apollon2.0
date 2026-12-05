@@ -29,7 +29,7 @@ Legende Spalte "Neu":
 | Klassen mit Nummer, Name, Mannschaftsname, Finalgröße, SpO-Ziffer je Disziplin, Distanzüberschriften (3.6) | W1 Schritt 5 + ST | Klassen sind nach DSB SpO vorbelegt. Anfänger wählen nur ab. Doppelte Nummern prüft das System. |
 | Klassen an Monitor übergeben (3.6) | ENTFÄLLT | Monitor nutzt dieselben Daten. |
 | Klassen für Vereinsmannschaften und Teilnehmerzahl (3.7) | W1 Schritt 6 | |
-| Rekorde je Klasse Einzel und Mannschaft (3.8) | ST | Import und Pflege. Wird über Turniere hinweg behalten. |
+| Rekorde je Klasse Einzel und Mannschaft (3.8) | ST | Import und Pflege auf der Seite `/rekorde` (07 F1). Wird über Turniere hinweg behalten. Abgelöste Rekorde bleiben sichtbar. |
 
 ## 2. Teilnehmer und Startliste
 

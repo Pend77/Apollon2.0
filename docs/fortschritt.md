@@ -414,7 +414,7 @@ Offen:
 
 Entscheidungen in `04_Offene_Fragen.md` Nr. 41 bis 47 (05.12.2026). Wichtigste Abweichung von 07 E1: Qualifiziert wird nur nach Ringen, nicht nach Plätzen. Die Limitzahl rechnet die höhere Meisterschaft aus ihren Scheiben, deshalb gibt es zusätzlich den Limitrechner.
 
-Stand: Code fertig, Bau und Tests noch offen. In dieser Sitzung standen weder Java 21 noch Maven zur Verfügung. Geprüft sind der Fachkern (kompiliert, die neuen Tests laufen mit einer Ersatz-JUnit grün) und die Oberfläche (Angular-Compiler und `tsc` für die Tests ohne Fehler). Der Server ist nicht kompiliert. Bitte `mvnw clean verify` laufen lassen (04 Nr. 47).
+Stand 05.12.2026: erledigt und committet („Weitermeldungen von Meisterschaften“). `mvnw clean verify` ist grün. Dafür waren zwei Korrekturen nötig: Kommentar und Annotation von `ErgebnisService.csv` standen über der neuen Methode `meldedatei`, und die Testergebnisse in `WeitermeldungTest` waren mit 30 Pfeilen nicht möglich (Ringe und Zähler passten nicht zusammen).
 
 ## E1: Weitermeldung gewünscht oder nicht
 
@@ -455,9 +455,33 @@ Annahmen:
 - `GET /api/turnier/{id}/meldung.csv`: alle, die weitergehen, mit Vorleistung, Weitermeldung und Stand. Die höhere Meisterschaft liest sie in W2 wie eine Teilnehmerliste ein, die Ringe werden Vorleistung. Damit ist der erste Schritt der Meldekette (04 Nr. 3) gemacht.
 
 Offen nach Phase E:
-- Bau und alle Tests auf dem Rechner des Anwenders.
 - Der alte CSV-Export (Apollon-Spalten) bleibt unverändert, die Weitermeldung steht nur in der neuen Meldedatei.
 - Zusammenführen mehrerer unterer Meisterschaften geht über mehrfachen Import in W2. Eine eigene Ansicht der Meldekette (Nr. 3) fehlt noch.
 - Klassenmodell der nächsten Meisterschaft (Funktionslandkarte 18.2) nicht gebaut (Nr. 44).
 - Vorleistung lässt sich in W2 ändern, aber nicht leeren.
 - Die Limitzahlen in W8 werden nicht protokolliert.
+
+# Phase F: Rekorde
+
+## F1: Rekorde pflegen
+
+Stand 05.12.2026: erledigt. Fachkern 222, Server 143, Oberfläche 62 Tests grün. Im Browser nur der Aufruf der Seite und ein Rekord über die API mit dem gebauten JAR geprüft, nicht durchgeklickt.
+
+- Fachkern `domain/rekord`: `Rekordebene` (Verein, Kreis, Bezirk, Land, Deutschland, Welt mit Kürzel VR bis WR), `Rekord` als Werttyp, `Rekordbestand` (welcher gilt, welcher abgelöst ist), `Rekordliste` (Einlesen aus einer Tabelle). Test `RekordbestandTest` (6).
+- V33 erweitert `rekord` um Regelwerk, Runde, Zahl der Durchgänge, Bogenklasse, Altersgruppe, Geschlecht, Ebene, Gebiet, Verein des Inhabers, Ort, gültig ab, abgelöst durch und Zeitpunkt der Erfassung.
+- Server `rekord/RekordService` mit JdbcTemplate, `api/RekordController` unter `/api/rekorde` (Liste mit Filter, Auswahllisten, Anlegen, Ändern, Löschen, Vorschau, Übernehmen). Server-Test `RekordTest` (5).
+- Regel für die Ablösung (`Rekordbestand`): Rekorde mit gleichem Regelwerk, gleicher Runde, Zahl der Durchgänge, Klasse, Einzel oder Mannschaft, Ebene und Gebiet bilden eine Kette nach „gilt ab“ (sonst Wettkampftag), bei gleichem Tag nach Ringen. Jeder wird vom nächsten abgelöst und bleibt sichtbar („abgelöst am 21.01.2024 von Max Muster (581)“). Gleicher Tag und gleiche Ringe sind gemeinsame Halter (WA Book 2, Art. 5). Wird ein Rekord gelöscht, gilt sein Vorgänger wieder. Ob ein Ergebnis überhaupt ein Rekord ist, prüft erst F2.
+- Gebiet: Pflicht bei Kreis, Bezirk und Land. Beim Verein steht dort der Verein, bei Deutschland und Welt fällt es weg. Verglichen wird ohne Groß- und Kleinschreibung und Leerzeichen.
+- Einlesen (`Rekordliste`): CSV und Excel über `datei/Tabellendatei` aus E2. Spalten an der Kopfzeile erkannt oder von Hand gewählt. Die Klasse steht in einer Spalte („Recurve Herren“, „Damen Blankbogen“, „Compound Damen Mannschaft“) oder in Bogen, Altersklasse und Geschlecht. Regelwerk, Ebene, Gebiet, Runde und Durchgänge gibt das Büro für die ganze Datei vor, eine Spalte der Datei geht vor. Steht nur das Jahr da, gilt der 1. Januar. Die Vorschau zeigt je Zeile den gelesenen Rekord, Fehler, „steht schon im Stamm“ und den bisher geltenden Rekord. Übernommen wird nur, was angehakt ist, Doppelte werden übersprungen.
+- Oberfläche: Seite `/rekorde` (nur am Laptop, erst bei Bedarf geladen, damit das Startbündel nicht wächst), Link „Rekorde“ unter „Stammdaten“ auf der Startseite. Filter nach Ebene, Gebiet, Regelwerk, Runde, Bogen, Altersklasse und Geschlecht, Haken „Auch abgelöste Rekorde zeigen?“. Eintragen und Ändern mit Fragen, Löschen mit Rückfrage. „PDF einlesen“ ist ausgegraut (Phase I). Logik in `stamm/rekorde-logik.ts`, Test `rekorde-logik.spec.ts` (4).
+
+Annahmen:
+- Ein Rekord gilt für eine Zahl von Durchgängen (`distanzen`, z. B. 2 für 60 Pfeile Halle), leer heißt für jede Zahl. Das steht nicht in 07 F1, ohne das würde F2 einen Rekord über 30 Pfeile mit einem über 60 Pfeile vergleichen.
+- `datum` ist der Wettkampftag, `gueltig_ab` nur, wenn ein Rekord erst später anerkannt wurde.
+- Alte Spalten `turniertyp` und `spo_ziffer` bleiben für den Import aus der .mdb und dürfen jetzt leer sein. Zeilen ohne Regelwerk zeigt die Seite nicht.
+
+Offen:
+- Import aus der alten .mdb (Punkt 5) kommt mit dem Jackcess-Import.
+- PDF-Rekordlisten über die KI (Phase I).
+- Änderungen an Rekorden im Stamm werden nicht protokolliert. Das Änderungsprotokoll (A2) gehört zu einem Turnier, die Übernahme aus einem Turnier protokolliert F3.
+- Seite nicht im Browser durchgeklickt.

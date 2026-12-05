@@ -36,6 +36,8 @@ export const routes: Routes = [
   { path: 'turnier/:id/abschluss', component: AbschlussSeite, canActivate: [nurLaptop], title: 'Abschluss' },
   { path: 'turnier/:id/aenderungen', component: AenderungenSeite, canActivate: [nurLaptop], title: 'Änderungen' },
   { path: 'druck/:id/:dokument', component: Druckansicht, canActivate: [nurLaptop], title: 'Druck' },
+  /** Stammdaten: Rekorde (07 F1) */
+  { path: 'rekorde', loadComponent: () => import('./stamm/rekorde-seite').then((m) => m.RekordeSeite), canActivate: [nurLaptop], title: 'Rekorde' },
   { path: 'eingabe', component: EingabeStart, title: 'Ergebnisse eingeben' },
   { path: 'eingabe/:id', component: EingabeScheiben, title: 'Ergebnisse eingeben' },
   /** Finalmatch auf dem Tablet (07 D3). Vor der Scheibe, sonst hielte der Router „finale“ für eine Startgruppe. */
