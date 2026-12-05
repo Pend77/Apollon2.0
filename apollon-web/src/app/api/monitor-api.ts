@@ -46,7 +46,7 @@ export interface MonitorDaten {
   zaehler3?: string | null;
   erfasst: number;
   gesamt: number;
-  klassen: { klasse: string; zeilen: MonitorZeile[] }[];
+  klassen: { klasse: string; zeilen: MonitorZeile[]; nummer: number }[];
   ansicht: Monitoransicht;
   /** Uhrzeit des Laptops, ohne Zeitzone. */
   serverzeit: string;

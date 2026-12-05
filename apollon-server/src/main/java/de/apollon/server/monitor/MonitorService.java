@@ -45,7 +45,8 @@ public class MonitorService {
                         boolean vorlaeufig) {
     }
 
-    public record KlassenTabelle(String klasse, List<Zeile> zeilen) {
+    /** @param nummer Nummer der Klasse, damit ein Handy mit ?klasse=3 nur seine Klasse zeigt (07 D5) */
+    public record KlassenTabelle(String klasse, List<Zeile> zeilen, int nummer) {
     }
 
     /** Eine Zeile im Vorlauf: wer wo schießt, alphabetisch. */
@@ -129,7 +130,7 @@ public class MonitorService {
                         r.stand().vorlaeufig());
             }).toList();
             // Klassen ohne jedes Ergebnis (z. B. die erst am nächsten Tag schießen) nicht anzeigen
-            if (zeilen.stream().anyMatch(z -> !z.distanzen().isEmpty())) klassen.add(new KlassenTabelle(k.getName(), zeilen));
+            if (zeilen.stream().anyMatch(z -> !z.distanzen().isEmpty())) klassen.add(new KlassenTabelle(k.getName(), zeilen, k.getNummer()));
         });
         long gesamt = staende.values().stream().mapToLong(Auswertung.Stand::soll).sum();
         long erfasst = staende.values().stream().mapToLong(s -> s.distanzen().size()).sum();

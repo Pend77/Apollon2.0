@@ -97,6 +97,27 @@ class FinalzettelTest {
         assertTrue(seite(papier, 2).contains("Exemplar 2 von 2"));
     }
 
+    /** 07 D5: zwei QR-Codes, der Live-Finalbaum der Klasse und die Eingabe genau dieses Matches. */
+    @Test
+    void zweiLinksMitDerMatchId() throws Exception {
+        TestTurnier t = halle();
+        String u = mvc.perform(post(t.basis + "/finale/1/erstellen")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        Number match = com.jayway.jsonpath.JsonPath.<java.util.List<Number>>read(u, "$[0].runden[?(@.runde == 1)].matches[0].id").get(0);
+        long turnier = Long.parseLong(t.basis.replaceAll("\\D", ""));
+        byte[] pdf = pdf(t.basis + "/pdf/FINALZETTEL?klasse=1&runde=1&adresse=http://192.168.178.73:8080/");
+        beispiel("finalzettel-qr.pdf", pdf);
+        // Die Adresse steht klein unter dem Code und darf dort umbrechen
+        String text = seite(pdf, 1).replaceAll("\\s", "");
+        assertTrue(text.contains("Live-Finalbaum") && text.contains("EingabeamTablet"), text);
+        assertTrue(text.contains("http://192.168.178.73:8080/finale/" + turnier + "?klasse=1"), text);
+        assertTrue(text.contains("http://192.168.178.73:8080/eingabe/" + turnier + "/finale/" + match), text);
+
+        // Auch das Gold, dessen Paarung noch offen ist, führt auf den Finalbaum
+        String gold = seite(pdf(t.basis + "/pdf/FINALZETTEL?klasse=1&runde=2&adresse=http://x:8080"), 1).replaceAll("\\s", "");
+        assertTrue(gold.contains("http://x:8080/finale/" + turnier), gold);
+    }
+
     @Test
     void leerzettelFuerRundenOhnePaarung() throws Exception {
         TestTurnier t = halle();

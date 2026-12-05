@@ -40,6 +40,15 @@ export function waehle(baeume: Baum[], klasse: string | null): Baum | null {
   return baeume[0];
 }
 
+/**
+ * Hat diese Klasse schon ein Finale? Dann führt der QR-Code vom Schießzettel (Monitor mit ?klasse=3) auf den
+ * Finalbaum (07 D5). Leere Klasse heißt: kein Filter, also nie.
+ */
+export function finaleDerKlasse(baeume: Baum[], klasse: string): Baum | null {
+  const nr = parseInt(klasse, 10);
+  return Number.isNaN(nr) ? null : baeume.find((b) => b.klasse === nr) ?? null;
+}
+
 /** Name für die Auswahl: „Recurve Herren“, beim Team mit Wettbewerb. */
 export function titel(b: Baum): string {
   const zusatz: Record<Wettbewerb, string> = { EINZEL: '', MANNSCHAFT: ', Mannschaft', MIXED: ', Mixed', GESAMT: '' };

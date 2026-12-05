@@ -56,6 +56,7 @@ de\apollon\server\api\FinaleController$PassenAnfrage.class
 de\apollon\server\api\GleichstandController.class
 de\apollon\server\ergebnis\EingabeService$Uebersicht.class
 de\apollon\server\api\TurnierController$NaechsterSchritt.class
+de\apollon\server\web\Netzadressen.class
 de\apollon\server\finale\FinaleService.class
 de\apollon\server\web\Browser.class
 de\apollon\server\api\ScheibenplanController.class
@@ -189,6 +190,7 @@ de\apollon\server\turnier\TurnierRepository.class
 de\apollon\server\api\TurnierDaten.class
 de\apollon\server\api\FinaleController$SiegerAnfrage.class
 de\apollon\server\ergebnis\ZettelService$Uebersicht.class
+de\apollon\server\finale\FinalzettelPdf$Link.class
 de\apollon\server\pdf\PdfQr.class
 de\apollon\server\finale\FinalbaumService$Match.class
 de\apollon\server\ergebnis\ErgebnisRepository.class

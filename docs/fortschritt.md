@@ -394,3 +394,18 @@ Stand 05.12.2026, erledigt.
 Offen:
 - Im Browser nur gebaut, noch nicht auf einem echten Handy und am Fernseher angesehen.
 - Der Monitor zeigt bei `?durchgang=n` alle Finals, nicht nur die der Klassen dieser Startgruppe.
+
+## D5: QR-Codes auf Schießzettel und Finalzettel
+
+Stand 05.12.2026, erledigt.
+
+- Finalzettel (PDF): oben rechts zwei QR-Codes, „Live-Finalbaum“ (`/finale/:id?klasse=3`, beim Team `3-MANNSCHAFT` usw.) und „Eingabe am Tablet“ (`/eingabe/:id/finale/:match`). Darunter steht die Adresse klein zum Abtippen. Leere Blätter einer Runde ohne Match tragen nur den Finalbaum. Die Codes sind 17 mm groß und fest gezeichnet, zum Teil im oberen Rand (`FinalzettelPdf.qrCodes`, `PdfDokument.fest`). In einer Tabellenzelle machten sie den Kopf höher und der Mannschaftszettel brauchte zwei Blätter.
+- Schießzettel (Druckansicht W4): oben rechts ein QR-Code „Live-Ergebnisse“ auf `/monitor/:id?klasse=3`. Stehen mehrere Klassen auf einer Scheibe, führt er auf alle Ergebnisse. Der gedruckte Code bleibt gültig: Der Monitor mit `?klasse=` zeigt nur diese Klasse und wechselt selbst auf `/finale/:id?klasse=3`, sobald die Klasse ein Finale hat (`finaleDerKlasse`). So ist Punkt 1 erfüllt, ohne dass die Zettel neu gedruckt werden.
+- Adresse: W4 lässt sie für QR-Codes und Schießzettel wählen und merkt sie im Browser des Laptops (`shared/qr-adresse.ts`). W7 gibt sie an die Finalzettel weiter. Ohne Wahl nimmt der Server seine erste Adresse im WLAN (`web/Netzadressen`, auch für `/api/system/adressen`). Eine gemerkte Adresse aus einem anderen WLAN verwirft W4.
+- Zugriff: Finalbaum, Monitor und Match-Eingabe sind aus dem WLAN erreichbar, die Zettelerfassung nur am Laptop (unverändert aus D3 und D4).
+- Monitor: `KlassenTabelle` trägt die Nummer der Klasse.
+- Tests: `FinalzettelTest.zweiLinksMitDerMatchId` (beide Links mit Match-ID und gewählter Adresse), Satz vom Tablet im Finalbaum steht in `FinalbaumTest` (D4), `live-adresse.spec.ts` (2 Tests).
+
+Offen:
+- Layout der Zettel mit QR-Code nur über Seitenzahl und Text geprüft, nicht gedruckt angesehen. Den Code mit einem echten Handy scannen (wie bei Punkt 17).
+- Das Bündel der Oberfläche liegt mit 610 kB über der Warnschwelle von 500 kB (schon vor D5 609 kB, Fehler erst ab 1 MB).

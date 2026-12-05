@@ -3,7 +3,8 @@ import { firstValueFrom } from 'rxjs';
 import { Baum, FinalbaumApi } from '../api/finalbaum-api';
 import { MonitorApi, MonitorDaten } from '../api/monitor-api';
 import { FinalbaumAnzeige } from '../finale/finalbaum-anzeige';
-import { ABFRAGE_MS } from '../finale/finalbaum-logik';
+import { ABFRAGE_MS, finaleDerKlasse, schluessel } from '../finale/finalbaum-logik';
+import { Router } from '@angular/router';
 import { fehlertext } from '../api/turnier-api';
 import { Lauf, laufSchritt, SEITE_MS, seiteWeiter, START } from './lauf';
 import { Flagge } from '../shared/flagge';
@@ -64,9 +65,9 @@ import { startanzeige } from './zeit';
             @if (baeume().length) { <p class="monitor-legende">Hervorgehoben = läuft gerade. <span class="vorlaeufig">Kursiv</span> = vorläufig, der Zettel ist noch nicht unterschrieben erfasst.</p> }
           }
           @default {
-            @if (!m.klassen.length) { <p class="monitor-fehler">Noch keine Ergebnisse.</p> }
+            @if (!klassen().length) { <p class="monitor-fehler">Noch keine Ergebnisse.</p> }
             <div class="monitor-klassen">
-              @for (k of m.klassen; track k.klasse) {
+              @for (k of klassen(); track k.klasse) {
                 <section class="monitor-klasse">
                   <h2>{{ k.klasse }}</h2>
                   <table>
@@ -107,13 +108,23 @@ export class Monitor implements OnDestroy {
   readonly id = input.required<string>();
   /** ?durchgang=2 zeigt nur diese Startgruppe. */
   readonly durchgang = input<string>('');
+  /** ?klasse=3 zeigt nur diese Klasse (QR-Code auf dem Schießzettel, 07 D5). Hat sie ein Finale, geht es zum Finalbaum. */
+  readonly klasse = input<string>('');
+  private readonly router = inject(Router);
+  /** Nur die Tabellen der gewählten Klasse. */
+  protected readonly klassen = computed(() => {
+    const alle = this.m()?.klassen ?? [];
+    const nr = parseInt(this.klasse(), 10);
+    return Number.isNaN(nr) ? alle : alle.filter((k) => k.nummer === nr);
+  });
   protected readonly m = signal<MonitorDaten | null>(null);
   /** Gibt es vorläufige Ergebnisse? Dann erklärt eine Legende die kursive Schrift. */
   protected readonly vorlaeufig = computed(() => (this.m()?.klassen ?? []).some((k) => k.zeilen.some((z) => z.vorlaeufig)));
   protected readonly fehler = signal<string | null>(null);
   /** Finalbäume für die Ansicht Finale (07 D4), nur in dieser Ansicht abgefragt. */
   protected readonly baeume = signal<Baum[]>([]);
-  private readonly finalansicht = computed(() => this.m()?.ansicht === 'FINALE');
+  /** Abfragen in der Ansicht Finale und auf dem Handy mit ?klasse=, um bei Finalbeginn zum Finalbaum zu wechseln. */
+  private readonly finalansicht = computed(() => this.m()?.ansicht === 'FINALE' || !!this.klasse());
   private finalabfrage: ReturnType<typeof setInterval> | undefined;
   /** Uhr dieses Geräts beim letzten Empfang. Die Serverzeit gilt für genau diesen Moment. */
   private readonly empfangen = signal(Date.now());
@@ -218,7 +229,12 @@ export class Monitor implements OnDestroy {
 
   private async finalbaumLaden(): Promise<void> {
     try {
-      this.baeume.set((await firstValueFrom(this.finalbaumApi.finalbaum(Number(this.id())))).baeume);
+      const baeume = (await firstValueFrom(this.finalbaumApi.finalbaum(Number(this.id())))).baeume;
+      this.baeume.set(baeume);
+      const eigenes = finaleDerKlasse(baeume, this.klasse());
+      if (eigenes) {
+        void this.router.navigate(['/finale', this.id()], { queryParams: { klasse: schluessel(eigenes) }, replaceUrl: true });
+      }
     } catch {
       // letzten Stand stehen lassen, der nächste Takt versucht es wieder
     }

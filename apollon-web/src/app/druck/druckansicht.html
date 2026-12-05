@@ -98,6 +98,10 @@
                 <span>{{ z.distanz }}. Durchgang</span>
                 @if (z.exemplare > 1) { <small>Blatt {{ z.exemplar }} von {{ z.exemplare }}</small> }
               </div>
+              <figure class="zettel-qr">
+                <img [src]="z.liveBild" alt="" width="80" height="80" />
+                <figcaption>Live-Ergebnisse</figcaption>
+              </figure>
             </header>
             <div class="zettel-spalten">
               @for (pp of z.positionen; track pp.position) {

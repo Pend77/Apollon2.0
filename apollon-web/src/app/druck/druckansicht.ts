@@ -21,6 +21,15 @@ export const DOKUMENT_TITEL: Record<string, string> = {
 };
 
 /**
+ * Ziel des QR-Codes auf einem Schießzettel (07 D5): der Monitor mit ?klasse=, der auf den Finalbaum wechselt, sobald
+ * die Klasse ein Finale hat. So bleibt der gedruckte Code gültig. Mehrere Klassen auf einem Blatt: alle Ergebnisse.
+ */
+export function liveAdresse(basis: string, turnier: string, klassen: number[]): string {
+  const verschieden = [...new Set(klassen)];
+  return `${basis}/monitor/${turnier}` + (verschieden.length === 1 ? `?klasse=${verschieden[0]}` : '');
+}
+
+/**
  * Ein Schießzettel: eine ganze Scheibe (alle Schützen nebeneinander) in einer Distanz auf einem A4-Blatt.
  * Bei Papiererfassung gibt es zwei Exemplare, eins schreibt die Gruppe AB, eins die Gruppe CD.
  * Bei elektronischer Erfassung reicht eins, es dient als Kontrolle.
@@ -35,6 +44,9 @@ interface Zettel {
   positionen: { position: string; person: DruckPerson | null }[];
   exemplar: number;
   exemplare: number;
+  /** QR-Code oben rechts (07 D5): Live-Ergebnisse der Klasse. Stehen mehrere Klassen auf dem Blatt, alle. */
+  live: string;
+  liveBild: string;
 }
 
 /**
@@ -59,7 +71,7 @@ export class Druckansicht {
   /** Ergebnisliste nur für einen Durchgang, zum Aushängen nach dem Durchgang. */
   readonly durchgang = input<string>('');
 
-  /** QR-Codes: Adresse des Laptops im WLAN, z. B. http://192.168.178.73:8080 */
+  /** QR-Codes und Schießzettel: Adresse des Laptops im WLAN, z. B. http://192.168.178.73:8080 */
   readonly adresse = input<string>('');
 
   /** Urkunden: eine je Mannschaftsmitglied. */
@@ -197,6 +209,7 @@ export class Druckansicht {
     const d = this.d();
     if (!d) return [];
     const exemplare = this.papier() === '1' ? 2 : 1;
+    const basis = (this.adresse() || location.origin).replace(/\/$/, '');
     const jeScheibe = new Map<string, DruckPerson[]>();
     for (const p of d.teilnehmer.filter((x) => x.scheibe)) {
       const k = `${p.durchgang}|${String(p.scheibe).padStart(4, '0')}`;
@@ -214,8 +227,10 @@ export class Druckansicht {
         const anzahl = Math.max(d.turnier.typ === 'DREI_D' ? 6 : 4, ...auf.map((p) => (p.position ?? 'A').charCodeAt(0) - 64));
         const positionen = Array.from({ length: anzahl }, (_, i) => String.fromCharCode(65 + i))
           .map((position) => ({ position, person: auf.find((p) => p.position === position) ?? null }));
+        const live = liveAdresse(basis, this.id(), auf.map((p) => p.klasseNummer));
+        const liveBild = '/api/qr.svg?text=' + encodeURIComponent(live);
         for (let ex = 1; ex <= exemplare; ex++) {
-          out.push({ durchgang, scheibe: sortiert[0].scheibe!, distanz: dist, titel, schuetzen: auf, positionen, exemplar: ex, exemplare });
+          out.push({ durchgang, scheibe: sortiert[0].scheibe!, distanz: dist, titel, schuetzen: auf, positionen, exemplar: ex, exemplare, live, liveBild });
         }
       }
     }

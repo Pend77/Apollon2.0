@@ -5,6 +5,7 @@ import { FinaleApi, KlassenFinale, MatchDaten, Seite, ZettelDaten } from '../../
 import { MatchPfeileEingabe } from '../../eingabe/finale/match-pfeile';
 import { fehlertext } from '../../api/turnier-api';
 import { Info } from '../shared/info';
+import { gemerkteAdresse } from '../../shared/qr-adresse';
 
 interface Bearbeitung {
   klasse: KlassenFinale;
@@ -147,6 +148,9 @@ export class FinaleSeite {
     const p = new URLSearchParams({ klasse: String(k.nummer), wettbewerb: k.wettbewerb });
     if (runde !== undefined) p.set('runde', String(runde));
     if (this.nurPapier()) p.set('papier', 'true');
+    // QR-Codes auf dem Zettel (07 D5): dieselbe Adresse wie in W4, sonst wählt der Server
+    const adresse = gemerkteAdresse();
+    if (adresse) p.set('adresse', adresse);
     return `/api/turnier/${this.turnier()}/pdf/FINALZETTEL?${p}`;
   }
 

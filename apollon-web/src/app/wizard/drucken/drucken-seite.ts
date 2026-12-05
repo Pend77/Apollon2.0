@@ -5,6 +5,7 @@ import { AbschlussApi, Druckdaten } from '../../api/abschluss-api';
 import { EingabeApi } from '../../api/eingabe-api';
 import { fehlertext } from '../../api/turnier-api';
 import { Info } from '../shared/info';
+import { adresseMerken, gemerkteAdresse } from '../../shared/qr-adresse';
 
 /** Wizard 4 "Drucken vor dem Turnier": Checkliste mit Häkchen und Vollständigkeitsampel (docs/02_Wizards.md W4). */
 @Component({
@@ -42,9 +43,9 @@ import { Info } from '../shared/info';
                     <app-info text="Je Scheibe und Durchgang ein A4-Blatt mit allen Schützen. Auf Papier schreiben zwei Schreiber mit (Gruppe AB und CD), also zwei Blätter. Bei Eingabe am Tablet reicht ein Blatt zur Kontrolle." />
                   </label>
                 }
-                @if (dok.schluessel === 'QRCODES' && adressen().length > 1) {
-                  <select class="klein" aria-label="Adresse des Laptops" (change)="adresse.set($any($event.target).value)">
-                    @for (a of adressen(); track a) { <option [value]="a">{{ a }}</option> }
+                @if ((dok.schluessel === 'QRCODES' || dok.schluessel === 'SCHIESSZETTEL') && adressen().length > 1) {
+                  <select class="klein" aria-label="Adresse des Laptops" (change)="adresseWaehlen($any($event.target).value)">
+                    @for (a of adressen(); track a) { <option [value]="a" [selected]="a === adresse()">{{ a }}</option> }
                   </select>
                 }
                 <a class="knopf zweitrangig klein" target="_blank" rel="noopener" [href]="link(dok.schluessel)">Öffnen</a>
@@ -92,13 +93,22 @@ export class DruckenSeite {
 
   /** Adressen des Laptops im WLAN. Die QR-Codes müssen auf eine Adresse zeigen, die die Tablets erreichen. */
   protected readonly adressen = signal<string[]>([]);
-  protected readonly adresse = signal('');
+  protected readonly adresse = signal(gemerkteAdresse());
+
+  /** Gilt auch für die QR-Codes auf Schießzetteln und Finalzetteln (07 D5). */
+  protected adresseWaehlen(a: string): void {
+    this.adresse.set(a);
+    adresseMerken(a);
+  }
   private readonly eingabeApi = inject(EingabeApi);
 
   protected link(dokument: string): string {
     const basis = '/druck/' + this.turnier() + '/' + dokument;
-    if (dokument === 'SCHIESSZETTEL' && !this.elektronisch()) return basis + '?papier=1';
-    if (dokument === 'QRCODES') return basis + '?adresse=' + encodeURIComponent(this.adresse() || this.adressen()[0] || location.origin);
+    // Eine gemerkte Adresse, die es nicht mehr gibt (anderes WLAN), gilt nicht mehr
+    const gueltig = !this.adressen().length || this.adressen().includes(this.adresse()) ? this.adresse() : '';
+    const adresse = encodeURIComponent(gueltig || this.adressen()[0] || location.origin);
+    if (dokument === 'SCHIESSZETTEL') return basis + '?adresse=' + adresse + (this.elektronisch() ? '' : '&papier=1');
+    if (dokument === 'QRCODES') return basis + '?adresse=' + adresse;
     return basis;
   }
 

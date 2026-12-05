@@ -8,6 +8,7 @@ import de.apollon.server.finale.FinaleService.KlassenFinale;
 import de.apollon.server.finale.FinaleService.MatchDaten;
 import de.apollon.server.finale.FinaleService.Seitendaten;
 import de.apollon.server.pdf.PdfDokument;
+import de.apollon.server.pdf.PdfQr;
 import de.apollon.server.pdf.PdfSchrift;
 import de.apollon.server.turnier.Klasse;
 import de.apollon.server.turnier.Turnier;
@@ -17,6 +18,7 @@ import org.openpdf.text.Font;
 import org.openpdf.text.Paragraph;
 import org.openpdf.text.Phrase;
 import org.openpdf.text.Rectangle;
+import org.openpdf.text.pdf.ColumnText;
 import org.openpdf.text.pdf.PdfPCell;
 import org.openpdf.text.pdf.PdfPTable;
 import org.springframework.stereotype.Service;
@@ -41,7 +43,7 @@ public class FinalzettelPdf {
     private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
     /** Ein Blatt: ein Match oder ein leeres Match einer Runde, deren Paarungen noch nicht feststehen. */
-    record Blatt(String runde, int nummer, Integer scheibe, Seitendaten a, Seitendaten b, Finalzettel zettel) {
+    record Blatt(String runde, int nummer, Integer scheibe, Seitendaten a, Seitendaten b, Finalzettel zettel, Long matchId) {
     }
 
     private final TurnierRepository turniere;
@@ -55,8 +57,9 @@ public class FinalzettelPdf {
     /**
      * @param runde  nur diese Runde (0 = um Platz 3), null = alle Runden
      * @param papier true: Ergebnisse nur auf Papier, dann zwei Exemplare je Match
+     * @param basis  Adresse des Laptops im WLAN für die QR-Codes (07 D5), z. B. http://192.168.178.73:8080
      */
-    public byte[] erzeuge(long turnierId, int klasse, Wettbewerb w, Integer runde, boolean papier) {
+    public byte[] erzeuge(long turnierId, int klasse, Wettbewerb w, Integer runde, boolean papier, String basis) {
         Turnier t = turnier(turnierId);
         KlassenFinale kf = klassenFinale(turnierId, klasse, w);
         List<Blatt> blaetter = blaetter(t, kf, runde);
@@ -70,7 +73,7 @@ public class FinalzettelPdf {
                 for (int ex = 1; ex <= exemplare; ex++) {
                     if (!erstes) pdf.neueSeite();
                     erstes = false;
-                    blatt(pdf, t, titel, b, ex, exemplare);
+                    blatt(pdf, t, titel, b, ex, exemplare, links(basis, t, kf, b));
                 }
             }
         });
@@ -117,10 +120,10 @@ public class FinalzettelPdf {
             if (vorhanden.isPresent() && !vorhanden.get().matches().isEmpty()) {
                 for (MatchDaten m : vorhanden.get().matches()) {
                     // Namen nur aus amtlichen Matches, ein vorläufiger Sieger bleibt leer (07 D3)
-                    if (!m.freilos()) out.add(new Blatt(name, m.nummer(), m.scheibe(), m.aFest() ? m.a() : null, m.bFest() ? m.b() : null, z));
+                    if (!m.freilos()) out.add(new Blatt(name, m.nummer(), m.scheibe(), m.aFest() ? m.a() : null, m.bFest() ? m.b() : null, z, m.id()));
                 }
             } else {
-                for (int n = 1; n <= Finalbaum.matches(groesse, r); n++) out.add(new Blatt(name, n, null, null, null, z));
+                for (int n = 1; n <= Finalbaum.matches(groesse, r); n++) out.add(new Blatt(name, n, null, null, null, z, null));
             }
         }
         return out;
@@ -138,8 +141,24 @@ public class FinalzettelPdf {
 
     // ---------------------------------------------------------------- Blatt
 
-    private void blatt(PdfDokument pdf, Turnier t, String titel, Blatt b, int ex, int exemplare) {
+    /**
+     * QR-Codes eines Blatts (07 D5): der Live-Finalbaum dieser Klasse und die Eingabe dieses Matches auf dem Tablet.
+     * Ein leeres Blatt einer Runde, die noch nicht ausgelost ist, hat noch kein Match und nur den Finalbaum.
+     */
+    record Link(String text, String adresse) {
+    }
+
+    static List<Link> links(String basis, Turnier t, KlassenFinale kf, Blatt b) {
+        String klasse = kf.wettbewerb() == Wettbewerb.EINZEL ? String.valueOf(kf.nummer()) : kf.nummer() + "-" + kf.wettbewerb();
+        List<Link> out = new ArrayList<>();
+        out.add(new Link("Live-Finalbaum", basis + "/finale/" + t.getId() + "?klasse=" + klasse));
+        if (b.matchId() != null) out.add(new Link("Eingabe am Tablet", basis + "/eingabe/" + t.getId() + "/finale/" + b.matchId()));
+        return out;
+    }
+
+    private void blatt(PdfDokument pdf, Turnier t, String titel, Blatt b, int ex, int exemplare, List<Link> links) {
         pdf.element(kopf(t, titel, b, ex, exemplare));
+        qrCodes(pdf, links);
         boolean team = b.zettel().kuerzel();
         pdf.element(seite("A", b.a(), b.zettel()));
         pdf.element(seite("B", b.b(), b.zettel()));
@@ -151,16 +170,18 @@ public class FinalzettelPdf {
         pdf.element(p);
     }
 
+    /** Kopf des Blatts. Die rechte Spalte bleibt frei für die QR-Codes, die {@link #qrCodes} fest zeichnet. */
     private static PdfPTable kopf(Turnier t, String titel, Blatt b, int ex, int exemplare) {
-        PdfPTable tab = tabelle(new float[]{3, 2});
+        // Die rechte Spalte (ein Drittel, etwa 62 mm) hält die zwei QR-Codes zu je 30 mm frei
+        PdfPTable tab = tabelle(new float[]{3, 2.4f, 2.8f});
         tab.setSpacingAfter(8);
-        PdfPCell links = ohneRahmen();
-        links.addElement(new Paragraph("Finalzettel", PdfSchrift.fett(16)));
-        links.addElement(new Paragraph(t.getGesamttitel() == null || t.getGesamttitel().isBlank() ? t.getName() : t.getGesamttitel(),
+        PdfPCell spalteLinks = ohneRahmen();
+        spalteLinks.addElement(new Paragraph("Finalzettel", PdfSchrift.fett(16)));
+        spalteLinks.addElement(new Paragraph(t.getGesamttitel() == null || t.getGesamttitel().isBlank() ? t.getName() : t.getGesamttitel(),
                 PdfSchrift.normal(10)));
         String wann = (t.getDatum() == null ? "" : DATUM.format(t.getDatum())) + (t.getOrt() == null ? "" : ", " + t.getOrt());
-        if (!wann.isBlank()) links.addElement(new Paragraph(wann.replaceFirst("^, ", ""), PdfSchrift.grau(9)));
-        tab.addCell(links);
+        if (!wann.isBlank()) spalteLinks.addElement(new Paragraph(wann.replaceFirst("^, ", ""), PdfSchrift.grau(9)));
+        tab.addCell(spalteLinks);
         PdfPCell rechts = ohneRahmen();
         rechts.addElement(new Paragraph(titel, PdfSchrift.fett(11)));
         rechts.addElement(new Paragraph(b.runde() + ", Match " + b.nummer(), PdfSchrift.fett(11)));
@@ -168,7 +189,49 @@ public class FinalzettelPdf {
                 + "     Uhrzeit: ________", PdfSchrift.normal(10)));
         if (exemplare > 1) rechts.addElement(new Paragraph("Exemplar " + ex + " von " + exemplare, PdfSchrift.grau(9)));
         tab.addCell(rechts);
+        tab.addCell(ohneRahmen());
         return tab;
+    }
+
+    /** Kante der QR-Codes: 17 mm, damit ein Handy sie auch bei schlechtem Licht liest. */
+    private static final float QR_KANTE = 17 * 72f / 25.4f;
+    /** Abstand vom oberen Blattrand. Drucker lassen dort etwa 5 mm frei. */
+    private static final float QR_OBEN = 6 * 72f / 25.4f;
+    /** Breite je Code mit Beschriftung. */
+    private static final float QR_BREITE = 30 * 72f / 25.4f;
+
+    /**
+     * Die QR-Codes oben rechts nebeneinander, darunter Zweck und Adresse zum Abtippen (07 D5). Fest gezeichnet und
+     * zum Teil im oberen Rand, damit der Kopf nicht höher wird und der Mannschaftszettel auf ein Blatt passt.
+     * Reicht der Kopf nicht bis unter die Codes, kommt Abstand dazu.
+     */
+    private static void qrCodes(PdfDokument pdf, List<Link> links) {
+        float[] unten = {Float.MAX_VALUE};
+        pdf.fest((cb, seite) -> {
+            float oben = seite.getTop() - QR_OBEN;
+            for (int i = 0; i < links.size(); i++) {
+                Link l = links.get(i);
+                float links0 = pdf.rechts() - (links.size() - i) * QR_BREITE;
+                float mitte = links0 + QR_BREITE / 2;
+                PdfQr.zeichne(cb, l.adresse(), mitte - QR_KANTE / 2, oben - QR_KANTE, QR_KANTE);
+                ColumnText text = new ColumnText(cb);
+                text.setSimpleColumn(links0 + 2, oben - QR_KANTE - 40, links0 + QR_BREITE - 2, oben - QR_KANTE);
+                Paragraph zweck = new Paragraph(8, l.text(), PdfSchrift.fett(7));
+                zweck.setAlignment(Element.ALIGN_CENTER);
+                text.addElement(zweck);
+                Paragraph adresse = new Paragraph(6, l.adresse(), PdfSchrift.grau(5));
+                adresse.setAlignment(Element.ALIGN_CENTER);
+                text.addElement(adresse);
+                text.go();
+                unten[0] = Math.min(unten[0], text.getYLine());
+            }
+        });
+        float fehlt = pdf.position() - (unten[0] - 4);
+        if (!links.isEmpty() && fehlt > 0) {
+            Paragraph abstand = new Paragraph(" ", PdfSchrift.normal(1));
+            abstand.setSpacingBefore(fehlt);
+            pdf.element(abstand);
+        }
     }
 
     /** Eine Seite des Matches: Name, Verein, Setzplatz, Land, bei Mannschaften die Mitglieder, darunter die Zeilen. */

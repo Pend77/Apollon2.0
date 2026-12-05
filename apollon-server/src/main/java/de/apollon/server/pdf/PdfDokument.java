@@ -151,6 +151,24 @@ public final class PdfDokument {
         hinzu(PdfQr.bild(writer.getDirectContent(), text, kanteMm * 72f / 25.4f));
     }
 
+    /**
+     * Zeichnet an feste Stellen der aktuellen Seite, ohne Platz im Textfluss zu brauchen. Bekommt die Zeichenfläche
+     * und die Seite (Punkt, Ursprung links unten).
+     */
+    public void fest(java.util.function.BiConsumer<org.openpdf.text.pdf.PdfContentByte, Rectangle> zeichnen) {
+        zeichnen.accept(writer.getDirectContent(), dokument.getPageSize());
+    }
+
+    /** Rechter Rand des Satzspiegels in Punkt. */
+    public float rechts() {
+        return dokument.right();
+    }
+
+    /** Bis wohin der Textfluss auf dieser Seite reicht (y in Punkt, von unten). */
+    public float position() {
+        return writer.getVerticalPosition(true);
+    }
+
     /** Beliebiger Baustein von OpenPDF, z. B. eine eigene Tabelle. */
     public void element(Element e) {
         hinzu(e);

@@ -27,6 +27,9 @@ class PdfController {
     private final AenderungsprotokollPdf aenderungen;
     private final FinalzettelPdf finalzettel;
 
+    @org.springframework.beans.factory.annotation.Value("${server.port:8080}")
+    private int port;
+
     PdfController(ErgebnislistePdf ergebnisliste, AenderungsprotokollPdf aenderungen, FinalzettelPdf finalzettel) {
         this.ergebnisliste = ergebnisliste;
         this.aenderungen = aenderungen;
@@ -43,6 +46,7 @@ class PdfController {
      * @param wettbewerb nur FINALZETTEL: Einzel, Mannschaft, Mixed oder Gesamt
      * @param runde      nur FINALZETTEL: eine Runde (0 = um Platz 3), sonst alle
      * @param papier     nur FINALZETTEL: Ergebnisse nur auf Papier, dann zwei Exemplare je Match (07 D2)
+     * @param adresse    nur FINALZETTEL: Adresse des Laptops im WLAN für die QR-Codes (07 D5), sonst die erste
      */
     @GetMapping("/api/turnier/{turnierId}/pdf/{dokument}")
     ResponseEntity<byte[]> pdf(@PathVariable long turnierId, @PathVariable String dokument,
@@ -52,13 +56,15 @@ class PdfController {
                                @RequestParam(required = false) Integer klasse,
                                @RequestParam(defaultValue = "EINZEL") Wettbewerb wettbewerb,
                                @RequestParam(required = false) Integer runde,
-                               @RequestParam(defaultValue = "false") boolean papier) {
+                               @RequestParam(defaultValue = "false") boolean papier,
+                               @RequestParam(required = false) String adresse) {
         return switch (dokument) {
             case "ERGEBNISLISTE" -> antwort(ergebnisliste.erzeuge(turnierId, durchgang), ergebnisliste.dateiname(turnierId, durchgang));
             case "AENDERUNGEN" -> antwort(aenderungen.erzeuge(turnierId, art, person), aenderungen.dateiname(turnierId));
             case "FINALZETTEL" -> {
                 if (klasse == null) throw new IllegalArgumentException("Für welche Klasse sollen die Finalzettel gedruckt werden?");
-                yield antwort(finalzettel.erzeuge(turnierId, klasse, wettbewerb, runde, papier),
+                yield antwort(finalzettel.erzeuge(turnierId, klasse, wettbewerb, runde, papier,
+                        de.apollon.server.web.Netzadressen.basis(adresse, port)),
                         finalzettel.dateiname(turnierId, klasse, wettbewerb, runde));
             }
             default -> throw new IllegalArgumentException("Diese Drucksache gibt es noch nicht als PDF.");

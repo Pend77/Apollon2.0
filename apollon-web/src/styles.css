@@ -692,3 +692,8 @@ select.klein { min-height: 40px; width: auto; font-size: 0.85rem; }
 }
 .monitor .finalbaum h2 { font-size: 1.4rem; }
 .monitor .finalbaum-spalten { overflow: visible; }
+
+/* QR-Code auf dem Schießzettel (07 D5), oben rechts */
+.zettelblatt .zettel-qr { margin: 0 0 0 4mm; display: flex; flex-direction: column; align-items: center; }
+.zettelblatt .zettel-qr img { width: 20mm; height: 20mm; }
+.zettelblatt .zettel-qr figcaption { font-size: 7pt; }
