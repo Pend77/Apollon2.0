@@ -338,6 +338,12 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
 .monitor-vorlauf .zahl { text-align: right; font-variant-numeric: tabular-nums; }
 .monitor-vorlauf td.platz { font-weight: 700; color: #fff; }
 .janein.startzeit { flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+.monitor-klasse td.wechsel { width: 2.6rem; padding-left: 0; padding-right: 0; }
+.trend { display: inline-flex; align-items: center; gap: 0.15rem; font-size: 0.95rem; font-weight: 700; }
+.trend svg { width: 1rem; height: 1rem; fill: currentColor; }
+.trend.hoch { color: #4cd471; }
+.trend.runter { color: #ff6b6b; }
+.trend.gleich { color: #8a97ab; }
 
 /* ---- Wizard 6 Gleichstände ---- */
 .fall { border-left: 4px solid var(--ampel-gelb); padding: 0.25rem 0 0.25rem 1rem; margin: 1rem 0; }

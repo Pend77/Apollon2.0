@@ -1,6 +1,8 @@
 package de.apollon.server.ergebnis;
 
 import de.apollon.domain.model.Ergebnis;
+import de.apollon.domain.monitor.Platzverlauf;
+import de.apollon.domain.wertung.Pfeilwertung;
 import de.apollon.domain.wertung.Platzierung;
 import de.apollon.domain.wertung.Rangliste;
 import de.apollon.domain.wertung.Wertungseintrag;
@@ -100,6 +102,38 @@ public class Auswertung {
                     unfertig.getOrDefault(x.getId(), java.util.Set.of())));
         }
         return out;
+    }
+
+    /**
+     * Pfeile je Teilnehmer und Durchgang für den Positionswechsel auf dem Monitor (07 C2).
+     *
+     * @param nurSummen Teilnehmer mit mindestens einem Ergebnis ohne Pfeile (Eingabe „Nur Summen“)
+     */
+    public record Pfeilstand(Map<Long, Map<Integer, List<String>>> pfeile, java.util.Set<Long> nurSummen) {
+    }
+
+    public Pfeilstand pfeile(long turnierId) {
+        Map<Long, Map<Integer, List<String>>> pfeile = new HashMap<>();
+        java.util.Set<Long> nurSummen = new java.util.HashSet<>();
+        for (var e : ergebnisse.imTurnier(turnierId)) {
+            long id = e.getTeilnehmer().getId();
+            List<String> p = e.pfeile();
+            if (p == null) nurSummen.add(id);
+            else pfeile.computeIfAbsent(id, k -> new TreeMap<>()).put(e.getDistanz(), p);
+        }
+        return new Pfeilstand(pfeile, nurSummen);
+    }
+
+    /** Stand eines Teilnehmers nach den ersten {@code passen} Passen, gerechnet aus seinen Pfeilen (07 C2.2). */
+    public static Stand nachPassen(Stand s, Map<Integer, List<String>> pfeile, int passen) {
+        var r = Auflagen.rundenvorgabe(s.teilnehmer());
+        Map<Integer, Ergebnis> distanzen = new TreeMap<>();
+        java.util.Set<Integer> unfertig = new java.util.HashSet<>();
+        Platzverlauf.nachPassen(r, pfeile, passen).forEach((d, p) -> {
+            distanzen.put(d, Pfeilwertung.werte(r, d, p).ergebnis());
+            if (p.size() < r.distanz(d).pfeileProDistanz()) unfertig.add(d);
+        });
+        return new Stand(s.teilnehmer(), s.soll(), distanzen, unfertig);
     }
 
     /**

@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: de.apollon.domain.AenderungsprotokollTest
 -------------------------------------------------------------------------------
-Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.040 s -- in de.apollon.domain.AenderungsprotokollTest
+Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.042 s -- in de.apollon.domain.AenderungsprotokollTest

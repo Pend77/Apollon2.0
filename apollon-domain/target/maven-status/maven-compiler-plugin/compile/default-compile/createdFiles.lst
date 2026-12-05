@@ -1,6 +1,7 @@
 de\apollon\domain\export\CsvExport.class
 de\apollon\domain\wertung\Zonenwertung.class
 de\apollon\domain\finale\Matchformat.class
+de\apollon\domain\monitor\Platzverlauf.class
 de\apollon\domain\model\Turniertyp.class
 de\apollon\domain\planung\Scheibenplan$Schuetze.class
 de\apollon\domain\regelwerk\ifaa\IfaaRegelwerk.class
@@ -98,6 +99,7 @@ de\apollon\domain\klassen\Klassenwahl.class
 de\apollon\domain\regelwerk\Entfernungseinheit.class
 de\apollon\domain\regelwerk\Gleichstandsregel$SummeAndererRunde.class
 de\apollon\domain\model\Wertungsschema.class
+de\apollon\domain\monitor\Platzverlauf$Wechsel.class
 de\apollon\domain\wertung\Gleichstandspruefung.class
 de\apollon\domain\klassen\Hoehermeldung.class
 de\apollon\domain\model\Ebene.class
@@ -109,6 +111,7 @@ de\apollon\domain\export\ExportVorlage.class
 de\apollon\domain\export\ExportVorlage$Spalte.class
 de\apollon\domain\protokoll\Begruendungspflicht$Stufe.class
 de\apollon\domain\regelwerk\dbsv\DbsvRegelwerk$Entfernung.class
+de\apollon\domain\monitor\Platzverlauf$Trend.class
 de\apollon\domain\ablauf\Ablaufleiste$Ampel.class
 de\apollon\domain\finale\Finalbaum$Ziel.class
 de\apollon\domain\finale\Finaltabelle.class

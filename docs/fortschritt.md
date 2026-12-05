@@ -235,3 +235,22 @@ Zwischenstand Oberfläche (41 Tests grün):
 - Der Monitor hört auf den Strom (`EventSource`) und fragt selbst alle 10 s ab, wenn 35 s lang nichts kam. Vorlauf zeigt Name, Verein, Klasse und Scheibe mit Position, die Meldung steht als gelbes Band unter dem Kopf.
 - Station 5 hat die Karte „Was zeigt der Monitor?“ mit Ansicht, Meldung, Laufgeschwindigkeit und Ankündigung der nächsten Startgruppe, dazu die Zahl der verbundenen Monitore.
 - W3 fragt je Startgruppe „Wann geht es los?“ mit Datum und Uhrzeit.
+
+## C2: Positionswechsel mit Pfeilen
+
+Stand: erledigt.
+
+Plan:
+- Fachkern: `monitor.Platzverlauf` vergleicht zwei Platzlisten (`HOCH`, `RUNTER`, `GLEICH` und Zahl der Plätze) und schneidet Pfeile nach n Passen ab, über die Durchgänge gezählt.
+- Server: `Auswertung.pfeile` und `Auswertung.nachPassen` rechnen den Stand nach n Passen. Die Monitorzeile bekommt `trend` und `plaetzeVeraendert`.
+- Oberfläche: Pfeile als SVG mit Form und Farbe, Zahl bei mehr als einem Platz.
+
+Festlegung: „vorherige vollständige Passe der Startgruppe“ heißt: Haben alle, die in der Startgruppe schon begonnen haben, mindestens n Passen fertig, vergleicht der Monitor den angezeigten Stand mit dem Stand nach n minus 1 Passen. So bleiben die Pfeile stehen, bis die ganze Startgruppe die nächste Passe geschossen hat. Wer in einer anderen Startgruppe schießt, geht mit seinem ganzen Stand ein. Nach der ersten Passe gibt es noch kein Zeichen.
+
+Zwischenstand Fachkern und Server (Tests `MonitorTest` und `PositionswechselTest` grün):
+- `Platzverlauf.vergleiche`, `vollstaendigePassen` und `nachPassen`. Test mit drei Schützen: nach Passe 2 überholt B den A, A runter, B hoch, C gleich, ein neuer ohne Vorstand ohne Zeichen.
+- `MonitorService` rechnet die Plätze vorher über dieselbe Rangliste (`Auswertung.rangliste`). Hat jemand der Startgruppe nur Summen, hält der Dienst je Monitor und Startgruppe die vorige abweichende Platzliste im Speicher und vergleicht damit. Ein weiterer Abruf ohne Änderung behält die Zeichen.
+
+Zwischenstand Oberfläche (42 Tests grün):
+- `monitor/trend.ts` (`app-trend`) zeichnet den Wechsel als SVG: Dreieck nach oben grün, Dreieck nach unten rot, Strich grau. Ab zwei Plätzen steht die Zahl daneben. Für Vorleser trägt das Zeichen einen Text („3 Plätze schlechter“).
+- Die Ergebnisse auf dem Monitor haben dafür eine schmale Spalte hinter dem Platz.

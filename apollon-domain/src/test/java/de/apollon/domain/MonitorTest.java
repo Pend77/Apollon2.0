@@ -1,10 +1,20 @@
 package de.apollon.domain;
 
+import de.apollon.domain.model.Altersklasse;
+import de.apollon.domain.model.Bogenart;
+import de.apollon.domain.model.Turniertyp;
 import de.apollon.domain.monitor.Monitoransicht;
+import de.apollon.domain.monitor.Platzverlauf;
+import de.apollon.domain.planung.Rundenvorgabe;
 import org.junit.jupiter.api.Test;
 
 import static de.apollon.domain.monitor.Monitoransicht.*;
+import java.util.List;
+import java.util.Map;
+
+import static de.apollon.domain.monitor.Platzverlauf.Trend;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /** 07 Phase C: Liveanzeige. */
 class MonitorTest {
@@ -22,5 +32,30 @@ class MonitorTest {
     void festgelegteAnsichtGehtVor() {
         assertEquals(ERGEBNISSE, Monitoransicht.ermittle(ERGEBNISSE, false, true));
         assertEquals(VORLAUF, Monitoransicht.ermittle(VORLAUF, true, false));
+    }
+
+    /** 07 C2: drei Schützen, nach Passe 2 überholt B den A. A runter, B hoch, C gleich. Neue ohne Vorstand ohne Zeichen. */
+    @Test
+    void positionswechselNachDerPasse() {
+        Map<String, Integer> nachPasse1 = Map.of("A", 1, "B", 2, "C", 3);
+        Map<String, Integer> nachPasse2 = new java.util.HashMap<>(Map.of("A", 2, "B", 1, "C", 3));
+        nachPasse2.put("D", 4);
+        var w = Platzverlauf.vergleiche(nachPasse1, nachPasse2);
+        assertEquals(new Platzverlauf.Wechsel(Trend.RUNTER, 1), w.get("A"));
+        assertEquals(new Platzverlauf.Wechsel(Trend.HOCH, 1), w.get("B"));
+        assertEquals(new Platzverlauf.Wechsel(Trend.GLEICH, 0), w.get("C"));
+        assertFalse(w.containsKey("D"));
+    }
+
+    /** 07 C2.2: Stand nach n Passen, über die Durchgänge gezählt. Halle: 30 Pfeile je Durchgang, 3 je Passe. */
+    @Test
+    void pfeileNachPassen() {
+        Rundenvorgabe halle = Rundenvorgabe.fuer(Turniertyp.HALLE, 2, Bogenart.RECURVE, Altersklasse.HERREN, false, null);
+        List<String> voll = java.util.Collections.nCopies(30, "9");
+        Map<Integer, List<String>> pfeile = Map.of(1, voll, 2, List.of("10", "10", "10", "8"));
+        assertEquals(11, Platzverlauf.vollstaendigePassen(halle, pfeile));
+        assertEquals(Map.of(1, voll.subList(0, 6)), Platzverlauf.nachPassen(halle, pfeile, 2));
+        assertEquals(Map.of(1, voll, 2, List.of("10", "10", "10")), Platzverlauf.nachPassen(halle, pfeile, 11));
+        assertEquals(Map.of(), Platzverlauf.nachPassen(halle, pfeile, 0));
     }
 }

@@ -2,6 +2,7 @@ package de.apollon.server.monitor;
 
 import de.apollon.domain.model.Ergebnis;
 import de.apollon.domain.monitor.Monitoransicht;
+import de.apollon.domain.monitor.Platzverlauf;
 import de.apollon.server.ergebnis.Auswertung;
 import de.apollon.server.finale.Finalmatch;
 import de.apollon.server.finale.FinalmatchRepository;
@@ -20,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
@@ -30,8 +32,13 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class MonitorService {
 
+    /**
+     * @param trend             Positionswechsel seit der vorherigen vollständigen Passe (07 C2), null = kein Zeichen
+     * @param plaetzeVeraendert um wie viele Plätze
+     */
     public record Zeile(Integer platz, String name, String verein, int ringe, int zaehler1, int zaehler2,
-                        List<Integer> distanzen, boolean vollstaendig, int zaehler3) {
+                        List<Integer> distanzen, boolean vollstaendig, int zaehler3,
+                        Platzverlauf.Trend trend, int plaetzeVeraendert) {
     }
 
     public record KlassenTabelle(String klasse, List<Zeile> zeilen) {
@@ -63,6 +70,12 @@ public class MonitorService {
     private final TurnierRepository turniere;
     private final Auswertung auswertung;
     private final FinalmatchRepository finalmatches;
+    /** Bei „Nur Summen“: die letzten beiden verschiedenen Platzlisten je Monitor und Startgruppe (07 C2.4). */
+    private final Map<String, Verlauf> gedaechtnis = new ConcurrentHashMap<>();
+
+    /** Teilnehmer-ID zu Platz, vorher und jetzt. */
+    private record Verlauf(Map<Long, Integer> vorher, Map<Long, Integer> jetzt) {
+    }
 
     public MonitorService(TurnierRepository turniere, Auswertung auswertung, FinalmatchRepository finalmatches) {
         this.turniere = turniere;
@@ -84,22 +97,31 @@ public class MonitorService {
         Map<Long, Auswertung.Stand> alle = auswertung.staende(turnierId);
         Map<Long, Auswertung.Stand> staende = new HashMap<>(alle);
         if (durchgang != null) staende.values().removeIf(s -> s.teilnehmer().getDurchgang() != durchgang);
+        int gruppe = durchgang != null ? durchgang : laufendeStartgruppe(t, alle);
+        List<Auswertung.Stand> inGruppe = alle.values().stream().filter(s -> s.teilnehmer().getDurchgang() == gruppe).toList();
+
+        Map<Klasse, List<Auswertung.Rang>> ranglisten = new java.util.LinkedHashMap<>();
+        for (Klasse k : t.getKlassen()) ranglisten.put(k, auswertung.rangliste(t, k, staende, false));
+        Map<Long, Integer> jetzt = plaetze(ranglisten);
+        Map<Long, Platzverlauf.Wechsel> wechsel = Platzverlauf.vergleiche(
+                vorherigePlaetze(t, staende, inGruppe, jetzt, turnierId + "|" + durchgang + "|" + gruppe), jetzt);
+
         List<KlassenTabelle> klassen = new ArrayList<>();
-        for (Klasse k : t.getKlassen()) {
-            List<Zeile> zeilen = auswertung.rangliste(t, k, staende, false).stream().map(r -> {
+        ranglisten.forEach((k, rangliste) -> {
+            List<Zeile> zeilen = rangliste.stream().map(r -> {
                 Ergebnis s = r.stand().summe();
+                Platzverlauf.Wechsel w = wechsel.get(r.stand().teilnehmer().getId());
                 return new Zeile(r.platzierung().platz(), r.stand().teilnehmer().anzeigename(),
                         r.stand().teilnehmer().getSchuetze().vereinsname(), s.ringe(), s.zaehler1(), s.zaehler2(),
-                        r.stand().distanzen().values().stream().map(Ergebnis::ringe).toList(), r.stand().vollstaendig(), s.zaehler3());
+                        r.stand().distanzen().values().stream().map(Ergebnis::ringe).toList(), r.stand().vollstaendig(), s.zaehler3(),
+                        w == null ? null : w.trend(), w == null ? 0 : w.plaetze());
             }).toList();
             // Klassen ohne jedes Ergebnis (z. B. die erst am nächsten Tag schießen) nicht anzeigen
             if (zeilen.stream().anyMatch(z -> !z.distanzen().isEmpty())) klassen.add(new KlassenTabelle(k.getName(), zeilen));
-        }
+        });
         long gesamt = staende.values().stream().mapToLong(Auswertung.Stand::soll).sum();
         long erfasst = staende.values().stream().mapToLong(s -> s.distanzen().size()).sum();
 
-        int gruppe = durchgang != null ? durchgang : laufendeStartgruppe(t, alle);
-        List<Auswertung.Stand> inGruppe = alle.values().stream().filter(s -> s.teilnehmer().getDurchgang() == gruppe).toList();
         boolean hatErgebnis = inGruppe.stream().anyMatch(Auswertung.Stand::begonnen);
         Set<Integer> klassenDerGruppe = inGruppe.stream().map(s -> s.teilnehmer().getKlasse().getNummer()).collect(Collectors.toSet());
         boolean finaleLaeuft = finaleLaeuft(turnierId, klassenDerGruppe);
@@ -114,6 +136,47 @@ public class MonitorService {
                 t.gleichstand().bezeichnung(2), erfasst, gesamt, klassen, t.gleichstand().bezeichnung(3),
                 ansicht, LocalDateTime.now().withNano(0), gruppe, d == null ? gruppe + ". Startgruppe" : d.getTitel(),
                 d == null ? null : d.getStartzeit(), vorlauf, t.getMonitorMeldung(), t.getMonitorTempo());
+    }
+
+    private static Map<Long, Integer> plaetze(Map<Klasse, List<Auswertung.Rang>> ranglisten) {
+        Map<Long, Integer> out = new HashMap<>();
+        ranglisten.values().forEach(rl -> rl.forEach(r -> {
+            if (r.platzierung().platz() != null) out.put(r.stand().teilnehmer().getId(), r.platzierung().platz());
+        }));
+        return out;
+    }
+
+    /**
+     * Plätze, gegen die der Monitor die Positionswechsel zeigt (07 C2). Mit Pfeilen der Stand nach der vorherigen
+     * vollständigen Passe der Startgruppe: Haben alle, die schon begonnen haben, mindestens n Passen fertig, gilt der
+     * Stand nach n minus 1 Passen. Wer in einer anderen Startgruppe schießt, geht mit seinem ganzen Stand ein.
+     * Hat jemand der Startgruppe nur Summen, gilt die vorige abweichende Platzliste aus dem Speicher.
+     */
+    private Map<Long, Integer> vorherigePlaetze(Turnier t, Map<Long, Auswertung.Stand> staende, List<Auswertung.Stand> inGruppe,
+                                                Map<Long, Integer> jetzt, String schluessel) {
+        List<Auswertung.Stand> begonnen = inGruppe.stream().filter(s -> staende.containsKey(s.teilnehmer().getId()))
+                .filter(Auswertung.Stand::begonnen).toList();
+        if (begonnen.isEmpty()) return Map.of();
+        Auswertung.Pfeilstand p = auswertung.pfeile(t.getId());
+        if (begonnen.stream().anyMatch(s -> p.nurSummen().contains(s.teilnehmer().getId()))) {
+            Verlauf v = gedaechtnis.compute(schluessel, (k, alt) -> {
+                if (alt == null) return new Verlauf(Map.of(), jetzt);
+                return alt.jetzt().equals(jetzt) ? alt : new Verlauf(alt.jetzt(), jetzt);
+            });
+            return v.vorher();
+        }
+        int passen = begonnen.stream().mapToInt(s -> Platzverlauf.vollstaendigePassen(
+                de.apollon.server.teilnehmer.Auflagen.rundenvorgabe(s.teilnehmer()),
+                p.pfeile().getOrDefault(s.teilnehmer().getId(), Map.of()))).min().orElse(0);
+        if (passen < 1) return Map.of();
+        Map<Long, Auswertung.Stand> vorher = new HashMap<>(staende);
+        for (Auswertung.Stand s : begonnen) {
+            long id = s.teilnehmer().getId();
+            vorher.put(id, Auswertung.nachPassen(s, p.pfeile().getOrDefault(id, Map.of()), passen - 1));
+        }
+        Map<Klasse, List<Auswertung.Rang>> ranglisten = new HashMap<>();
+        for (Klasse k : t.getKlassen()) ranglisten.put(k, auswertung.rangliste(t, k, vorher, false));
+        return plaetze(ranglisten);
     }
 
     /** Die erste Startgruppe, in der noch nicht alle fertig sind. Sind alle fertig, die letzte. */

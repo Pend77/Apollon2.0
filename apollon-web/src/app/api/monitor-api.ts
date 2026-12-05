@@ -5,6 +5,9 @@ import { Observable } from 'rxjs';
 /** Was der Monitor zeigt (07 C1). AUTOMATISCH heißt: er wechselt selbst. */
 export type Monitoransicht = 'AUTOMATISCH' | 'VORLAUF' | 'ERGEBNISSE' | 'FINALE';
 
+/** Positionswechsel seit der vorherigen Passe (07 C2). */
+export type Trend = 'HOCH' | 'RUNTER' | 'GLEICH';
+
 export interface MonitorZeile {
   platz: number | null;
   name: string;
@@ -15,6 +18,8 @@ export interface MonitorZeile {
   zaehler3: number;
   distanzen: number[];
   vollstaendig: boolean;
+  trend: Trend | null;
+  plaetzeVeraendert: number;
 }
 
 export interface VorlaufZeile {

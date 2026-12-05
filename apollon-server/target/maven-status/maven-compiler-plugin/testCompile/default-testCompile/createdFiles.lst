@@ -20,3 +20,4 @@ de\apollon\server\api\IfaaTurnierTest.class
 de\apollon\server\api\RundenvorgabeEingabeTest.class
 de\apollon\server\api\TeamfinaleControllerTest.class
 de\apollon\server\api\AenderungTest.class
+de\apollon\server\api\PositionswechselTest.class
