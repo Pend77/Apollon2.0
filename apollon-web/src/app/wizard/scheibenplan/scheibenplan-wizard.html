@@ -13,6 +13,33 @@
   >
     @switch (schritt()) {
       @case (1) {
+        @if (eroeffnung(); as e) {
+          @if (e.aktiv) {
+            <section class="eroeffnung">
+              <h3>Haben alle Klassen genug Meldungen?</h3>
+              <div class="zeile">
+                <span>Ab wie vielen Meldungen?</span>
+                <input type="number" min="1" [value]="e.mindestens" aria-label="Mindestzahl Meldungen"
+                       (change)="mindestzahlAendern(false, $any($event.target).value)" />
+                <span>Jugend (U12 bis U21)</span>
+                <input type="number" min="1" [value]="e.mindestensJugend" aria-label="Mindestzahl Meldungen Jugend"
+                       (change)="mindestzahlAendern(true, $any($event.target).value)" />
+                <app-info [text]="'Vorgabe der Wettkampfordnung (1.11.2): ' + e.vorgabe + ', Jugend ' + e.vorgabeJugend + '. Landesverbände dürfen abweichen.'" />
+              </div>
+              @for (v of e.vorschlaege; track v.klasseNummer) {
+                <p class="hinweis warnung">
+                  <strong>{{ v.klasse }}:</strong> {{ v.text }}
+                  @if (v.zusammenlegen) {
+                    <button type="button" (click)="zusammenlegen(v)">In {{ v.ziel }} starten lassen</button>
+                  }
+                </p>
+              } @empty {
+                <p class="hinweis">Ja, jede Klasse hat genug Meldungen.</p>
+              }
+            </section>
+          }
+        }
+        <app-limitrechner [turnier]="turnier()" (geaendert)="laden()" />
         <div class="auswahlknoepfe gross" role="radiogroup" aria-label="Schützen pro Scheibe">
           @for (n of anzahlen(); track n) {
             <button type="button" role="radio" [attr.aria-checked]="proScheibe() === n" [class.an]="proScheibe() === n"
@@ -74,6 +101,17 @@
               Zum Ändern einen Schützen auf einen anderen Platz ziehen oder erst den Schützen, dann den Zielplatz antippen.
             }
           </p>
+          <div class="janein startzeit">
+            <span>Wann geht es los?
+              <app-info text="Die Startzeit steht auf dem Monitor. Ab einer Stunde vorher läuft dort ein Countdown." />
+            </span>
+            <span class="knopfgruppe">
+              <input type="date" aria-label="Tag der Startgruppe" [value]="d.startzeit?.slice(0, 10) ?? ''"
+                     (change)="startzeitAendern(d.nummer, wert($event), d.startzeit?.slice(11, 16) ?? null)" />
+              <input type="time" aria-label="Uhrzeit der Startgruppe" [value]="d.startzeit?.slice(11, 16) ?? ''"
+                     (change)="startzeitAendern(d.nummer, d.startzeit?.slice(0, 10) ?? null, wert($event) || null)" />
+            </span>
+          </div>
           @for (w of d.warnungen; track w) { <p class="hinweis warnung">{{ w }}</p> }
 
           @if (d.ohnePlatz.length) {
@@ -105,7 +143,7 @@
               <div class="scheibe">
                 <div class="scheibe-kopf">
                   <strong>{{ s.nummer }}</strong>
-                  @if (s.auflage) { <span class="leise">{{ s.entfernung }} m, {{ s.auflage }}</span> }
+                  @if (s.auflage) { <span class="leise">{{ s.entfernung }} {{ plan()?.entfernungEinheit ?? 'm' }}, {{ s.auflage }}</span> }
                 </div>
                 @for (pos of positionen(); track pos) {
                   @if (belegt(d, s.nummer, pos); as b) {

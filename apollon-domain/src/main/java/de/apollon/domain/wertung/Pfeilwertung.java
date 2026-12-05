@@ -4,6 +4,8 @@ import de.apollon.domain.model.Ergebnis;
 import de.apollon.domain.model.Turniertyp;
 import de.apollon.domain.model.Wertungsschema;
 import de.apollon.domain.planung.Rundenvorgabe;
+import de.apollon.domain.regelwerk.Eingabeart;
+import de.apollon.domain.regelwerk.Gleichstandsregel;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,12 +24,18 @@ public final class Pfeilwertung {
     private Pfeilwertung() {
     }
 
-    /** Ringwert eines Pfeils. */
+    /**
+     * Wert eines Pfeils bzw. eines Ziels. M ist kein Treffer, X allein ist die Innenzehn (10).
+     * Sonst zählt die Zahl am Anfang: "15X" ist 15 (DBSV Wald, X nur für den Gleichstand, 07 Aufgabe B3).
+     */
     public static int ringe(String pfeil) {
         String p = pfeil.trim().toUpperCase(Locale.ROOT);
         if (p.equals("M")) return 0;
         if (p.equals("X")) return 10;
-        return Integer.parseInt(p);
+        int i = 0;
+        while (i < p.length() && Character.isDigit(p.charAt(i))) i++;
+        if (i == 0) throw new IllegalArgumentException("Den Wert " + pfeil + " gibt es nicht.");
+        return Integer.parseInt(p.substring(0, i));
     }
 
     /**
@@ -38,7 +46,8 @@ public final class Pfeilwertung {
         List<String> m = new ArrayList<>();
         List<String> erlaubt = r.werte();
         if (pfeile.size() > r.pfeileProDistanz()) {
-            m.add("Ein Durchgang hat " + r.pfeileProDistanz() + " Pfeile, eingegeben sind " + pfeile.size() + ".");
+            String was = r.eingabeart() == Eingabeart.TREFFER_NACH_PFEIL ? " Ziele" : " Pfeile";
+            m.add("Ein Durchgang hat " + r.pfeileProDistanz() + was + ", eingegeben sind " + pfeile.size() + ".");
         }
         for (int i = 0; i < pfeile.size(); i++) {
             String p = pfeile.get(i) == null ? "" : pfeile.get(i).trim().toUpperCase(Locale.ROOT);
@@ -52,7 +61,31 @@ public final class Pfeilwertung {
     }
 
     /**
-     * Rechnet Ringe, Zähler und Passensummen. Zähler nach {@link Wertungsschema}:
+     * Rechnet Ringe, Zähler und Passensummen einer Distanz nach der Rundenvorgabe des Schützen (07 Aufgabe B3).
+     * Die Zähler zählt die {@link Gleichstandsregel} der Runde, z. B. DBSV Wald 15er und X, DFBV Treffer.
+     *
+     * @param distanz Nummer der Distanz ab 1 (für Zähler, die nur in einer Distanz gelten)
+     */
+    public static Auswertung werte(Rundenvorgabe r, int distanz, List<String> pfeile) {
+        r = r.distanz(distanz);
+        int ringe = 0;
+        int passe = 0;
+        List<Integer> passen = new ArrayList<>();
+        for (int i = 0; i < pfeile.size(); i++) {
+            int w = ringe(pfeile.get(i));
+            ringe += w;
+            passe += w;
+            if ((i + 1) % r.pfeileProPasse() == 0 || i == pfeile.size() - 1) {
+                passen.add(passe);
+                passe = 0;
+            }
+        }
+        int[] z = r.gleichstand().zaehle(distanz, pfeile, ringe);
+        return new Auswertung(new Ergebnis(ringe, z[0], z[1], z[2]), passen, pfeile.size());
+    }
+
+    /**
+     * Rechnet Ringe, Zähler und Passensummen nach dem Turniertyp des DSB. Zähler nach {@link Wertungsschema}:
      * Halle 10er und 9er, im Freien 10er (einschließlich X) und X, Feld 6er und 5er, 3D 11er und 10er.
      */
     public static Auswertung werte(Turniertyp typ, List<String> pfeile) {

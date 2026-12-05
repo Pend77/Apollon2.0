@@ -18,10 +18,22 @@
     @switch (e().schritt) {
       <!-- Schritt 1: Turnierart -->
       @case (1) {
-        <div class="kacheln" role="radiogroup" aria-label="Turnierart">
-          @for (t of typen(); track t.typ) {
-            <button type="button" class="kachel" role="radio" [attr.aria-checked]="e().typ === t.typ"
-                    [class.gewaehlt]="e().typ === t.typ" (click)="typWaehlen(t)">
+        <h3 class="unterfrage">Nach welchen Regeln wird geschossen?</h3>
+        <div class="kacheln regelwerke" role="radiogroup" aria-label="Regelwerk">
+          @for (r of regelwerke(); track r.schluessel) {
+            <button type="button" class="kachel" role="radio" [attr.aria-checked]="e().regelwerk === r.schluessel"
+                    [class.gewaehlt]="e().regelwerk === r.schluessel" (click)="regelwerkWaehlen(r.schluessel)">
+              <span class="kachel-titel">{{ r.bezeichnung }}</span>
+              <span class="kachel-text">{{ r.beschreibung }}</span>
+              @if (r.vorgeschlagen) { <span class="kachel-klein">Vorschlag</span> }
+            </button>
+          }
+        </div>
+        <h3 class="unterfrage">Welche Runde wird geschossen?</h3>
+        <div class="kacheln" role="radiogroup" aria-label="Runde">
+          @for (t of typen(); track t.runde ?? t.typ) {
+            <button type="button" class="kachel" role="radio" [attr.aria-checked]="istGewaehlt(t)"
+                    [class.gewaehlt]="istGewaehlt(t)" (click)="typWaehlen(t)">
               <svg class="kachel-bild" viewBox="0 0 48 48" aria-hidden="true">
                 @switch (t.typ) {
                   @case ('HALLE') {
@@ -49,10 +61,12 @@
               </svg>
               <span class="kachel-titel">{{ t.bezeichnung }}</span>
               <span class="kachel-text">{{ typText[t.typ] }}</span>
-              <span class="kachel-klein">{{ t.standardDistanzen }} mal {{ t.pfeileProDistanz }} Pfeile, bis {{ t.maxScheiben }} Scheiben</span>
+              <span class="kachel-klein">{{ t.standardDistanzen }} mal {{ t.pfeileProDistanz }} {{ t.parcours ? 'Pfeile oder Ziele' : 'Pfeile' }}, bis {{ t.maxScheiben }} {{ t.parcours ? 'Ziele' : 'Scheiben' }}</span>
+              @if (t.entfernungEinheit === 'yd') { <span class="kachel-klein">Entfernungen in Yards</span> }
             </button>
           }
         </div>
+        @if (typ()?.hinweis; as h) { <p class="hinweis">{{ h }}</p> }
       }
 
       <!-- Schritt 2: Name, Datum, Ort -->
@@ -155,13 +169,13 @@
             @if (sj.folgendesSportjahr) {
               <div class="janein">
                 <span>Gelten schon die Klassen von {{ sj.folgendes }}?
-                  <app-info text="Das Sportjahr ist das Kalenderjahr. Meisterschaften unterhalb der Landesmeisterschaft dürfen ab Oktober schon für das nächste Jahr geschossen werden. Dann zählt das Alter im nächsten Jahr." />
+                  @if (sj.begruendung) { <app-info [text]="sj.begruendung" /> }
                 </span>
                 <div class="umschalter">
                   <button type="button" [class.an]="!e().folgendesSportjahr" (click)="sportjahrWaehlen(false)">Nein, {{ sj.sportjahr }}</button>
                   <button type="button" [class.an]="e().folgendesSportjahr" (click)="sportjahrWaehlen(true)">Ja, {{ sj.folgendes }}</button>
                 </div>
-                @if (!e().sportjahrGewaehlt) { <span class="leise">Vorschlag, weil die Meisterschaft ab Oktober unterhalb der Landesmeisterschaft liegt.</span> }
+                @if (!e().sportjahrGewaehlt) { <span class="leise">Vorschlag nach {{ regelwerkText() }}.</span> }
               </div>
             }
           }
@@ -188,6 +202,15 @@
             </div>
           </div>
           <div class="janein">
+            <span>Starten Schützen für verschiedene Länder?
+              <app-info text="Dann zeigen Teilnehmerliste, Monitor, Startliste und Ergebnisliste das Land mit Flagge." />
+            </span>
+            <div class="umschalter">
+              <button type="button" [class.an]="!e().international" (click)="setze('international', false)">Nein</button>
+              <button type="button" [class.an]="e().international" (click)="setze('international', true)">Ja</button>
+            </div>
+          </div>
+          <div class="janein">
             <span>Gibt es eine Mannschaftswertung?</span>
             <div class="umschalter">
               <button type="button" [class.an]="!e().mannschaften" (click)="setze('mannschaften', false)">Nein</button>
@@ -200,9 +223,10 @@
       <!-- Schritt 5: Klassen -->
       @case (5) {
         <p class="hinweis">
-          Alle Klassen nach Sportordnung sind schon ausgewählt. Bitte nur abwählen, was nicht angeboten wird.
+          Alle Klassen nach {{ regelwerkText() }} sind schon ausgewählt. Bitte nur abwählen, was nicht angeboten wird.
           Gewählt: <strong>{{ gewaehlteKlassen().length }}</strong> von {{ e().klassen.length }}.
         </p>
+        @for (h of klassenHinweise(); track h) { <p class="hinweis">{{ h }}</p> }
         @if (e().durchgaenge > 1) {
           <p class="hinweis">
             Bei mehreren Startgruppen lässt sich festlegen, wann jede Klasse schießt. Teilnehmer kommen dann automatisch
@@ -356,7 +380,8 @@
       @case (8) {
         <p>Das ist jetzt eingestellt:</p>
         <dl class="zusammenfassung">
-          <dt>Turnierart</dt><dd>{{ typ()?.bezeichnung }}</dd>
+          <dt>Regelwerk</dt><dd>{{ regelwerkText() }}</dd>
+          <dt>Runde</dt><dd>{{ typ()?.bezeichnung }}</dd>
           <dt>Name</dt><dd>{{ e().name }}</dd>
           <dt>Datum</dt><dd>{{ datumLesbar(e().datum) }}</dd>
           @if (e().ort) { <dt>Ort</dt><dd>{{ e().ort }}</dd> }
@@ -373,6 +398,7 @@
           <dd>{{ e().meisterschaft ? (ebeneText() ?? 'ja') : 'nein' }}@if (e().meisterschaft && e().folgendesSportjahr && sportjahr(); as sj) {, Klassen von {{ sj.folgendes }}}</dd>
           @if (typ()?.finaleMoeglich) { <dt>Finale</dt><dd>{{ e().finale ? 'ja' : 'nein' }}</dd> }
           <dt>Rekorde prüfen</dt><dd>{{ e().rekorde ? 'ja' : 'nein' }}</dd>
+          <dt>Länder</dt><dd>{{ e().international ? 'mit Flaggen' : 'nein' }}</dd>
           <dt>Mannschaften</dt>
           <dd>
             @if (e().mannschaften) {

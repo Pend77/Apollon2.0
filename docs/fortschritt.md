@@ -1,0 +1,463 @@
+# Fortschritt Phase B (Regelwerke)
+
+Arbeitsstand der Aufgaben B1 bis B7 aus `07_Neue_Anforderungen.md`. Je Aufgabe: Stand, geänderte Dateien, offene Punkte.
+Ausgangslage am 04.12.2026: 121 Tests im Fachkern, 75 im Server, alle grün.
+
+## Am PDF geklärt
+
+| Stelle in 08 | Ergebnis |
+|---|---|
+| DBSV 144er, letzte Zeile (Teil 3, PDF-Seite 44) | Bestätigt. U18 bis Ü65 Cb, Bb, Jb, Lb: 20 m 80 cm, 30 m 80 cm, 40 m 122 cm, 50 m 122 cm |
+| DBSV 720er, Bögen ohne Visier (Teil 5, PDF-Seite 66) | **Abweichung von 08.** U10 und U12 alle BoV 20 m. U15 alle BoV und U18 bis Ü65 Pb, Kb 30 m. U18 bis Ü65 Cb, Bb, Jb, Lb **40 m** (08 nannte 30 m). 08 ist korrigiert |
+| DBSV FeWa (Teil 9) | 24 unbekannte Stände (außer DM auch 12 zweimal), Feld- und Waldauflagen gemischt, Passe 3 Pfeile. Feldauflagen 6 bis 1, Waldauflagen wie Waldrunde (15X bis 2). Gleichstand Feld 5er und 6er, dann 6er. Wald 15er, dann X. Pflöcke wie Feld |
+| DBSV 3D (Teil 10) | Wald- und Jagdrunde mit je 28 Ständen (außer DM auch 14 zweimal oder 16) |
+
+## B1: Regelwerk als Begriff im Fachkern
+
+Stand: erledigt. Kein Verhalten geändert, alle bestehenden Tests unverändert grün. Neu `RegelwerkDsbTest` (5 Tests, DsbRegelwerk liefert dieselben Klassen, Runden, Vorgaben, Auflagen und Ranglisten wie bisher).
+
+Umsetzung:
+- Paket `domain/regelwerk`: `Regelwerk` (DSB, WA, DBSV, IFAA, bisher nur DSB verfügbar), `Regelwerksdefinition`, Werttypen `Runde`, `Bogenklasse`, `Altersgruppe`, `Klassenkennung`, `Wettkampfklasse`, `Klassenvorschlag`, `Gleichstandsregel`, `Finalregel`, `Klasseneroeffnung`, `Rekordregel`, Enums `Disziplin`, `Entfernungseinheit`, `Eingabeart`.
+- `regelwerk/dsb/DsbRegelwerk` ruft die vorhandenen Klassen auf. Die DSB-Klassen bleiben in ihren Paketen, damit bestehende Tests unverändert bleiben (07 B1.2 erlaubt "oder werden von dort aufgerufen").
+- `Ergebnis` hat einen dritten Zähler (für B3), der alte Konstruktor mit zwei Zählern bleibt.
+- `Ergebnisvergleich` als gemeinsame Schnittstelle von `Wertungsschema` und `Gleichstandsregel`. `Rangliste`, `Gleichstandspruefung.los`, `Mannschaftswertung`, `Mixedbildung`, `Vereinsmannschaften` nehmen sie.
+- Server: Migration `V18__regelwerk.sql` (07 nennt V17, die Nummer ist durch A2 belegt). `Turnier.regeln()`, `runde()`, `gleichstand()`, `Klasse.kennung()`, `Klasse.gleicheGruppe()`. Auflagen, Rundenvorgabe, Einheit, Ranglisten, Zählernamen, Finalformat, Mixed- und Vereinsmannschaften, Klassenvorschlag, Alterswarnung, Höhermeldung und W1-Vorschläge laufen über die Regelwerksdefinition.
+
+Geänderte Dateien: `domain/model/Ergebnis`, `Ergebnisvergleich` (neu), `Wertungsschema`, `wertung/Rangliste`, `Gleichstandspruefung`, `mannschaft/*`, `ablauf/Ablaufleiste`, `planung/Einheiten`, `regelwerk/**` (neu). Server: `turnier/Turnier`, `Klasse`, `teilnehmer/Auflagen`, `TeilnehmerService`, `ergebnis/Auswertung`, `EingabeService`, `ZettelService`, `Teamauswertung`, `abschluss/ErgebnisService`, `gleichstand/GleichstandService`, `finale/FinaleService`, `planung/ScheibenplanService`, `druck/DruckService`, `api/TurnierWizardController`, `TurnierController`, `MonitorController`, `TurnierDaten`, Migration V18.
+
+Offene Punkte:
+- Die API nimmt noch die DSB-Enums `Bogenart` und `Altersklasse` an (W1 Klassen, W2 Bogen). Umstellung auf Schlüssel in B2.
+- Plausibilitätsprüfung und Pfeilwertung rechnen noch mit `Wertungsschema` bzw. `Turniertyp`. Umstellung in B3.
+
+## B2: Runden, Bogenklassen und Altersgruppen als Daten
+
+Stand: erledigt, sobald `clean verify` grün ist. Alle bestehenden Tests unverändert grün. Neu `RegelwerkDatenTest` (Fachkern, 3 Tests) und `RegelwerkAnlageTest` (Server, 4 Tests).
+
+Umsetzung:
+- Werttypen `Runde`, `Bogenklasse`, `Altersgruppe` stehen seit B1 im Fachkern.
+- Migration `V19__regelwerk_klassen.sql`: `turnier.runde` (Schlüssel der Runde, beim DSB der Turniertyp), `klasse.regelwerk`, `runde`, `bogenklasse`, `altersgruppe` aus `bogenart` und `altersklasse` gefüllt. Alte Spalten bleiben.
+- `Klasse`: neue Felder, Konstruktor nimmt `Wettkampfklasse`. `bogenart` und `altersklasse` nur noch beim DSB gefüllt. `getBogenart()`, `getAltersklasse()`, `schluessel()` entfallen.
+- `Turnier`: Spalte `runde`, Konstruktor `Turnier(name, Regelwerk, Runde, datum)`, der alte mit `Turniertyp` ruft ihn mit DSB auf. `runde()` liest aus dem Regelwerk. `klasseHinzufuegen(Wettkampfklasse, ...)` prüft Dubletten über die Kennung. Prüfungen von Distanzen und Finale über die Runde.
+- W1 (`TurnierWizardController`): Die Anlage nimmt optional `regelwerk` und `runde` (ohne Angabe DSB und die Runde zum Typ). Regelwerke ohne Umsetzung lehnt der Server mit deutscher Meldung ab. Klassen kommen als `bogenklasse` und `altersgruppe`, ältere Aufrufer schicken weiter `bogenart` und `altersklasse` mit denselben Werten. Die Klasse muss im Katalog der Runde stehen. Klassenvorschläge liefern beide Feldnamen.
+- `TurnierDaten` liefert `regelwerk`, `regelwerkBezeichnung`, `runde` und je Klasse `bogenklasse`, `altersgruppe`, `geschlecht`.
+- W2: `Angaben.bogen`, Klassenvorschlag, Teilnehmerzeile und Änderung arbeiten mit dem Schlüssel der Bogenklasse. Der Stamm (`Schuetze.bogenart`) merkt sich den Schlüssel als Text. Stammt er aus einem anderen Regelwerk, fragt W2 nach dem Bogen.
+- Import: `Regelwerksdefinition.bogenklasseAusText` erkennt Schlüssel, Kürzel, Name, Namensanfang oder eindeutigen Anfangsbuchstaben (beim DSB wie bisher "r" für Recurve).
+- Höhermeldung bleibt beim DSB-Enum `Altersklasse`, weil sie nur beim DSB gilt (07 B7.4).
+
+Geänderte Dateien: `domain/regelwerk/Regelwerksdefinition`. Server: `turnier/Turnier`, `Klasse`, `stamm/Schuetze`, `teilnehmer/TeilnehmerService`, `TeilnehmerImport`, `api/TurnierWizardController`, `TurnierDaten`, `TeilnehmerController`, `StammController`, Migration V19. Tests: `RegelwerkDatenTest`, `RegelwerkAnlageTest`.
+
+Offene Punkte:
+- 07 B2.4: `Turniertyp` ist noch nicht `@Deprecated`. `Rundenvorgabe`, `Wettkampfvorgabe`, `Plausibilitaet`, `Pfeilwertung` und `Turnier.typ` (Grundform) hängen noch daran. Markierung am Ende von B3, wenn die Wertung umgestellt ist.
+- Die Spalten `klasse.bogenart` und `klasse.altersklasse` bleiben, bis alle Regelwerke laufen (07 B2.5). Entfernen nur nach Rückfrage.
+- Die W1-Oberfläche schickt weiter nur `typ`. Auswahl von Regelwerk und Runde folgt in B7.
+- `RegelwerkAnlageTest.regelwerkOhneUmsetzungWirdAbgelehnt` nutzt IFAA und wird in B6 angepasst.
+
+## B3: Allgemeine Wertung und Gleichstand
+
+Stand: in Arbeit.
+
+Plan:
+- `Rundenvorgabe` bekommt `Gleichstandsregel`, `Eingabeart` und `Zonenwertung`. `Pfeilwertung.werte(Rundenvorgabe, distanz, pfeile)` zählt nach der Gleichstandsregel, die alte Methode mit `Turniertyp` bleibt für die DSB-Tests.
+- Eingabeart „Treffer nach Pfeil“: je Ziel ein Wert aus der Zonentabelle des Regelwerks (z. B. DBSV Wald `10X` für den 2. Pfeil in der inneren Killzone, `M` für keinen Treffer). Gespeichert wird wie bisher in `ergebnis.pfeile`, Summen und Zettel bleiben gleich. Ein Pfeilwert ist die Zahl am Anfang, `X` allein zählt 10.
+- `SummeAndererRunde` und `Anzahl.nurDistanz`: Der Zähler wird je Distanz gefüllt (nur in der genannten Distanz), so ergibt die Summe über die Distanzen den richtigen Wert.
+- Server: `ergebnis.zaehler3` (V20), Plausibilität und Pfeilwertung über die Rundenvorgabe.
+- W6: `Gleichstandsfall.Art.KO_RUNDE` läuft wie ein Stechen.
+
+Zwischenstand Fachkern (grün, 138 Tests):
+- `wertung/Zonenwertung` (Zonen, Werte je Pfeilnummer), `Pfeilwertung.ringe` liest die Zahl am Anfang, `Pfeilwertung.werte(Rundenvorgabe, distanz, pfeile)`.
+- `Gleichstandsregel.zaehle`, `ergaenze` (Summe der anderen Runde bei Eingabe nur der Summen), `eingegeben(feld)`.
+- `Rundenvorgabe` mit `gleichstand`, `eingabeart`, `zonen` (je Distanz). Der alte Konstruktor bleibt für den DSB.
+- `Plausibilitaet.pruefe(Ergebnis, pfeile, Rundenvorgabe)` und `pruefeNurRinge(..., Rundenvorgabe)`.
+- `Gleichstandsfall.Art.KO_RUNDE`, `Gleichstandspruefung.koRunde(klasse, regel, bisPlatz)`.
+- Tabellen und Gleichstandsregeln für die Tests in `regelwerk/dbsv/DbsvWertung` und `regelwerk/ifaa/IfaaWertung`.
+- Annahmen: K.O.-Runde nur um die Plätze 1 bis 3. IFAA 5er zählen das X mit. IFAA Tierbild ohne Vital. Tierbild-Werte aus dem Text, weil das Bild 6.7.6.7 nicht lesbar ist.
+
+Zwischenstand Server und Oberfläche (Test `WertungAllgemeinEingabeTest` grün):
+- V20: `ergebnis.zaehler3`, `ergebnis.zettel_zaehler3`, `teilnehmer.gleichstand_zaehler3`, `mannschaft.gleichstand_zaehler3`.
+- `EingabeService` und `ZettelService` werten Pfeile und prüfen Summen über die Rundenvorgabe. Die Übersicht nennt `zaehlerFelder` (Name und Feld je Zähler der Gleichstandsregel) und die `eingabeart`, jeder Schütze seine `zonen`.
+- `POST /api/turnier/{id}/eingabe/pruefen` prüft die Summen eines Schützen beim Tippen (ersetzt für die Eingabe die DSB-Prüfung über den Turniertyp).
+- Ergebnisliste, Monitor, PDF und Mannschaften zeigen den dritten Zähler, wenn das Regelwerk einen hat.
+- W6: `POST /api/turnier/{id}/gleichstand/ko-runde` speichert die Reihenfolge einer K.O.-Runde als Stechwerte.
+- Oberfläche: Tastatur „Treffer nach Pfeil“ (erst der Pfeil, dann die Zone), Zählerfelder aus dem Server, Spalte für den dritten Zähler, K.O.-Runde in W6.
+
+Offen nach B3:
+- `PlausibilitaetController` prüft weiter nur nach DSB über den Turniertyp. Die Eingabe nutzt `/eingabe/pruefen`.
+- `Turniertyp` wird noch nicht `@Deprecated` gesetzt, weil `Wettkampfvorgabe` und die DSB-Tests ihn brauchen. Das folgt, wenn B4 bis B6 eigene Rundenvorgaben haben.
+
+Stand: erledigt, committet als „B3: Allgemeine Wertung und Gleichstand“.
+
+## B4: World Archery
+
+Stand: erledigt, committet als „B4: World Archery“.
+
+Zwischenstand Fachkern (grün, 150 Tests):
+- `regelwerk/wa/WaRegelwerk` mit den Runden 18 m Halle, 18 m im Freien, 72 Pfeile im Freien, 1440 Runde (nur frei, ohne Entfernung und Auflage je Klasse), Feld und 3D.
+- Bogenarten Recurve, Compound, Barebow, Langbogen, Traditional nach Book 2, 4.3. Klassen U15, U18, U21, allgemein und 50+ nach dem Jahr des Geburtstags (4.2). Kürzel wie `RU18W` als Klassennummer (4.4).
+- Entfernungen und Auflagen im Freien nach 4.5.1.1, Pflöcke im Feld und 3D (neuer Typ `regelwerk/Pflock`, `Regelwerksdefinition.pflock`). Gleicher Pflock heißt gleiche Gruppe.
+- `Regelwerksdefinition.hinweis(runde, bogenklasse)`: Langbogen und Traditional im Feld nur Freizeitrunde.
+- Gleichstand über die Schemata des DSB (gleiche Reihenfolge, Book 3, 12.5.1 und Book 4, 22.3.1).
+- Finale: `Finaltabelle` und `Finalbaum` kennen jetzt Felder mit Freilosen (24 im Baum für 32, 104 im Baum für 128). Größen je Regelwerk über `Finaltabelle.vorschlag/effektiv/pruefeGroesse(..., groessen)`.
+- `Matchformat.PARCOURS_FELD` und `PARCOURS_3D`: 6 Ziele, in Halbfinale und Medaillen 4 (`maxPassen(finalrunde)`, `Matchwertung.werte(f, finalrunde, ...)`), Höchstwert je Pfeil 6 bzw. 11.
+- `Regelwerk.WA` ist verfügbar.
+
+Annahmen B4 (im Javadoc von `WaRegelwerk`):
+- „10er“ schließt X ein.
+- Feld und 3D nur U18, U21 und allgemein. Pflock für U15 wie U18, für 50+ wie allgemein.
+- Teamfinale auf der Scheibe mit 4, 8 oder 16 Teams wie DSB. Im Feld und 3D kein Teamfinale (Team aus je einer Bogenart fehlt).
+- Bäume über 32: die bessere Setzposition steht oben.
+- Eine Meisterschaft gilt als internationales Turnier (nur Dreifach- bzw. 6-Ring-Auflage).
+
+Zwischenstand Server und Oberfläche (Test `WaTurnierTest` grün):
+- `Turnier.finalgroessen()`, `finalVorschlag()`, `pruefeFinalgroesse()` nach dem Regelwerk. W1 schlägt bei WA 104 als Obergrenze vor, W6 bietet die Größen des Regelwerks an (`finalgroessen` in der Übersicht).
+- `FinaleService` wertet jedes Match mit den Passen seiner Runde (`maxPassen`, `maxProPasse` je Match, `parcours` je Klasse). W7 schreibt dann „Ziel“ statt „Passe“.
+- Höhermeldung gilt nur beim DSB. Ein Bogen aus dem Stamm, den die Runde nicht kennt, wird über `bogenklasseAusText` übersetzt (Blankbogen wird Barebow).
+
+Offen nach B4:
+- Mannschaften im Feld und 3D nach WA (je ein Schütze jeder Bogenart) und deren Finale.
+- Bei weniger als 16 Schützen im Feld fragt W6 nach der Größe (Book 2 lässt dann alle ins Finale).
+- Hinweis zum Langbogen im Feld erscheint im Fachkern (`hinweis`), die Anzeige in W1 kommt mit B7.
+
+## B5: DBSV
+
+Stand: erledigt, committet als „B5: DBSV“.
+
+Fachkern (grün, 162 Tests):
+- `regelwerk/dbsv/DbsvRegelwerk` mit 144er (auch halbe und Short Metric), 720er, 900er, Halle 18 und 25 m, Feld, Wald, FeWa und 3D Wald und Jagd. Bogenklassen Rc, Cu, Cb, Bb, Jb, Lb, Pb, Kb. Altersklassen U10 bis Ü65 nach dem Alter im Sportjahr, höhere Klasse erlaubt. Kürzel wie `Rc-U15-w`, `Rc-D`, `Rc-H`.
+- FeWa aus WKO Teil 9 gelesen und in 08 ergänzt.
+- `Rundenvorgabe.jeDistanz` und `distanz(n)`: Vorgaben je Distanz (144er: andere Auflage und die erste Entfernung in Passen zu 3 Pfeilen, FeWa: erst Feldziele, dann Waldziele, 3D: Waldrunde und Jagdrunde). `Pfeilwertung.werte` nimmt die Vorgabe der Distanz.
+- Sportjahr nach WKO 1.9 auf jeder Ebene (`folgendesSportjahrErlaubt`).
+- Klasseneröffnung (WKO 1.11.2): `Regelwerksdefinition.klasseneroeffnung(runde, meldungen, regel)` liefert `Eroeffnungsvorschlag` (Aufrücken, anderes Geschlecht, kein Ziel, Wildcard bei anderer Entfernung oder Auflage). Mindestzahlen über `Klasseneroeffnung`, einstellbar.
+- Finale im Parcours über alle Bogenklassen: `DbsvFinale` (Bogenfaktor, Frauen mal 1,1, Setzliste der 16 Besten ab U18). Die Paarung der WKO ist das 1/8-Finale der `Finaltabelle`. `Matchformat.DBSV_FELD` und `DBSV_TIER` (4 Pfeile, einer je Stand). Pflock Weiß ergänzt.
+
+Server und Oberfläche (Test `DbsvTurnierTest` grün):
+- Vorgabe je Durchgang im Server: `EingabeService` prüft und speichert mit `Rundenvorgabe.distanz(n)`, `Schuetze.jeDistanz` liefert der Eingabe Pfeilzahl, Werte und Zonen je Durchgang. `Auswertung` und `ZettelService` zählen die Pfeile je Durchgang.
+- Oberfläche: `vorgabeFuer` in `eingabe/pfeile.ts` (mit Test), Pfeil-Eingabe und Scheibenseite nehmen die Werte des Durchgangs.
+- Klasseneröffnung: V21 (`turnier.eroeffnung_mindestens`, `_jugend`, NULL = Vorgabe), `Turnier.eroeffnung()` (nur bei Meisterschaft), `teilnehmer/KlasseneroeffnungService` und `/api/turnier/{id}/eroeffnung` (Übersicht, Mindestzahlen, Bestätigen setzt alle Schützen der Klasse um, protokolliert). W3 Schritt 1 zeigt die Vorschläge und die Mindestzahlen.
+- Finale über alle Bogenklassen: `Wettbewerb.GESAMT`, `Turnier.gesamtfinale()` (Finalregel `DBSV_PARCOURS`), `ergebnis/Gesamtfinale` (Setzliste über `DbsvFinale`, Anker ist die erste Klasse). W6 zeigt statt der Klassenfinale einen Eintrag „Finale aller Bogenklassen“ ohne Stechen, W7 erstellt den Baum mit dem Parcoursformat. Die Ergebnisliste hat einen eigenen Abschnitt mit den Finalplätzen. `DbsvFinale.groesse`: 16, bei weniger die größte volle Größe (Annahme).
+- Einspruchsfrist: `Regelwerksdefinition.einspruchsfrist()` (DBSV 15 Minuten, WKO 1.10.4). Ergebnisliste und PDF zeigen das Ende ab dem ersten Aushang dieser Liste, vorher den allgemeinen Satz. Die Druckansicht lädt nach dem Aushang neu und öffnet das PDF erst danach.
+- Mannschaften: `Regelwerksdefinition.mannschaftsgruppe` und `mannschaftsgruppeFehler` (DSB dieselbe Klasse, DBSV Bogenklasse, Altersstufe und Einheit, im Parcours nur die Bogenklasse, WKO 1.13 und 7.1.3). `MannschaftService` prüft die Gruppe und hängt die Mannschaft an die erste Klasse der Gruppe. `Klasseneroeffnung.mannschaftswertung`: Bei einer DBSV-Meisterschaft unter 3 gewerteten Mannschaften steht die Liste ohne Plätze und mit Vermerk. Mannschaftsfinale ab 4 stand schon in der Finalregel.
+- `DbsvTurnierTest`: FeWa mit eigener Eingabe je Durchgang, Klasseneröffnung mit Bestätigung und eigener Mindestzahl, Feldfinale über alle Bogenklassen nach Bogenfaktor, Einspruchsfrist nach dem Aushang.
+
+Offen nach B5:
+- Gleichstand an der Grenze des Gesamtfinales: Reihenfolge nach gewichtetem, dann ungewichtetem Ergebnis, dann Zählern (Annahme). Kein Stechen in W6.
+- Mannschaftsnamen in der Ergebnisliste zeigen die Ankerklasse, bei DBSV also z. B. „Rc-D“ für Damen und Herren gemeinsam.
+- Wildcard bei der Klasseneröffnung ist nur ein Hinweis, das Büro setzt die zwei Besten in W2 um.
+
+Annahmen B5 (im Javadoc von `DbsvRegelwerk`): siehe dort. U12 schießt die 144er Runde wie im Zweitagesturnier, U10 wie im Eintagesturnier. 900er U10 und U12 wie U15. Pflock U10 Gelb, Wald und 3D wie Feld. FeWa ohne die X der Waldziele. Vorgeschaltete Meisterschaft im Parcours ab September. Mindestzahl der Jugend auch für U10.
+
+## B6: IFAA (DFBV)
+
+Stand: erledigt, committet als „B6: IFAA (DFBV)“. Alles grün: Fachkern 174, Server 91, Oberfläche 37 Tests.
+
+Entscheidung des Anwenders (05.12.2026): Der Test `RegelwerkAnlageTest.regelwerkOhneUmsetzungWirdAbgelehnt` wird ersetzt. Statt der Ablehnung prüft er, dass ein IFAA-Turnier angelegt werden kann.
+
+Am PDF geprüft (DFBV SpO 2026-09, IFAA Book of Rules 2021):
+- Halle 6.6: 2 Runden zu 6 Passen zu 5 Pfeilen je Tag, 20 yd, Schüler 10 yd. Vollscheibe 5 bis 1, Spot 5 und 4, Wahl je Teilnehmer bei der Anmeldung.
+- Flint 6.6.10 und verkürzte Flint 6.6.11: 7 Passen zu 4 Pfeilen, zweimal. Verkürzte Flint mit wählbarer 35er Spotauflage.
+- Feld, Jagd, Tierbild 6.7.3 bis 6.7.6: Einheit 14 Ziele. Pflöcke Feld weiß, Jagd rot, Tierbild und 3D gelb, Junioren blau, Schüler schwarz.
+- Bowhunter 6.7.8 bis 6.7.10: Drei-Pfeil 20, 14, 8 usw., Hunter Bild nur im PDF, Werte aus IFAA Book of Rules (Kill 20, Vital 16, Wound 10), Doppelhunter 10, 8, 5, beide Pfeile zählen.
+- Altersklassen 4 nach dem am ersten Wettkampftag vollendeten Lebensjahr, mit Wahl einer älteren Klasse.
+- Visier haben FU, FS-R, FS-C, BU und BL (DFBV 3).
+
+Zwischenstand Fachkern (grün, 174 Tests):
+- `regelwerk/ifaa/IfaaRegelwerk` mit Halle, Flint, verkürzte Flint, Feld, Jagd, Tierbild, 3D Drei-Pfeil, Hunter, Doppelhunter, Field Hunter mixed und International. Entfernungen in Yards, Halle 20 yd, Schüler 10 yd.
+- 12 Stilarten mit Code 0 bis 9, A, B. Altersklassen mit Code, Klassennummer ist Stil plus Altersklasse (`01`, `BD`, `1M`). Profis nur Freestyle.
+- Alter am ersten Wettkampftag (`IfaaRegelwerk.alter`), ältere Klasse wählbar (`wahl`), kein folgendes Sportjahr, keine Höhermeldung.
+- Halle Vollscheibe oder Spot je Teilnehmer, verkürzte Flint Feldauflage oder 35er Spot. Pflock `SCHWARZ` für Schüler ergänzt.
+- Gleichstand Treffer, X, 5er bzw. Treffer, Kill, Vital, danach K.O.-Runde. Kein Finale.
+- Stilartmannschaft nach Stil, Altersstufe und Geschlecht (`mannschaftsgruppe`).
+- `IfaaMixedmannschaft` (Multiplikator je Klasse, Prüfung der Zusammensetzung) und `IfaaMeistertitel` (Limit für Einzelstarter).
+- `Regelwerk.IFAA` ist verfügbar. `RegelwerkAnlageTest.ifaaTurnierLaesstSichAnlegen` ersetzt den alten Test.
+
+Annahmen B6 (im Javadoc von `IfaaRegelwerk`, `IfaaMixedmannschaft`, `IfaaMeistertitel`):
+- Hunter-Werte aus dem IFAA Book of Rules, weil das Bild in 6.7.9.4 nicht lesbar ist.
+- International Round mit den Pflöcken der Feldrunde.
+- Field Hunter mixed: Feld und Jagd als ein Durchgang mit Pfeilwerten, Tierbild als nächster, zweimal.
+- Profis nur Freestyle und ab 21, sie zählen in der Mannschaft zu den Erwachsenen.
+- Flint und verkürzte Flint zeigen die längste Entfernung.
+- Rekord nur bei höherem Ergebnis.
+- Multiplikator kaufmännisch gerundet, bei weniger als 5 Schützen der Mittelwert der vorhandenen.
+- Ohne festgelegtes Limit gilt der Titel als vergeben.
+
+Zwischenstand Server und Oberfläche (Tests `IfaaTurnierTest` und `RegelwerkAnlageTest` grün):
+- V22: `teilnehmer.gaststarter`. W2 hat den Haken „Startet als Gast“, die Änderung wird protokolliert. Ergebnisliste und PDF schreiben „(Gaststarter)“ hinter den Namen.
+- Hinweis in W2 bei IFAA ohne Mitgliedsnummer: Das Ergebnis kann nicht in die Score Card eingetragen werden (DFBV 6.10.3).
+- Entfernungen mit Einheit der Runde (`entfernungEinheit` im Scheibenplan und in den Druckdaten), bei IFAA „yd“.
+- Kurznamen der IFAA-Auflagen in der Oberfläche.
+
+Offen nach B6:
+- Mixed Mannschaft und Limit stehen nur im Fachkern. Server und Oberfläche folgen mit E2 (Limitzahlen) bzw. wenn Mannschaften je Regelwerk gebildet werden.
+- Ehrung ab 2 Mannschaften ist nicht umgesetzt, die Ergebnisliste vergibt Plätze ab einer Mannschaft.
+- W1 schlägt bei IFAA noch die Mannschaftsregel des DSB vor, das folgt mit B7.
+- K.O.-Runde der IFAA läuft über den Ablauf aus B3 (Reihenfolge eintragen), eine Passe auf Spot ist nur Hinweis.
+- Leistungsklassen A, B, C der IFAA bewusst nicht umgesetzt (07 B6 Punkt 10).
+
+## B7: Auswahl in W1
+
+Stand: erledigt, committet als „B7: Auswahl in W1“. Alles grün: Fachkern 174, Server 96, Oberfläche 38 Tests. Im Browser noch nicht durchgeklickt.
+
+Zwischenstand Server (Test `RegelwerkAuswahlTest` grün, bestehende W1-Tests unverändert grün):
+- `GET /api/wizard/turnier/regelwerke` mit DSB als Vorschlag. `/typen?regelwerk=` liefert die Runden des Regelwerks mit Schlüssel, Hinweis, Einheit der Entfernung und Parcours. Ohne Angabe wie bisher der DSB.
+- `/klassenauswahl/{typ}?regelwerk=&runde=&ebene=` liefert Katalog und Finalgrößen des Regelwerks, je Klasse den Namen der Altersgruppe und den Hinweis, dazu `hinweise` für Bogenklassen, die die Runde nicht anbietet (WA Langbogen und Traditional im Feld).
+- `/mannschaftsregeln` und `/vorschlag/sportjahr` nehmen Regelwerk und Runde. Ohne Angabe der Mannschaftsregel gilt die des Regelwerks (`Mannschaftsregel.schluessel`, IFAA nach Sportordnung).
+
+Zwischenstand Oberfläche (38 Tests grün):
+- W1 Schritt 1 fragt zuerst „Nach welchen Regeln wird geschossen?“ (Karten je Regelwerk, Vorschlag DSB), dann „Welche Runde wird geschossen?“ mit den Runden des Regelwerks. Hinweis der Runde und Entfernungen in Yards stehen an der Karte.
+- Der Entwurf merkt Regelwerk und Runde (`regelwerkWaehlen`, `klassenSchluessel` mit Regelwerk und Runde) und holt Klassen, Finalgrößen, Mannschaftsregel und Sportjahr mit beiden vom Server. Schritt 5 zeigt die Hinweise zu nicht angebotenen Bogenklassen, Schritt 8 das Regelwerk.
+- Begründung für das folgende Sportjahr kommt vom Server (`SportjahrVorschlag.begruendung`, DSB und DBSV).
+- W2: Höhermeldung nur beim DSB (seit B4). Bei den anderen Regelwerken wählt das Büro die ältere Klasse je Start über die Klasse des Teilnehmers, W2 vermerkt „Startet in diesem Turnier in einer älteren Klasse.“ (Test `RegelwerkAuswahlTest.aeltereKlasseGiltJeStart`).
+
+# Phase C: Liveanzeige
+
+Entscheidungen aus 04: Server-Sent Events mit `SseEmitter`, die Abfrage bleibt als Rückfall (Nr. 25). Flaggen als SVG-Dateien aus `flag-icons` mit Lizenzhinweis (Nr. 26).
+
+## C1: Ansichten des Monitors und Vorlauf
+
+Stand: erledigt.
+
+Befund: `durchgang.startzeit` gibt es schon seit V1 (TIMESTAMP mit Datum), W1 fragt die Uhrzeit je Startgruppe ab und Meisterschaften übernehmen die Termine der Klassen über ihre Startgruppe. Eine neue Spalte ist deshalb nicht nötig. W3 bekommt die Möglichkeit, die Startzeit nachträglich zu ändern.
+
+Plan:
+- Fachkern: `monitor.Monitoransicht` entscheidet die Ansicht (von Hand festgelegt, sonst Vorlauf ohne Ergebnis, Finale bei laufendem Finale, sonst Ergebnisse).
+- Server: `monitor/MonitorService` baut die Anzeige (Ansicht, Serverzeit, Startzeit, Vorlauf mit Scheibenplan, Meldung). V23 speichert Ansicht, Meldung, Laufgeschwindigkeit und „nächste Startgruppe zeigen“ am Turnier. `GET /monitor/strom` schickt Server-Sent Events, die Seite fragt bei Störung weiter alle 10 s ab.
+- Oberfläche: Vorlauf mit Countdown nach Serverzeit, Station 5 legt Ansicht und Meldung fest, W3 ändert die Startzeit.
+
+Zwischenstand Fachkern und Server (Tests `MonitorTest` und `MonitorAnsichtTest` grün):
+- `domain/monitor/Monitoransicht` (AUTOMATISCH, VORLAUF, ERGEBNISSE, FINALE) mit `ermittle(festgelegt, hatErgebnis, finaleLaeuft)` und `COUNTDOWN_MINUTEN = 60`.
+- V23: `turnier.monitor_ansicht`, `monitor_meldung`, `monitor_tempo` (C3, Vorschlag 40), `monitor_naechste` (C4). Die Spalten für C3 und C4 kommen gleich mit, damit der Monitor nur eine Migration braucht.
+- `monitor/MonitorService` ersetzt die Logik im Controller. Ohne `?durchgang` nimmt der Vorlauf die erste Startgruppe, in der noch nicht alle fertig sind. Ein Finale läuft, wenn eine Klasse der Startgruppe eine Passe im Finale hat und noch ein Match ohne Sieger offen ist.
+- `monitor/MonitorStrom`: `GET /monitor/strom` (Server-Sent Events). Alle 2 s rechnet der Server je offenem Monitor neu und schickt nur bei Änderung, alle 30 s trotzdem (Uhrzeit).
+- `GET/PUT /monitor/einstellung` für Station 5, mit Zahl der offenen Monitore. `PUT /scheibenplan/startgruppe/{n}/startzeit` für W3, der Scheibenplan liefert die Startzeit je Startgruppe.
+
+Zwischenstand Oberfläche (41 Tests grün):
+- `api/monitor-api.ts` fasst alles zum Monitor zusammen (Daten, Strom, Einstellung). `eingabe-api.ts` hat den Monitor abgegeben.
+- `monitor/zeit.ts` rechnet Countdown und Uhrzeit mit der Serverzeit. Der Monitor merkt sich beim Empfang seine eigene Uhr und rechnet nur mit dem Abstand, eine falsch gestellte Uhr am Fernseher stört nicht (Test mit einer Stunde Abweichung). Ab 60 Minuten vorher läuft der Countdown, davor steht „Beginn 10:00 Uhr“, an einem anderen Tag mit Wochentag und Datum.
+- Der Monitor hört auf den Strom (`EventSource`) und fragt selbst alle 10 s ab, wenn 35 s lang nichts kam. Vorlauf zeigt Name, Verein, Klasse und Scheibe mit Position, die Meldung steht als gelbes Band unter dem Kopf.
+- Station 5 hat die Karte „Was zeigt der Monitor?“ mit Ansicht, Meldung, Laufgeschwindigkeit und Ankündigung der nächsten Startgruppe, dazu die Zahl der verbundenen Monitore.
+- W3 fragt je Startgruppe „Wann geht es los?“ mit Datum und Uhrzeit.
+
+## C2: Positionswechsel mit Pfeilen
+
+Stand: erledigt.
+
+Plan:
+- Fachkern: `monitor.Platzverlauf` vergleicht zwei Platzlisten (`HOCH`, `RUNTER`, `GLEICH` und Zahl der Plätze) und schneidet Pfeile nach n Passen ab, über die Durchgänge gezählt.
+- Server: `Auswertung.pfeile` und `Auswertung.nachPassen` rechnen den Stand nach n Passen. Die Monitorzeile bekommt `trend` und `plaetzeVeraendert`.
+- Oberfläche: Pfeile als SVG mit Form und Farbe, Zahl bei mehr als einem Platz.
+
+Festlegung: „vorherige vollständige Passe der Startgruppe“ heißt: Haben alle, die in der Startgruppe schon begonnen haben, mindestens n Passen fertig, vergleicht der Monitor den angezeigten Stand mit dem Stand nach n minus 1 Passen. So bleiben die Pfeile stehen, bis die ganze Startgruppe die nächste Passe geschossen hat. Wer in einer anderen Startgruppe schießt, geht mit seinem ganzen Stand ein. Nach der ersten Passe gibt es noch kein Zeichen.
+
+Zwischenstand Fachkern und Server (Tests `MonitorTest` und `PositionswechselTest` grün):
+- `Platzverlauf.vergleiche`, `vollstaendigePassen` und `nachPassen`. Test mit drei Schützen: nach Passe 2 überholt B den A, A runter, B hoch, C gleich, ein neuer ohne Vorstand ohne Zeichen.
+- `MonitorService` rechnet die Plätze vorher über dieselbe Rangliste (`Auswertung.rangliste`). Hat jemand der Startgruppe nur Summen, hält der Dienst je Monitor und Startgruppe die vorige abweichende Platzliste im Speicher und vergleicht damit. Ein weiterer Abruf ohne Änderung behält die Zeichen.
+
+Zwischenstand Oberfläche (42 Tests grün):
+- `monitor/trend.ts` (`app-trend`) zeichnet den Wechsel als SVG: Dreieck nach oben grün, Dreieck nach unten rot, Strich grau. Ab zwei Plätzen steht die Zahl daneben. Für Vorleser trägt das Zeichen einen Text („3 Plätze schlechter“).
+- Die Ergebnisse auf dem Monitor haben dafür eine schmale Spalte hinter dem Platz.
+
+## C3: Gleichmäßiges Hoch- und Runterlaufen
+
+Stand: erledigt.
+
+- `monitor/lauf.ts` rechnet das Laufen ohne Browser: oben 5 s halten, mit der eingestellten Geschwindigkeit (Pixel je Sekunde aus Station 5, Vorschlag 40) nach unten, unten 5 s halten, zurück nach oben. Passt alles auf den Bildschirm, steht die Liste.
+- Der Monitor ist jetzt ein Rahmen über die ganze Bildschirmhöhe. Kopf und Meldung (und die Laufleiste aus C4) stehen, nur der Bereich `monitor-lauf` dazwischen läuft. Die Position kommt aus dem eigenen Laufstand, neue Daten ändern sie nicht. Wird die Liste kürzer, rückt sie an das neue Ende.
+- Klassenüberschriften und der Kopf der Vorlauf-Tabelle haften oben (`position: sticky`). Weil das in mehrspaltigem Satz nicht zuverlässig geht, stehen die Klassen jetzt untereinander statt in zwei Spalten.
+- Der Vorlauf läuft genauso (C1.4).
+- Bei `prefers-reduced-motion` blättert der Monitor wie bisher alle 12 s eine Seite weiter.
+- Tests: `lauf.spec.ts` (46 Tests grün).
+
+## C4: Laufleiste mit Finals
+
+Stand: erledigt.
+
+Festlegung: „Halbfinale ab 15:10“ ist der Zeitpunkt, zu dem das letzte Match der vorigen Runde entschieden war. Eine geplante Uhrzeit je Finalrunde gibt es bisher nicht. Dafür speichert V24 je Match `begonnen_am` (erste Passe) und `entschieden_am` (Sieger steht fest, auch bei Freilos). Ältere Matches ohne Zeit melden „Halbfinale als Nächstes“.
+
+- Fachkern: `Finalbaum.medaillenname` (1/16-Finale, Achtelfinale, Viertelfinale, Halbfinale, Bronze, Gold, `rundenname` bleibt für W7) und `monitor.Laufleiste` für die Texte („Recurve Herren: Achtelfinale auf Scheibe 1 bis 8“, „Scheiben 1, 3 und 5“, „Als Nächstes: 2. Startgruppe, Beginn 14:00 Uhr“).
+- Server: `FinaleService.laufendeRunden(turnierId)` liefert je Klasse und Wettbewerb Name, Runde, Scheiben der offenen Matches, Beginn und ob sie läuft. Dran ist die früheste Runde mit einem offenen Match, in dem beide Seiten feststehen, Gold und Bronze zählen zusammen. Ein Finale ohne jede Passe fehlt.
+- `MonitorService` setzt `laufleiste` aus den Finals, der Meldung des Büros und, wenn in Station 5 gewünscht, der nächsten Startgruppe zusammen.
+- Oberfläche: Die Leiste steht unten fest und läuft von rechts nach links, gleiches Tempo unabhängig von der Länge. Ohne Eintrag ist sie ausgeblendet. Die Meldung des Büros läuft jetzt in der Leiste statt als Band unter dem Kopf. Bei reduzierter Bewegung steht der Text still.
+- Tests: `MonitorTest` (Rundennamen, Texte), `LaufleisteTest` (16 Schützen, gestartetes Finale meldet Achtelfinale, danach Viertelfinale mit Uhrzeit, Meldung kommt dazu).
+
+## C5: Landesflaggen bei internationalen Turnieren
+
+Stand: erledigt.
+
+Plan:
+- Fachkern: `model.Nationen` ordnet IOC und ISO zu (GER und de), mit deutschem Namen.
+- Server: V25 `schuetze.nation CHAR(3)` und `turnier.international`. Monitor, Druckdaten und Ergebnisliste liefern `nation` und `flagge` nur bei internationalem Turnier. Im PDF die Flagge als Vektor.
+- Oberfläche: W1 fragt „Starten Schützen für verschiedene Länder?“, W2 nimmt das Land, Teilnehmerliste, Monitor, Startliste und Ergebnisliste zeigen Flagge und Kürzel.
+
+Zwischenstand Fachkern und Server (Tests `NationenTest` und `NationTest` grün):
+- `Nationen` mit 112 Ländern (ganz Europa und die Länder, in denen Bogenschießen verbreitet ist). Erkannt wird das Kürzel nach IOC oder ISO, gespeichert immer das nach IOC. Chinesisch Taipeh hat keine Flagge, weil es nicht unter der Landesflagge startet.
+- Der Import liest die Spalte Nation, Land, Country oder IOC. Ein unbekanntes Kürzel meldet die Zeile mit „Welches Land ist mit „XYZ“ gemeint?“. W2 ändert das Land über `nation` im Teilnehmer, `GET /api/nationen` liefert die Auswahl. Das Land ist Teil des Änderungsprotokolls.
+- `Turnier.nation(schuetze)` gibt das Land nur bei internationalem Turnier zurück. Das Land bleibt am Schützen gespeichert und erscheint wieder, sobald ein Turnier international ist.
+- PDF: OpenPDF kann kein SVG zeichnen. `pdf/PdfFlagge` beschreibt deshalb die Flaggen, die nur aus Streifen, einem Kreuz oder einer Scheibe bestehen (31 Länder, darunter alle Nachbarn Deutschlands außer Tschechien), und zeichnet sie als Vektor vor das Kürzel. Flaggen mit Wappen oder Sternen zeichnet das PDF nicht nach, dort steht nur das Kürzel. Die Ergebnisliste hat bei internationalen Turnieren die Spalte Land.
+- Flaggen als SVG: 112 Dateien aus `flag-icons` 7.6.0 (4x3) in `apollon-web/public/flaggen`, mit `LIZENZ.txt` (MIT). Keine der Dateien lädt etwas nach.
+- Urkunden gibt es noch nicht (Nächste Schritte 3). Die Druckdaten liefern das Land schon, die Urkunde übernimmt es, wenn sie gebaut wird.
+
+Zwischenstand Oberfläche (48 Tests grün):
+- `shared/flagge.ts` (`app-flagge`) zeigt Flagge und Kürzel, ohne Flagge nur das Kürzel.
+- W1 fragt in Schritt 6 „Starten Schützen für verschiedene Länder?“, die Zusammenfassung zeigt „Länder: mit Flaggen“.
+- W2: Bei internationalen Turnieren hat die Teilnehmerliste die Spalte Land, der Dialog „Ändern“ fragt „Für welches Land startet …?“ mit der Liste aus `/api/nationen`. Neue Teilnehmer bekommen ihr Land über den Import oder danach über „Ändern“.
+- Monitor (Vorlauf und Ergebnisse), Startliste, Startliste alphabetisch und Ergebnisliste zeigen die Flagge hinter dem Namen. Bei nationalen Turnieren liefert der Server kein Land, dann erscheint nichts.
+
+Offen: Ländervergleich (Funktionslandkarte 13.1) nutzt das Feld, sobald er gebaut wird. Urkunde siehe oben.
+
+# Phase C abgeschlossen
+
+C1 bis C5 sind umgesetzt. Nicht im Browser auf einem echten Fernseher geprüft: Laufen, Laufleiste und Countdown sind mit Tests der Rechnung abgesichert, das Aussehen sollte einmal am Beamer angeschaut werden.
+
+# Phase D: Papier führt, Finale erfassen und live zeigen
+
+Entscheidungen in `04_Offene_Fragen.md` Nr. 37 bis 40. Regeln zu Schusszetteln nachgelesen in `05_SpO_Regeln.md` (Abschnitt „Schusszettel und Einspruch“) und `08_Regelwerke.md` (WA, DBSV, DFBV).
+
+## D1: Papierzettel ist führend
+
+Stand: erledigt.
+
+- Fachkern (`domain/zettel`): `Ergebnisstatus` (vorläufig, Zettel erfasst, amtlich, beanstandet), `Zettelregel` (DSB Halle und Freiluft: Summe der Pfeilwerte nach SpO 6.3.6.7.2, sonst gilt die niedrigere Summe), `Aushangfrist` (Sperre vor Stechen, Los und Finale). Frist je Regelwerk: DSB 20 Minuten (SpO 6.3.6.1.7), WA 5 (Book 2 3.12.3.1), DBSV 15 (WKO 1.10.4), IFAA 60 (DFBV 9.6). `Begruendungspflicht.ausgehaengt` prüft bei Stechen, Los, Finalgröße, Finale und Mannschaften, ob nach ihrer letzten Änderung ausgehängt wurde.
+- Server: V26 mit den Feldern für Zettelsumme, Zettelpfeile, beide Unterschriften, beanstandet, den gemerkten Tabletwerten und `aushang.amtlich`, `turnier.aushangfrist`. V27 (Java) schreibt je Turnier einen Vermerk ins Änderungsprotokoll, dass vorhandene stimmige Ergebnisse als unterschrieben gelten. Ergebnisse, die früher mit „Tablet gilt“ entschieden wurden, verlieren die Unterschriften und bekommen den Hinweis, den Zettel neu zu erfassen.
+- Der Zettel gilt immer. Weicht er vom Tablet ab, ersetzt er das Ergebnis, das Tablet bleibt zum Vergleich gemerkt und die Abweichung steht im Protokoll. „Tablet gilt“ gibt es nicht mehr. Amtlich ist ein Ergebnis erst mit beiden Unterschriften. Fehlt der Zettel oder eine Unterschrift, kann das Büro nur „beanstandet“ festhalten, das Ergebnis zählt dann nicht.
+- Nach dem Erfassen des Zettels ändert nur noch das Büro am Laptop, Tablets bekommen eine Meldung.
+- Gesperrt sind Stechen, Los und das Erstellen des Finales, bis alle Ergebnisse der Klasse amtlich sind, die amtliche Liste aushängt und die Frist abgelaufen ist (`ergebnis/Freigabe`). W6 zeigt die Sperre und lässt die Frist für das Turnier ändern. Zwischen den Finalrunden gibt es keine Frist.
+- Station 5 ist grün erst, wenn alles amtlich ist, gelb bei beanstandeten Ergebnissen. Ergebnisliste (Druck und PDF) heißt „Vorläufige Ergebnisliste“, solange nicht alles amtlich ist, der Monitor zeigt vorläufige Zeilen kursiv.
+- Oberfläche: Zettelseite mit Unterschriften, optionalen Pfeilwerten, „Zettel neu erfassen“ und „Zettel fehlt oder ist nicht unterschrieben“.
+- Tests: `ZettelTest` (8), `PapierzettelTest` (6). Bestehende Tests rufen vor Stechen und Finale `TestTurnier.amtlich()` auf (mit Zustimmung des Anwenders). Der Test „Tablet gilt“ prüft jetzt, dass der Zettel immer gilt. Vier Korrekturen nach dem Aushang schicken eine Begründung mit.
+
+Offen: Das Büro kann Zettel nur am Laptop erfassen. Ein Foto des Zettels gibt es nicht.
+
+## D2: Schießzettel für das Finale
+
+Stand: erledigt.
+
+- Fachkern: `finale/Finalzettel` beschreibt das Blatt nach dem Matchformat: Wort der Zeile (Satz, Passe, Ziel, Stand), Zahl der Zeilen und Pfeilfelder, Satzpunkte oder laufende Summe, Kürzelfeld bei Mannschaft und Mixed, Pfeile im Stechen. `Finalzettel.exemplare` gibt zwei Zettel bei reiner Papiererfassung, sonst einen (WA Book 3, 12.1.1). Test `FinalzettelTest` (7) im Fachkern.
+- Server: `finale/FinalzettelPdf`, abrufbar über `GET /api/turnier/{id}/pdf/FINALZETTEL?klasse=&wettbewerb=&runde=&papier=`. Ein A4-Blatt je Match. Kopf mit Turnier, Datum, Ort, Klasse und Wettbewerb, Runde nach `Finalbaum.medaillenname` (Gold, Bronze), Match, Scheibe und einem Feld für die Uhrzeit. Je Seite Name, Setzplatz, Verein, Land bei internationalen Turnieren, bei Mannschaften die Mitglieder mit Kürzel. Darunter Stechen mit „Näher am Zentrum“ zum Ankreuzen und Abstand in mm, im Fuß Sieger, Endstand und drei Unterschriften. Freilose bekommen kein Blatt. Steht eine Paarung noch nicht fest oder ist der Finalbaum noch nicht erstellt, bleiben die Namen leer. `PdfDokument.erzeugeBlaetter` setzt Blätter mit eigenem Kopf je Seite. `FINALZETTEL` steht in `DruckService.Dokument`, erscheint aber nicht in W4. `Seitendaten` hat jetzt `nation`.
+- Oberfläche W7: „Matchzettel drucken“ ist ersetzt durch „Finalzettel drucken“ mit einem Knopf je Runde und „Alle Runden“. Vor dem Erstellen gibt es „Leere Finalzettel für alle Runden drucken“. Oben fragt W7 „Werden die Finals nur auf Papier geschrieben?“, die Antwort merkt sich der Browser.
+- Tests: Server `FinalzettelTest` (4): Halbfinale mit beiden Namen, Runde und drei Unterschriften, zwei Exemplare auf Papier, Leerzettel, falsche Angaben, Mannschaft mit Mitgliedern, Kürzel und 6 Pfeilen. Beispiel-PDFs schreibt der Test nach `apollon-server/target/testdaten`.
+
+Offen:
+- QR-Codes auf dem Finalzettel kommen mit D5.
+- Eine geplante Uhrzeit je Finalrunde gibt es nicht. Der Zettel hat dafür ein leeres Feld.
+- W7 bietet die Zettel der nächsten Runde noch nicht erst nach amtlichem Match an, das kommt mit D3.
+- Das Aussehen des PDF ist nicht im Bild geprüft, nur über den ausgelesenen Text. Bitte einmal ausdrucken und anschauen.
+
+## D3: Erfassung der Finals im Satzmodus
+
+Stand: erledigt.
+
+Annahmen aus dem Plan vom 05.12.2026. Der Anwender hat sie noch nicht bestätigt, bitte prüfen:
+1. Der Status eines Matches wird gerechnet, nicht gespeichert (`finale.Matchstatus`). Gespeichert sind nur die Fakten: Zettel erfasst, drei Unterschriften, beanstandet. Das weicht von D3 Server Punkt 1 ab, der eine Spalte `status` nennt.
+2. Alte entschiedene Matches sind amtlich, die Unterschriften gelten als gegeben (Vermerk im Protokoll), wie bei D1.
+3. Auf dem Finalzettel werden nur die Pfeile abgetippt, Satzsummen und Sieger rechnet der Fachkern. Die Summe auf dem Zettel wird nicht erfasst, eine `Zettelregel` je Satz gibt es deshalb nicht.
+4. Stechen im Team: DSB, DBSV und IFAA nach Summe, dann näher am Zentrum (SpO 6.5.3.3.8). WA nach Summe, dann bester, dann zweitbester Pfeil, dann näher am Zentrum (Book 3, 12.5.2). Der Test in D3 („27:27, bester Pfeil 10 gegen 10, zweitbester 9 gegen 8“) geht mit drei Pfeilen nicht auf, weil 10 + 8 + x = 27 einen dritten Pfeil 9 verlangt. Der Test prüft deshalb 10, 10, 7 gegen 10, 9, 8.
+5. „Beanstandet“ hält bei einem Match nur fest, dass der Zettel fehlt. Die nächste Runde bleibt gesperrt, bis ein unterschriebener Zettel da ist.
+6. Die vier Server-Tests mit Finals unterschreiben jedes Match über `TestTurnier.matchAmtlich` (wie `amtlich()` bei D1).
+
+Fachkern (`domain/finale`):
+- `Matchwertung.werte(format, finalrunde, stechregel, stechenPfeile, Matchpfeile)` rechnet aus Pfeilen: Summen je Satz, Satzpunkte, Stand nach jedem Satz, Ende des Matches, Stechen. Ein halber Satz zählt noch nicht. Nach der Entscheidung oder beim Gleichstand nach dem letzten Satz nimmt die Rechnung keine weiteren Pfeile an. `Matchwertung.pruefe` prüft die Werte je Seite, `erlaubteWerte` holt sie aus der Rundenvorgabe des Schützen (beim Team des ersten Mitglieds, bei „Treffer nach Pfeil“ die Werte des ersten Pfeils, nie über dem Höchstwert des Formats).
+- `Stechregel` (`SUMME_NAEHER`, `SUMME_BESTER_PFEIL`) über `Regelwerksdefinition.stechregel(wettbewerb)`. `Teamfinale.stechen` nutzt sie.
+- `Matchstatus` (offen, läuft, vorläufig, Unterschrift fehlt, amtlich, beanstandet). Ein Freilos ist sofort amtlich.
+- `Finalfreigabe` und `Finalbaum.vorgaenger`: Ein Match beginnt erst, wenn die Matches davor amtlich sind (04 Nr. 38). Zwischen den Finalrunden keine Frist (Nr. 40).
+- `Begruendungspflicht.verlange` für Entscheidungen, die immer eine Begründung brauchen.
+- Test `FinalpfeileTest` (8).
+
+Server:
+- V28 `finalpfeil` (Quelle TABLET oder ZETTEL, Satz 0 ist das Stechen, `mitglied_id` für das Kürzelfeld) und an `finalmatch` Erfassung (PFEILE oder SUMMEN), „näher am Zentrum“ je Quelle, Zettel erfasst, drei Unterschriften, beanstandet, Hinweis und `sieger_strittig`. Alte Matches: begonnene und entschiedene laufen mit „Nur Summen“ weiter, der Zettel gilt als erfasst. Entschiedene sind amtlich. V29 (Java) schreibt je Turnier einen Vermerk ins Protokoll. Test `FinalpfeileMigrationTest` migriert bis V27, legt alte Matches an und migriert zu Ende.
+- `passen_a`, `passen_b`, `stechen_*` und `sieger` bleiben als berechnete Kopie. Es gibt einen Schreibweg, `FinaleService.ergebnisSetzen`: Kopie setzen, protokollieren, Sieger im Baum nachziehen. Ergibt sich ein anderer Sieger, obwohl das nächste Match schon begonnen hat, bleibt der bisherige stehen und das Match ist strittig. `POST /finale/match/{id}/sieger` entscheidet, immer mit Begründung. Wird getauscht, wird das nächste Match geleert und neu geschossen.
+- `FinalpfeilService`: Tablet `GET` und `PUT /api/turnier/{id}/eingabe/finale/{match}` (aus dem WLAN erlaubt, Version wird bei jedem Speichern erhöht). Zettel im Büro `GET` und `PUT /finale/match/{id}/zettel` (blind, die Pfeile des Tablets kommen erst danach mit den Abweichungen), `PUT …/unterschriften`, `POST …/beanstanden`, `POST …/zettel/neu` (bei amtlichem Match mit Begründung). Ist der Zettel einmal erfasst, gibt das Tablet nichts mehr ein.
+- W7 mit Summen („Nur Summen“) gilt als Zettel vom Papier. Ein amtliches Match ändert sich nur über „Zettel neu erfassen“.
+- Endplätze, „fertig“ und `finalPlaetze` nur aus amtlichen Matches. Die Ergebnisliste bleibt „vorläufig“, solange ein entschiedenes Match nicht amtlich ist.
+- `MatchDaten` hat Status, Freigabe, Unterschriften, Hinweis und `aFest`, `bFest`. Der Finalzettel (D2) trägt Namen nur aus amtlichen Matches ein, `Runde.zettelBereit` sagt W7, ab wann es die Zettel einer Runde mit Namen gibt.
+- Tests `FinalpfeileTest` (4): Tablet und Zettel weichen in einem Pfeil ab und der Zettel ergibt den anderen Sieger, Freigabe der nächsten Runde, Endplätze nur aus amtlichen Matches, strittiger Sieger nur mit Begründung, Zugriff vom Tablet.
+
+Oberfläche:
+- Tablet `/eingabe/:id/finale/:match` (`eingabe/finale/eingabe-match.ts`): große Tasten, Satz für Satz, oben „Satz 3, Stand 4 : 2“. Ist ein Satz voll, wird gespeichert. Danach Stechen mit Pfeilwert und „Wer ist näher am Zentrum?“.
+- `eingabe/finale/match-pfeile.ts` ist die gemeinsame Eingabe für Tablet und Zettelmaske, die Reihenfolge (erst A, dann B, dann der nächste Satz) steht in `match-logik.ts` mit Test.
+- W7: je Match der Status („ohne Zettel“, „Unterschrift fehlt“, „amtlich“, „Bitte entscheiden“), vorläufige Matches kursiv. Klick öffnet „Zettel“: blind abtippen, Vergleich, drei Unterschriften, „Zettel neu erfassen“, „Zettel fehlt“, bei strittigem Sieger die Entscheidung. „Nur Summen eintragen“ für Matches ohne Pfeile. Finalzettel einer Runde erst, wenn die Matches davor amtlich sind.
+
+Offen:
+- Das Kürzelfeld (wer im Team welchen Pfeil geschossen hat) nimmt die API an, die Oberfläche fragt es noch nicht.
+- Der Monitor zeigt im Finale nur „Das Finale läuft“. Vorläufige Matches markiert der Finalbaum aus D4.
+- Nicht auf einem echten Tablet ausprobiert.
+
+## D4: Öffentlicher Finalbaum
+
+Stand 05.12.2026, erledigt.
+
+- Server: `GET /api/turnier/{id}/finalbaum` (`finale/FinalbaumService`, `api/FinalbaumController`), in der Liste `WLAN` des Zugriffsschutzes. Liefert alle erstellten Finals in der Reihenfolge von W7, auch Mannschaft, Mixed und Gesamtfinale. Je Match Summen je Satz, Satzpunkte (oder Ringe), Pfeile im Stechen, Sieger, `laeuft` und `vorlaeufig`. Nichts aus dem Büro (keine Unterschriften, Hinweise oder Versionen). Der Sieger rückt wie in D3 Punkt 5 vorläufig nach und ist dann kursiv.
+- Oberfläche: Seite `/finale/:id` ohne Kopfleiste (`finale/finalbaum-seite.ts`), Auswahl der Klasse oben, `?klasse=3` wählt das Einzel der Klasse 3, `?klasse=3-MIXED` ein Teamfinale. Der Baustein `app-finalbaum-anzeige` zeigt je Runde eine Spalte, Bronze steht unter dem Finale. Laufende Matches sind hervorgehoben mit Scheibe, vorläufige kursiv.
+- Aktualisierung: Abfrage alle 5 Sekunden (`ABFRAGE_MS`). Bewusst kein eigener Strom, der Baum ist klein und die Seite läuft auf vielen Handys.
+- Monitor: In der Ansicht Finale stehen alle Finalbäume untereinander mit demselben Baustein, dunkel eingefärbt. Die Liste der Qualifikation zeigt der Monitor dort nicht mehr. Ohne erstelltes Finale bleibt die Meldung „Das Finale läuft.“
+- W7 verlinkt den Finalbaum.
+- Tests: `FinalbaumTest` (Server, 3 Tests: Satz vom Tablet erscheint im Baum, Sieger rückt vorläufig nach, ohne Finale leer), `finalbaum-logik.spec.ts` (3 Tests).
+
+Offen:
+- Im Browser nur gebaut, noch nicht auf einem echten Handy und am Fernseher angesehen.
+- Der Monitor zeigt bei `?durchgang=n` alle Finals, nicht nur die der Klassen dieser Startgruppe.
+
+## D5: QR-Codes auf Schießzettel und Finalzettel
+
+Stand 05.12.2026, erledigt.
+
+- Finalzettel (PDF): oben rechts zwei QR-Codes, „Live-Finalbaum“ (`/finale/:id?klasse=3`, beim Team `3-MANNSCHAFT` usw.) und „Eingabe am Tablet“ (`/eingabe/:id/finale/:match`). Darunter steht die Adresse klein zum Abtippen. Leere Blätter einer Runde ohne Match tragen nur den Finalbaum. Die Codes sind 17 mm groß und fest gezeichnet, zum Teil im oberen Rand (`FinalzettelPdf.qrCodes`, `PdfDokument.fest`). In einer Tabellenzelle machten sie den Kopf höher und der Mannschaftszettel brauchte zwei Blätter.
+- Schießzettel (Druckansicht W4): oben rechts ein QR-Code „Live-Ergebnisse“ auf `/monitor/:id?klasse=3`. Stehen mehrere Klassen auf einer Scheibe, führt er auf alle Ergebnisse. Der gedruckte Code bleibt gültig: Der Monitor mit `?klasse=` zeigt nur diese Klasse und wechselt selbst auf `/finale/:id?klasse=3`, sobald die Klasse ein Finale hat (`finaleDerKlasse`). So ist Punkt 1 erfüllt, ohne dass die Zettel neu gedruckt werden.
+- Adresse: W4 lässt sie für QR-Codes und Schießzettel wählen und merkt sie im Browser des Laptops (`shared/qr-adresse.ts`). W7 gibt sie an die Finalzettel weiter. Ohne Wahl nimmt der Server seine erste Adresse im WLAN (`web/Netzadressen`, auch für `/api/system/adressen`). Eine gemerkte Adresse aus einem anderen WLAN verwirft W4.
+- Zugriff: Finalbaum, Monitor und Match-Eingabe sind aus dem WLAN erreichbar, die Zettelerfassung nur am Laptop (unverändert aus D3 und D4).
+- Monitor: `KlassenTabelle` trägt die Nummer der Klasse.
+- Tests: `FinalzettelTest.zweiLinksMitDerMatchId` (beide Links mit Match-ID und gewählter Adresse), Satz vom Tablet im Finalbaum steht in `FinalbaumTest` (D4), `live-adresse.spec.ts` (2 Tests).
+
+Offen:
+- Layout der Zettel mit QR-Code nur über Seitenzahl und Text geprüft, nicht gedruckt angesehen. Den Code mit einem echten Handy scannen (wie bei Punkt 17).
+- Das Bündel der Oberfläche liegt mit 610 kB über der Warnschwelle von 500 kB (schon vor D5 609 kB, Fehler erst ab 1 MB).
+
+# Phase E: Weitermeldung
+
+Entscheidungen in `04_Offene_Fragen.md` Nr. 41 bis 47 (05.12.2026). Wichtigste Abweichung von 07 E1: Qualifiziert wird nur nach Ringen, nicht nach Plätzen. Die Limitzahl rechnet die höhere Meisterschaft aus ihren Scheiben, deshalb gibt es zusätzlich den Limitrechner.
+
+Stand: Code fertig, Bau und Tests noch offen. In dieser Sitzung standen weder Java 21 noch Maven zur Verfügung. Geprüft sind der Fachkern (kompiliert, die neuen Tests laufen mit einer Ersatz-JUnit grün) und die Oberfläche (Angular-Compiler und `tsc` für die Tests ohne Fehler). Der Server ist nicht kompiliert. Bitte `mvnw clean verify` laufen lassen (04 Nr. 47).
+
+## E1: Weitermeldung gewünscht oder nicht
+
+- Fachkern `meldung/Weitermeldung`: Status je Start QUALIFIZIERT, GEMELDET (noch keine Limitzahl), VERZICHTET, UNTER_LIMIT, OHNE_ERGEBNIS. Gleiche Ringe an der Grenze sind alle qualifiziert. Test `WeitermeldungTest` (3).
+- `Regelwerksdefinition.weitermeldung()`, beim DFBV false (07 E1 Punkt 5). Gefragt wird nur bei Meisterschaften unterhalb der DM (`TeilnehmerService.weitermeldungFragen`).
+- V30 `teilnehmer.weitermeldung` (JA, NEIN, NULL = nicht gefragt, zählt wie Ja).
+- W2 fragt beim Anlegen „Möchte die Person bei Qualifikation weitergemeldet werden?“, im Dialog „Ändern“ ein Haken. Der Import liest die Spalte Weitermeldung (Ja oder Nein). Das Änderungsprotokoll kennt das Feld.
+- `ErgebnisService.quali` nutzt die Regel, `quali_anzahl` schneidet nichts mehr ab (Nr. 43). Die Quali hat jetzt `meldungen` mit Status je Start.
+- W8 Abschnitt 4 zeigt je Klasse eine Tabelle mit Haken „Weitermelden?“. `PUT /teilnehmer/{id}/weitermeldung`, nach dem Abschluss mit Begründung.
+- Server-Test `WeitermeldungTest` (4): Verzicht und Gleichstand an der Grenze, Änderung nach Abschluss mit Protokoll, kein Weitermelden beim DFBV, Gemeldetenliste und Meldedatei.
+
+## Limitrechner (Nr. 42, 45, 46)
+
+- Fachkern `meldung/Limitrechner`: Scheiben nach Anteil der Meldungen (größte Reste, jede Klasse mit Meldungen mindestens eine Scheibe), Limit aus den Plätzen, bei Gleichstand an der Grenze beide Möglichkeiten. Test `LimitrechnerTest` (4).
+- V31: `teilnehmer.vorleistung`, `teilnehmer.unter_limit`, `turnier.limit_scheiben`, `turnier.limit_je_scheibe`, `klasse.limit_scheiben`, `klasse.zulassung_ringe`.
+- Vorleistung kommt über den Import (Spalte Vorleistung, Ringe oder Quali) oder W2 „Ändern“.
+- `teilnehmer/LimitService`, `GET/PUT /api/turnier/{id}/limit`, `POST /limit/bestaetigen`. Bestätigen meldet ab, wer darunter liegt (Startplatz wird frei), und wieder an, wer nur wegen eines höheren Limits abgemeldet war. Nach dem ersten Ergebnis gesperrt.
+- W3 Schritt 1: Karte „Wie viele Schützen passen in jede Klasse?“ (`scheibenplan/limitrechner.ts`), nur bei Meisterschaften mit Vorleistungen.
+- Server-Test `LimitrechnerTest` (3).
+
+Annahmen:
+- Meldungen ohne Vorleistung starten immer und nehmen einen Platz (Freistart, Titelverteidiger).
+- Jede Klasse mit Meldungen bekommt mindestens eine Scheibe, solange genug Scheiben da sind.
+- Wer von Hand wieder angemeldet wird, gilt nicht mehr als „unter dem Limit“.
+
+## E2: Limitzahlen pflegen und einlesen
+
+- Fachkern `meldung/Limitliste`: Spalten an der Kopfzeile erkennen oder von Hand vorgeben, Zuordnung über Kürzel, Nummer, Name oder gemerkte Zuordnung. Test `LimitlisteTest` (3).
+- Apache POI 5.5.1 (`poi-ooxml`) in `apollon-server/pom.xml` (Nr. 27). `datei/Tabellendatei` liest CSV (UTF-8 oder Windows) und Excel (erstes Blatt). PDF und Fotos lehnt der Server mit Hinweis auf die KI ab.
+- V32 `limit_zuordnung` merkt von Hand gewählte Zuordnungen je Regelwerk.
+- `abschluss/LimitzahlService`, `GET/PUT /api/turnier/{id}/limitzahlen`, `POST /limitzahlen/vorschau` (Datei als Multipart, Spalten optional), `POST /limitzahlen/uebernehmen`. Ohne Klärung jeder Zeile wird nichts gespeichert.
+- W8: `abschluss/limitzahlen.ts` mit Tabelle zum direkten Ändern, Einlesen mit Vorschau, Spaltenwahl und Klassenwahl je Zeile. „PDF oder Foto einlesen“ ist ausgegraut.
+- Server-Test `LimitzahlTest` (3).
+
+## E3: Gemeldetenliste und Meldedatei
+
+- `abschluss/GemeldetenlistePdf`, `GET /api/turnier/{id}/pdf/GEMELDETE`: je Klasse Limit, Qualifizierte (oder Gemeldete), darunter „Unter dem Limit“ und „Verzichtet“, im Fuß Ausrichter, Datum, Unterschrift.
+- `GET /api/turnier/{id}/meldung.csv`: alle, die weitergehen, mit Vorleistung, Weitermeldung und Stand. Die höhere Meisterschaft liest sie in W2 wie eine Teilnehmerliste ein, die Ringe werden Vorleistung. Damit ist der erste Schritt der Meldekette (04 Nr. 3) gemacht.
+
+Offen nach Phase E:
+- Bau und alle Tests auf dem Rechner des Anwenders.
+- Der alte CSV-Export (Apollon-Spalten) bleibt unverändert, die Weitermeldung steht nur in der neuen Meldedatei.
+- Zusammenführen mehrerer unterer Meisterschaften geht über mehrfachen Import in W2. Eine eigene Ansicht der Meldekette (Nr. 3) fehlt noch.
+- Klassenmodell der nächsten Meisterschaft (Funktionslandkarte 18.2) nicht gebaut (Nr. 44).
+- Vorleistung lässt sich in W2 ändern, aber nicht leeren.
+- Die Limitzahlen in W8 werden nicht protokolliert.

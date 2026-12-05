@@ -18,6 +18,13 @@ Doppelklick auf "Apollon Neu". Es öffnet sich ein schwarzes Fenster und danach 
 Das schwarze Fenster offen lassen. Es zeigt auch die Adresse für die Tablets.
 Fenster schließen beendet Apollon Neu.
 
+Laptop und Tablets
+------------------
+Die Turnierleitung (Turnier anlegen, Teilnehmer, Scheibenplan, Zettel, Drucken, Finale, Abschluss)
+geht nur am Laptop, auf dem Apollon Neu läuft.
+Handys und Tablets im WLAN können nur Ergebnisse eingeben und den Monitor anzeigen.
+Die Adresse für Fernseher oder Beamer steht in Apollon Neu auf der Seite Turniertag unter Monitor.
+
 Neue Version
 ------------
 Das neue ZIP entpacken und wieder installieren.cmd doppelklicken.
@@ -27,6 +34,7 @@ Wo liegen die Daten?
 --------------------
 C:\Benutzer\<Ihr Name>\ApollonNeu\daten
 Eine Sicherung gibt es auch in Apollon Neu unter Abschluss, "Sicherung herunterladen".
+Wird ein Turnier gelöscht, bleibt sein Änderungsprotokoll als PDF im Unterordner protokolle.
 
 Entfernen
 ---------

@@ -93,7 +93,7 @@ Danach optional: Vereinsmannschaften automatisch bilden.
 
 ## W7 Finale
 
-Nur bei Halle und im Freien. Finalbaum je Klasse (4, 8, 16, 32) nach der Finaltabelle im Anhang der SpO, einschließlich Scheibenzuordnung. Setzung aus der Qualifikation. Die Größe kommt aus W6 (größte passende nach Teilnehmerzahl, vom Büro änderbar). Bei 2 oder 3 Schützen fragt W6, ob mit Freilos geschossen wird. Fehlende Plätze ergeben Freilose. Verlierer einer Runde werden nach ihrem Quali-Platz sortiert (Viertelfinale Platz 5 bis 8). Matchzettel drucken. Ersetzt das separate Final Apollon.
+Nur bei Halle und im Freien. Finalbaum je Klasse (4, 8, 16, 32) nach der Finaltabelle im Anhang der SpO, einschließlich Scheibenzuordnung. Setzung aus der Qualifikation. Die Größe kommt aus W6 (größte passende nach Teilnehmerzahl, vom Büro änderbar). Bei 2 oder 3 Schützen fragt W6, ob mit Freilos geschossen wird. Fehlende Plätze ergeben Freilose. Verlierer einer Runde werden nach ihrem Quali-Platz sortiert (Viertelfinale Platz 5 bis 8). Finalzettel als PDF je Runde, ein Blatt je Match, auf Papier zwei Exemplare (07 D2). Ersetzt das separate Final Apollon.
 
 | Wettbewerb | Format (SpO) | Eingabe je Passe |
 |---|---|---|

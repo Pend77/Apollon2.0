@@ -23,7 +23,17 @@ public record Wettkampfvorgabe(int entfernungMeter, Auflage auflage, int pfeileG
         LAS_VEGAS("Las-Vegas-Dreifachauflage"),
         CM122("122-cm-Auflage"),
         CM80_SPOTS("80-cm-Spots"),
-        CM80_6RING("80-cm-6-Ring-Auflage");
+        CM80_6RING("80-cm-6-Ring-Auflage"),
+        /** DFBV 6.6.5: Vollscheibe 40 cm, 5 bis 1. */
+        IFAA_VOLL("Vollscheibe"),
+        /** DFBV 6.6.5: Spotscheibe mit 5 Spots zu 16 cm, 5 und 4. */
+        IFAA_SPOT("Spotscheibe"),
+        /** DFBV 6.6.10 und 6.6.11: Feldauflagen 20 und 35 cm. */
+        IFAA_FELD("Feldauflagen 20 und 35 cm"),
+        /** DFBV 6.6.10.5: Schüler auf 35 und 50 cm. */
+        IFAA_FELD_SCHUELER("Feldauflagen 35 und 50 cm"),
+        /** DFBV 6.6.11.9: 35er Spotauflage, 5 und 4. */
+        IFAA_SPOT_35("35er Spotauflage");
 
         private final String bezeichnung;
 

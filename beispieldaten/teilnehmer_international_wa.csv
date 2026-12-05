@@ -1,0 +1,241 @@
+Vorname;Nachname;Verein;Bogen;Geschlecht;Geburtsdatum;Passnummer;Nation
+Tim;Becker;SV Beispielhausen 1921;Recurve;m;06.07.1992;GER-500001;GER
+Simon;Berger;BS Zürich;Recurve;m;13.07.2001;SUI-500002;SUI
+Leon;Vogel;ASD Arcieri Roma;Recurve;m;03.04.2004;ITA-500003;ITA
+Uwe;Herrmann;Archers Gent;Recurve;m;22.09.1998;BEL-500004;BEL
+Niklas;Fischer;KS Łucznik Kraków;Recurve;m;19.08.2003;POL-500005;POL
+Wolfgang;Mayer;Archers of Leeds;Recurve;m;10.03.1985;GBR-500006;GBR
+Felix;Maier;BK Göteborg;Recurve;m;10.09.1983;SWE-500007;SWE
+Horst;Braun;SG Probenheim;Recurve;m;12.06.1999;GER-500008;GER
+Lea;Huber;KS Łucznik Kraków;Recurve;w;28.08.1999;POL-500009;POL
+Nina;Huber;Archers of Leeds;Recurve;w;06.06.1984;GBR-500010;GBR
+Sophie;Winkler;BK Göteborg;Recurve;w;08.07.1995;SWE-500011;SWE
+Emilia;Winkler;Bogenclub Testdorf;Recurve;w;04.06.1986;GER-500012;GER
+Melanie;Wagner;BS Zürich;Recurve;w;24.02.1993;SUI-500013;SUI
+Paula;Ludwig;ASD Arcieri Roma;Recurve;w;25.05.1981;ITA-500014;ITA
+Nicole;Richter;Archers Gent;Recurve;w;05.11.1985;BEL-500015;BEL
+Karin;Hartmann;KS Łucznik Kraków;Recurve;w;04.03.1998;POL-500016;POL
+Bernd;Fischer;BS Zürich;Recurve;m;24.09.1972;SUI-500017;SUI
+Horst;Huber;ASD Arcieri Roma;Recurve;m;22.10.1963;ITA-500018;ITA
+Tim;Köhler;Archers Gent;Recurve;m;06.03.1959;BEL-500019;BEL
+Andreas;Fischer;KS Łucznik Kraków;Recurve;m;03.06.1962;POL-500020;POL
+Bernd;Winkler;Archers of Leeds;Recurve;m;10.04.1963;GBR-500021;GBR
+Simon;Koch;BK Göteborg;Recurve;m;13.02.1959;SWE-500022;SWE
+Daniel;Lange;Bogenclub Testdorf;Recurve;m;04.09.1967;GER-500023;GER
+Uwe;Hofmann;Bogenschützen Bern;Recurve;m;17.05.1955;SUI-500024;SUI
+Marie;Becker;Archers of Leeds;Recurve;w;10.03.1965;GBR-500025;GBR
+Susanne;Jung;BK Göteborg;Recurve;w;12.01.1956;SWE-500026;SWE
+Lea;Hartmann;SG Probenheim;Recurve;w;15.12.1975;GER-500027;GER
+Birgit;Lorenz;BS Zürich;Recurve;w;16.09.1971;SUI-500028;SUI
+Anna;Kraus;Arco Club Torino;Recurve;w;07.03.1956;ITA-500029;ITA
+Laura;Weber;Archers Gent;Recurve;w;12.07.1956;BEL-500030;BEL
+Sandra;Simon;KS Łucznik Kraków;Recurve;w;08.03.1957;POL-500031;POL
+Nicole;Winkler;Archers of Leeds;Recurve;w;16.12.1972;GBR-500032;GBR
+Ben;Weber;ASD Arcieri Roma;Recurve;m;07.04.2008;ITA-500033;ITA
+Noah;Jäger;Archers Gent;Recurve;m;28.05.2008;BEL-500034;BEL
+Moritz;Lange;KS Łucznik Kraków;Recurve;m;02.01.2008;POL-500035;POL
+Finn;Braun;Archers of Leeds;Recurve;m;02.11.2007;GBR-500036;GBR
+Klaus;Friedrich;BK Göteborg;Recurve;m;27.03.2007;SWE-500037;SWE
+Lukas;Peters;Bogenclub Testdorf;Recurve;m;05.12.2007;GER-500038;GER
+Andreas;Schneider;BS Zürich;Recurve;m;09.02.2007;SUI-500039;SUI
+Rainer;Jung;ASD Arcieri Roma;Recurve;m;05.02.2008;ITA-500040;ITA
+Martina;Weiß;BK Göteborg;Recurve;w;03.10.2008;SWE-500041;SWE
+Katharina;Bauer;BSV Musterstadt;Recurve;w;23.12.2008;GER-500042;GER
+Karin;Hofmann;Bogenschützen Bern;Recurve;w;26.03.2007;SUI-500043;SUI
+Andrea;Kraus;Arco Club Torino;Recurve;w;04.08.2007;ITA-500044;ITA
+Karin;Lange;Archers Gent;Recurve;w;11.09.2007;BEL-500045;BEL
+Sophie;Weber;KS Łucznik Kraków;Recurve;w;10.10.2007;POL-500046;POL
+Sarah;Walter;Archers of Leeds;Recurve;w;09.02.2007;GBR-500047;GBR
+Paula;Wolf;BK Göteborg;Recurve;w;24.08.2008;SWE-500048;SWE
+Dieter;Zimmermann;Archers Gent;Recurve;m;27.09.2010;BEL-500049;BEL
+Bernd;Keller;KS Łucznik Kraków;Recurve;m;02.04.2010;POL-500050;POL
+Andreas;Jung;Archers of Leeds;Recurve;m;04.11.2010;GBR-500051;GBR
+Rainer;Böhm;BK Göteborg;Recurve;m;21.09.2010;SWE-500052;SWE
+Thomas;Köhler;BSV Musterstadt;Recurve;m;11.12.2010;GER-500053;GER
+Rainer;Franke;Bogenschützen Bern;Recurve;m;28.07.2010;SUI-500054;SUI
+Noah;Hoffmann;Arco Club Torino;Recurve;m;04.12.2010;ITA-500055;ITA
+Jürgen;Köhler;Archers Gent;Recurve;m;18.06.2010;BEL-500056;BEL
+Nina;Schulz;Bogenclub Testdorf;Recurve;w;17.01.2010;GER-500057;GER
+Katharina;König;Bogenschützen Bern;Recurve;w;19.12.2010;SUI-500058;SUI
+Petra;Meier;ASD Arcieri Roma;Recurve;w;04.11.2010;ITA-500059;ITA
+Anna;Winter;Archers Gent;Recurve;w;16.05.2010;BEL-500060;BEL
+Emilia;Köhler;KS Łucznik Kraków;Recurve;w;28.05.2010;POL-500061;POL
+Lena;Walter;Archers of Leeds;Recurve;w;22.06.2010;GBR-500062;GBR
+Clara;Scholz;BK Göteborg;Recurve;w;04.10.2010;SWE-500063;SWE
+Karin;Fuchs;SV Beispielhausen 1921;Recurve;w;08.01.2010;GER-500064;GER
+Stefan;Günther;KS Łucznik Kraków;Recurve;m;07.01.2013;POL-500065;POL
+Michael;Weber;Archers of Leeds;Recurve;m;04.05.2013;GBR-500066;GBR
+Peter;Schröder;BK Göteborg;Recurve;m;01.08.2013;SWE-500067;SWE
+Andreas;Lehmann;SV Beispielhausen 1921;Recurve;m;13.06.2013;GER-500068;GER
+Jan;Becker;Bogenschützen Bern;Recurve;m;01.02.2013;SUI-500069;SUI
+Sebastian;Beck;ASD Arcieri Roma;Recurve;m;16.01.2013;ITA-500070;ITA
+Lukas;Schmidt;Archers Gent;Recurve;m;07.12.2013;BEL-500071;BEL
+Horst;Bauer;KS Łucznik Kraków;Recurve;m;05.08.2013;POL-500072;POL
+Melanie;Wolf;BS Zürich;Recurve;w;10.03.2013;SUI-500073;SUI
+Sabine;Walter;Arco Club Torino;Recurve;w;05.06.2013;ITA-500074;ITA
+Paula;Koch;Archers Gent;Recurve;w;19.04.2013;BEL-500075;BEL
+Lena;Müller;KS Łucznik Kraków;Recurve;w;24.05.2013;POL-500076;POL
+Sandra;Weber;Archers of Leeds;Recurve;w;11.10.2013;GBR-500077;GBR
+Johanna;Keller;BK Göteborg;Recurve;w;25.07.2013;SWE-500078;SWE
+Sarah;Herrmann;SG Probenheim;Recurve;w;27.12.2013;GER-500079;GER
+Heike;Winter;BS Zürich;Recurve;w;19.08.2013;SUI-500080;SUI
+Niklas;Winkler;Archers of Leeds;Compound;m;04.03.1987;GBR-500081;GBR
+Felix;Simon;BK Göteborg;Compound;m;27.12.1984;SWE-500082;SWE
+Thomas;Jung;BSV Musterstadt;Compound;m;02.01.1999;GER-500083;GER
+Felix;Krause;BS Zürich;Compound;m;19.05.1991;SUI-500084;SUI
+David;Lang;Arco Club Torino;Compound;m;11.08.1999;ITA-500085;ITA
+Felix;Winter;Archers Gent;Compound;m;19.04.1994;BEL-500086;BEL
+Niklas;König;KS Łucznik Kraków;Compound;m;10.02.1991;POL-500087;POL
+Simon;Böhm;Archers of Leeds;Compound;m;13.10.1990;GBR-500088;GBR
+Sandra;Hoffmann;Arco Club Torino;Compound;w;09.12.1986;ITA-500089;ITA
+Lisa;Zimmermann;Archers Gent;Compound;w;11.12.1996;BEL-500090;BEL
+Martina;Becker;KS Łucznik Kraków;Compound;w;10.04.1992;POL-500091;POL
+Birgit;Mayer;Archers of Leeds;Compound;w;14.11.1984;GBR-500092;GBR
+Jana;Scholz;BK Göteborg;Compound;w;07.02.1984;SWE-500093;SWE
+Mia;Hahn;BSV Musterstadt;Compound;w;25.11.1993;GER-500094;GER
+Marie;Frank;BS Zürich;Compound;w;01.06.1992;SUI-500095;SUI
+Andrea;Schwarz;ASD Arcieri Roma;Compound;w;24.02.1990;ITA-500096;ITA
+Bernd;Wagner;BK Göteborg;Compound;m;21.11.1962;SWE-500097;SWE
+Uwe;Keller;Bogenclub Testdorf;Compound;m;13.09.1961;GER-500098;GER
+Michael;Neumann;Bogenschützen Bern;Compound;m;17.07.1970;SUI-500099;SUI
+Andreas;Sommer;Arco Club Torino;Compound;m;27.03.1964;ITA-500100;ITA
+Horst;Scholz;Archers Gent;Compound;m;25.01.1967;BEL-500101;BEL
+Simon;Maier;KS Łucznik Kraków;Compound;m;07.03.1956;POL-500102;POL
+Horst;Zimmermann;Archers of Leeds;Compound;m;04.04.1957;GBR-500103;GBR
+Dieter;Otto;BK Göteborg;Compound;m;03.08.1975;SWE-500104;SWE
+Lea;Köhler;Archers Gent;Compound;w;04.10.1963;BEL-500105;BEL
+Emilia;Böhm;KS Łucznik Kraków;Compound;w;12.09.1970;POL-500106;POL
+Andrea;Krüger;Archers of Leeds;Compound;w;07.06.1971;GBR-500107;GBR
+Andrea;Böhm;BK Göteborg;Compound;w;13.03.1960;SWE-500108;SWE
+Johanna;Richter;BSV Musterstadt;Compound;w;04.06.1974;GER-500109;GER
+Emma;Beck;Bogenschützen Bern;Compound;w;16.08.1959;SUI-500110;SUI
+Monika;Schwarz;Arco Club Torino;Compound;w;03.03.1968;ITA-500111;ITA
+Sandra;Köhler;Archers Gent;Compound;w;09.04.1958;BEL-500112;BEL
+Simon;Fuchs;SG Probenheim;Compound;m;25.05.2008;GER-500113;GER
+Felix;Jung;BS Zürich;Compound;m;19.09.2008;SUI-500114;SUI
+Thomas;Kraus;ASD Arcieri Roma;Compound;m;05.11.2008;ITA-500115;ITA
+Tim;Meier;Archers Gent;Compound;m;22.07.2007;BEL-500116;BEL
+Ben;Lang;KS Łucznik Kraków;Compound;m;24.05.2008;POL-500117;POL
+Thomas;Schmidt;Archers of Leeds;Compound;m;12.04.2007;GBR-500118;GBR
+Tobias;Kaiser;BK Göteborg;Compound;m;13.09.2008;SWE-500119;SWE
+David;Günther;SG Probenheim;Compound;m;14.01.2007;GER-500120;GER
+Petra;Wolf;KS Łucznik Kraków;Compound;w;12.11.2007;POL-500121;POL
+Martina;Kaiser;Archers of Leeds;Compound;w;27.07.2007;GBR-500122;GBR
+Lina;Wolf;BK Göteborg;Compound;w;14.01.2007;SWE-500123;SWE
+Melanie;Koch;BSV Musterstadt;Compound;w;11.01.2007;GER-500124;GER
+Julia;Herrmann;Bogenschützen Bern;Compound;w;11.08.2007;SUI-500125;SUI
+Marie;Köhler;Arco Club Torino;Compound;w;21.01.2007;ITA-500126;ITA
+Hannah;Schmidt;Archers Gent;Compound;w;11.01.2008;BEL-500127;BEL
+Nicole;Walter;KS Łucznik Kraków;Compound;w;17.11.2008;POL-500128;POL
+Klaus;Schneider;BS Zürich;Compound;m;13.10.2010;SUI-500129;SUI
+Niklas;Keller;ASD Arcieri Roma;Compound;m;17.02.2010;ITA-500130;ITA
+Niklas;Jung;Archers Gent;Compound;m;11.05.2010;BEL-500131;BEL
+David;Müller;KS Łucznik Kraków;Compound;m;10.05.2010;POL-500132;POL
+Finn;Hartmann;Archers of Leeds;Compound;m;21.08.2010;GBR-500133;GBR
+Stefan;Schmidt;BK Göteborg;Compound;m;11.05.2010;SWE-500134;SWE
+Daniel;Zimmermann;BSV Musterstadt;Compound;m;22.03.2010;GER-500135;GER
+Felix;Herrmann;BS Zürich;Compound;m;21.10.2010;SUI-500136;SUI
+Anna;Hoffmann;Archers of Leeds;Compound;w;04.06.2010;GBR-500137;GBR
+Andrea;Ludwig;BK Göteborg;Compound;w;13.09.2010;SWE-500138;SWE
+Nina;Wagner;SV Beispielhausen 1921;Compound;w;04.08.2010;GER-500139;GER
+Greta;Berger;BS Zürich;Compound;w;14.11.2010;SUI-500140;SUI
+Lina;Hahn;ASD Arcieri Roma;Compound;w;02.04.2010;ITA-500141;ITA
+Christina;König;Archers Gent;Compound;w;11.10.2010;BEL-500142;BEL
+Hannah;Meyer;KS Łucznik Kraków;Compound;w;14.05.2010;POL-500143;POL
+Sabine;Günther;Archers of Leeds;Compound;w;23.11.2010;GBR-500144;GBR
+Jürgen;Schäfer;ASD Arcieri Roma;Compound;m;26.04.2013;ITA-500145;ITA
+Florian;Schuster;Archers Gent;Compound;m;15.03.2013;BEL-500146;BEL
+Moritz;Klein;KS Łucznik Kraków;Compound;m;09.04.2013;POL-500147;POL
+Wolfgang;Günther;Archers of Leeds;Compound;m;02.05.2013;GBR-500148;GBR
+Noah;Köhler;BK Göteborg;Compound;m;06.11.2013;SWE-500149;SWE
+Niklas;Schulz;Bogenclub Testdorf;Compound;m;08.05.2013;GER-500150;GER
+Christian;Weber;Bogenschützen Bern;Compound;m;02.08.2013;SUI-500151;SUI
+Rainer;Kraus;Arco Club Torino;Compound;m;20.02.2013;ITA-500152;ITA
+Lea;Schmid;BK Göteborg;Compound;w;19.02.2013;SWE-500153;SWE
+Lisa;Köhler;SV Beispielhausen 1921;Compound;w;27.10.2013;GER-500154;GER
+Lina;Keller;BS Zürich;Compound;w;08.01.2013;SUI-500155;SUI
+Karin;Köhler;Arco Club Torino;Compound;w;12.01.2013;ITA-500156;ITA
+Nicole;Fuchs;Archers Gent;Compound;w;18.01.2013;BEL-500157;BEL
+Hannah;Scholz;KS Łucznik Kraków;Compound;w;20.04.2013;POL-500158;POL
+Sarah;Schwarz;Archers of Leeds;Compound;w;07.02.2013;GBR-500159;GBR
+Emma;Simon;BK Göteborg;Compound;w;12.12.2013;SWE-500160;SWE
+Horst;Köhler;Archers Gent;Barebow;m;14.10.1983;BEL-500161;BEL
+Rainer;Schmitt;KS Łucznik Kraków;Barebow;m;21.10.1988;POL-500162;POL
+Sebastian;Möller;Archers of Leeds;Barebow;m;09.04.1999;GBR-500163;GBR
+Ben;Krause;BK Göteborg;Barebow;m;11.01.1989;SWE-500164;SWE
+Michael;Schulz;SG Probenheim;Barebow;m;08.12.2001;GER-500165;GER
+Markus;Krüger;BS Zürich;Barebow;m;03.04.1993;SUI-500166;SUI
+Max;Hoffmann;Arco Club Torino;Barebow;m;25.11.1994;ITA-500167;ITA
+Dieter;Hofmann;Archers Gent;Barebow;m;02.08.1985;BEL-500168;BEL
+Nicole;Albrecht;Bogenclub Testdorf;Barebow;w;25.07.1988;GER-500169;GER
+Birgit;Richter;Bogenschützen Bern;Barebow;w;20.03.2002;SUI-500170;SUI
+Nicole;Becker;Arco Club Torino;Barebow;w;27.04.1994;ITA-500171;ITA
+Hannah;Kraus;Archers Gent;Barebow;w;26.06.1983;BEL-500172;BEL
+Sabine;Köhler;KS Łucznik Kraków;Barebow;w;18.12.1980;POL-500173;POL
+Lena;Zimmermann;Archers of Leeds;Barebow;w;06.11.2003;GBR-500174;GBR
+Katharina;Hartmann;BK Göteborg;Barebow;w;11.07.1990;SWE-500175;SWE
+Nina;Meier;Bogenclub Testdorf;Barebow;w;11.03.1989;GER-500176;GER
+Tobias;Bauer;KS Łucznik Kraków;Barebow;m;23.02.1955;POL-500177;POL
+Michael;Richter;Archers of Leeds;Barebow;m;07.05.1973;GBR-500178;GBR
+Max;Koch;BK Göteborg;Barebow;m;26.06.1963;SWE-500179;SWE
+Jürgen;Scholz;SV Beispielhausen 1921;Barebow;m;23.04.1975;GER-500180;GER
+Christian;Schwarz;Bogenschützen Bern;Barebow;m;24.12.1975;SUI-500181;SUI
+Max;Böhm;Arco Club Torino;Barebow;m;10.08.1970;ITA-500182;ITA
+Matthias;Hahn;Archers Gent;Barebow;m;06.03.1957;BEL-500183;BEL
+Matthias;Schwarz;KS Łucznik Kraków;Barebow;m;10.09.1960;POL-500184;POL
+Greta;Wagner;BS Zürich;Barebow;w;09.01.1961;SUI-500185;SUI
+Martina;Peters;Arco Club Torino;Barebow;w;02.10.1962;ITA-500186;ITA
+Katharina;Scholz;Archers Gent;Barebow;w;11.06.1972;BEL-500187;BEL
+Sandra;Beck;KS Łucznik Kraków;Barebow;w;12.05.1972;POL-500188;POL
+Nina;Schulze;Archers of Leeds;Barebow;w;08.11.1972;GBR-500189;GBR
+Lena;Böhm;BK Göteborg;Barebow;w;10.07.1958;SWE-500190;SWE
+Petra;Hoffmann;SV Beispielhausen 1921;Barebow;w;15.01.1960;GER-500191;GER
+Martina;Hahn;Bogenschützen Bern;Barebow;w;13.05.1967;SUI-500192;SUI
+Paul;Mayer;Archers of Leeds;Barebow;m;27.08.2007;GBR-500193;GBR
+Sebastian;Köhler;BK Göteborg;Barebow;m;20.02.2008;SWE-500194;SWE
+Stefan;Vogel;BSV Musterstadt;Barebow;m;09.06.2008;GER-500195;GER
+Matthias;Schäfer;BS Zürich;Barebow;m;08.06.2007;SUI-500196;SUI
+Elias;Friedrich;Arco Club Torino;Barebow;m;19.06.2008;ITA-500197;ITA
+Noah;Wolf;Archers Gent;Barebow;m;25.11.2007;BEL-500198;BEL
+Uwe;Fischer;KS Łucznik Kraków;Barebow;m;07.04.2007;POL-500199;POL
+Elias;Schulz;Archers of Leeds;Barebow;m;09.06.2008;GBR-500200;GBR
+Petra;Peters;ASD Arcieri Roma;Barebow;w;03.09.2007;ITA-500201;ITA
+Martina;Mayer;Archers Gent;Barebow;w;01.04.2007;BEL-500202;BEL
+Greta;Keller;KS Łucznik Kraków;Barebow;w;19.03.2007;POL-500203;POL
+Jana;Mayer;Archers of Leeds;Barebow;w;11.07.2008;GBR-500204;GBR
+Paula;Winter;BK Göteborg;Barebow;w;01.01.2008;SWE-500205;SWE
+Petra;Bauer;SV Beispielhausen 1921;Barebow;w;21.03.2007;GER-500206;GER
+Emma;Albrecht;Bogenschützen Bern;Barebow;w;21.07.2007;SUI-500207;SUI
+Paula;Lange;ASD Arcieri Roma;Barebow;w;13.11.2008;ITA-500208;ITA
+Michael;Sommer;BK Göteborg;Barebow;m;24.07.2010;SWE-500209;SWE
+Leon;Schulze;Bogenclub Testdorf;Barebow;m;16.01.2010;GER-500210;GER
+Noah;Vogel;BS Zürich;Barebow;m;05.08.2010;SUI-500211;SUI
+Matthias;Möller;ASD Arcieri Roma;Barebow;m;22.07.2010;ITA-500212;ITA
+Uwe;Simon;Archers Gent;Barebow;m;09.04.2010;BEL-500213;BEL
+Florian;Kraus;KS Łucznik Kraków;Barebow;m;24.03.2010;POL-500214;POL
+Simon;Meier;Archers of Leeds;Barebow;m;18.11.2010;GBR-500215;GBR
+Rainer;Lehmann;BK Göteborg;Barebow;m;14.05.2010;SWE-500216;SWE
+Nina;König;Archers Gent;Barebow;w;19.03.2010;BEL-500217;BEL
+Claudia;Meier;KS Łucznik Kraków;Barebow;w;09.01.2010;POL-500218;POL
+Nicole;Schulze;Archers of Leeds;Barebow;w;22.11.2010;GBR-500219;GBR
+Lisa;Schmidt;BK Göteborg;Barebow;w;03.01.2010;SWE-500220;SWE
+Johanna;Friedrich;SV Beispielhausen 1921;Barebow;w;28.01.2010;GER-500221;GER
+Katharina;Weber;BS Zürich;Barebow;w;24.02.2010;SUI-500222;SUI
+Lina;Winkler;ASD Arcieri Roma;Barebow;w;11.02.2010;ITA-500223;ITA
+Monika;Schmitt;Archers Gent;Barebow;w;10.06.2010;BEL-500224;BEL
+Ben;Roth;Bogenclub Testdorf;Barebow;m;18.09.2013;GER-500225;GER
+Jürgen;Krüger;Bogenschützen Bern;Barebow;m;16.05.2013;SUI-500226;SUI
+Dieter;Bauer;Arco Club Torino;Barebow;m;24.11.2013;ITA-500227;ITA
+Michael;Keller;Archers Gent;Barebow;m;02.02.2013;BEL-500228;BEL
+Max;Schröder;KS Łucznik Kraków;Barebow;m;01.02.2013;POL-500229;POL
+Christian;Otto;Archers of Leeds;Barebow;m;11.03.2013;GBR-500230;GBR
+Florian;Sommer;BK Göteborg;Barebow;m;19.05.2013;SWE-500231;SWE
+Noah;Huber;SG Probenheim;Barebow;m;11.03.2013;GER-500232;GER
+Jana;Schmitt;KS Łucznik Kraków;Barebow;w;27.04.2013;POL-500233;POL
+Martina;Meier;Archers of Leeds;Barebow;w;16.12.2013;GBR-500234;GBR
+Karin;Otto;BK Göteborg;Barebow;w;19.05.2013;SWE-500235;SWE
+Emma;Lang;BSV Musterstadt;Barebow;w;01.10.2013;GER-500236;GER
+Ursula;Meier;BS Zürich;Barebow;w;03.02.2013;SUI-500237;SUI
+Christina;Neumann;ASD Arcieri Roma;Barebow;w;13.06.2013;ITA-500238;ITA
+Katharina;Jung;Archers Gent;Barebow;w;21.06.2013;BEL-500239;BEL
+Heike;Hartmann;KS Łucznik Kraków;Barebow;w;28.04.2013;POL-500240;POL

@@ -13,6 +13,8 @@ export interface Seitendaten {
   setz: number | null;
   /** Namen der Mitglieder bei Mannschaft und Mixed. */
   mitglieder: string[];
+  /** Land nach IOC bei internationalen Turnieren (07 C5), sonst null. */
+  nation?: string | null;
 }
 
 export interface MatchDaten {
@@ -34,6 +36,96 @@ export interface MatchDaten {
   /** Pfeile im Stechen je Teammitglied. */
   stechenA: number[];
   stechenB: number[];
+  /** Passen bzw. Ziele dieses Matches (Feld und 3D: 4 in den Finalrunden). */
+  maxPassen?: number;
+  /** Höchste Ringzahl einer Passe bzw. eines Ziels. */
+  maxProPasse?: number;
+  /** Status nach Zettel und Unterschriften (07 D3). */
+  zettel: Matchstatus;
+  /** Der Status als Wort, z. B. „vorläufig“ oder „Unterschrift fehlt“. */
+  zettelText: string;
+  /** PFEILE oder SUMMEN („Nur Summen“). */
+  erfassung: 'PFEILE' | 'SUMMEN';
+  /** Warum das Match noch nicht beginnen darf, sonst null. */
+  freigabe: string | null;
+  /** Seite A kommt aus einem amtlichen Match. Nur dann steht ihr Name auf dem Finalzettel. */
+  aFest: boolean;
+  bFest: boolean;
+  unterschriftA: boolean;
+  unterschriftB: boolean;
+  unterschriftSchreiber: boolean;
+  /** Hinweis für das Büro, z. B. der Zettel ergibt einen anderen Sieger als das Tablet. */
+  zettelHinweis: string | null;
+  /** Der Zettel ändert den Sieger, das nächste Match hat aber schon begonnen. Das Büro entscheidet. */
+  siegerStrittig: boolean;
+}
+
+export type Matchstatus = 'OFFEN' | 'LAEUFT' | 'VORLAEUFIG' | 'ZETTEL_ERFASST' | 'AMTLICH' | 'BEANSTANDET';
+
+/** Was Tablet und Zettelmaske zu einem Match bekommen (07 D3). */
+export interface MatchEingabe {
+  id: number;
+  turnier: string;
+  klasse: string;
+  runde: string;
+  scheibe: number | null;
+  a: Seitendaten | null;
+  b: Seitendaten | null;
+  /** „Satz“, „Passe“, „Ziel“ oder „Stand“. */
+  wort: string;
+  pfeileJeSatz: number;
+  /** Höchstens so viele Sätze bzw. Passen. */
+  saetze: number;
+  satzsystem: boolean;
+  stechenPfeile: number;
+  werteA: string[];
+  werteB: string[];
+  saetzeA: string[][];
+  saetzeB: string[][];
+  stechenA: string[];
+  stechenB: string[];
+  naeher: Seite | null;
+  summenA: number[];
+  summenB: number[];
+  /** Satzpunkte oder laufende Summe nach jedem Satz, z. B. „4 : 2“. */
+  standJeSatz: string[];
+  punkteA: number;
+  punkteB: number;
+  status: 'LAEUFT' | 'STECHEN_NOETIG' | 'ENTSCHIEDEN';
+  sieger: Seite | null;
+  weitererSatz: boolean;
+  stechenNoetig: boolean;
+  zettel: Matchstatus;
+  zettelText: string;
+  /** Warum hier nichts eingegeben werden kann, sonst null. */
+  gesperrt: string | null;
+  version: number;
+}
+
+/** Zettelmaske im Büro. Die Pfeile des Tablets kommen erst nach dem blinden Abtippen. */
+export interface ZettelDaten {
+  eingabe: MatchEingabe;
+  erfasst: boolean;
+  tabletA: string[][];
+  tabletB: string[][];
+  tabletStechenA: string[];
+  tabletStechenB: string[];
+  abweichungen: string[];
+  unterschriftA: boolean;
+  unterschriftB: boolean;
+  unterschriftSchreiber: boolean;
+  beanstandet: boolean;
+  hinweis: string | null;
+  nurSummen: boolean;
+}
+
+/** Pfeile eines Matches, wie Tablet und Zettelmaske sie schicken. */
+export interface MatchPfeile {
+  saetzeA: string[][];
+  saetzeB: string[][];
+  stechenA: string[];
+  stechenB: string[];
+  naeher: Seite | null;
 }
 
 export interface KlassenFinale {
@@ -50,9 +142,12 @@ export interface KlassenFinale {
   nichtBereit: string | null;
   /** Ein Ergebnis wurde nach Stechen oder Los geändert. */
   hinweis: string | null;
-  runden: { runde: number; name: string; matches: MatchDaten[] }[];
+  /** zettelBereit: alle Matches davor sind amtlich, erst dann gibt es die Finalzettel dieser Runde mit Namen. */
+  runden: { runde: number; name: string; matches: MatchDaten[]; zettelBereit: boolean }[];
   platzierung: { platz: number; name: string; verein: string | null }[];
   fertig: boolean;
+  /** Feld und 3D (World Archery): eine Passe ist ein Ziel. */
+  parcours?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -75,5 +170,43 @@ export class FinaleApi {
          stechenA: number[] | null = null, stechenB: number[] | null = null): Observable<KlassenFinale[]> {
     return this.http.put<KlassenFinale[]>(`/api/turnier/${turnier}/finale/match/${match.id}`,
       { passenA, passenB, stechenSieger, stechenA, stechenB, version: match.version });
+  }
+
+
+  // ---- Finals Pfeil für Pfeil (07 D3)
+
+  /** Tablet: ein Match lesen. */
+  tablet(turnier: number, match: number): Observable<MatchEingabe> {
+    return this.http.get<MatchEingabe>(`/api/turnier/${turnier}/eingabe/finale/${match}`);
+  }
+
+  /** Tablet: alle Pfeile des Matches speichern. */
+  tabletSpeichern(turnier: number, match: number, pfeile: MatchPfeile, version: number): Observable<MatchEingabe> {
+    return this.http.put<MatchEingabe>(`/api/turnier/${turnier}/eingabe/finale/${match}`, { ...pfeile, version });
+  }
+
+  zettel(turnier: number, match: number): Observable<ZettelDaten> {
+    return this.http.get<ZettelDaten>(`/api/turnier/${turnier}/finale/match/${match}/zettel`);
+  }
+
+  zettelSpeichern(turnier: number, match: number, pfeile: MatchPfeile, version: number): Observable<ZettelDaten> {
+    return this.http.put<ZettelDaten>(`/api/turnier/${turnier}/finale/match/${match}/zettel`, { ...pfeile, version });
+  }
+
+  unterschriften(turnier: number, match: number, a: boolean, b: boolean, schreiber: boolean): Observable<ZettelDaten> {
+    return this.http.put<ZettelDaten>(`/api/turnier/${turnier}/finale/match/${match}/unterschriften`, { a, b, schreiber });
+  }
+
+  beanstanden(turnier: number, match: number, ja: boolean): Observable<ZettelDaten> {
+    return this.http.post<ZettelDaten>(`/api/turnier/${turnier}/finale/match/${match}/beanstanden`, null, { params: { ja } });
+  }
+
+  neuErfassen(turnier: number, match: number): Observable<ZettelDaten> {
+    return this.http.post<ZettelDaten>(`/api/turnier/${turnier}/finale/match/${match}/zettel/neu`, null);
+  }
+
+  /** Strittiges Match: Wer kommt weiter? Der Server fragt nach der Begründung. */
+  siegerEntscheiden(turnier: number, match: number, sieger: Seite): Observable<KlassenFinale[]> {
+    return this.http.post<KlassenFinale[]>(`/api/turnier/${turnier}/finale/match/${match}/sieger`, { sieger });
   }
 }

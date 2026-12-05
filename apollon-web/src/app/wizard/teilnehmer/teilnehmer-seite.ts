@@ -3,7 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { fehlertext } from '../../api/turnier-api';
-import { TeilnehmerApi, TeilnehmerListe, TeilnehmerZeile } from '../../api/teilnehmer-api';
+import { Nation, TeilnehmerApi, TeilnehmerListe, TeilnehmerZeile } from '../../api/teilnehmer-api';
+import { Flagge } from '../../shared/flagge';
 import { DateiImport } from './datei-import';
 import { Mannschaften } from './mannschaften';
 import { NeuEingeben } from './neu-eingeben';
@@ -14,7 +15,7 @@ type Einstieg = 'neu' | 'stamm' | 'datei';
 /** Wizard 2 "Teilnehmer erfassen" (docs/02_Wizards.md W2). */
 @Component({
   selector: 'app-teilnehmer-seite',
-  imports: [RouterLink, NeuEingeben, StammUebernehmen, DateiImport, Mannschaften, Info],
+  imports: [RouterLink, NeuEingeben, StammUebernehmen, DateiImport, Mannschaften, Info, Flagge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './teilnehmer-seite.html',
 })
@@ -31,6 +32,8 @@ export class TeilnehmerSeite {
   protected readonly filter = signal('');
   protected readonly klassenFilter = signal<number | null>(null);
   protected readonly bearbeitet = signal<TeilnehmerZeile | null>(null);
+  /** Länder für die Auswahl, erst geladen, wenn das Turnier international ist (07 C5). */
+  protected readonly nationen = signal<Nation[]>([]);
 
   protected readonly gefiltert = computed(() => {
     const l = this.liste();
@@ -57,6 +60,7 @@ export class TeilnehmerSeite {
   protected async laden(): Promise<void> {
     try {
       this.liste.set(await firstValueFrom(this.api.liste(this.turnier())));
+      if (this.liste()?.international && !this.nationen().length) this.nationen.set(await firstValueFrom(this.api.nationen()));
       this.fehler.set(null);
     } catch (e) {
       this.fehler.set(fehlertext(e));
@@ -75,6 +79,10 @@ export class TeilnehmerSeite {
         verein: aenderung.verein !== undefined ? aenderung.verein : undefined,
         abmeldungEinzel: aenderung.abmeldungEinzel,
         abmeldungMannschaft: aenderung.abmeldungMannschaft,
+        gaststarter: aenderung.gaststarter,
+        weitermeldung: aenderung.weitermeldung ?? undefined,
+        vorleistung: aenderung.vorleistung ?? undefined,
+        nation: aenderung.nation !== undefined ? (aenderung.nation ?? '') : undefined,
         auflage: aenderung.auflage,
       }));
       this.bearbeitet.set({ ...neu, mannschaft: t.mannschaft });

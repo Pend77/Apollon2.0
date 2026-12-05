@@ -1,6 +1,5 @@
 package de.apollon.server.api;
 
-import de.apollon.domain.model.Bogenart;
 import de.apollon.domain.model.Geschlecht;
 import de.apollon.server.stamm.Schuetze;
 import de.apollon.server.stamm.SchuetzeRepository;
@@ -32,7 +31,7 @@ class StammController {
     }
 
     record SchuetzeTreffer(long id, String vorname, String nachname, String verein, Geschlecht geschlecht,
-                           LocalDate geburtsdatum, Bogenart bogen, LocalDate zuletztAm) {
+                           LocalDate geburtsdatum, String bogen, LocalDate zuletztAm) {
     }
 
     /** Alle Wörter müssen in Vorname, Nachname oder Verein vorkommen. */

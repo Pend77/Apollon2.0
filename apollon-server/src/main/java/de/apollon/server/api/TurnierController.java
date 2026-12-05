@@ -48,7 +48,7 @@ class TurnierController {
     @Transactional(readOnly = true)
     Ablauf ablauf(@PathVariable long id) {
         Turnier t = laden(id);
-        Ablaufleiste a = Ablaufleiste.berechne(t.getTyp(), t.isFinale(), fortschritt(t));
+        Ablaufleiste a = Ablaufleiste.berechne(t.runde().finaleMoeglich(), t.isFinale(), fortschritt(t));
         return new Ablauf(TurnierDaten.von(t),
                 a.stationen().stream().map(e -> new StationDaten(e.station().nummer(), e.station().name(),
                         e.station().titel(), e.ampel())).toList(),

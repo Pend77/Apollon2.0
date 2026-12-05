@@ -4,7 +4,9 @@ package de.apollon.domain.finale;
 public enum Wettbewerb {
     EINZEL(""),
     MANNSCHAFT("Mannschaft"),
-    MIXED("Mixed");
+    MIXED("Mixed"),
+    /** DBSV Feld, Wald, FeWa und 3D: ein Finale über alle Bogenklassen (WKO 7.5). */
+    GESAMT("aller Bogenklassen");
 
     private final String bezeichnung;
 

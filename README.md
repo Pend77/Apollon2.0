@@ -12,10 +12,12 @@ Offline-Anwendung mit Spring Boot und Angular. Bedienung über Wizards, auch fü
 | `docs/03_Architektur.md` | Betriebsbild, Module, Technikentscheidungen, Datenmodell | Entwurf |
 | `docs/04_Offene_Fragen.md` | Entscheidungen und daraus folgende Aufgaben | alle Fragen am 03.12.2026 entschieden |
 | `docs/05_SpO_Regeln.md` | Alle für Apollon relevanten Regeln der SpO 2027 mit Fundstellen | Referenz |
-| `docs/06_Umsetzung_Review.md` | Anweisungen zur Umsetzung der Reviews gegen die SpO | Aufgaben 1 bis 7 erledigt, 8 bis 12 offen |
-| `apollon-domain/` | Fachkern ohne Framework: Klassen, Plausibilität, Rangliste nach SpO-Gleichstandsregeln, Stechen, Los per Zufall für die Setzliste, Mannschaften, Finalmatches und Finaltabelle nach SpO-Anhang, Entfernung und Auflage je Klasse, Scheibenplan, Umgruppieren Feld, CSV-Export nach Vorlage, QR-Kodierer | kompiliert, 107 Tests grün |
-| `apollon-server/` | Spring Boot: H2-Datei-DB, Flyway V1 bis V14, alle Wizard-APIs, Zettelkontrolle, Monitor, CSV-Export, Vollsicherung, Löschen, QR-Codes, Einzel-, Mannschafts- und Mixed-Finale | kompiliert, 57 Tests grün |
-| `apollon-web/` | Angular: Startseite, Ablaufleiste, Wizards W1 bis W8, Helfer-Eingabe, Monitor, Druckansichten | 19 Tests grün |
+| `docs/06_Umsetzung_Review.md` | Anweisungen zur Umsetzung der Reviews gegen die SpO | Aufgaben 1 bis 12 erledigt |
+| `docs/07_Neue_Anforderungen.md` | Neue Anforderungen vom 04.12.2026 als Aufgaben in den Phasen A bis J | A1, A2 und Phase B erledigt, A3 Entwurf wartet auf Freigabe, Phasen C und D erledigt, Phase E gebaut (Tests auf dem Rechner noch offen) |
+| `docs/08_Regelwerke.md` | Regeln von World Archery, DBSV und IFAA (DFBV) mit Fundstellen | Referenz |
+| `apollon-domain/` | Fachkern ohne Framework: Klassen, Plausibilität, Rangliste nach SpO-Gleichstandsregeln, Stechen, Los per Zufall für die Setzliste, Mannschaften, Finalmatches und Finaltabelle nach SpO-Anhang, Entfernung und Auflage je Klasse, Scheibenplan, Umgruppieren Feld, CSV-Export nach Vorlage, QR-Kodierer, Begründungspflicht und Prüfkette des Änderungsprotokolls, Regelwerke DSB, WA, DBSV und IFAA, Ansicht des Monitors, Status und Aushangfrist der Papierzettel, Aufbau der Finalzettel | kompiliert, 198 Tests grün |
+| `apollon-server/` | Spring Boot: H2-Datei-DB, Flyway V1 bis V27, alle Wizard-APIs, Zettelkontrolle mit Papierzettel als führendem Ergebnis, Monitor, CSV-Export, Vollsicherung, Löschen, QR-Codes, Einzel-, Mannschafts- und Mixed-Finale, Ergebnisliste, Änderungsprotokoll und Finalzettel als PDF mit OpenPDF, Änderungshistorie mit Prüfsummen, Monitor mit Server-Sent Events | kompiliert, 119 Tests grün |
+| `apollon-web/` | Angular: Startseite, Ablaufleiste, Wizards W1 bis W8, Helfer-Eingabe, Monitor, Druckansichten, Änderungsprotokoll, Begründungsdialog, Monitor mit Vorlauf, Countdown, Positionswechsel, ruhigem Laufen und Laufleiste, Landesflaggen, Zugriff nur am Laptop | 50 Tests grün |
 
 ## Starten
 
@@ -95,7 +97,9 @@ Erledigt (06_Umsetzung_Review Aufgaben 2 bis 7):
 
 ### Sicherheit: Turnierleitung nur am Laptop
 
-Bisher kann jedes Gerät im WLAN alles aufrufen, auch die Wizards. Ziel:
+Umgesetzt (`web/Zugriffsschutz`, Test `ZugriffsschutzTest`). Laptop ist der Rechner, auf dem der Server läuft, egal ob über `localhost` oder seine eigene Adresse im WLAN. Andere Geräte bekommen bei allen übrigen APIs 403 mit dem Text „Das geht nur am Laptop der Turnierleitung.“ Die Oberfläche fragt `/api/system/zugriff` und schickt Tablets von der Startseite in die Eingabe, auf anderen Seiten der Turnierleitung zeigt sie `/nur-laptop`. Beim Entwickeln mit `ng serve` kommt alles über den Proxy von localhost und gilt als Laptop.
+
+Regeln:
 
 - Die Turnierleitung (Startseite, alle Wizards unter `/turnier/**`, Drucksachen unter `/druck/**`, Sicherung, Löschen und alle zugehörigen APIs) ist nur vom Laptop selbst erreichbar (`localhost` bzw. `127.0.0.1`).
 - Aus dem WLAN erreichbar sind nur:
@@ -108,15 +112,33 @@ Bisher kann jedes Gerät im WLAN alles aufrufen, auch die Wizards. Ziel:
 
 ### Design
 
+- Entwurf fertig (07_Neue_Anforderungen A3): Designsystem im Stil von Apple in `apollon-web/src/design.css` mit Bausteinen in `src/app/design`. Zum Anschauen `/entwurf` öffnen (Startseite, Turnier mit Ablaufleiste, Wizard-Schritt, Tablet-Eingabe, Monitor, Bausteine, hell und dunkel, Laptop und Tablet).
+- Offen zu A3: Freigabe durch den Anwender. Danach alle Seiten umstellen, `styles.css` auf die neuen Token zurückführen und die Seite `/entwurf` entfernen.
 - Einheitliche Abstände, Schriftgrößen und Knöpfe in allen Wizards, Darstellung auf Tablet und Handy, Druckansichten.
 - Wappen einbinden, wahlweise von Verein, Kreis, Bezirk und Landesverband (Startseite, Monitor, Drucksachen, Urkunden).
 
+### Regelwerke (07_Neue_Anforderungen Phase B)
+
+Stand je Aufgabe in `docs/fortschritt.md`.
+
+- Erledigt B1: Regelwerk als Begriff im Fachkern (`domain/regelwerk`), der Server fragt alle Regeln über `Regelwerksdefinition`. Bisher nur DSB.
+- Erledigt B2: Runden, Bogenklassen und Altersgruppen als Daten. Turnier und Klasse speichern Regelwerk, Runde, Bogenklasse und Altersgruppe als Schlüssel (V19). W1 und W2 arbeiten mit den Schlüsseln.
+- Erledigt B3: Wertung und Gleichstand allgemein über die Rundenvorgabe. Zähler nach der Gleichstandsregel des Regelwerks, bis zu drei (V20). Eingabe „Treffer nach Pfeil“ mit Zonentabelle, K.O.-Runde in W6.
+- Erledigt B4: World Archery mit 18 m, 72 Pfeilen, 1440 Runde (frei), Feld und 3D. Klassen nach dem Jahr des Geburtstags, Kürzel wie `RU18W`, Pflöcke im Feld und 3D, Finale bis 104 mit Freilosen, Feld- und 3D-Finale über Ziele.
+- Erledigt B5: DBSV mit 144er, 720er, 900er, Halle, Feld, Wald, FeWa und 3D. Vorgaben je Durchgang (FeWa), Klasseneröffnung in W3, Finale im Parcours über alle Bogenklassen nach Bogenfaktor, Einspruchsfrist auf der Ergebnisliste, Mannschaften nach Altersstufe.
+- Erledigt B6: IFAA nach der DFBV-Sportordnung mit Halle, Flint, Feld, Jagd, Tierbild, 3D Drei-Pfeil, Hunter, Doppelhunter, Field Hunter mixed und International. Alter am ersten Wettkampftag, ältere Klasse wählbar, Entfernungen in Yards, Gleichstand nach Treffern, Mixed Mannschaft mit Multiplikator und Limit für den Meistertitel im Fachkern, Kennzeichen Gaststarter.
+- Erledigt B7: W1 fragt zuerst nach dem Regelwerk, dann nach der Runde. Klassen, Finalgrößen, Mannschaftsregel und Sportjahr kommen mit dem Regelwerk vom Server. Höhermeldung nur beim DSB, ältere Klasse bei DBSV und IFAA je Start.
+
 ### Weitere Bausteine (aus 04_Offene_Fragen)
 
-- Drucksachen als PDF mit OpenPDF (Nr. 16, freigegeben).
+- Erledigt (07_Neue_Anforderungen A1): Der Server erzeugt PDF mit OpenPDF, die Schrift Liberation Sans ist eingebettet. Bausteine in `server/pdf` (Kopf, Fußzeile mit Seite x von y, Tabellen, QR-Code als Vektor). Bisher nur die Ergebnisliste (`/api/turnier/{id}/pdf/ERGEBNISLISTE`, Knopf in der Druckansicht).
+- Erledigt (07_Neue_Anforderungen A2): Änderungshistorie ab dem ersten Ergebnis mit Prüfsummenkette, Seite „Änderungen“ in W8 mit Filter nach Art und Schütze und als PDF. Beim Drucken der Ergebnisliste fragt Apollon nach dem Aushang, danach brauchen Korrekturen eine Begründung, nach dem Abschluss zusätzlich eine Bestätigung. Beim Löschen eines Turniers bleibt das Protokoll als PDF im Datenordner.
+- Offen zu A2: Änderungen am Schützenstamm außerhalb eines Turniers werden nicht protokolliert. Das Löschen des letzten Eintrags direkt in der Datenbank erkennt die Prüfkette nicht.
+- Offen: die übrigen Drucksachen als PDF, jeweils in der Aufgabe, die sie braucht (Rekordliste F3). Erledigt: Finalzettel (D2) als PDF aus W7, Gemeldetenliste (E3) als PDF aus W8.
+- Gebaut (07 Phase E, Tests auf dem Rechner noch offen): Weitermeldung nur nach Ringen mit Verzicht je Start (W2, W8), Limitrechner der höheren Meisterschaft in W3 Schritt 1 (Vorleistung, Scheiben nach Anteil, Grenzfall, Abmelden unter dem Limit), Limitzahlen in W8 pflegen und aus CSV oder Excel einlesen (Apache POI), Gemeldetenliste als PDF und Meldedatei `meldung.csv`. Einzelheiten und Annahmen in `docs/fortschritt.md`.
 - Urkunden und Startkarten nach den Berichten der `Apollon_11_4.mdb` (Nr. 4).
 - Import der `.mdb` mit allen Turnieren über Jackcess (Nr. 6).
-- Meldekette Kreis, Bezirk, Land, DSB mit Qualifikationsringzahl je Klasse, ersetzt Apollon Quali (Nr. 3).
+- Meldekette Kreis, Bezirk, Land, DSB mit Qualifikationsringzahl je Klasse, ersetzt Apollon Quali (Nr. 3). Teilweise: Meldedatei, Import mit Vorleistung und Limitrechner gibt es seit Phase E. Es fehlt eine eigene Ansicht, die mehrere untere Meisterschaften zusammenführt.
 
 ## Nächste Schritte
 

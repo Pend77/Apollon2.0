@@ -1,17 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { AbschlussApi, Ergebnisse } from '../../api/abschluss-api';
+import { AbschlussApi, Ergebnisse, Meldezeile } from '../../api/abschluss-api';
 import { fehlertext } from '../../api/turnier-api';
 import { Info } from '../shared/info';
 import { ergebnisHtml } from './ergebnis-html';
+import { Limitzahlen } from './limitzahlen';
 
 type Art = 'EINZEL' | 'MANNSCHAFT';
 
 /** Wizard 8 "Abschluss" (docs/02_Wizards.md W8). */
 @Component({
   selector: 'app-abschluss-seite',
-  imports: [RouterLink, Info],
+  imports: [RouterLink, Info, Limitzahlen],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './abschluss-seite.html',
 })
@@ -71,6 +72,21 @@ export class AbschlussSeite {
     URL.revokeObjectURL(a.href);
   }
 
+  protected async neuLaden(): Promise<void> {
+    await this.laden(this.turnier(), this.durchgang());
+  }
+
+  /** Verzicht auf die Weitermeldung umschalten (07 E1). Der Begründungsdialog kommt bei Bedarf vom Interceptor. */
+  protected async weitermeldung(z: Meldezeile, ja: boolean): Promise<void> {
+    try {
+      await firstValueFrom(this.api.weitermeldung(this.turnier(), z.teilnehmerId, ja ? 'JA' : 'NEIN'));
+      await this.laden(this.turnier(), this.durchgang());
+    } catch (e) {
+      this.fehler.set(fehlertext(e));
+      await this.laden(this.turnier(), this.durchgang());
+    }
+  }
+
   protected async abschliessen(ja: boolean): Promise<void> {
     if (ja && this.fehlend() && !confirm(`Es fehlen noch ${this.fehlend()} Ergebnisse. Trotzdem abschließen?`)) return;
     try {
@@ -83,14 +99,20 @@ export class AbschlussSeite {
 
   protected async loeschen(): Promise<void> {
     const name = this.e()?.turnier ?? '';
-    if (!confirm(`Soll das Turnier "${name}" endgültig gelöscht werden? Alle Teilnahmen, Ergebnisse und Finals dieses Turniers gehen verloren. Die Schützen bleiben im Schützenstamm. Vorher am besten eine Sicherung herunterladen.`)) return;
-    if (!confirm('Wirklich löschen? Das lässt sich nicht rückgängig machen.')) return;
     try {
-      await firstValueFrom(this.api.loeschen(this.turnier()));
+      const { ordner } = await firstValueFrom(this.api.protokollordner(this.turnier()));
+      if (!confirm(`Soll das Turnier "${name}" endgültig gelöscht werden? Alle Teilnahmen, Ergebnisse und Finals dieses Turniers gehen verloren. Die Schützen bleiben im Schützenstamm. Vorher am besten eine Sicherung herunterladen.\n\nDas Änderungsprotokoll wird vorher als PDF-Datei im Ordner ${ordner} gespeichert.`)) return;
+      if (!confirm('Wirklich löschen? Das lässt sich nicht rückgängig machen.')) return;
+      const { protokoll } = await firstValueFrom(this.api.loeschen(this.turnier()));
+      if (protokoll) alert(`Das Turnier ist gelöscht. Das Änderungsprotokoll liegt hier:\n${protokoll}`);
       await this.router.navigate(['/']);
     } catch (e) {
       this.fehler.set(fehlertext(e));
     }
+  }
+
+  protected vermerk(zeitpunkt: string): string {
+    return new Date(zeitpunkt).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
   }
 
   protected wert(ev: Event): string {

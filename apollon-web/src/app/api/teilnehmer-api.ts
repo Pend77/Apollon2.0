@@ -39,11 +39,26 @@ export interface TeilnehmerZeile {
   hoehergemeldet: string | null;
   /** Altersklassen, in die der Schütze höher gemeldet werden kann. */
   hoehermeldungWahl: { wert: string; text: string }[];
+  /** Gaststarter erscheinen markiert in der Ergebnisliste (DFBV 6.10.2). */
+  gaststarter: boolean;
+  /** Land nach IOC (07 C5), am Schützen gespeichert. */
+  nation: string | null;
+  flagge: string | null;
+  /** Weitermeldung an die nächste Meisterschaft (07 E1), null = nicht gefragt, zählt wie Ja. */
+  weitermeldung: Weitermeldungswunsch | null;
+  /** Ringe aus der unteren Meisterschaft für den Limitrechner (04 Nr. 42). */
+  vorleistung: number | null;
+  /** Abgemeldet, weil die Vorleistung unter dem Limit liegt (04 Nr. 45). */
+  unterLimit: boolean;
 }
+
+export type Weitermeldungswunsch = 'JA' | 'NEIN';
 
 /** Kurznamen der Auflagen wie auf dem Platz. */
 export const AUFLAGE_TEXT: Record<string, string> = {
   CM40: '40er', DREIFACH_VERTIKAL: 'Spot', LAS_VEGAS: 'Las Vegas', CM60: '60-cm-Auflage', CM80: '80-cm-Auflage',
+  IFAA_VOLL: 'Vollscheibe', IFAA_SPOT: 'Spotscheibe', IFAA_FELD: 'Feldauflage', IFAA_FELD_SCHUELER: 'Feldauflage Schüler',
+  IFAA_SPOT_35: '35er Spot',
 };
 
 export interface KlassenZaehler {
@@ -72,6 +87,9 @@ export interface TeilnehmerListe {
   durchgaenge: number;
   meisterschaft: boolean;
   sportjahr: number;
+  international?: boolean;
+  /** W2 fragt nach der Weitermeldung (Meisterschaft unterhalb der DM, nicht beim DFBV, 07 E1). */
+  weitermeldungFragen?: boolean;
 }
 
 export interface Angaben {
@@ -88,6 +106,18 @@ export interface Angaben {
   abmeldungEinzel?: boolean;
   abmeldungMannschaft?: boolean;
   auflage?: string | null;
+  gaststarter?: boolean;
+  /** Land nach IOC, leer löscht (07 C5). */
+  nation?: string | null;
+  weitermeldung?: Weitermeldungswunsch | null;
+  vorleistung?: number | null;
+}
+
+/** Ein Land zur Auswahl (07 C5). */
+export interface Nation {
+  ioc: string;
+  iso: string | null;
+  name: string;
 }
 
 export interface Klassenvorschlag {
@@ -120,6 +150,11 @@ export interface ImportZeile {
 @Injectable({ providedIn: 'root' })
 export class TeilnehmerApi {
   private readonly http = inject(HttpClient);
+
+  /** Länder für die Auswahl, nach Name sortiert (07 C5). */
+  nationen(): Observable<Nation[]> {
+    return this.http.get<Nation[]>('/api/nationen');
+  }
 
   liste(turnier: number): Observable<TeilnehmerListe> {
     return this.http.get<TeilnehmerListe>(`/api/turnier/${turnier}/teilnehmer`);

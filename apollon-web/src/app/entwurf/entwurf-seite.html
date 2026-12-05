@@ -1,0 +1,387 @@
+<div class="ds" [attr.data-thema]="themaAttr()" style="min-height: 100vh">
+  <div class="ds-entwurf-leiste" role="toolbar" aria-label="Entwurf ansehen">
+    <strong class="ds-ueberschrift">Entwurf Design</strong>
+    <ds-segment [optionen]="ansichten" [(wert)]="ansicht" beschriftung="Welche Seite?" />
+    <span class="ds-raum"></span>
+    <ds-segment [optionen]="themen" [(wert)]="thema" beschriftung="Hell oder dunkel?" />
+    <ds-segment [optionen]="breiten" [(wert)]="breite" beschriftung="Welches Gerät?" />
+  </div>
+
+  <div class="ds-entwurf-rahmen" [class.tablet]="breite() === 'tablet'">
+    @switch (ansicht()) {
+
+      <!-- ===== Startseite ===== -->
+      @case ('start') {
+        <div class="ds-seite">
+          <div class="ds-reihe" style="margin-bottom: 32px">
+            <span class="ds-wappen gross" aria-hidden="true"><span class="ds-icon i-wappen"></span></span>
+            <div>
+              <p class="ds-unterzeile">BSC Nordheide</p>
+              <h1 class="ds-grosser-titel">Welches Turnier soll es sein?</h1>
+            </div>
+          </div>
+
+          <div class="ds-karte betont ds-stapel" style="margin-bottom: 32px">
+            <div>
+              <h2 class="ds-titel-2">Neues Turnier</h2>
+              <p class="ds-unterzeile">Der Wizard fragt Schritt für Schritt alles Nötige ab.</p>
+            </div>
+            <div><button type="button" class="ds-knopf gefuellt gross"><span class="ds-icon i-plus" aria-hidden="true"></span>Neues Turnier anlegen</button></div>
+          </div>
+
+          <section class="ds-gruppe">
+            <h2 class="ds-gruppe-titel">Laufende Turniere</h2>
+            <ul class="ds-liste mit-icon">
+              <li>
+                <button type="button" class="ds-zeile" (click)="ansicht.set('turnier')">
+                  <span class="ds-zeile-icon"><span class="ds-icon i-turniertag" aria-hidden="true"></span></span>
+                  <span class="ds-zeile-text">
+                    <span class="ds-ueberschrift">Kreismeisterschaft Halle 2027</span>
+                    <span class="ds-unterzeile">Halle, 16.01.2027, Lindenau</span>
+                  </span>
+                  <ds-ring ampel="GELB" [erledigt]="37" [gesamt]="48" text="37 von 48 Ergebnissen" />
+                  <span class="ds-icon i-weiter" aria-hidden="true"></span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="ds-zeile" (click)="ansicht.set('turnier')">
+                  <span class="ds-zeile-icon"><span class="ds-icon i-teilnehmer" aria-hidden="true"></span></span>
+                  <span class="ds-zeile-text">
+                    <span class="ds-ueberschrift">Vereinsmeisterschaft</span>
+                    <span class="ds-unterzeile">Halle, 06.02.2027, Nordheide</span>
+                  </span>
+                  <ds-ring ampel="GELB" text="begonnen" />
+                  <span class="ds-icon i-weiter" aria-hidden="true"></span>
+                </button>
+              </li>
+            </ul>
+          </section>
+
+          <section class="ds-gruppe">
+            <h2 class="ds-gruppe-titel">Abgeschlossen</h2>
+            <ul class="ds-liste">
+              <li>
+                <div class="ds-zeile">
+                  <span class="ds-zeile-text">
+                    <span class="ds-ueberschrift">Herbstturnier 2026</span>
+                    <span class="ds-unterzeile">Freien, 12.09.2026, Altenbruch</span>
+                  </span>
+                  <span class="ds-plakette gruen">abgeschlossen</span>
+                  <button type="button" class="ds-knopf gefahr">Löschen</button>
+                </div>
+              </li>
+            </ul>
+            <p class="ds-gruppe-fuss">Beim Löschen bleiben Schützen und Vereine im Stamm.</p>
+          </section>
+        </div>
+      }
+
+      <!-- ===== Turnier mit Ablaufleiste ===== -->
+      @case ('turnier') {
+        <ng-container *ngTemplateOutlet="rahmen; context: { $implicit: 0 }" />
+      }
+
+      <!-- ===== Wizard-Schritt ===== -->
+      @case ('wizard') {
+        <ng-container *ngTemplateOutlet="rahmen; context: { $implicit: 1 }" />
+      }
+
+      <!-- ===== Tablet-Eingabe ===== -->
+      @case ('eingabe') {
+        <div class="ds-seite" style="max-width: 1100px; padding-bottom: 0">
+          <div class="ds-eingabe-kopf">
+            <span class="ds-scheibennummer" aria-label="Scheibe 7">7</span>
+            <div class="ds-raum">
+              <h1 class="ds-titel" style="margin: 0">Scheibe 7</h1>
+              <p class="ds-unterzeile">1. Startgruppe, 2. Durchgang</p>
+            </div>
+            <div class="ds-reihe">
+              <button type="button" class="ds-knopf getoent rund" aria-label="Vorige Passe"><span class="ds-icon i-zurueck"></span></button>
+              <span class="ds-ueberschrift">Passe 3 von 10</span>
+              <button type="button" class="ds-knopf getoent rund" aria-label="Nächste Passe"><span class="ds-icon i-weiter"></span></button>
+            </div>
+          </div>
+
+          <div class="ds-schuetzen" style="margin-top: 24px">
+            @for (s of schuetzen(); track s.pos; let si = $index) {
+              <section class="ds-schuetze" [class.aktiv]="cursor().s === si" [attr.aria-label]="'Position ' + s.pos + ', ' + s.name">
+                <div class="ds-schuetze-kopf">
+                  <span class="ds-pos">{{ s.pos }}</span>
+                  <div class="ds-zeile-text">
+                    <span class="ds-ueberschrift">{{ s.name }}</span>
+                    <span class="ds-fussnote">{{ s.klasse }}</span>
+                  </div>
+                </div>
+                <div class="ds-pfeile">
+                  @for (w of s.pfeile; track $index; let p = $index) {
+                    <button type="button" [class]="'ds-pfeil ring-' + farbe(w)" [class.cursor]="cursor().s === si && cursor().p === p"
+                            [attr.aria-label]="s.name + ' Pfeil ' + (p + 1) + (w ? ', ' + w : ', leer')"
+                            (click)="cursor.set({ s: si, p: p })">{{ w ?? '' }}</button>
+                  }
+                  <span class="ds-pfeil-summe">{{ summe(s) }}</span>
+                </div>
+                <div class="ds-schuetze-fuss">
+                  <span class="ds-fussnote">Ringe bisher</span>
+                  <strong>{{ s.bisher + summe(s) }}</strong>
+                </div>
+              </section>
+            }
+          </div>
+
+          <div class="ds-tastatur" role="group" aria-label="Pfeilwert">
+            @for (t of tasten; track t) {
+              <button type="button" [class]="'ds-taste ring-' + farbe(t)" (click)="tippen(t)">{{ t }}</button>
+            }
+            <button type="button" class="ds-taste ring-neutral" aria-label="Pfeil löschen" (click)="loeschen()">
+              <span class="ds-icon i-loeschen" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="ds-knopf gefuellt" style="grid-column: span 6; min-height: 60px">Passe speichern</button>
+          </div>
+        </div>
+      }
+
+      <!-- ===== Monitor ===== -->
+      @case ('monitor') {
+        <div class="ds ds-monitor">
+          <header class="ds-monitor-kopf">
+            <span class="ds-wappen gross" aria-hidden="true"><span class="ds-icon i-wappen"></span></span>
+            <div>
+              <h1>Kreismeisterschaft Halle 2027</h1>
+              <p>1. Startgruppe, Zwischenstand</p>
+            </div>
+            <div class="ds-monitor-uhr">
+              <strong>10:42</strong>
+              37 von 48 Ergebnissen
+              <div class="ds-monitor-fortschritt"><span style="width: 77%"></span></div>
+            </div>
+          </header>
+          <div class="ds-monitor-klassen">
+            @for (k of monitor; track k.klasse) {
+              <section class="ds-monitor-klasse">
+                <h2>{{ k.klasse }}</h2>
+                <table>
+                  <tbody>
+                    @for (z of k.zeilen; track z.name; let i = $index) {
+                      <tr [class.offen]="!z.platz" [class.podest]="z.platz && z.platz <= 3" [style.animation-delay.ms]="i * 80">
+                        <td class="rang">{{ z.platz ?? '' }}</td>
+                        <td class="name">{{ z.name }}<small>{{ z.verein }}</small></td>
+                        <td class="zahl">{{ z.d.join(' + ') }}</td>
+                        <td class="summe">{{ z.summe }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </section>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- ===== Bausteine ===== -->
+      @case ('bausteine') {
+        <div class="ds-seite" style="max-width: 1040px">
+          <h1 class="ds-grosser-titel">Bausteine</h1>
+          <p class="ds-unterzeile" style="margin-bottom: 32px">Alle Teile, aus denen die Seiten nach der Freigabe gebaut werden.</p>
+
+          <div class="ds-muster">
+            <section class="ds-karte ds-stapel">
+              <h2 class="ds-ueberschrift">Knöpfe</h2>
+              <div class="ds-reihe">
+                <button type="button" class="ds-knopf gefuellt">Gefüllt</button>
+                <button type="button" class="ds-knopf getoent">Getönt</button>
+                <button type="button" class="ds-knopf schlicht">Schlicht</button>
+              </div>
+              <div class="ds-reihe">
+                <button type="button" class="ds-knopf gefuellt" disabled>Gesperrt</button>
+                <button type="button" class="ds-knopf gefahr">Löschen</button>
+              </div>
+            </section>
+
+            <section class="ds-karte ds-stapel">
+              <h2 class="ds-ueberschrift">Segmentsteuerung</h2>
+              <ds-segment [optionen]="musterSegmente" [(wert)]="musterSegment" beschriftung="Welcher Wettbewerb?" />
+              <p class="ds-fussnote">Mit Tab hinein, mit den Pfeiltasten wählen.</p>
+            </section>
+
+            <section class="ds-karte ds-stapel">
+              <h2 class="ds-ueberschrift">Fortschrittsring</h2>
+              <div class="ds-reihe">
+                <ds-ring ampel="GRAU" [groesse]="40" text="noch nicht dran" />
+                <ds-ring ampel="GELB" [erledigt]="12" [gesamt]="48" [groesse]="40" text="12 von 48" />
+                <ds-ring ampel="GELB" [groesse]="40" text="begonnen" />
+                <ds-ring ampel="GELB" [erledigt]="44" [gesamt]="48" [groesse]="40" text="44 von 48" />
+                <ds-ring ampel="GRUEN" [groesse]="40" text="erledigt" />
+              </div>
+              <p class="ds-fussnote">Ersetzt die Ampelpunkte. Voll und grün mit Haken heißt erledigt.</p>
+            </section>
+
+            <section class="ds-karte ds-stapel">
+              <h2 class="ds-ueberschrift">Blatt</h2>
+              <div><button type="button" class="ds-knopf getoent" (click)="blattOffen.set(true)">Blatt öffnen</button></div>
+              <p class="ds-fussnote">Am Laptop in der Mitte, auf dem Tablet von unten. Escape schließt.</p>
+            </section>
+
+            <section class="ds-karte ds-stapel">
+              <h2 class="ds-ueberschrift">Hinweise</h2>
+              <div class="ds-hinweis"><span class="ds-icon i-info" aria-hidden="true"></span><span>Die Ergebnisliste der 1. Startgruppe hängt aus.</span></div>
+              <div class="ds-hinweis fehler" role="alert"><span class="ds-icon i-info" aria-hidden="true"></span><span>Bei Scheibe 4 fehlen noch zwei Ergebnisse.</span></div>
+            </section>
+
+            <section class="ds-karte ds-stapel">
+              <h2 class="ds-ueberschrift">Schriftgrößen</h2>
+              <p class="ds-grosser-titel" style="margin: 0">Großer Titel</p>
+              <p class="ds-titel" style="margin: 0">Titel</p>
+              <p class="ds-titel-2" style="margin: 0">Titel 2</p>
+              <p class="ds-ueberschrift">Überschrift</p>
+              <p style="margin: 0">Fließtext</p>
+              <p class="ds-fussnote">Fußnote</p>
+            </section>
+          </div>
+
+          <section class="ds-gruppe" style="margin-top: 32px">
+            <h2 class="ds-gruppe-titel">Gruppierte Liste mit Schalter</h2>
+            <ul class="ds-liste">
+              <li><div class="ds-zeile"><span class="ds-zeile-text">Rekorde prüfen?</span><ds-schalter [(an)]="musterSchalter" beschriftung="Rekorde prüfen?" /></div></li>
+              <li><div class="ds-zeile"><span class="ds-zeile-text">Startgeld</span><span class="ds-zeile-wert">12,00 €</span></div></li>
+              <li><button type="button" class="ds-zeile"><span class="ds-zeile-text">Klassen</span><span class="ds-zeile-wert">14 gewählt</span><span class="ds-icon i-weiter" aria-hidden="true"></span></button></li>
+            </ul>
+          </section>
+
+          <section class="ds-gruppe">
+            <h2 class="ds-gruppe-titel">Icons (eigene SVG-Dateien)</h2>
+            <div class="ds-karte ds-reihe" style="gap: 24px">
+              @for (i of ['turnier','teilnehmer','scheibenplan','drucken','turniertag','gleichstand','finale','abschluss','monitor','plus','info','haken','loeschen','wappen']; track i) {
+                <span class="ds-stapel" style="align-items: center; gap: 4px">
+                  <span [class]="'ds-icon i-' + i" style="width: 28px; height: 28px" aria-hidden="true"></span>
+                  <span class="ds-fussnote">{{ i }}</span>
+                </span>
+              }
+            </div>
+          </section>
+
+          <ds-blatt titel="Warum wird das geändert?" [(offen)]="blattOffen">
+            <p class="ds-unterzeile" style="margin: 0">Die Ergebnisliste der 1. Startgruppe hängt schon aus.</p>
+            <textarea class="ds-eingabe" rows="3" style="padding: 12px 16px" aria-label="Begründung"></textarea>
+            <button type="button" class="ds-knopf gefuellt breit" (click)="blattOffen.set(false)">Ändern</button>
+          </ds-blatt>
+        </div>
+      }
+    }
+  </div>
+</div>
+
+<!-- Programmrahmen eines Turniers: Seitenleiste am Laptop, Tab-Leiste am Tablet. 0 = Übersicht, 1 = Wizard-Schritt -->
+<ng-template #rahmen let-art>
+  <div class="ds-app">
+    <div class="ds-app-raster">
+      <nav class="ds-seitenleiste" aria-label="Ablauf des Turniers">
+        <button type="button" class="ds-marke" (click)="ansicht.set('start')">
+          <span class="ds-wappen" aria-hidden="true"><span class="ds-icon i-wappen"></span></span>
+          <span><strong>Kreismeisterschaft</strong><span class="ds-fussnote">Halle, 16.01.2027</span></span>
+        </button>
+        @for (s of stationen; track s.nummer) {
+          <button type="button" class="ds-station" [class.vorgeschlagen]="s === naechste"
+             [attr.aria-current]="(art === 1 ? s.nummer === 1 : false) ? 'page' : null"
+             (click)="ansicht.set(s.nummer === 1 ? 'wizard' : 'turnier')">
+            <ds-ring [ampel]="s.ampel" [erledigt]="s.erledigt ?? null" [gesamt]="s.gesamt ?? null" [text]="s.status" />
+            <span class="ds-station-text">
+              <span class="ds-station-titel">{{ s.titel }}</span>
+              <span class="ds-station-status">{{ s === naechste ? 'Als Nächstes' : s.status }}</span>
+            </span>
+          </button>
+        }
+      </nav>
+
+      <div class="ds-inhalt">
+        @if (art === 0) {
+          <div class="ds-seite">
+            <p class="ds-unterzeile">Halle, 16.01.2027, Lindenau</p>
+            <h1 class="ds-grosser-titel">Kreismeisterschaft Halle 2027</h1>
+
+            <div class="ds-karte betont ds-stapel" style="margin: 24px 0 32px">
+              <p class="ds-unterzeile">Als Nächstes</p>
+              <h2 class="ds-titel" style="margin: 0">Ergebnisse am Turniertag erfassen</h2>
+              <p class="ds-unterzeile">Noch 11 von 48 Ergebnissen fehlen. Danach geht es mit den Gleichständen weiter.</p>
+              <div class="ds-reihe">
+                <button type="button" class="ds-knopf gefuellt gross">Weiter zum Turniertag</button>
+              </div>
+            </div>
+
+            <section class="ds-gruppe">
+              <h2 class="ds-gruppe-titel">Heute</h2>
+              <ul class="ds-liste mit-icon">
+                <li>
+                  <button type="button" class="ds-zeile" (click)="ansicht.set('monitor')">
+                    <span class="ds-zeile-icon"><span class="ds-icon i-monitor" aria-hidden="true"></span></span>
+                    <span class="ds-zeile-text">Live-Ergebnisse zeigen</span>
+                    <span class="ds-icon i-weiter" aria-hidden="true"></span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="ds-zeile" (click)="ansicht.set('eingabe')">
+                    <span class="ds-zeile-icon"><span class="ds-icon i-turniertag" aria-hidden="true"></span></span>
+                    <span class="ds-zeile-text">Wie sieht die Eingabe auf dem Tablet aus?</span>
+                    <span class="ds-icon i-weiter" aria-hidden="true"></span>
+                  </button>
+                </li>
+              </ul>
+            </section>
+          </div>
+        } @else {
+          <div class="ds-seite">
+            <div class="ds-reihe" style="margin-bottom: 24px">
+              <span class="ds-fussnote">Turnier anlegen</span>
+              <ol class="ds-schritte ds-raum" aria-label="Fortschritt">
+                @for (n of [1, 2, 3, 4, 5, 6, 7, 8]; track n) {
+                  <li [class.erledigt]="n < 3" [class.aktiv]="n === 3"><span class="sr-only">Frage {{ n }}</span></li>
+                }
+              </ol>
+              <span class="ds-fussnote">Frage 3 von 8</span>
+            </div>
+
+            <h1 class="ds-grosser-titel">Wo wird geschossen?</h1>
+            <p class="ds-unterzeile" style="margin-bottom: 24px">Davon hängen Entfernungen, Auflagen und Pfeile je Passe ab.</p>
+
+            <ds-segment [optionen]="orte" [(wert)]="ort" beschriftung="Wo wird geschossen?" [gross]="true" />
+
+            <section class="ds-gruppe" style="margin-top: 32px">
+              <h2 class="ds-gruppe-titel">Was gehört dazu?</h2>
+              <ul class="ds-liste">
+                <li>
+                  <div class="ds-zeile">
+                    <span class="ds-zeile-text">Ist es eine Meisterschaft?</span>
+                    <button type="button" class="ds-knopf schlicht rund" aria-label="Was heißt das?" [attr.aria-expanded]="infoOffen()" (click)="infoOffen.set(!infoOffen())">
+                      <span class="ds-icon i-info"></span>
+                    </button>
+                    <ds-schalter [(an)]="meisterschaft" beschriftung="Ist es eine Meisterschaft?" />
+                  </div>
+                </li>
+                <li>
+                  <div class="ds-zeile">
+                    <span class="ds-zeile-text">Gibt es ein Finale?</span>
+                    <ds-schalter [(an)]="finale" beschriftung="Gibt es ein Finale?" />
+                  </div>
+                </li>
+                <li>
+                  <div class="ds-zeile">
+                    <span class="ds-zeile-text">Werden Mannschaften gewertet?</span>
+                    <ds-schalter [(an)]="mannschaften" beschriftung="Werden Mannschaften gewertet?" />
+                  </div>
+                </li>
+              </ul>
+              @if (infoOffen()) {
+                <p class="ds-gruppe-fuss">Bei einer Meisterschaft gelten die Klassen der Sportordnung und die Ergebnisse können weitergemeldet werden.</p>
+              }
+            </section>
+
+            <footer class="ds-wizard-fuss">
+              <button type="button" class="ds-knopf schlicht"><span class="ds-icon i-zurueck" aria-hidden="true"></span>Zurück</button>
+              <button type="button" class="ds-knopf schlicht">Später weitermachen</button>
+              <button type="button" class="ds-knopf gefuellt gross">Weiter</button>
+            </footer>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</ng-template>

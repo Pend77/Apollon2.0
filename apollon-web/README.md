@@ -42,6 +42,31 @@ Angular schreibt nach `target/classes/static`. Das entstehende JAR bindet der Se
 Spring Boot liefert `classpath:/static` aus. So entsteht ein einziges Programm.
 Der Build braucht Zugriff auf nodejs.org und npm (z. B. über Nexus). Das fertige Programm braucht kein Internet.
 
+## Designsystem (07 A3, Entwurf)
+
+Stil nach den Apple Human Interface Guidelines, ohne Apple-Schriften und ohne Apple-Icons. `system-ui` zeigt auf Apple-Geräten San Francisco.
+
+- `src/design.css`: Token (Farben hell und dunkel, Abstände in 4er-Schritten `--ds-1` bis `--ds-16`, Radius 12 und 20 px, Schatten in zwei Stufen, Schriftgrößen von `--ds-grosser-titel` bis `--ds-fussnote`) und Bausteine. Alles gilt nur unter der Klasse `.ds`, die übrigen Seiten bleiben bis zur Freigabe bei `styles.css`.
+- Dunkel folgt dem Gerät (`prefers-color-scheme`), `data-thema="hell"` oder `"dunkel"` erzwingt ein Thema. `prefers-reduced-motion` schaltet Bewegungen ab.
+- `src/app/design/bausteine.ts`: `ds-segment` (Segmentsteuerung, Tastatur wie eine Radiogruppe), `ds-schalter` (role switch), `ds-ring` (Fortschrittsring statt Ampelpunkt), `ds-blatt` (Dialog auf Basis von `<dialog>`, auf dem Tablet von unten). Knöpfe, gruppierte Listen und Karten sind reine CSS-Klassen (`ds-knopf gefuellt|getoent|schlicht`, `ds-gruppe`, `ds-liste`, `ds-zeile`, `ds-karte`).
+- Icons sind eigene SVG-Dateien in `public/icons`. `<span class="ds-icon i-finale">` färbt sie über eine CSS-Maske mit der Textfarbe ein.
+- Ablaufleiste: Seitenleiste ab 900 px Breite, darunter Tab-Leiste am unteren Rand (Container-Abfrage auf `.ds-app`).
+- Monitor: `.ds.ds-monitor` mit eigenem dunklem Thema und großer Schrift. Druck bleibt schwarz auf weiß.
+- Entwurf zum Anschauen unter `/entwurf`, mit Beispieldaten und Umschaltern für Seite, Thema und Gerät.
+
+Kontrast nach WCAG AA (Text mindestens 4,5:1, Bedienelemente und Grafik mindestens 3:1):
+
+| Paar | Hell | Dunkel | Monitor |
+|---|---|---|---|
+| Text auf Fläche | 17,0 | 15,6 | 17,9 |
+| Zweite Textfarbe auf Fläche | 6,3 | 6,6 | 7,0 |
+| Zweite Textfarbe auf Grund bzw. zweiter Fläche | 5,7 | 5,4 | 7,8 |
+| Akzent auf Fläche | 5,8 | 6,5 | 8,6 |
+| Akzent auf getönter Fläche | 4,9 | 5,8 | |
+| Weiß auf gefülltem Knopf | 5,8 | 5,2 | |
+| Grün, Orange, Rot auf Fläche | 5,3 / 5,3 / 5,7 | 8,9 / 9,2 / 6,1 | |
+| Rand von Eingabefeld und leerem Ring | 3,3 | 4,1 | |
+
 ## UI-Grundsätze
 
 - Touch-tauglich: Schaltflächen mindestens 44 px, Zifferntastatur bei Ringeingabe (`inputmode="numeric"`).

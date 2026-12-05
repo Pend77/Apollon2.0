@@ -1,15 +1,16 @@
 package de.apollon.server.api;
 
 import de.apollon.domain.finale.Finaltabelle;
-import de.apollon.domain.klassen.KlassenKatalog;
-import de.apollon.domain.klassen.Klassenermittlung;
-import de.apollon.domain.klassen.Klassenschluessel;
 import de.apollon.domain.mannschaft.Mannschaftsregel;
-import de.apollon.domain.model.Altersklasse;
-import de.apollon.domain.model.Bogenart;
 import de.apollon.domain.model.Ebene;
 import de.apollon.domain.model.Geschlecht;
 import de.apollon.domain.model.Turniertyp;
+import de.apollon.domain.regelwerk.Klassenkennung;
+import de.apollon.domain.regelwerk.Regelwerk;
+import de.apollon.domain.regelwerk.Regelwerksdefinition;
+import de.apollon.domain.regelwerk.Runde;
+import de.apollon.domain.regelwerk.Wettkampfklasse;
+import de.apollon.domain.regelwerk.dsb.DsbRegelwerk;
 import de.apollon.server.turnier.Klasse;
 import de.apollon.server.turnier.Turnier;
 import de.apollon.server.turnier.TurnierRepository;
@@ -32,7 +33,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Wizard 1 "Turnier anlegen" (docs/02_Wizards.md).
@@ -51,14 +53,32 @@ class TurnierWizardController {
 
     record TypVorschlag(Turniertyp typ, String bezeichnung, int standardDistanzen, int maxDistanzen,
                         int pfeileProDistanz, int maxScheiben, String zaehler1, String zaehler2,
-                        boolean finaleMoeglich, int maxDurchgaenge) {
+                        boolean finaleMoeglich, int maxDurchgaenge, Regelwerk regelwerk, String runde,
+                        String hinweis, String entfernungEinheit, boolean parcours) {
     }
 
-    record KlassenVorschlag(Bogenart bogenart, String bogenartBezeichnung, Altersklasse altersklasse,
-                            Geschlecht geschlecht, String bezeichnung, String spoZiffer) {
+    /** Schritt 1: ein Regelwerk zur Auswahl (07 Aufgabe B7). */
+    record RegelwerkWahl(Regelwerk schluessel, String bezeichnung, String beschreibung, boolean vorgeschlagen) {
     }
 
-    record KlassenAuswahl(List<KlassenVorschlag> klassen, List<Integer> finalgroessen, int finalgroesseVorschlag) {
+    /**
+     * Eine Klasse des Katalogs. bogenart und altersklasse sind dieselben Schlüssel wie bogenklasse und altersgruppe,
+     * für ältere Aufrufer.
+     *
+     * @param altersgruppeBezeichnung Name der Altersgruppe für beide Geschlechter, z. B. "Damen und Herren"
+     * @param hinweis                 Hinweis des Regelwerks zu dieser Bogenklasse in der Runde oder null
+     */
+    record KlassenVorschlag(String bogenklasse, String altersgruppe, String bogenart, String bogenartBezeichnung,
+                            String altersklasse, Geschlecht geschlecht, String bezeichnung, String spoZiffer,
+                            String altersgruppeBezeichnung, String hinweis) {
+    }
+
+    /** @param hinweise Hinweise des Regelwerks zu Bogenklassen der Runde, z. B. WA Langbogen im Feld nur Freizeitrunde */
+    record KlassenAuswahl(List<KlassenVorschlag> klassen, List<Integer> finalgroessen, int finalgroesseVorschlag,
+                          List<String> hinweise) {
+        KlassenAuswahl(List<KlassenVorschlag> klassen, List<Integer> finalgroessen, int finalgroesseVorschlag) {
+            this(klassen, finalgroessen, finalgroesseVorschlag, List.of());
+        }
     }
 
     record RegelVorschlag(String schluessel, String bezeichnung, int minSchuetzen, int maxSchuetzen, int gewertet,
@@ -69,8 +89,15 @@ class TurnierWizardController {
                                    Integer qualiAnzahl, String einladung, String bankverbindung, String startkarte) {
     }
 
-    record KlassenAngabe(@NotNull Bogenart bogenart, @NotNull Altersklasse altersklasse, @NotNull Geschlecht geschlecht,
-                         Integer finalgroesse, Integer durchgang) {
+    /** Eine gewählte Klasse über die Schlüssel des Katalogs. Ältere Aufrufer schicken bogenart und altersklasse. */
+    record KlassenAngabe(String bogenklasse, String altersgruppe, String bogenart, String altersklasse,
+                         @NotNull Geschlecht geschlecht, Integer finalgroesse, Integer durchgang) {
+        Klassenkennung kennung() {
+            String b = bogenklasse != null ? bogenklasse : bogenart;
+            String a = altersgruppe != null ? altersgruppe : altersklasse;
+            if (b == null || a == null) throw new IllegalArgumentException("Welche Klasse ist gemeint?");
+            return new Klassenkennung(b, a, geschlecht);
+        }
     }
 
     /** Tag und Uhrzeit eines Durchgangs, beides freiwillig. */
@@ -83,6 +110,7 @@ class TurnierWizardController {
 
     record AnlageAnfrage(@NotBlank(message = "Wie soll das Turnier heißen?") String name,
                          @NotNull(message = "Welche Turnierart wird geschossen?") Turniertyp typ,
+                         Regelwerk regelwerk, String runde,
                          @NotNull(message = "An welchem Tag findet das Turnier statt?") LocalDate datum,
                          String ort, String veranstalter, Integer durchgaenge, Integer distanzen,
                          List<LocalDateTime> startzeiten, List<TerminAngabe> termine,
@@ -90,18 +118,29 @@ class TurnierWizardController {
                          @Valid List<KlassenAngabe> klassen,
                          String mannschaftsregel, boolean vereinsmannschaften,
                          Meisterschaftsdaten meisterschaftsdaten, Boolean folgendesSportjahr,
-                         Ebene ebene) {
+                         Ebene ebene, Boolean international) {
     }
 
-    record SportjahrVorschlag(int sportjahr, boolean folgendesSportjahr, int folgendes) {
+    /** @param begruendung warum das folgende Sportjahr hier erlaubt ist, für Schritt 4 */
+    record SportjahrVorschlag(int sportjahr, boolean folgendesSportjahr, int folgendes, String begruendung) {
     }
 
-    /** Schritt 1: Kacheln für die Turnierart. */
+    /** Schritt 1: die Regelwerke, DSB vorgeschlagen (07 Aufgabe B7). */
+    @GetMapping("/regelwerke")
+    List<RegelwerkWahl> regelwerke() {
+        return Arrays.stream(Regelwerk.values()).filter(Regelwerk::verfuegbar)
+                .map(r -> new RegelwerkWahl(r, r.bezeichnung(), r.beschreibung(), r == Regelwerk.DSB)).toList();
+    }
+
+    /** Schritt 1: Kacheln für die Runden des Regelwerks, ohne Angabe die des DSB. */
     @GetMapping("/typen")
-    List<TypVorschlag> typen() {
-        return Arrays.stream(Turniertyp.values()).map(t -> new TypVorschlag(t, t.bezeichnung(),
-                t.standardDistanzen(), t.maxDistanzen(), t.pfeileProDistanz(), t.maxScheibenProDurchgang(),
-                t.schema().zaehler1(), t.schema().zaehler2(), t.finaleMoeglich(), Turniertyp.MAX_DURCHGAENGE)).toList();
+    List<TypVorschlag> typen(@RequestParam(required = false) Regelwerk regelwerk) {
+        Regelwerk rw = regelwerk == null ? Regelwerk.DSB : regelwerk;
+        var regeln = rw.definition();
+        return regeln.runden().stream().map(r -> new TypVorschlag(r.grundform(), r.name(),
+                r.standardDistanzen(), r.maxDistanzen(), r.pfeileProDistanz(), r.maxScheiben(),
+                regeln.gleichstand(r).bezeichnung(1), regeln.gleichstand(r).bezeichnung(2), r.finaleMoeglich(),
+                Turniertyp.MAX_DURCHGAENGE, rw, r.schluessel(), r.hinweis(), r.einheit().kurz(), r.parcours())).toList();
     }
 
     record EbeneWahl(Ebene wert, String text) {
@@ -114,33 +153,69 @@ class TurnierWizardController {
     }
 
     /**
-     * Schritt 4: "Gelten schon die Klassen des folgenden Sportjahres?" SpO 0.1.5: Das Sportjahr ist das Kalenderjahr.
-     * Vorgeschlagen wird das folgende nur unterhalb der Landesmeisterschaft von Oktober bis Dezember.
+     * Schritt 4: "Gelten schon die Klassen des folgenden Sportjahres?" Wann das erlaubt ist, sagt das Regelwerk
+     * (DSB SpO 0.1.5: unterhalb der Landesmeisterschaft von Oktober bis Dezember, DBSV WKO 1.9, WA und IFAA nie).
      */
     @GetMapping("/vorschlag/sportjahr")
-    SportjahrVorschlag sportjahrvorschlag(@RequestParam LocalDate datum, @RequestParam(required = false) Ebene ebene) {
-        int sj = Klassenermittlung.sportjahr(datum);
-        return new SportjahrVorschlag(sj, Klassenermittlung.folgendesSportjahrVorschlagen(ebene, datum), sj + 1);
+    SportjahrVorschlag sportjahrvorschlag(@RequestParam LocalDate datum, @RequestParam(required = false) Ebene ebene,
+                                          @RequestParam(required = false) Regelwerk regelwerk,
+                                          @RequestParam(required = false) String runde) {
+        Regelwerk rw = regelwerk == null ? Regelwerk.DSB : regelwerk;
+        var regeln = rw.definition();
+        Runde r = runde == null || runde.isBlank() ? (rw == Regelwerk.DSB ? null : regeln.runden().get(0)) : regeln.runde(runde);
+        int sj = regeln.sportjahr(datum, false);
+        String begruendung = switch (rw) {
+            case DSB -> "Das Sportjahr ist das Kalenderjahr. Meisterschaften unterhalb der Landesmeisterschaft dürfen ab "
+                    + "Oktober schon für das nächste Jahr geschossen werden (SpO 0.1.5). Dann zählt das Alter im nächsten Jahr.";
+            case DBSV -> "Vorgeschaltete Meisterschaften schießen in der Halle ab Oktober, im Gelände nach der letzten "
+                    + "Deutschen Meisterschaft schon im neuen Sportjahr (WKO 1.9). Dann zählt das Alter im nächsten Jahr.";
+            default -> null;
+        };
+        return new SportjahrVorschlag(sj, regeln.folgendesSportjahrVorschlagen(r, ebene, datum), sj + 1, begruendung);
     }
 
     /** Schritt 5: alle Klassen nach SpO vorausgewählt. Bei Meisterschaften ohne Schüler C. */
     @GetMapping("/klassen/{typ}")
     List<KlassenVorschlag> klassen(@PathVariable Turniertyp typ,
                                    @RequestParam(defaultValue = "false") boolean meisterschaft) {
-        return KlassenKatalog.standard(typ, meisterschaft).stream().map(k -> vorschlag(k, typ)).toList();
+        var dsb = Regelwerk.DSB.definition();
+        Runde r = DsbRegelwerk.runde(typ);
+        return dsb.katalog(r, meisterschaft ? Ebene.VEREIN : null).stream().map(k -> vorschlag(dsb, r, k)).toList();
     }
 
-    /** Schritt 5 mit erlaubten Finalgrößen. */
+    /**
+     * Schritt 5 mit erlaubten Finalgrößen. Mit Regelwerk und Runde deren Katalog und Finalgrößen (07 Aufgabe B7),
+     * sonst der DSB nach Turnierart.
+     */
     @GetMapping("/klassenauswahl/{typ}")
     KlassenAuswahl klassenauswahl(@PathVariable Turniertyp typ,
-                                  @RequestParam(defaultValue = "false") boolean meisterschaft) {
-        return new KlassenAuswahl(klassen(typ, meisterschaft), Finaltabelle.GROESSEN, Finaltabelle.GROESSE_VORSCHLAG);
+                                  @RequestParam(defaultValue = "false") boolean meisterschaft,
+                                  @RequestParam(required = false) Regelwerk regelwerk,
+                                  @RequestParam(required = false) String runde,
+                                  @RequestParam(required = false) Ebene ebene) {
+        if (regelwerk == null && (runde == null || runde.isBlank())) {
+            return new KlassenAuswahl(klassen(typ, meisterschaft), Finaltabelle.GROESSEN, Finaltabelle.GROESSE_VORSCHLAG);
+        }
+        Regelwerk rw = regelwerk == null ? Regelwerk.DSB : regelwerk;
+        var regeln = rw.definition();
+        Runde r = runde == null || runde.isBlank() ? runde(rw, typ) : regeln.runde(runde);
+        Ebene e = meisterschaft ? (ebene == null ? Ebene.VEREIN : ebene) : null;
+        var finale = regeln.finale(r, de.apollon.domain.finale.Wettbewerb.EINZEL);
+        return new KlassenAuswahl(regeln.katalog(r, e).stream().map(k -> vorschlag(regeln, r, k)).toList(),
+                finale.map(de.apollon.domain.regelwerk.Finalregel::groessen).orElse(Finaltabelle.GROESSEN),
+                finale.map(de.apollon.domain.regelwerk.Finalregel::vorschlag).orElse(Finaltabelle.GROESSE_VORSCHLAG),
+                regeln.bogenklassen(r).stream().map(b -> regeln.hinweis(r, b.schluessel())).filter(java.util.Objects::nonNull).toList());
     }
 
-    /** Schritt 6: die wählbaren Mannschaftsregeln, eine davon vorgeschlagen. */
+    /** Schritt 6: die wählbaren Mannschaftsregeln, vorgeschlagen ist die des Regelwerks. */
     @GetMapping("/mannschaftsregeln")
-    List<RegelVorschlag> mannschaftsregeln(@RequestParam(defaultValue = "false") boolean meisterschaft) {
-        String vorschlag = Mannschaftsregel.vorschlag(meisterschaft);
+    List<RegelVorschlag> mannschaftsregeln(@RequestParam(defaultValue = "false") boolean meisterschaft,
+                                           @RequestParam(required = false) Regelwerk regelwerk,
+                                           @RequestParam(required = false) String runde) {
+        Regelwerk rw = regelwerk == null ? Regelwerk.DSB : regelwerk;
+        var regeln = rw.definition();
+        Runde r = runde == null || runde.isBlank() ? regeln.runden().get(0) : regeln.runde(runde);
+        String vorschlag = Mannschaftsregel.schluessel(regeln.mannschaft(r, meisterschaft));
         return Mannschaftsregel.ALLE.entrySet().stream().map(e -> new RegelVorschlag(e.getKey(),
                 e.getValue().bezeichnung(), e.getValue().minSchuetzen(), e.getValue().maxSchuetzen(),
                 e.getValue().gewertet(), e.getKey().equals(vorschlag))).toList();
@@ -163,7 +238,8 @@ class TurnierWizardController {
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     TurnierDaten anlegen(@Valid @RequestBody AnlageAnfrage a) {
-        Turnier t = new Turnier(a.name().trim(), a.typ(), a.datum());
+        Regelwerk rw = regelwerk(a);
+        Turnier t = new Turnier(a.name().trim(), rw, runde(rw, a), a.datum());
         t.setOrt(leerZuNull(a.ort()));
         t.setVeranstalter(leerZuNull(a.veranstalter()));
         t.setOptionen(a.meisterschaft(), a.finale(), a.rekorde(), a.mannschaften() == null || a.mannschaften());
@@ -171,29 +247,34 @@ class TurnierWizardController {
             throw new IllegalArgumentException("Auf welcher Ebene wird die Meisterschaft geschossen?");
         }
         t.setEbene(a.meisterschaft() ? a.ebene() : null);
+        t.setInternational(Boolean.TRUE.equals(a.international()));
         // Standard aus. Den Vorschlag macht Schritt 4 über /vorschlag/sportjahr.
         boolean folgendes = Boolean.TRUE.equals(a.folgendesSportjahr());
-        if (folgendes && !Klassenermittlung.folgendesSportjahrErlaubt(t.getEbene(), a.datum())) {
-            throw new IllegalArgumentException("Klassen des folgenden Sportjahres sind nur bei Meisterschaften unterhalb "
-                    + "der Landesmeisterschaft von Oktober bis Dezember erlaubt (SpO 0.1.5).");
+        if (folgendes && !t.regeln().folgendesSportjahrErlaubt(t.runde(), t.getEbene(), a.datum())) {
+            throw new IllegalArgumentException(rw == Regelwerk.DSB
+                    ? "Klassen des folgenden Sportjahres sind nur bei Meisterschaften unterhalb "
+                    + "der Landesmeisterschaft von Oktober bis Dezember erlaubt (SpO 0.1.5)."
+                    : "Klassen des folgenden Sportjahres sind hier nach " + rw.bezeichnung() + " nicht erlaubt.");
         }
         t.setFolgendesSportjahr(folgendes);
         t.setAblauf(a.durchgaenge() == null ? 1 : a.durchgaenge(),
-                a.distanzen() == null ? a.typ().standardDistanzen() : a.distanzen(), termine(a));
+                a.distanzen() == null ? t.runde().standardDistanzen() : a.distanzen(), termine(a));
 
-        Set<Klassenschluessel> erlaubt = Set.copyOf(KlassenKatalog.standard(a.typ()));
+        var regeln = t.regeln();
+        Map<Klassenkennung, Wettkampfklasse> erlaubt = regeln.katalog(t.runde(), null).stream()
+                .collect(Collectors.toMap(Wettkampfklasse::kennung, w -> w));
         if (a.klassen() == null) {
-            KlassenKatalog.standard(a.typ(), a.meisterschaft())
-                    .forEach(k -> t.klasseHinzufuegen(k, a.finale() ? Finaltabelle.GROESSE_VORSCHLAG : 0));
+            regeln.katalog(t.runde(), a.meisterschaft() ? t.getEbene() : null)
+                    .forEach(k -> t.klasseHinzufuegen(k, a.finale() ? t.finalVorschlag() : 0));
         } else {
             if (a.klassen().isEmpty()) throw new IllegalArgumentException("Bitte mindestens eine Klasse auswählen.");
             for (KlassenAngabe ka : a.klassen()) {
-                Klassenschluessel k = new Klassenschluessel(ka.bogenart(), ka.altersklasse(), ka.geschlecht());
-                if (!erlaubt.contains(k)) {
-                    throw new IllegalArgumentException("Die Klasse " + k.bezeichnung() + " gibt es bei "
-                            + a.typ().bezeichnung() + " nicht.");
+                Wettkampfklasse k = erlaubt.get(ka.kennung());
+                if (k == null) {
+                    throw new IllegalArgumentException("Die Klasse " + bezeichnung(regeln, ka.kennung()) + " gibt es bei "
+                            + t.runde().name() + " nicht.");
                 }
-                t.klasseHinzufuegen(k, ka.finalgroesse() == null ? Finaltabelle.GROESSE_VORSCHLAG : ka.finalgroesse(), ka.durchgang());
+                t.klasseHinzufuegen(k, ka.finalgroesse() == null ? t.finalVorschlag() : ka.finalgroesse(), ka.durchgang());
             }
         }
 
@@ -213,9 +294,49 @@ class TurnierWizardController {
         return turniere.findAllByOrderByDatumDesc().stream().map(TurnierDaten::von).toList();
     }
 
-    static KlassenVorschlag vorschlag(Klassenschluessel k, Turniertyp typ) {
-        return new KlassenVorschlag(k.bogen(), k.bogen().bezeichnung(), k.altersklasse(), k.geschlecht(),
-                k.bezeichnung(), k.spoZiffer(typ).orElse(null));
+    static KlassenVorschlag vorschlag(Regelwerksdefinition regeln, Runde runde, Wettkampfklasse w) {
+        Klassenkennung k = w.kennung();
+        var a = regeln.altersgruppe(k.altersgruppe());
+        String alter = a.nameM().equals(a.nameW()) ? a.nameM() : a.nameW() + " und " + a.nameM();
+        return new KlassenVorschlag(k.bogenklasse(), k.altersgruppe(), k.bogenklasse(),
+                regeln.bogenklasse(k.bogenklasse()).name(), k.altersgruppe(), k.geschlecht(), w.name(), w.nummer(),
+                alter, regeln.hinweis(runde, k.bogenklasse()));
+    }
+
+    /** Erste Runde des Regelwerks mit dieser Turnierart als Grundform, beim DSB die passende. */
+    private static Runde runde(Regelwerk rw, Turniertyp typ) {
+        if (rw == Regelwerk.DSB) return DsbRegelwerk.runde(typ);
+        return rw.definition().runden().stream().filter(r -> r.grundform() == typ).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Welche Runde wird geschossen?"));
+    }
+
+    /** Regelwerk der Anfrage, ohne Angabe DSB. */
+    private static Regelwerk regelwerk(AnlageAnfrage a) {
+        Regelwerk rw = a.regelwerk() == null ? Regelwerk.DSB : a.regelwerk();
+        if (!rw.verfuegbar()) {
+            throw new IllegalArgumentException("Das Regelwerk " + rw.bezeichnung() + " ist noch nicht verfügbar.");
+        }
+        return rw;
+    }
+
+    /** Runde der Anfrage. Ohne Angabe die erste Runde des Regelwerks mit dem Turniertyp als Grundform. */
+    private static Runde runde(Regelwerk rw, AnlageAnfrage a) {
+        var regeln = rw.definition();
+        if (a.runde() == null || a.runde().isBlank()) {
+            return runde(rw, a.typ());
+        }
+        return regeln.runden().stream().filter(r -> r.schluessel().equals(a.runde())).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Die Runde " + a.runde() + " gibt es bei "
+                        + rw.bezeichnung() + " nicht."));
+    }
+
+    /** Lesbarer Name einer Kennung für Fehlermeldungen, auch bei unbekannten Schlüsseln. */
+    private static String bezeichnung(Regelwerksdefinition regeln, Klassenkennung k) {
+        String bogen = regeln.bogenklassen().stream().filter(b -> b.schluessel().equals(k.bogenklasse()))
+                .map(b -> b.name()).findFirst().orElse(k.bogenklasse());
+        String alter = regeln.altersgruppen().stream().filter(g -> g.schluessel().equals(k.altersgruppe()))
+                .map(g -> g.name(k.geschlecht())).findFirst().orElse(k.altersgruppe());
+        return alter + " " + bogen;
     }
 
     /** Termine aus der Anfrage. Ältere Aufrufer schicken nur Startzeiten. */

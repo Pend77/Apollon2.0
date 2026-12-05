@@ -5,11 +5,12 @@ import { EingabeApi, EingabeUebersicht } from '../../api/eingabe-api';
 import { ZettelApi, ZettelUebersicht } from '../../api/zettel-api';
 import { fehlertext } from '../../api/turnier-api';
 import { Info } from '../shared/info';
+import { MonitorEinstellungKarte } from './monitor-einstellung';
 
 /** Station 5 für den Vorbereiter: Fortschritt, Adresse für Tablets, Monitor, Testdaten verwerfen, Feld umgruppieren. */
 @Component({
   selector: 'app-turniertag-seite',
-  imports: [RouterLink, Info],
+  imports: [RouterLink, Info, MonitorEinstellungKarte],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
@@ -21,9 +22,11 @@ import { Info } from '../shared/info';
       @if (u(); as u) {
         @if (zettel(); as z) {
           @if (z.blaetter.length) {
-            <section class="karte" [class.warnung-rand]="z.abweichungen">
-              <h2>Kontroll-Zettel</h2>
-              <p>{{ z.offen }} Zettel noch nicht erfasst, {{ z.abweichungen }} mit Abweichung, {{ z.ok }} geprüft.</p>
+            <section class="karte" [class.warnung-rand]="z.beanstandet">
+              <h2>Zettel</h2>
+              <p>{{ z.offen }} Zettel noch nicht erfasst, {{ z.unterschrift }} ohne Unterschrift, {{ z.amtlich }} amtlich.
+                @if (z.beanstandet) { {{ z.beanstandet }} beanstandet. }
+                Ergebnisse ohne erfassten und unterschriebenen Zettel sind vorläufig.</p>
               <a class="knopf haupt" [routerLink]="['/turnier', turnier(), 'zettel']">Zettel erfassen und vergleichen</a>
             </section>
           }
@@ -73,6 +76,7 @@ import { Info } from '../shared/info';
             <a class="knopf zweitrangig" [href]="'/monitor/' + turnier()" target="_blank" rel="noopener">Monitor öffnen</a>
           </div>
         </section>
+        <app-monitor-einstellung [turnier]="turnier()" />
       } @else if (!fehler()) {
         <p class="leise">Wird geladen ...</p>
       }

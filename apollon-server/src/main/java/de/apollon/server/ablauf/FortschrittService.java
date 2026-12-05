@@ -50,10 +50,12 @@ public class FortschrittService {
                 : mitPlatz == aktive.size() ? Fortschritt.ERLEDIGT : Fortschritt.WARNUNG);
 
         boolean begonnen = staende.stream().anyMatch(Auswertung.Stand::begonnen);
-        boolean alle = !staende.isEmpty() && staende.stream().allMatch(Auswertung.Stand::vollstaendig);
+        // Wer einen beanstandeten Zettel hat, bekommt kein vollständiges Ergebnis mehr (07 D1)
+        boolean alle = !staende.isEmpty() && staende.stream().allMatch(s -> s.vollstaendig() || s.beanstandet());
         ZettelService.Uebersicht zettel = zettelService.uebersicht(t.getId());
-        boolean zettelFertig = zettel.offen() == 0 && zettel.abweichungen() == 0;
-        f.put(Station.TURNIERTAG, zettel.abweichungen() > 0 ? Fortschritt.WARNUNG
+        // Grün erst, wenn alle Ergebnisse amtlich sind (07 D1 Punkt 6)
+        boolean zettelFertig = zettel.offen() == 0 && zettel.unterschrift() == 0 && zettel.beanstandet() == 0;
+        f.put(Station.TURNIERTAG, zettel.beanstandet() > 0 ? Fortschritt.WARNUNG
                 : alle && zettelFertig ? Fortschritt.ERLEDIGT : begonnen ? Fortschritt.BEGONNEN : Fortschritt.OFFEN);
 
         List<GleichstandService.KlassenStand> finalklassen = gleichstaende.uebersicht(t.getId()).klassen();

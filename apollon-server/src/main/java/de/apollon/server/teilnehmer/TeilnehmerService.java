@@ -1,12 +1,11 @@
 package de.apollon.server.teilnehmer;
 
 import de.apollon.domain.klassen.Dubletten;
-import de.apollon.domain.klassen.Hoehermeldung;
-import de.apollon.domain.klassen.Klassenermittlung;
-import de.apollon.domain.klassen.Klassenschluessel;
-import de.apollon.domain.klassen.Klassenwahl;
+
+
+import de.apollon.domain.regelwerk.Klassenkennung;
+
 import de.apollon.domain.model.Altersklasse;
-import de.apollon.domain.model.Bogenart;
 import de.apollon.domain.model.Geschlecht;
 import de.apollon.domain.finale.Wettbewerb;
 import de.apollon.domain.mannschaft.Mannschaftsregel;
@@ -36,10 +35,23 @@ import java.util.stream.Collectors;
 public class TeilnehmerService {
 
     /** Angaben zu einem Teilnehmer, aus der Eingabe, dem Stamm oder einer Importzeile. */
-    public record Angaben(String vorname, String nachname, String verein, Bogenart bogen, Geschlecht geschlecht,
+    public record Angaben(String vorname, String nachname, String verein, String bogen, Geschlecht geschlecht,
                           LocalDate geburtsdatum, String passnummer, Integer klasseNummer, Integer durchgang,
-                          Long schuetzeId, de.apollon.domain.planung.Wettkampfvorgabe.Auflage auflage) {
-        public Angaben(String vorname, String nachname, String verein, Bogenart bogen, Geschlecht geschlecht,
+                          Long schuetzeId, de.apollon.domain.planung.Wettkampfvorgabe.Auflage auflage, String nation,
+                          de.apollon.domain.meldung.Weitermeldung.Wunsch weitermeldung, Integer vorleistung) {
+        public Angaben(String vorname, String nachname, String verein, String bogen, Geschlecht geschlecht,
+                       LocalDate geburtsdatum, String passnummer, Integer klasseNummer, Integer durchgang, Long schuetzeId,
+                       de.apollon.domain.planung.Wettkampfvorgabe.Auflage auflage, String nation) {
+            this(vorname, nachname, verein, bogen, geschlecht, geburtsdatum, passnummer, klasseNummer, durchgang, schuetzeId, auflage, nation, null, null);
+        }
+
+        public Angaben(String vorname, String nachname, String verein, String bogen, Geschlecht geschlecht,
+                       LocalDate geburtsdatum, String passnummer, Integer klasseNummer, Integer durchgang, Long schuetzeId,
+                       de.apollon.domain.planung.Wettkampfvorgabe.Auflage auflage) {
+            this(vorname, nachname, verein, bogen, geschlecht, geburtsdatum, passnummer, klasseNummer, durchgang, schuetzeId, auflage, null);
+        }
+
+        public Angaben(String vorname, String nachname, String verein, String bogen, Geschlecht geschlecht,
                        LocalDate geburtsdatum, String passnummer, Integer klasseNummer, Integer durchgang, Long schuetzeId) {
             this(vorname, nachname, verein, bogen, geschlecht, geburtsdatum, passnummer, klasseNummer, durchgang, schuetzeId, null);
         }
@@ -68,11 +80,13 @@ public class TeilnehmerService {
     private final HoehermeldungRepository hoehermeldungen;
     private final ErgebnisRepository ergebnisse;
     private final FinalmatchRepository finalmatches;
+    private final de.apollon.server.protokoll.AenderungService protokoll;
 
     public TeilnehmerService(TurnierRepository turniere, TeilnehmerRepository teilnehmer,
                              MannschaftRepository mannschaften, SchuetzeRepository schuetzen, VereinRepository vereine,
                              HoehermeldungRepository hoehermeldungen, ErgebnisRepository ergebnisse,
-                             FinalmatchRepository finalmatches) {
+                             FinalmatchRepository finalmatches, de.apollon.server.protokoll.AenderungService protokoll) {
+        this.protokoll = protokoll;
         this.ergebnisse = ergebnisse;
         this.finalmatches = finalmatches;
         this.hoehermeldungen = hoehermeldungen;
@@ -88,38 +102,48 @@ public class TeilnehmerService {
     }
 
     @Transactional(readOnly = true)
-    public Klassenvorschlag klassenvorschlag(long turnierId, Bogenart bogen, Geschlecht geschlecht, LocalDate geburtsdatum) {
+    public Klassenvorschlag klassenvorschlag(long turnierId, String bogen, Geschlecht geschlecht, LocalDate geburtsdatum) {
         return klassenvorschlag(turnier(turnierId), bogen, geschlecht, geburtsdatum);
     }
 
-    Klassenvorschlag klassenvorschlag(Turnier t, Bogenart bogen, Geschlecht geschlecht, LocalDate geburtsdatum) {
+    Klassenvorschlag klassenvorschlag(Turnier t, String bogen, Geschlecht geschlecht, LocalDate geburtsdatum) {
         return klassenvorschlag(t, bogen, geschlecht, geburtsdatum, null);
     }
 
     /** @param hoehergemeldet Höhermeldung des Schützen für das Sportjahr des Turniers oder null (SpO 0.7.1.1) */
-    Klassenvorschlag klassenvorschlag(Turnier t, Bogenart bogen, Geschlecht geschlecht, LocalDate geburtsdatum,
+    Klassenvorschlag klassenvorschlag(Turnier t, String bogen, Geschlecht geschlecht, LocalDate geburtsdatum,
                                       Altersklasse hoehergemeldet) {
         if (bogen == null || geschlecht == null) return new Klassenvorschlag(null, null, null, null);
-        Klassenschluessel ermittelt = Klassenermittlung.standard()
-                .ermittle(bogen, geschlecht, geburtsdatum, t.getSportjahr(), hoehergemeldet);
-        Set<Klassenschluessel> angeboten = t.getKlassen().stream().map(Klasse::schluessel).collect(Collectors.toSet());
-        Klassenwahl.Vorschlag v = Klassenwahl.vorschlag(ermittelt, geschlecht, angeboten);
+        var regeln = t.regeln();
+        Set<Klassenkennung> angeboten = t.getKlassen().stream().map(Klasse::kennung).collect(Collectors.toSet());
+        var v = regeln.klassenvorschlag(t.runde(), bogen, geschlecht, geburtsdatum, t.getDatum(),
+                t.isFolgendesSportjahr(), hoehergemeldet == null ? null : hoehergemeldet.name(), angeboten);
+        String ermittelt = regeln.klasse(t.runde(), v.ermittelt()).name();
         String hinweis = null;
         if (geburtsdatum == null) {
             hinweis = "Ohne Geburtsdatum wird die Herren- bzw. Damenklasse angenommen.";
         }
         if (v.klasse().isEmpty()) {
-            return new Klassenvorschlag(null, null, ermittelt.bezeichnung(),
-                    "Die Klasse " + ermittelt.bezeichnung() + " wird nicht angeboten und es gibt keine passende höhere.");
+            return new Klassenvorschlag(null, null, ermittelt,
+                    "Die Klasse " + ermittelt + " wird nicht angeboten und es gibt keine passende höhere.");
         }
         Klasse k = t.klasse(v.klasse().get()).orElseThrow();
         if (v.ausgewichen()) {
-            hinweis = "Die Klasse " + ermittelt.bezeichnung() + " wird nicht angeboten. Vorschlag: " + k.getName() + ".";
+            hinweis = "Die Klasse " + ermittelt + " wird nicht angeboten. Vorschlag: " + k.getName() + ".";
         }
-        return new Klassenvorschlag(k.getNummer(), k.getName(), ermittelt.bezeichnung(), hinweis, Auflagen.wahl(t, k));
+        return new Klassenvorschlag(k.getNummer(), k.getName(), ermittelt, hinweis, Auflagen.wahl(t, k));
     }
 
+    /** Nachmeldung nach dem ersten Ergebnis wird protokolliert (07 A2). */
     public Teilnehmer anlegen(long turnierId, Angaben a, boolean trotzDublette) {
+        var vorher = protokoll.bild(turnierId);
+        Teilnehmer neu = anlegenOhneProtokoll(turnierId, a, trotzDublette);
+        teilnehmer.flush();
+        protokoll.vergleiche(neu.getTurnier(), vorher);
+        return neu;
+    }
+
+    private Teilnehmer anlegenOhneProtokoll(long turnierId, Angaben a, boolean trotzDublette) {
         Turnier t = turnier(turnierId);
         Schuetze s = schuetzeFinden(a);
         pruefePflicht(t, a, s);
@@ -128,12 +152,42 @@ public class TeilnehmerService {
         if (!trotzDublette) pruefeDublette(t, s, k, null);
         Teilnehmer neu = new Teilnehmer(t, s, k, durchgang(a.durchgang(), k));
         if (a.auflage() != null) neu.setAuflage(pruefeAuflage(t, k, a.auflage()));
-        s.gestartet(k.getBogenart(), t.getDatum());
+        if (a.weitermeldung() != null) neu.setWeitermeldung(a.weitermeldung());
+        if (a.vorleistung() != null) neu.setVorleistung(a.vorleistung());
+        s.gestartet(k.getBogenklasse(), t.getDatum());
         if (s.getId() == null) schuetzen.save(s);
         return teilnehmer.save(neu);
     }
 
+    /** Jede Änderung nach dem ersten Ergebnis wird protokolliert, nach dem Aushang mit Begründung (07 A2). */
     public Teilnehmer aendern(long turnierId, long id, Angaben a, Boolean abmeldungEinzel, Boolean abmeldungMannschaft) {
+        return aendern(turnierId, id, a, abmeldungEinzel, abmeldungMannschaft, null);
+    }
+
+    /** Wie oben, dazu das Kennzeichen Gaststarter (null lässt es, wie es ist). */
+    public Teilnehmer aendern(long turnierId, long id, Angaben a, Boolean abmeldungEinzel, Boolean abmeldungMannschaft,
+                              Boolean gaststarter) {
+        return aendern(turnierId, id, a, abmeldungEinzel, abmeldungMannschaft, gaststarter, null, null);
+    }
+
+    /**
+     * Wie oben, dazu der Wunsch nach Weitermeldung (07 E1) und die Vorleistung für den Limitrechner (04 Nr. 42), null
+     * lässt beide, wie sie sind. Auch nach dem Abschluss änderbar, dann wie jede Änderung mit Begründung und Bestätigung.
+     */
+    public Teilnehmer aendern(long turnierId, long id, Angaben a, Boolean abmeldungEinzel, Boolean abmeldungMannschaft,
+                              Boolean gaststarter, de.apollon.domain.meldung.Weitermeldung.Wunsch weitermeldung,
+                              Integer vorleistung) {
+        var vorher = protokoll.bild(turnierId);
+        Teilnehmer tn = aendernOhneProtokoll(turnierId, id, a, abmeldungEinzel, abmeldungMannschaft);
+        if (gaststarter != null) tn.setGaststarter(gaststarter);
+        if (weitermeldung != null) tn.setWeitermeldung(weitermeldung);
+        if (vorleistung != null) tn.setVorleistung(vorleistung);
+        teilnehmer.flush();
+        protokoll.vergleiche(tn.getTurnier(), vorher);
+        return tn;
+    }
+
+    private Teilnehmer aendernOhneProtokoll(long turnierId, long id, Angaben a, Boolean abmeldungEinzel, Boolean abmeldungMannschaft) {
         Turnier t = turnier(turnierId);
         Teilnehmer tn = laden(turnierId, id);
         Schuetze s = tn.getSchuetze();
@@ -159,9 +213,13 @@ public class TeilnehmerService {
 
     /** Löscht den Teilnehmer mit seinen Ergebnissen. Der Schütze bleibt im Stamm. */
     public void loeschen(long turnierId, long id) {
+        var vorher = protokoll.bild(turnierId);
         Teilnehmer tn = laden(turnierId, id);
+        Turnier t = tn.getTurnier();
         for (Mannschaft m : mannschaften.mitMitglied(id)) m.mitgliedEntfernen(tn);
         teilnehmer.delete(tn);
+        teilnehmer.flush();
+        protokoll.vergleiche(t, vorher);
     }
 
     public record ImportZeile(int zeile, String name, String klasse, String status, String meldung) {
@@ -173,7 +231,8 @@ public class TeilnehmerService {
      */
     public List<ImportZeile> importieren(long turnierId, String text, boolean nurPruefen) {
         List<ImportZeile> out = new ArrayList<>();
-        for (TeilnehmerImport.Zeile z : TeilnehmerImport.lies(text)) {
+        var vorher = nurPruefen ? null : protokoll.bild(turnierId);
+        for (TeilnehmerImport.Zeile z : TeilnehmerImport.lies(text, turnier(turnierId).regeln())) {
             if (z.fehler() != null) {
                 out.add(new ImportZeile(z.nummer(), null, null, "FEHLER", z.fehler()));
                 continue;
@@ -181,7 +240,7 @@ public class TeilnehmerService {
             Angaben a = z.angaben();
             String name = (a.vorname() == null ? "" : a.vorname()) + " " + (a.nachname() == null ? "" : a.nachname());
             try {
-                Teilnehmer tn = anlegen(turnierId, a, false);
+                Teilnehmer tn = anlegenOhneProtokoll(turnierId, a, false);
                 out.add(new ImportZeile(z.nummer(), name.trim(), tn.getKlasse().getName(), "OK", null));
             } catch (MoeglicheDublette e) {
                 out.add(new ImportZeile(z.nummer(), name.trim(), null, "DUBLETTE", e.getMessage()));
@@ -191,6 +250,9 @@ public class TeilnehmerService {
         }
         if (nurPruefen) {
             org.springframework.transaction.interceptor.TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+        } else {
+            teilnehmer.flush();
+            protokoll.vergleiche(turnier(turnierId), vorher);
         }
         return out;
     }
@@ -206,11 +268,15 @@ public class TeilnehmerService {
         Schuetze s = tn.getSchuetze();
         Turnier t = tn.getTurnier();
         if (s.getGeburtsdatum() != null) {
-            int alter = Klassenermittlung.alterImSportjahr(s.getGeburtsdatum(), t.getSportjahr());
-            if (!Klassenermittlung.alterPasstZuKlasse(alter, tn.getKlasse().getAltersklasse())
-                    && tn.getKlasse().getAltersklasse() != hoehermeldung(s, t)
-                    && !jungerInAeltererKlasse(alter, tn.getKlasse())) {
+            String ag = tn.getKlasse().kennung().altersgruppe();
+            Altersklasse hoeher = hoehermeldung(s, t);
+            if (!t.regeln().alterPasst(s.getGeburtsdatum(), t.getDatum(), t.isFolgendesSportjahr(), ag)
+                    && !(hoeher != null && hoeher.name().equals(ag))) {
                 h.add("Das Alter passt nicht zur Klasse " + tn.getKlasse().getName() + ".");
+            } else if (t.getRegelwerk() != de.apollon.domain.regelwerk.Regelwerk.DSB
+                    && !ag.equals(altersgruppeNachAlter(s, t))) {
+                // DBSV und DFBV: Die Wahl einer älteren Klasse gilt nur für diesen Start (07 Aufgabe B7.4)
+                h.add("Startet in diesem Turnier in einer älteren Klasse.");
             }
         } else if (t.isMeisterschaft()) {
             h.add("Geburtsdatum fehlt.");
@@ -221,27 +287,62 @@ public class TeilnehmerService {
             h.add("Die Klasse " + tn.getKlasse().getName() + " schießt in der " + soll + ". Startgruppe.");
         }
         if (tn.isAbmeldungEinzel()) h.add("Abgemeldet.");
+        // DFBV 6.10.3: Ergebnisse zählen nur mit gültiger Mitgliedsnummer, nachgetragen wird nichts
+        if (t.getRegelwerk() == de.apollon.domain.regelwerk.Regelwerk.IFAA && s.getPassnummer() == null) {
+            h.add("Ohne Mitgliedsnummer kann das Ergebnis nicht in die Score Card eingetragen werden.");
+        }
+        if (tn.isGaststarter()) h.add("Gaststarter.");
+        if (tn.isUnterLimit()) {
+            h.add("Abgemeldet, weil die Vorleistung von " + tn.getVorleistung() + " Ringen unter dem Limit von "
+                    + tn.getKlasse().getZulassungRinge() + " Ringen liegt.");
+        }
+        if (tn.getWeitermeldung() == de.apollon.domain.meldung.Weitermeldung.Wunsch.NEIN && weitermeldungFragen(t)) {
+            h.add("Möchte nicht weitergemeldet werden.");
+        }
         return h;
+    }
+
+    /** Setzt nur den Wunsch nach Weitermeldung (W8, 07 E1). Protokolliert wie jede Änderung am Teilnehmer. */
+    public Teilnehmer weitermeldungSetzen(long turnierId, long id, de.apollon.domain.meldung.Weitermeldung.Wunsch wunsch) {
+        if (wunsch == null) throw new IllegalArgumentException("Möchte die Person weitergemeldet werden?");
+        var vorher = protokoll.bild(turnierId);
+        Teilnehmer tn = laden(turnierId, id);
+        if (!weitermeldungFragen(tn.getTurnier())) {
+            throw new IllegalArgumentException("Bei diesem Turnier wird nicht an eine nächste Meisterschaft weitergemeldet.");
+        }
+        tn.setWeitermeldung(wunsch);
+        teilnehmer.flush();
+        protokoll.vergleiche(tn.getTurnier(), vorher);
+        return tn;
+    }
+
+    /**
+     * true, wenn W2 nach der Weitermeldung fragt (07 E1): nur bei Meisterschaften unterhalb der Deutschen Meisterschaft
+     * und nur, wenn das Regelwerk weitermeldet (nicht beim DFBV).
+     */
+    public static boolean weitermeldungFragen(Turnier t) {
+        return t.isMeisterschaft() && t.getEbene() != de.apollon.domain.model.Ebene.DEUTSCH && t.regeln().weitermeldung();
     }
 
     /** Höhermeldung des Schützen für das Sportjahr des Turniers oder null. */
     public Altersklasse hoehermeldung(Schuetze s, Turnier t) {
-        if (s.getId() == null) return null;
+        // Höhermeldung gibt es nur beim DSB (07 Aufgabe B7.4)
+        if (s.getId() == null || t.getRegelwerk() != de.apollon.domain.regelwerk.Regelwerk.DSB) return null;
         return hoehermeldungen.findBySchuetzeIdAndSportjahr(s.getId(), t.getSportjahr())
                 .map(de.apollon.server.stamm.Hoehermeldung::getAltersklasse).orElse(null);
     }
 
     /** Altersklasse nach Alter, ohne Höhermeldung. Ohne Geburtsdatum null. */
-    public static Altersklasse altersklasseNachAlter(Schuetze s, Turnier t) {
+    public static String altersgruppeNachAlter(Schuetze s, Turnier t) {
         if (s.getGeburtsdatum() == null) return null;
-        return Klassenermittlung.altersklasse(Klassenermittlung.alterImSportjahr(s.getGeburtsdatum(), t.getSportjahr()));
+        return t.regeln().altersgruppe(s.getGeburtsdatum(), t.getDatum(), t.isFolgendesSportjahr()).schluessel();
     }
 
-    /** Altersklassen, in die der Schütze höher gemeldet werden kann (SpO 0.7.1.1). */
+    /** Altersklassen, in die der Schütze höher gemeldet werden kann (DSB SpO 0.7.1.1). */
     public static List<Altersklasse> hoehermeldungWahl(Schuetze s, Turnier t) {
-        Altersklasse eigene = altersklasseNachAlter(s, t);
-        if (eigene == null) return List.of();
-        return java.util.Arrays.stream(Altersklasse.values()).filter(a -> Hoehermeldung.istHoeher(eigene, a)).toList();
+        String eigene = altersgruppeNachAlter(s, t);
+        if (eigene == null || t.getRegelwerk() != de.apollon.domain.regelwerk.Regelwerk.DSB) return List.of();
+        return t.regeln().hoehermeldungen(eigene).stream().map(Altersklasse::valueOf).toList();
     }
 
     /**
@@ -270,7 +371,7 @@ public class TeilnehmerService {
         for (Teilnehmer x : teilnehmer.alleImTurnier(turnierId)) {
             if (!x.getSchuetze().getId().equals(s.getId())) continue;
             Klasse alt = x.getKlasse();
-            Klassenvorschlag v = klassenvorschlag(t, alt.getBogenart(), s.getGeschlecht(), s.getGeburtsdatum(), altersklasse);
+            Klassenvorschlag v = klassenvorschlag(t, alt.getBogenklasse(), s.getGeschlecht(), s.getGeburtsdatum(), altersklasse);
             if (v.klasseNummer() == null) throw new IllegalArgumentException(v.hinweis());
             Klasse neu = t.klasse(v.klasseNummer());
             if (neu.getId().equals(alt.getId())) continue;
@@ -332,8 +433,7 @@ public class TeilnehmerService {
         if (finalmatches.begonnen(k.getId(), Wettbewerb.EINZEL) || finalmatches.begonnen(k.getId(), Wettbewerb.MANNSCHAFT)) {
             return true;
         }
-        return t.getKlassen().stream().filter(m -> m.getBogenart() == k.getBogenart()
-                        && m.getAltersklasse() == k.getAltersklasse() && m.getGeschlecht() == Geschlecht.MAENNLICH)
+        return t.getKlassen().stream().filter(m -> m.gleicheGruppe(k) && m.getGeschlecht() == Geschlecht.MAENNLICH)
                 .anyMatch(m -> finalmatches.begonnen(m.getId(), Wettbewerb.MIXED));
     }
 
@@ -343,11 +443,6 @@ public class TeilnehmerService {
             var m = finalmatches.derKlasse(k.getId(), w);
             if (!m.isEmpty()) finalmatches.deleteAll(m);
         }
-    }
-
-    /** Jüngere dürfen in einer älteren Klasse starten, das ist kein Fehler. */
-    private static boolean jungerInAeltererKlasse(int alter, Klasse k) {
-        return alter < k.getAltersklasse().vonAlter();
     }
 
     private Schuetze schuetzeFinden(Angaben a) {
@@ -375,6 +470,8 @@ public class TeilnehmerService {
         if (a.geburtsdatum() != null) s.setGeburtsdatum(a.geburtsdatum());
         if (a.passnummer() != null) s.setPassnummer(a.passnummer());
         if (a.verein() != null) s.setVerein(verein(a.verein()));
+        // Land nach IOC (07 C5), leerer Text löscht
+        if (a.nation() != null) s.setNation(a.nation());
     }
 
     /** Bei Meisterschaften wird das Geburtsdatum für die Altersprüfung gebraucht (Funktionslandkarte 3.1). */
@@ -407,6 +504,20 @@ public class TeilnehmerService {
      * Dublette heißt: dieselbe Person schon in derselben Klasse. Mit anderem Bogen oder als zweiter Start
      * in einer anderen Klasse darf ein Schütze ohne Rückfrage mehrfach starten.
      */
+    /**
+     * Setzt einen Teilnehmer in eine andere Klasse, z. B. bei der Klasseneröffnung (07 Aufgabe B5). Er verliert
+     * seinen Startplatz, folgt der Startgruppe der Klasse und fällt auf die Auflage der Klasse zurück, wenn seine
+     * dort nicht wählbar ist. Ohne Protokoll, das schreibt der Aufrufer.
+     */
+    void umsetzen(Teilnehmer tn, Klasse neu) {
+        if (tn.getKlasse().getId().equals(neu.getId())) return;
+        pruefeDublette(tn.getTurnier(), tn.getSchuetze(), neu, tn.getId());
+        tn.setKlasse(neu);
+        tn.startplatzLoeschen();
+        if (neu.getDurchgang() != null) tn.setDurchgang(neu.getDurchgang());
+        if (tn.getAuflage() != null && !Auflagen.wahl(tn).contains(tn.getAuflage())) tn.setAuflage(null);
+    }
+
     private void pruefeDublette(Turnier t, Schuetze s, Klasse k, Long ausser) {
         for (Teilnehmer tn : teilnehmer.alleImTurnier(t.getId())) {
             if (tn.getId().equals(ausser) || !tn.getKlasse().getId().equals(k.getId())) continue;
@@ -421,7 +532,15 @@ public class TeilnehmerService {
 
     private Klasse klasseWaehlen(Turnier t, Angaben a, Schuetze s) {
         if (a.klasseNummer() != null) return t.klasse(a.klasseNummer());
-        Bogenart bogen = a.bogen() != null ? a.bogen() : s.getBogenart();
+        String gewaehlt = a.bogen() != null ? a.bogen() : s.getBogenart();
+        String bogen = gewaehlt;
+        // Der Bogen aus dem Stamm kann aus einem anderen Regelwerk stammen
+        if (bogen != null && t.regeln().bogenklassen(t.runde()).stream().noneMatch(b -> b.schluessel().equals(gewaehlt))) {
+            if (a.bogen() != null) throw new IllegalArgumentException("Den Bogen " + bogen + " gibt es bei " + t.runde().name() + " nicht.");
+            // z. B. Blankbogen aus dem Stamm ist bei World Archery Barebow
+            bogen = t.regeln().bogenklasseAusText(gewaehlt)
+                    .filter(b -> t.regeln().bogenklassen(t.runde()).contains(b)).map(b -> b.schluessel()).orElse(null);
+        }
         if (bogen == null) throw new IllegalArgumentException("Mit welchem Bogen schießt " + s.getVorname() + "?");
         Klassenvorschlag v = klassenvorschlag(t, bogen, s.getGeschlecht(),
                 a.geburtsdatum() != null ? a.geburtsdatum() : s.getGeburtsdatum(), hoehermeldung(s, t));

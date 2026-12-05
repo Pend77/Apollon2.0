@@ -1,4 +1,4 @@
-<div class="seite breit" [class.druckmodus]="druck() !== null">
+<div class="seite breit">
   <a [routerLink]="['/turnier', turnier()]" class="zurueck-link">Zurück zur Übersicht</a>
   <h1>Wer kommt ins Finale und wer gewinnt?</h1>
   @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
@@ -7,16 +7,26 @@
     @if (!liste.length) {
       <p class="hinweis">In diesem Turnier wird kein Finale geschossen.</p>
     }
+    @else {
+      <label class="papierfrage">
+        <input type="checkbox" [checked]="nurPapier()" (change)="papierSetzen($any($event.target).checked)" />
+        Werden die Finals nur auf Papier geschrieben? Dann druckt Apollon zwei Zettel je Match.
+      </label>
+      <p class="leise">Zuschauer sehen den Finalbaum auf dem Handy unter
+        <a [routerLink]="['/finale', turnier()]" target="_blank" rel="noopener">Finalbaum öffnen</a>.
+        Den QR-Code dazu tragen die Zettel.</p>
+    }
     @for (k of liste; track schluessel(k)) {
-      <section class="karte" [class.druck-aus]="druck() !== null && druck() !== schluessel(k)">
+      <section class="karte">
         <h2>{{ k.name }}
           <small class="leise">
-            {{ k.satzsystem ? 'Satzsystem, ' + k.pfeileProPasse + ' Pfeile je Satz' : k.maxPassen + ' Passen zu ' + k.pfeileProPasse + ' Pfeilen, Ringe zählen' }}
+            {{ k.satzsystem ? 'Satzsystem, ' + k.pfeileProPasse + ' Pfeile je Satz' : k.maxPassen + (k.parcours ? ' Ziele zu ' : ' Passen zu ') + k.pfeileProPasse + ' Pfeilen, Ringe zählen' }}
           </small>
           <app-info [text]="k.satzsystem
             ? (k.wettbewerb === 'EINZEL'
               ? 'Wer einen Satz gewinnt, bekommt 2 Satzpunkte, bei Gleichstand beide einen. Wer zuerst 6 Satzpunkte hat, gewinnt (SpO 6.4.3.2.5).'
               : 'Wer einen Satz gewinnt, bekommt 2 Satzpunkte, bei Gleichstand beide einen. Wer zuerst 5 Satzpunkte hat, gewinnt (SpO 6.5.3.3).')
+            : k.wettbewerb === 'GESAMT' ? 'Je Ziel ein Pfeil, die Ringe aller Ziele werden ohne Bogenfaktor zusammengezählt. Wer mehr hat, gewinnt (WKO 7.5).'
             : 'Die Ringe aller Passen werden zusammengezählt. Wer mehr hat, gewinnt (SpO 6.4.3.2.6).'" />
         </h2>
 
@@ -28,6 +38,9 @@
             <p>Die Setzliste aus der Qualifikation steht fest.</p>
             <button type="button" class="knopf haupt" (click)="erstellen(k)">Finalbaum erstellen</button>
           }
+          @if (k.groesse >= 2) {
+            <p class="finalzettel"><a [href]="zettelLink(k)" target="_blank" rel="noopener">Leere Finalzettel für alle Runden drucken</a></p>
+          }
         } @else {
           <div class="finalbaum">
             @for (r of k.runden; track r.runde) {
@@ -35,7 +48,8 @@
                 <h3>{{ r.name }}</h3>
                 @for (m of r.matches; track m.id) {
                   <button type="button" class="match" [class.entschieden]="m.sieger" [class.stechen]="m.status === 'STECHEN_NOETIG'"
-                          [disabled]="!m.bereit" (click)="oeffnen(k, m)">
+                          [class.vorlaeufig]="vorlaeufig(m)" [class.strittig]="m.siegerStrittig"
+                          [disabled]="!m.bereit" (click)="zettelOeffnen(k, m)">
                     @if (m.scheibe) { <span class="match-scheibe">Scheibe {{ m.scheibe }}</span> }
                     <span class="match-seite" [class.sieger]="m.sieger === 'A'">
                       <span class="setz">{{ m.a?.setz ?? '' }}</span>{{ m.a?.name ?? 'offen' }}
@@ -46,6 +60,11 @@
                     <span class="match-stand">
                       @if (m.status === 'STECHEN_NOETIG') { Stechen nötig } @else { {{ stand(k, m) }} }
                     </span>
+                    @if (m.bereit && m.zettel !== 'OFFEN') {
+                      <span class="zettel-status" [class.amtlich]="m.zettel === 'AMTLICH'" [class.beanstandet]="m.zettel === 'BEANSTANDET' || m.siegerStrittig">
+                        {{ m.siegerStrittig ? 'Bitte entscheiden' : m.zettel === 'VORLAEUFIG' ? 'ohne Zettel' : m.zettelText }}
+                      </span>
+                    }
                   </button>
                 }
               </div>
@@ -59,7 +78,21 @@
               }
             </ol>
           }
-          <button type="button" class="knopf zweitrangig" (click)="drucken(k)">Matchzettel drucken</button>
+          <div class="finalzettel">
+            <h3 class="unterueberschrift">Finalzettel drucken</h3>
+            <p class="leise">Ein Blatt je Match. Der unterschriebene Zettel gilt, auch wenn das Tablet etwas anderes zeigt.
+              Die Zettel einer Runde gibt es mit Namen, sobald die Matches davor amtlich sind.</p>
+            <div class="finalzettel-runden">
+              @for (r of k.runden; track r.runde) {
+                @if (r.zettelBereit) {
+                  <a class="knopf zweitrangig" [href]="zettelLink(k, r.runde)" target="_blank" rel="noopener">{{ r.name }}</a>
+                } @else {
+                  <span class="knopf zweitrangig gesperrt" title="Erst wenn die Matches davor amtlich sind, stehen die Namen fest.">{{ r.name }}</span>
+                }
+              }
+              <a class="knopf zweitrangig" [href]="zettelLink(k)" target="_blank" rel="noopener">Alle Runden</a>
+            </div>
+          </div>
         }
       </section>
     }
@@ -74,13 +107,13 @@
       @if (b.match.a?.mitglieder?.length || b.match.b?.mitglieder?.length) {
         <p class="leise">{{ b.match.a?.mitglieder?.join(', ') }} gegen {{ b.match.b?.mitglieder?.join(', ') }}</p>
       }
-      <p class="leise">{{ b.klasse.satzsystem ? 'Ringe je Satz' : 'Ringe je Passe' }}, höchstens {{ b.klasse.pfeileProPasse * 10 }}</p>
+      <p class="leise">{{ b.klasse.satzsystem ? 'Ringe je Satz' : b.klasse.parcours ? 'Ringe je Ziel' : 'Ringe je Passe' }}, höchstens {{ b.match.maxProPasse ?? b.klasse.pfeileProPasse * 10 }}</p>
       <table class="passen">
         <thead><tr><th></th><th>{{ b.match.a?.name }}</th><th>{{ b.match.b?.name }}</th></tr></thead>
         <tbody>
           @for (x of b.a; track $index; let i = $index) {
             <tr>
-              <th>{{ b.klasse.satzsystem ? 'Satz' : 'Passe' }} {{ i + 1 }}</th>
+              <th>{{ b.klasse.satzsystem ? 'Satz' : b.klasse.parcours ? 'Ziel' : 'Passe' }} {{ i + 1 }}</th>
               <td><input type="text" inputmode="numeric" maxlength="2" [value]="b.a[i]" (input)="setze('a', i, $any($event.target).value)" /></td>
               <td><input type="text" inputmode="numeric" maxlength="2" [value]="b.b[i]" (input)="setze('b', i, $any($event.target).value)" /></td>
             </tr>
@@ -135,6 +168,88 @@
         <div class="knopfreihe">
           <button type="button" class="knopf zweitrangig" (click)="bearbeitung.set(null)">Schließen</button>
           <button type="button" class="knopf haupt" (click)="speichern()">Speichern</button>
+        </div>
+      }
+    </section>
+  }
+  @if (zettel(); as z) {
+    <div class="dialog-hintergrund" (click)="zettel.set(null)"></div>
+    <section class="dialog breit" role="dialog" aria-modal="true" aria-labelledby="zettel-titel">
+      <h2 id="zettel-titel">Zettel: {{ z.match.a?.name }} gegen {{ z.match.b?.name }}</h2>
+      <p class="leise">{{ z.daten.eingabe.runde }}@if (z.match.scheibe) {, Scheibe {{ z.match.scheibe }}}. Status: {{ z.match.zettelText }}.
+        <a [routerLink]="['/eingabe', turnier(), 'finale', z.match.id]" target="_blank">Eingabe wie am Tablet öffnen</a></p>
+
+      @if (z.match.siegerStrittig) {
+        <div class="hinweis warnung" role="alert">
+          <p><strong>{{ z.match.zettelHinweis }}</strong></p>
+          <p>Wer kommt weiter? Wird der Sieger getauscht, muss das nächste Match neu geschossen werden.</p>
+          <div class="knopfreihe">
+            <button type="button" class="knopf haupt" (click)="siegerEntscheiden('A')">{{ z.match.a?.name }} kommt weiter</button>
+            <button type="button" class="knopf haupt" (click)="siegerEntscheiden('B')">{{ z.match.b?.name }} kommt weiter</button>
+          </div>
+        </div>
+      } @else if (z.daten.hinweis) {
+        <p class="hinweis warnung">{{ z.daten.hinweis }}</p>
+      }
+
+      @if (!z.daten.erfasst) {
+        @if (z.daten.nurSummen) {
+          <p>Dieses Match wird mit Summen erfasst.</p>
+          <div class="knopfreihe"><button type="button" class="knopf haupt" (click)="nurSummen()">Summen vom Zettel eintragen</button></div>
+        } @else {
+          <p>Welche Pfeile stehen auf dem unterschriebenen Zettel? Bitte ohne Blick auf das Tablet abtippen.
+            <app-info text="Der Zettel ist führend. Weicht er vom Tablet ab, gilt der Zettel (World Archery Book 3, 12.1.1, DBSV WKO 1.6.7)." /></p>
+          <app-match-pfeile [daten]="z.daten.eingabe" modus="ZETTEL" />
+          @if (dialogFehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
+          <div class="knopfreihe">
+            <button type="button" class="knopf zweitrangig" (click)="zettel.set(null)">Schließen</button>
+            @if (z.match.zettel === 'OFFEN') {
+              <button type="button" class="knopf zweitrangig" (click)="nurSummen()">Nur Summen eintragen</button>
+            }
+            @if (z.daten.beanstandet) {
+              <button type="button" class="knopf zweitrangig" (click)="beanstanden(false)">Beanstandung aufheben</button>
+            } @else {
+              <button type="button" class="knopf zweitrangig" (click)="beanstanden(true)">Zettel fehlt</button>
+            }
+            <button type="button" class="knopf haupt" (click)="zettelSpeichern()">Zettel speichern</button>
+          </div>
+        }
+      } @else {
+        @if (!z.daten.nurSummen) {
+          <app-match-pfeile [daten]="z.daten.eingabe" modus="ZETTEL" [gesperrt]="true" />
+          @if (z.daten.abweichungen.length) {
+            <div class="hinweis warnung">
+              <p><strong>Zettel und Tablet weichen ab. Es gilt der Zettel.</strong></p>
+              <ul>@for (a of z.daten.abweichungen; track a) { <li>{{ a }}</li> }</ul>
+            </div>
+          } @else if (z.daten.tabletA.length) {
+            <p class="vergleich"><span class="stimmt">Zettel und Tablet stimmen überein.</span></p>
+          } @else {
+            <p class="leise">Vom Tablet gibt es keine Pfeile.</p>
+          }
+        } @else {
+          <p>Summen: {{ z.match.passenA.join(' ') }} gegen {{ z.match.passenB.join(' ') }}.
+            @if (!z.match.sieger) { <button type="button" class="knopf zweitrangig" (click)="nurSummen()">Summen eintragen</button> }</p>
+        }
+        <fieldset>
+          <legend>Wer hat den Zettel unterschrieben?</legend>
+          <div class="unterschriften">
+            <label><input type="checkbox" [checked]="z.a" (change)="unterschriftSetzen('a', $any($event.target).checked)" /> Hat {{ z.match.a?.name }} unterschrieben?</label>
+            <label><input type="checkbox" [checked]="z.b" (change)="unterschriftSetzen('b', $any($event.target).checked)" /> Hat {{ z.match.b?.name }} unterschrieben?</label>
+            <label><input type="checkbox" [checked]="z.schreiber" (change)="unterschriftSetzen('schreiber', $any($event.target).checked)" /> Hat der Schreiber oder Kampfrichter unterschrieben?</label>
+          </div>
+        </fieldset>
+        @if (!(z.a && z.b && z.schreiber)) { <p class="leise">Fehlt eine Unterschrift, bitte den Zettel zur Unterschrift zurückgeben. Erst mit allen dreien beginnt die nächste Runde.</p> }
+        @if (dialogFehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
+        <div class="knopfreihe">
+          <button type="button" class="knopf zweitrangig" (click)="zettel.set(null)">Schließen</button>
+          @if (!z.daten.nurSummen) { <button type="button" class="knopf zweitrangig" (click)="neuErfassen()">Zettel neu erfassen</button> }
+          @if (z.daten.beanstandet) {
+            <button type="button" class="knopf zweitrangig" (click)="beanstanden(false)">Beanstandung aufheben</button>
+          } @else if (z.match.zettel !== 'AMTLICH') {
+            <button type="button" class="knopf zweitrangig" (click)="beanstanden(true)">Zettel fehlt oder ist nicht unterschrieben</button>
+          }
+          <button type="button" class="knopf haupt" (click)="unterschriftenSpeichern()">Unterschriften speichern</button>
         </div>
       }
     </section>

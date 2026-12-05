@@ -78,6 +78,14 @@ public class Finalmatch {
     @Column(name = "stechen_b", nullable = false)
     private String stechenB = "";
 
+    /** Erste Passe eingetragen (07 C4). */
+    @Column(name = "begonnen_am")
+    private java.time.LocalDateTime begonnenAm;
+
+    /** Sieger feststand, auch bei Freilos (07 C4). */
+    @Column(name = "entschieden_am")
+    private java.time.LocalDateTime entschiedenAm;
+
     @Column(name = "passen_a", nullable = false)
     private String passenA = "";
 
@@ -89,6 +97,45 @@ public class Finalmatch {
 
     @Column(columnDefinition = "CHAR(1)")
     private Character sieger;
+
+    /** PFEILE: Tablet und Zettel Pfeil für Pfeil. SUMMEN: „Nur Summen“ vom Zettel im Büro (07 D3). */
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(nullable = false)
+    private Erfassung erfassung = Erfassung.PFEILE;
+
+    @Column(name = "naeher_tablet", columnDefinition = "CHAR(1)")
+    private Character naeherTablet;
+
+    @Column(name = "naeher_zettel", columnDefinition = "CHAR(1)")
+    private Character naeherZettel;
+
+    @Column(name = "zettel_erfasst", nullable = false)
+    private boolean zettelErfasst;
+
+    @Column(name = "zettel_von")
+    private String zettelVon;
+
+    @Column(name = "zettel_am")
+    private java.time.LocalDateTime zettelAm;
+
+    @Column(name = "unterschrift_a", nullable = false)
+    private boolean unterschriftA;
+
+    @Column(name = "unterschrift_b", nullable = false)
+    private boolean unterschriftB;
+
+    @Column(name = "unterschrift_schreiber", nullable = false)
+    private boolean unterschriftSchreiber;
+
+    @Column(nullable = false)
+    private boolean beanstandet;
+
+    @Column(name = "zettel_hinweis")
+    private String zettelHinweis;
+
+    /** Der Zettel ergibt einen anderen Sieger, das nächste Match hat aber schon begonnen. Das Büro entscheidet. */
+    @Column(name = "sieger_strittig", nullable = false)
+    private boolean siegerStrittig;
 
     @Version
     private int version;
@@ -136,16 +183,126 @@ public class Finalmatch {
     public void setPassen(List<Integer> a, List<Integer> b, Seite stechen) {
         this.passenA = text(a);
         this.passenB = text(b);
+        if (begonnenAm == null && (!this.passenA.isEmpty() || !this.passenB.isEmpty())) begonnenAm = java.time.LocalDateTime.now().withNano(0);
         this.stechenSieger = stechen == null ? null : stechen.name().charAt(0);
     }
 
     public void scheibeSetzen(Integer scheibe) { this.scheibe = scheibe; }
 
-    public void setSieger(Seite s) { this.sieger = s == null ? null : s.name().charAt(0); }
+    public void setSieger(Seite s) {
+        if (s == null) entschiedenAm = null;
+        else if (sieger == null || sieger != s.name().charAt(0)) entschiedenAm = java.time.LocalDateTime.now().withNano(0);
+        this.sieger = s == null ? null : s.name().charAt(0);
+    }
 
     public boolean begonnen() {
-        return !passenA.isEmpty() || sieger != null;
+        return !passenA.isEmpty() || sieger != null || begonnenAm != null;
     }
+
+    /** PFEILE oder SUMMEN (07 D3). */
+    public enum Erfassung { PFEILE, SUMMEN }
+
+    /** Woher Pfeile kommen. Der Zettel gilt immer vor dem Tablet (07 D1). */
+    public enum Quelle { TABLET, ZETTEL }
+
+    /** Runde 1 ohne Gegner: Der Vorhandene kommt ohne Match weiter. */
+    public boolean freilos() {
+        return runde == 1 && sieger != null && !hatB();
+    }
+
+    /** Status nach Zettel und Unterschriften, gerechnet im Fachkern (07 D3). */
+    public de.apollon.domain.finale.Matchstatus status() {
+        return de.apollon.domain.finale.Matchstatus.ermittle(hatA() && hatB(), freilos(), begonnen(), sieger != null,
+                zettelErfasst, unterschriftA, unterschriftB, unterschriftSchreiber, beanstandet);
+    }
+
+    /** Pfeile wurden eingetragen (oder alle entfernt): Zeitpunkt des Beginns für die Laufleiste (07 C4). */
+    public void pfeileGesetzt(boolean irgendwelche) {
+        if (irgendwelche && begonnenAm == null) begonnenAm = java.time.LocalDateTime.now().withNano(0);
+        if (!irgendwelche && passenA.isEmpty() && passenB.isEmpty() && sieger == null) begonnenAm = null;
+    }
+
+    /** Stechpfeile beim Einzel und im Team als Zahlen (Kopie aus den Pfeilen). */
+    public void stechenKopieren(List<Integer> a, List<Integer> b) {
+        this.stechenA = a == null ? "" : text(a);
+        this.stechenB = b == null ? "" : text(b);
+    }
+
+    /** Leert ein Match, z. B. wenn das Büro nach einem strittigen Sieger das nächste Match neu schießen lässt. */
+    public void zuruecksetzen() {
+        passenA = "";
+        passenB = "";
+        stechenA = "";
+        stechenB = "";
+        stechenSieger = null;
+        sieger = null;
+        begonnenAm = null;
+        entschiedenAm = null;
+        erfassung = Erfassung.PFEILE;
+        naeherTablet = null;
+        naeherZettel = null;
+        zettelErfasst = false;
+        zettelVon = null;
+        zettelAm = null;
+        unterschriftA = false;
+        unterschriftB = false;
+        unterschriftSchreiber = false;
+        beanstandet = false;
+        zettelHinweis = null;
+        siegerStrittig = false;
+    }
+
+    public void zettelErfasst(String von) {
+        this.zettelErfasst = true;
+        this.zettelVon = von;
+        this.zettelAm = java.time.LocalDateTime.now().withNano(0);
+    }
+
+    /** „Zettel neu erfassen“: Der Zettel wird noch einmal blind eingegeben, die Unterschriften fallen weg. */
+    public void zettelZuruecknehmen() {
+        this.zettelErfasst = false;
+        this.unterschriftA = false;
+        this.unterschriftB = false;
+        this.unterschriftSchreiber = false;
+        this.beanstandet = false;
+        this.naeherZettel = null;
+    }
+
+    public void unterschriften(boolean a, boolean b, boolean schreiber) {
+        this.unterschriftA = a;
+        this.unterschriftB = b;
+        this.unterschriftSchreiber = schreiber;
+    }
+
+    public void setErfassung(Erfassung e) { this.erfassung = e; }
+    public void setBeanstandet(boolean b) { this.beanstandet = b; }
+    public void setZettelHinweis(String h) { this.zettelHinweis = h; }
+    public void setSiegerStrittig(boolean s) { this.siegerStrittig = s; }
+
+    public void setNaeher(Quelle q, Seite s) {
+        Character c = s == null ? null : s.name().charAt(0);
+        if (q == Quelle.TABLET) naeherTablet = c;
+        else naeherZettel = c;
+    }
+
+    public Seite getNaeher(Quelle q) {
+        Character c = q == Quelle.TABLET ? naeherTablet : naeherZettel;
+        return c == null ? null : Seite.valueOf(String.valueOf(c));
+    }
+
+    public Erfassung getErfassung() { return erfassung; }
+    public boolean isZettelErfasst() { return zettelErfasst; }
+    /** Wurde der Zettel je erfasst (auch vor „Zettel neu erfassen“)? Dann gibt das Tablet nichts mehr ein. */
+    public boolean isZettelJeErfasst() { return zettelAm != null; }
+    public String getZettelVon() { return zettelVon; }
+    public java.time.LocalDateTime getZettelAm() { return zettelAm; }
+    public boolean isUnterschriftA() { return unterschriftA; }
+    public boolean isUnterschriftB() { return unterschriftB; }
+    public boolean isUnterschriftSchreiber() { return unterschriftSchreiber; }
+    public boolean isBeanstandet() { return beanstandet; }
+    public String getZettelHinweis() { return zettelHinweis; }
+    public boolean isSiegerStrittig() { return siegerStrittig; }
+    public Turnier getTurnier() { return turnier; }
 
     public Mannschaft siegerMannschaft() {
         if (sieger == null) return null;
@@ -194,4 +351,6 @@ public class Finalmatch {
     public List<Integer> getStechenA() { return liste(stechenA); }
     public List<Integer> getStechenB() { return liste(stechenB); }
     public int getVersion() { return version; }
+    public java.time.LocalDateTime getBegonnenAm() { return begonnenAm; }
+    public java.time.LocalDateTime getEntschiedenAm() { return entschiedenAm; }
 }

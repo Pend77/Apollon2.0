@@ -1,0 +1,114 @@
+package de.apollon.server.finale;
+
+import de.apollon.domain.finale.Matchstatus;
+import de.apollon.domain.finale.Matchwertung;
+import de.apollon.domain.finale.Wettbewerb;
+import de.apollon.domain.model.Nationen;
+import de.apollon.server.finale.Finalmatch.Quelle;
+import de.apollon.server.turnier.Turnier;
+import de.apollon.server.turnier.TurnierRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.NoSuchElementException;
+
+/**
+ * Öffentlicher Finalbaum (07 D4): alle Finals des Turniers nur zum Lesen, für Handys im WLAN und den Monitor.
+ * Enthält nichts, was nur das Büro braucht (Unterschriften, Hinweise, Versionen).
+ */
+@Service
+public class FinalbaumService {
+
+    /**
+     * @param flagge Dateiname der Flagge (07 C5), null bei nationalen Turnieren
+     */
+    public record Seite(String name, String verein, Integer setz, List<String> mitglieder, String nation, String flagge) {
+    }
+
+    /**
+     * @param saetzeA    Summe je Satz, Passe oder Ziel
+     * @param stechenA   Pfeile im Stechen (Einzel einer, Team einer je Mitglied), leer ohne Stechen
+     * @param laeuft     das Match wird gerade geschossen
+     * @param vorlaeufig entschieden, aber der unterschriebene Zettel ist noch nicht im Büro erfasst
+     */
+    public record Match(long id, int nummer, Integer scheibe, Seite a, Seite b, List<Integer> saetzeA,
+                        List<Integer> saetzeB, int punkteA, int punkteB, List<String> stechenA, List<String> stechenB,
+                        Matchwertung.Seite stechenSieger, Matchwertung.Seite sieger,
+                        boolean laeuft, boolean vorlaeufig, boolean freilos) {
+    }
+
+    public record Runde(int runde, String name, List<Match> matches) {
+    }
+
+    /**
+     * @param wort        Satz, Passe, Ziel oder Stand
+     * @param satzsystem  true: Satzpunkte zählen, sonst die Ringe
+     * @param platzierung Endplätze, nur aus amtlichen Matches
+     */
+    public record Baum(int klasse, String name, Wettbewerb wettbewerb, String wort, boolean satzsystem,
+                       List<Runde> runden, List<FinaleService.Endplatz> platzierung, boolean fertig) {
+    }
+
+    public record Finalbaum(String turnier, List<Baum> baeume) {
+    }
+
+    private final TurnierRepository turniere;
+    private final FinaleService finale;
+    private final FinalmatchRepository matches;
+    private final FinalpfeilRepository pfeile;
+
+    public FinalbaumService(TurnierRepository turniere, FinaleService finale, FinalmatchRepository matches,
+                            FinalpfeilRepository pfeile) {
+        this.turniere = turniere;
+        this.finale = finale;
+        this.matches = matches;
+        this.pfeile = pfeile;
+    }
+
+    /** Alle erstellten Finals, in der Reihenfolge von W7. */
+    @Transactional(readOnly = true)
+    public Finalbaum finalbaum(long turnierId) {
+        Turnier t = turniere.findById(turnierId).orElseThrow(() -> new NoSuchElementException("Turnier nicht gefunden"));
+        List<Baum> baeume = finale.uebersicht(turnierId).stream().filter(FinaleService.KlassenFinale::erstellt)
+                .map(k -> baum(t, k)).toList();
+        return new Finalbaum(t.getName(), baeume);
+    }
+
+    private Baum baum(Turnier t, FinaleService.KlassenFinale k) {
+        String wort = k.parcours() ? "Ziel" : k.satzsystem() ? "Satz" : "Passe";
+        List<Runde> runden = k.runden().stream()
+                .map(r -> new Runde(r.runde(), r.name(), r.matches().stream().map(m -> match(t, m)).toList())).toList();
+        return new Baum(k.nummer(), k.name(), k.wettbewerb(), wort, k.satzsystem(), runden, k.platzierung(), k.fertig());
+    }
+
+    private Match match(Turnier t, FinaleService.MatchDaten m) {
+        List<String> stA = List.of();
+        List<String> stB = List.of();
+        Matchwertung.Seite stechenSieger = null;
+        if (m.bereit() && !m.freilos()) {
+            Finalmatch fm = matches.findById(m.id()).orElseThrow();
+            stechenSieger = fm.getStechenSieger();
+            if (stechenSieger != null || m.status() == Matchwertung.Status.STECHEN_NOETIG) {
+                Quelle q = fm.isZettelErfasst() ? Quelle.ZETTEL : Quelle.TABLET;
+                List<Finalpfeil> st = pfeile.vom(m.id(), q).stream().filter(p -> p.getSatz() == 0).toList();
+                stA = st.stream().filter(p -> p.getSeite() == 'A').map(Finalpfeil::getWert).toList();
+                stB = st.stream().filter(p -> p.getSeite() == 'B').map(Finalpfeil::getWert).toList();
+                // Mit Summen erfasst: die Ringe im Stechen stehen nur beim Team im Match
+                if (stA.isEmpty() && stB.isEmpty() && !m.stechenA().isEmpty()) {
+                    stA = m.stechenA().stream().map(String::valueOf).toList();
+                    stB = m.stechenB().stream().map(String::valueOf).toList();
+                }
+            }
+        }
+        boolean entschieden = m.sieger() != null;
+        return new Match(m.id(), m.nummer(), m.scheibe(), seite(m.a()), seite(m.b()), m.passenA(), m.passenB(),
+                m.punkteA(), m.punkteB(), stA, stB, stechenSieger, m.sieger(),
+                !entschieden && m.zettel() == Matchstatus.LAEUFT,
+                entschieden && !m.freilos() && !m.zettel().amtlich(), m.freilos());
+    }
+
+    private static Seite seite(FinaleService.Seitendaten s) {
+        return s == null ? null : new Seite(s.name(), s.verein(), s.setz(), s.mitglieder(), s.nation(), Nationen.flagge(s.nation()));
+    }
+}

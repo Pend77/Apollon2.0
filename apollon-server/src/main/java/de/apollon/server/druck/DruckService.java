@@ -33,6 +33,8 @@ public class DruckService {
         MANNSCHAFTEN("Mannschaftsliste", false, false),
         AUFLAGENPLAN("Auflagenplan für die Helfer", false, false),
         QRCODES("QR-Codes für die Scheiben", false, false),
+        /** Ein Blatt je Finalmatch, nur als PDF, gedruckt in W7 (07 D2). */
+        FINALZETTEL("Finalzettel", false, false),
         STARTKARTEN("Startkarten", false, true),
         STARTGELD("Startgeld je Verein", false, true);
 
@@ -52,7 +54,8 @@ public class DruckService {
 
     public record TurnierKopf(String name, String gesamttitel, String typ, String typBezeichnung, LocalDate datum, String ort,
                               String veranstalter, String zaehler1, String zaehler2, int pfeileProDistanz, int pfeileProPasse,
-                              String scheibenwort, boolean meisterschaft, String einladung, String bankverbindung, String startkarte) {
+                              String scheibenwort, boolean meisterschaft, String einladung, String bankverbindung, String startkarte,
+                              String entfernungEinheit, boolean international) {
     }
 
     public record Durchgang(int nummer, String titel, String titelZettel, LocalDate datum, LocalDateTime startzeit) {
@@ -61,7 +64,7 @@ public class DruckService {
     public record Person(long id, Integer startnummer, String vorname, String nachname, String verein, String klasse,
                          int klasseNummer, int durchgang, Integer scheibe, Character position, int distanzen,
                          LocalDate geburtsdatum, String passnummer, BigDecimal startgeld, String mannschaft,
-                         String auflage, Integer entfernung) {
+                         String auflage, Integer entfernung, String nation, String flagge) {
     }
 
     public record MannschaftDaten(String name, String klasse, String verein, List<String> mitglieder) {
@@ -95,7 +98,8 @@ public class DruckService {
                     Auswertung.distanzen(x), t.isMeisterschaft() ? s.getGeburtsdatum() : null,
                     t.isMeisterschaft() ? s.getPassnummer() : null, x.getKlasse().getStartgeld(), mannschaft,
                     de.apollon.server.teilnehmer.Auflagen.kurz(x),
-                    de.apollon.server.teilnehmer.Auflagen.vorgabe(x).map(de.apollon.domain.planung.Wettkampfvorgabe::entfernungMeter).orElse(null));
+                    de.apollon.server.teilnehmer.Auflagen.vorgabe(x).map(de.apollon.domain.planung.Wettkampfvorgabe::entfernungMeter).orElse(null),
+                    t.nation(s), de.apollon.domain.model.Nationen.flagge(t.nation(s)));
         }).sorted(Comparator.comparing(Person::durchgang).thenComparing(Person::scheibe, Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparing(Person::position, Comparator.nullsLast(Comparator.naturalOrder()))).toList();
 
@@ -108,16 +112,16 @@ public class DruckService {
         for (Dokument d : Dokument.values()) {
             if (d.nurMeisterschaft && !t.isMeisterschaft()) continue;
             if (d == Dokument.MANNSCHAFTEN && !t.isMannschaften()) continue;
-            if (d == Dokument.AUFLAGENPLAN && t.getTyp() != de.apollon.domain.model.Turniertyp.HALLE
-                    && t.getTyp() != de.apollon.domain.model.Turniertyp.FREILUFT) continue;
+            if (d == Dokument.AUFLAGENPLAN && t.runde().parcours()) continue;
+            if (d == Dokument.FINALZETTEL) continue;
             dokumente.add(new DokumentDaten(d.name(), d.titel, d.pflicht, gedruckt.contains(d.name())));
         }
 
         String wort = ScheibenplanService.wort(t);
-        TurnierKopf kopf = new TurnierKopf(t.getName(), t.getGesamttitel(), t.getTyp().name(), t.getTyp().bezeichnung(), t.getDatum(),
-                t.getOrt(), t.getVeranstalter(), t.getTyp().schema().zaehler1(), t.getTyp().schema().zaehler2(),
-                t.getTyp().pfeileProDistanz(), t.getTyp().pfeileProPasse(), wort, t.isMeisterschaft(),
-                t.getEinladungText(), t.getBankverbindung(), t.getStartkartenText());
+        TurnierKopf kopf = new TurnierKopf(t.getName(), t.getGesamttitel(), t.getTyp().name(), t.runde().name(), t.getDatum(),
+                t.getOrt(), t.getVeranstalter(), t.gleichstand().bezeichnung(1), t.gleichstand().bezeichnung(2),
+                t.runde().pfeileProDistanz(), t.runde().pfeileProPasse(), wort, t.isMeisterschaft(),
+                t.getEinladungText(), t.getBankverbindung(), t.getStartkartenText(), t.runde().einheit().kurz(), t.isInternational());
         List<Durchgang> dgs = t.getDurchgangsplan().stream()
                 .map(d -> new Durchgang(d.getNummer(), d.getTitel(), d.getTitelZettel(), d.getDatum(), d.getStartzeit())).toList();
         return new Druckdaten(kopf, dgs, personen, mannschaftDaten, dokumente, warnungen(t, aktive, wort));

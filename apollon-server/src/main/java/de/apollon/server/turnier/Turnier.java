@@ -1,10 +1,15 @@
 package de.apollon.server.turnier;
 
 import de.apollon.domain.finale.Finaltabelle;
-import de.apollon.domain.klassen.Klassenschluessel;
 import de.apollon.domain.mannschaft.Mannschaftsregel;
 import de.apollon.domain.model.Ebene;
 import de.apollon.domain.model.Turniertyp;
+import de.apollon.domain.regelwerk.Gleichstandsregel;
+import de.apollon.domain.regelwerk.Regelwerk;
+import de.apollon.domain.regelwerk.Regelwerksdefinition;
+import de.apollon.domain.regelwerk.Runde;
+import de.apollon.domain.regelwerk.Wettkampfklasse;
+import de.apollon.domain.regelwerk.dsb.DsbRegelwerk;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -33,9 +38,18 @@ public class Turnier {
     @Column(nullable = false)
     private String name;
 
+    /** Regelwerk des Turniers (07 Aufgabe B1). */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private Regelwerk regelwerk = Regelwerk.DSB;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Turniertyp typ;
+
+    /** Schlüssel der Runde im Regelwerk (07 Aufgabe B2). Der Typ ist ihre Grundform. */
+    @Column(nullable = false, length = 20)
+    private String runde;
 
     @Column(nullable = false)
     private LocalDate datum;
@@ -56,11 +70,29 @@ public class Turnier {
     /** Ebene der Meisterschaft, null ohne Meisterschaft oder bei älteren Turnieren (SpO 0.1.5). */
     @Enumerated(EnumType.STRING)
     private Ebene ebene;
+
+    /** Schützen starten für verschiedene Länder, dann zeigen Listen und Monitor die Flaggen (07 C5). */
+    private boolean international;
+
+    /** Einspruchsfrist vor Stechen und Finale in Minuten (04_Offene_Fragen Nr. 39). null = Vorgabe des Regelwerks. */
+    private Integer aushangfrist;
     private boolean mannschaften;
 
     /** Schlüssel aus {@link Mannschaftsregel#ALLE}, nur gesetzt wenn Mannschaften geschossen werden. */
     private String mannschaftsregel;
     private boolean vereinsmannschaften;
+
+    /** Mindestzahl Meldungen für die Klasseneröffnung, null = Vorgabe des Regelwerks (07 Aufgabe B5). */
+    @Column(name = "eroeffnung_mindestens")
+    private Integer eroeffnungMindestens;
+    @Column(name = "eroeffnung_mindestens_jugend")
+    private Integer eroeffnungMindestensJugend;
+
+    /** Limitrechner (04_Offene_Fragen Nr. 42): Scheiben für die Meldungen und Schützen je Scheibe, null = nicht eingegeben. */
+    @Column(name = "limit_scheiben")
+    private Integer limitScheiben;
+    @Column(name = "limit_je_scheibe")
+    private Integer limitJeScheibe;
 
     @Column(name = "einladung_text")
     private String einladungText;
@@ -76,7 +108,31 @@ public class Turnier {
     @Column(nullable = false)
     private boolean abgeschlossen;
 
+    /** Erster Abschluss. Ab dann bekommt die Ergebnisliste bei Änderungen einen Vermerk (07 A2). */
+    @Column(name = "abgeschlossen_am")
+    private java.time.LocalDateTime abgeschlossenAm;
+
+    /** Letzte Änderung nach dem ersten Abschluss, für den Vermerk "geändert am" auf der Ergebnisliste. */
+    @Column(name = "geaendert_nach_abschluss")
+    private java.time.LocalDateTime geaendertNachAbschluss;
+
     /** Letzter erreichter Schritt in Wizard 1, damit ein Abbruch fortgesetzt werden kann. */
+    /** Vom Büro festgelegte Ansicht des Monitors, null = selbst wechseln (07 C1). */
+    @Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(name = "monitor_ansicht")
+    private de.apollon.domain.monitor.Monitoransicht monitorAnsicht;
+
+    @Column(name = "monitor_meldung")
+    private String monitorMeldung;
+
+    /** Laufgeschwindigkeit des Monitors in Pixel je Sekunde (07 C3). */
+    @Column(name = "monitor_tempo", nullable = false)
+    private int monitorTempo = 40;
+
+    /** Laufleiste zeigt die nächste Startgruppe (07 C4). */
+    @Column(name = "monitor_naechste", nullable = false)
+    private boolean monitorNaechste;
+
     @Column(name = "wizard_schritt")
     private int wizardSchritt = 1;
 
@@ -97,12 +153,21 @@ public class Turnier {
     protected Turnier() {
     }
 
+    /** Turnier nach DSB-Sportordnung. */
     public Turnier(String name, Turniertyp typ, LocalDate datum) {
+        this(name, Regelwerk.DSB, DsbRegelwerk.runde(typ), datum);
+    }
+
+    /** Turnier nach einem Regelwerk und einer seiner Runden (07 Aufgabe B2). */
+    public Turnier(String name, Regelwerk regelwerk, Runde runde, LocalDate datum) {
+        regelwerk.definition().runde(runde.schluessel());
         this.name = name;
-        this.typ = typ;
+        this.regelwerk = regelwerk;
+        this.runde = runde.schluessel();
+        this.typ = runde.grundform();
         this.datum = datum;
         this.durchgaenge = 1;
-        this.distanzen = typ.standardDistanzen();
+        this.distanzen = runde.standardDistanzen();
         this.mannschaften = true;
         this.gesamttitel = name;
     }
@@ -110,6 +175,73 @@ public class Turnier {
     public Long getId() { return id; }
     public String getName() { return name; }
     public Turniertyp getTyp() { return typ; }
+    public Regelwerk getRegelwerk() { return regelwerk; }
+
+    /** Die Regeln des Regelwerks. Server und Oberfläche fragen nur diese (07 Aufgabe B1). */
+    public Regelwerksdefinition regeln() { return regelwerk.definition(); }
+
+    /** Die Runde des Turniers im Regelwerk. */
+    public Runde runde() { return regeln().runde(runde); }
+
+    /** Gleichstandsregel der Runde. */
+    public Gleichstandsregel gleichstand() { return regeln().gleichstand(runde()); }
+
+    /**
+     * Mindestzahlen für die Klasseneröffnung. Nur bei Meisterschaften (DBSV WKO 1.11.2), eigene Werte des Turniers
+     * gehen der Vorgabe des Regelwerks vor.
+     */
+    public de.apollon.domain.regelwerk.Klasseneroeffnung eroeffnung() {
+        if (!meisterschaft) return de.apollon.domain.regelwerk.Klasseneroeffnung.KEINE;
+        var v = regeln().eroeffnung();
+        if (!v.aktiv()) return v;
+        return new de.apollon.domain.regelwerk.Klasseneroeffnung(
+                eroeffnungMindestens != null ? eroeffnungMindestens : v.mindestens(),
+                eroeffnungMindestensJugend != null ? eroeffnungMindestensJugend : v.mindestensJugend(), v.mannschaften());
+    }
+
+    public Integer getLimitScheiben() { return limitScheiben; }
+    public Integer getLimitJeScheibe() { return limitJeScheibe; }
+
+    public void setLimitPlanung(Integer scheiben, Integer jeScheibe) {
+        if (scheiben != null && scheiben < 0) throw new IllegalArgumentException("Die Zahl der Scheiben darf nicht negativ sein.");
+        if (jeScheibe != null && (jeScheibe < 1 || jeScheibe > 6)) {
+            throw new IllegalArgumentException("Wie viele Schützen schießen auf eine Scheibe? Möglich sind 1 bis 6.");
+        }
+        this.limitScheiben = scheiben;
+        this.limitJeScheibe = jeScheibe;
+    }
+
+    public void setEroeffnung(Integer mindestens, Integer mindestensJugend) {
+        if ((mindestens != null && mindestens < 1) || (mindestensJugend != null && mindestensJugend < 1)) {
+            throw new IllegalArgumentException("Ab wie vielen Meldungen wird eine Klasse eröffnet? Bitte mindestens 1 angeben.");
+        }
+        this.eroeffnungMindestens = mindestens;
+        this.eroeffnungMindestensJugend = mindestensJugend;
+    }
+
+    /** true, wenn statt eines Finales je Klasse eines über alle Bogenklassen geschossen wird (DBSV Parcours, 07 B5). */
+    public boolean gesamtfinale() {
+        return finale && regeln().finale(runde(), de.apollon.domain.finale.Wettbewerb.EINZEL)
+                .map(f -> f.art() == de.apollon.domain.regelwerk.Finalregel.Art.DBSV_PARCOURS).orElse(false);
+    }
+
+    /** Erlaubte Größen des Einzelfinales nach dem Regelwerk (07 Aufgabe B4, WA bis 104 mit Freilosen). */
+    public java.util.List<Integer> finalgroessen() {
+        return regeln().finale(runde(), de.apollon.domain.finale.Wettbewerb.EINZEL)
+                .map(de.apollon.domain.regelwerk.Finalregel::groessen).orElse(Finaltabelle.GROESSEN);
+    }
+
+    /** Obergrenze, die Wizard 1 vorschlägt ("so viele wie passen"). */
+    public int finalVorschlag() {
+        return regeln().finale(runde(), de.apollon.domain.finale.Wettbewerb.EINZEL)
+                .map(de.apollon.domain.regelwerk.Finalregel::vorschlag).orElse(Finaltabelle.GROESSE_VORSCHLAG);
+    }
+
+    /** 0 heißt kein Finale. Beim DSB mit der Meldung nach SpO 6.1. */
+    public void pruefeFinalgroesse(int groesse) {
+        if (regelwerk == Regelwerk.DSB) Finaltabelle.pruefeGroesse(groesse);
+        else Finaltabelle.pruefeGroesse(groesse, finalgroessen());
+    }
     public LocalDate getDatum() { return datum; }
     public String getOrt() { return ort; }
     public String getVeranstalter() { return veranstalter; }
@@ -123,6 +255,17 @@ public class Turnier {
     public void setFolgendesSportjahr(boolean folgendesSportjahr) { this.folgendesSportjahr = folgendesSportjahr; }
     public Ebene getEbene() { return ebene; }
     public void setEbene(Ebene ebene) { this.ebene = ebene; }
+    public boolean isInternational() { return international; }
+    public void setInternational(boolean international) { this.international = international; }
+
+    /** Frist des Turniers, sonst die des Regelwerks (07 D1). */
+    public java.time.Duration aushangfrist() {
+        return aushangfrist != null ? java.time.Duration.ofMinutes(aushangfrist) : regeln().aushangfrist();
+    }
+    public Integer getAushangfrist() { return aushangfrist; }
+    public void setAushangfrist(Integer minuten) { this.aushangfrist = minuten; }
+    /** Land des Schützen nach IOC, nur bei internationalen Turnieren, sonst null (07 C5). */
+    public String nation(de.apollon.server.stamm.Schuetze s) { return international ? s.getNation() : null; }
 
     /** Sportjahr, nach dem die Altersklassen ermittelt werden (SpO 0.1.5 und 0.7.1). */
     public int getSportjahr() {
@@ -136,6 +279,27 @@ public class Turnier {
     public String getStartkartenText() { return startkartenText; }
     public int getWizardSchritt() { return wizardSchritt; }
     public List<Durchgang> getDurchgangsplan() { return List.copyOf(durchgangsplan); }
+    public de.apollon.domain.monitor.Monitoransicht getMonitorAnsicht() { return monitorAnsicht; }
+    public String getMonitorMeldung() { return monitorMeldung; }
+    public int getMonitorTempo() { return monitorTempo; }
+    public boolean isMonitorNaechste() { return monitorNaechste; }
+
+    /** Einstellungen des Monitors aus Station 5 (07 Phase C). */
+    public void setMonitor(de.apollon.domain.monitor.Monitoransicht ansicht, String meldung, int tempo, boolean naechste) {
+        if (tempo < 5 || tempo > 400) throw new IllegalArgumentException("Wie schnell soll die Liste laufen? Bitte 5 bis 400 Pixel je Sekunde.");
+        if (meldung != null && meldung.length() > 300) throw new IllegalArgumentException("Die Meldung ist zu lang, höchstens 300 Zeichen.");
+        this.monitorAnsicht = ansicht == de.apollon.domain.monitor.Monitoransicht.AUTOMATISCH ? null : ansicht;
+        this.monitorMeldung = meldung == null || meldung.isBlank() ? null : meldung.trim();
+        this.monitorTempo = tempo;
+        this.monitorNaechste = naechste;
+    }
+
+    /** „Wann geht es los?“ Neue Startzeit einer Startgruppe (07 C1, W3). */
+    public void startzeitSetzen(int startgruppe, java.time.LocalDate datum, java.time.LocalTime uhrzeit) {
+        Durchgang d = durchgangsplan.stream().filter(x -> x.getNummer() == startgruppe).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Diese Startgruppe gibt es nicht."));
+        d.setStartzeit(datum == null ? (d.getDatum() == null ? this.datum : d.getDatum()) : datum, uhrzeit);
+    }
     public List<Klasse> getKlassen() { return List.copyOf(klassen); }
 
     public Klasse klasse(int nummer) {
@@ -143,8 +307,8 @@ public class Turnier {
                 .orElseThrow(() -> new IllegalArgumentException("Diese Klasse gibt es im Turnier nicht."));
     }
 
-    public java.util.Optional<Klasse> klasse(Klassenschluessel s) {
-        return klassen.stream().filter(k -> k.schluessel().equals(s)).findFirst();
+    public java.util.Optional<Klasse> klasse(de.apollon.domain.regelwerk.Klassenkennung k) {
+        return klassen.stream().filter(x -> x.kennung().equals(k)).findFirst();
     }
 
     public void setOrt(String ort) { this.ort = ort; }
@@ -164,8 +328,9 @@ public class Turnier {
         if (durchgaenge < 1 || durchgaenge > Turniertyp.MAX_DURCHGAENGE) {
             throw new IllegalArgumentException("Startgruppen 1 bis " + Turniertyp.MAX_DURCHGAENGE);
         }
-        if (distanzen < 1 || distanzen > typ.maxDistanzen()) {
-            throw new IllegalArgumentException("Durchgänge je Startgruppe 1 bis " + typ.maxDistanzen() + " bei " + typ.bezeichnung());
+        Runde r = runde();
+        if (distanzen < 1 || distanzen > r.maxDistanzen()) {
+            throw new IllegalArgumentException("Durchgänge je Startgruppe 1 bis " + r.maxDistanzen() + " bei " + r.name());
         }
         if (termine.size() > durchgaenge) {
             throw new IllegalArgumentException("Es gibt mehr Termine als Startgruppen.");
@@ -189,8 +354,8 @@ public class Turnier {
     }
 
     public void setOptionen(boolean meisterschaft, boolean finale, boolean rekorde, boolean mannschaften) {
-        if (finale && !typ.finaleMoeglich()) {
-            throw new IllegalArgumentException("Bei " + typ.bezeichnung() + " gibt es kein Finale.");
+        if (finale && !runde().finaleMoeglich()) {
+            throw new IllegalArgumentException("Bei " + runde().name() + " gibt es kein Finale.");
         }
         this.meisterschaft = meisterschaft;
         this.finale = finale;
@@ -198,26 +363,26 @@ public class Turnier {
         this.mannschaften = mannschaften;
     }
 
-    public void klasseHinzufuegen(Klassenschluessel k, int finalgroesse) {
+    public void klasseHinzufuegen(Wettkampfklasse k, int finalgroesse) {
         klasseHinzufuegen(k, finalgroesse, null);
     }
 
     /**
      * Wizard 1 Schritt 5. Die Finalgröße zählt nur, wenn ein Finale geschossen wird.
+     * Die Klasse muss im Katalog des Regelwerks für die Runde stehen (07 Aufgabe B2).
      *
      * @param durchgang in welchem Durchgang die Klasse schießt, null = frei
      */
-    public void klasseHinzufuegen(Klassenschluessel k, int finalgroesse, Integer durchgang) {
-        Finaltabelle.pruefeGroesse(finalgroesse);
+    public void klasseHinzufuegen(Wettkampfklasse k, int finalgroesse, Integer durchgang) {
+        pruefeFinalgroesse(finalgroesse);
         if (durchgang != null && (durchgang < 1 || durchgang > durchgaenge)) {
-            throw new IllegalArgumentException(k.bezeichnung() + ": Das Turnier hat nur " + durchgaenge
+            throw new IllegalArgumentException(k.name() + ": Das Turnier hat nur " + durchgaenge
                     + (durchgaenge == 1 ? " Startgruppe." : " Startgruppen."));
         }
-        if (klassen.stream().anyMatch(v -> v.getBogenart() == k.bogen() && v.getAltersklasse() == k.altersklasse()
-                && v.getGeschlecht() == k.geschlecht())) {
-            throw new IllegalArgumentException("Die Klasse " + k.bezeichnung() + " ist doppelt gewählt.");
+        if (klassen.stream().anyMatch(v -> v.kennung().equals(k.kennung()))) {
+            throw new IllegalArgumentException("Die Klasse " + k.name() + " ist doppelt gewählt.");
         }
-        klassen.add(new Klasse(this, klassen.size() + 1, k, k.spoZiffer(typ).orElse(null), finale ? finalgroesse : 0,
+        klassen.add(new Klasse(this, klassen.size() + 1, k, finale ? finalgroesse : 0,
                 durchgaenge > 1 ? durchgang : null));
     }
 
@@ -228,7 +393,8 @@ public class Turnier {
             this.vereinsmannschaften = false;
             return;
         }
-        String schluessel = regel == null ? Mannschaftsregel.vorschlag(meisterschaft) : regel;
+        // Ohne Angabe die Regel des Regelwerks (07 Aufgabe B7, beim DSB SpO 0.7.2.2 bei Meisterschaft, sonst frei)
+        String schluessel = regel == null ? Mannschaftsregel.schluessel(regeln().mannschaft(runde(), meisterschaft)) : regel;
         Mannschaftsregel.vonSchluessel(schluessel);
         this.mannschaftsregel = schluessel;
         this.vereinsmannschaften = vereinsmannschaften;
@@ -259,7 +425,13 @@ public class Turnier {
     }
 
     public boolean isAbgeschlossen() { return abgeschlossen; }
-    public void setAbgeschlossen(boolean abgeschlossen) { this.abgeschlossen = abgeschlossen; }
+    public void setAbgeschlossen(boolean abgeschlossen) {
+        this.abgeschlossen = abgeschlossen;
+        if (abgeschlossen && abgeschlossenAm == null) abgeschlossenAm = java.time.LocalDateTime.now();
+    }
+    public java.time.LocalDateTime getAbgeschlossenAm() { return abgeschlossenAm; }
+    public java.time.LocalDateTime getGeaendertNachAbschluss() { return geaendertNachAbschluss; }
+    public void geaendertNachAbschluss(java.time.LocalDateTime wann) { this.geaendertNachAbschluss = wann; }
 
     public void setWizardSchritt(int schritt) { this.wizardSchritt = Math.max(this.wizardSchritt, schritt); }
 }

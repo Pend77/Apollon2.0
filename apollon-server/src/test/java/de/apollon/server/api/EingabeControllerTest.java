@@ -56,6 +56,14 @@ class EingabeControllerTest {
         kind = ((Number) JsonPath.<List<Object>>read(liste, "$.teilnehmer[?(@.vorname == 'Kim')].id").get(0)).longValue();
     }
 
+    /** Schütze und Schreiber haben auf Scheibe 1 unterschrieben (07 D1). */
+    private void unterschreiben(int scheibe, int durchgang, long... ids) throws Exception {
+        StringBuilder s = new StringBuilder();
+        for (long id : ids) s.append(s.isEmpty() ? "" : ",").append("{\"teilnehmerId\":").append(id).append(",\"schuetze\":true,\"schreiber\":true}");
+        mvc.perform(put(basis + "/zettel/1/" + scheibe + "/" + durchgang + "/unterschriften").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"unterschriften\":[" + s + "]}")).andExpect(status().isOk());
+    }
+
     private String speichern(int scheibe, int distanz, String eintraege) {
         return "{\"distanz\":" + distanz + ",\"geraet\":\"Tablet 1\",\"eintraege\":[" + eintraege + "]}";
     }
@@ -111,6 +119,12 @@ class EingabeControllerTest {
                 "{\"teilnehmerId\":" + kind + ",\"ringe\":200,\"zaehler1\":1,\"zaehler2\":2}"))).andExpect(status().isOk());
 
         mvc.perform(get(basis + "/eingabe")).andExpect(jsonPath("$.durchgaenge[0].fertig").value(2));
+        // Summen am Laptop gelten als erfasster Zettel. Grün erst mit beiden Unterschriften (07 D1)
+        mvc.perform(get(basis + "/ablauf")).andExpect(jsonPath("$.stationen[4].ampel").value("GELB"));
+        unterschreiben(1, 1, a, b);
+        unterschreiben(1, 2, a, b);
+        mvc.perform(put(basis + "/zettel/1/2/1/unterschriften").contentType(MediaType.APPLICATION_JSON).content(
+                "{\"unterschriften\":[{\"teilnehmerId\":" + kind + ",\"schuetze\":true,\"schreiber\":true}]}")).andExpect(status().isOk());
         mvc.perform(get(basis + "/ablauf")).andExpect(jsonPath("$.stationen[4].ampel").value("GRUEN"));
         mvc.perform(get(basis + "/monitor"))
                 .andExpect(jsonPath("$.erfasst").value(5))
@@ -173,22 +187,42 @@ class EingabeControllerTest {
         // Vor dem Erfassen sieht das Büro die Tablet-Werte nicht
         mvc.perform(get(basis + "/zettel/1/1/1")).andExpect(jsonPath("$.zeilen[0].tablet").isEmpty());
 
-        // Anton stimmt (271, 1, 29), bei Bert ist auf dem Zettel 240 statt 241 notiert
+        // Anton stimmt (271, 1, 29) und ist unterschrieben. Bei Bert steht 240 statt 241, Unterschriften fehlen.
         mvc.perform(put(basis + "/zettel/1/1/1").contentType(MediaType.APPLICATION_JSON).content(
-                        "{\"eintraege\":[{\"teilnehmerId\":" + a + ",\"ringe\":271,\"zaehler1\":1,\"zaehler2\":29},"
+                        "{\"eintraege\":[{\"teilnehmerId\":" + a + ",\"ringe\":271,\"zaehler1\":1,\"zaehler2\":29,"
+                                + "\"unterschriftSchuetze\":true,\"unterschriftSchreiber\":true},"
                                 + "{\"teilnehmerId\":" + b + ",\"ringe\":240,\"zaehler1\":0,\"zaehler2\":1}]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.zeilen[0].gleich").value(true))
+                .andExpect(jsonPath("$.zeilen[0].status").value("AMTLICH"))
                 .andExpect(jsonPath("$.zeilen[1].gleich").value(false))
-                .andExpect(jsonPath("$.zeilen[1].tablet.ringe").value(241));
-        mvc.perform(get(basis + "/zettel")).andExpect(jsonPath("$.blaetter[0].status").value("ABWEICHUNG"));
+                .andExpect(jsonPath("$.zeilen[1].tablet.ringe").value(241))
+                .andExpect(jsonPath("$.zeilen[1].status").value("ZETTEL_ERFASST"))
+                .andExpect(jsonPath("$.zeilen[1].meldung").value("Zettel zur Unterschrift zurückgeben."));
+        // 07 D1: Bei Abweichung gilt immer der Zettel, ohne Wahl
+        mvc.perform(get(basis + "/eingabe/1/1")).andExpect(jsonPath("$.schuetzen[1].ergebnisse[0].ringe").value(240));
+        mvc.perform(get(basis + "/zettel"))
+                .andExpect(jsonPath("$.blaetter[0].status").value("UNTERSCHRIFT"))
+                .andExpect(jsonPath("$.abweichungen").value(1));
         mvc.perform(get(basis + "/ablauf")).andExpect(jsonPath("$.stationen[4].ampel").value("GELB"));
-
-        // Tablet gilt: der Zettel war falsch abgeschrieben
+        // „Tablet gilt“ gibt es über die API nicht mehr
         mvc.perform(post(basis + "/zettel/entscheiden").contentType(MediaType.APPLICATION_JSON).content(
                         "{\"teilnehmerId\":" + b + ",\"durchgang\":1,\"gilt\":\"TABLET\"}"))
-                .andExpect(jsonPath("$.zeilen[1].gleich").value(true));
-        mvc.perform(get(basis + "/zettel")).andExpect(jsonPath("$.blaetter[0].status").value("OK"));
+                .andExpect(status().is4xxClientError());
+
+        // Das Büro hat falsch abgetippt: Zettel neu erfassen, dann gilt wieder der richtige Wert
+        mvc.perform(post(basis + "/zettel/neu-erfassen").contentType(MediaType.APPLICATION_JSON).content(
+                        "{\"teilnehmerId\":" + b + ",\"durchgang\":1}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.zeilen[1].zettel").isEmpty())
+                .andExpect(jsonPath("$.zeilen[1].status").value("VORLAEUFIG"));
+        mvc.perform(put(basis + "/zettel/1/1/1").contentType(MediaType.APPLICATION_JSON).content(
+                        "{\"eintraege\":[{\"teilnehmerId\":" + b + ",\"ringe\":241,\"zaehler1\":0,\"zaehler2\":1,"
+                                + "\"unterschriftSchuetze\":true,\"unterschriftSchreiber\":true}]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.zeilen[1].status").value("AMTLICH"));
+        mvc.perform(get(basis + "/eingabe/1/1")).andExpect(jsonPath("$.schuetzen[1].ergebnisse[0].ringe").value(241));
+        mvc.perform(get(basis + "/zettel")).andExpect(jsonPath("$.blaetter[0].status").value("AMTLICH"));
     }
 
     @Test
@@ -199,9 +233,7 @@ class EingabeControllerTest {
                 "{\"distanz\":1,\"eintraege\":[{\"teilnehmerId\":" + a + ",\"pfeile\":[" + a30 + "]}]}")).andExpect(status().isOk());
         mvc.perform(put(basis + "/zettel/1/1/1").contentType(MediaType.APPLICATION_JSON).content(
                 "{\"eintraege\":[{\"teilnehmerId\":" + a + ",\"ringe\":271,\"zaehler1\":1,\"zaehler2\":29}]}")).andExpect(status().isOk());
-        mvc.perform(post(basis + "/zettel/entscheiden").contentType(MediaType.APPLICATION_JSON).content(
-                        "{\"teilnehmerId\":" + a + ",\"durchgang\":1,\"gilt\":\"ZETTEL\"}"))
-                .andExpect(status().isOk());
+        // Der Zettel gilt sofort, ohne Entscheidung (07 D1)
         mvc.perform(get(basis + "/eingabe/1/1"))
                 .andExpect(jsonPath("$.schuetzen[0].ergebnisse[0].ringe").value(271))
                 .andExpect(jsonPath("$.schuetzen[0].ergebnisse[0].pfeile").isEmpty());

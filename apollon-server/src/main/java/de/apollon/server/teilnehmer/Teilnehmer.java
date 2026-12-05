@@ -54,6 +54,22 @@ public class Teilnehmer {
     @Column(name = "abmeldung_mannschaft", nullable = false)
     private boolean abmeldungMannschaft;
 
+    /** Gaststarter gehen nicht in Ligawertungen ein (DFBV 6.10.2). */
+    @Column(nullable = false)
+    private boolean gaststarter;
+
+    /** Weitermeldung zur nächsten Meisterschaft (07 E1). null = nicht gefragt, zählt wie JA. */
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(length = 10)
+    private de.apollon.domain.meldung.Weitermeldung.Wunsch weitermeldung;
+
+    /** Ringe, mit denen die untere Meisterschaft gemeldet hat (Limitrechner, 04_Offene_Fragen Nr. 42). */
+    private Integer vorleistung;
+
+    /** Abgemeldet, weil die Vorleistung unter dem Limit liegt. Sinkt das Limit, wird wieder angemeldet (Nr. 45). */
+    @Column(name = "unter_limit", nullable = false)
+    private boolean unterLimit;
+
     /** Platz im Stechen, höher ist besser, 0 = kein Stechen. */
     @Column(nullable = false)
     private int stechen;
@@ -74,6 +90,9 @@ public class Teilnehmer {
 
     @Column(name = "gleichstand_zaehler2")
     private Integer gleichstandZaehler2;
+
+    @Column(name = "gleichstand_zaehler3")
+    private Integer gleichstandZaehler3;
 
     @Version
     private int version;
@@ -125,6 +144,8 @@ public class Teilnehmer {
     public void setAbmeldung(boolean einzel, boolean mannschaft) {
         this.abmeldungEinzel = einzel;
         this.abmeldungMannschaft = mannschaft;
+        // Von Hand wieder angemeldet: das Limit gilt für diesen Schützen nicht mehr als Grund
+        if (!einzel) this.unterLimit = false;
     }
     public void setStechen(int stechen) { this.stechen = stechen; }
     public void setLos(int los) { this.los = los; }
@@ -134,6 +155,7 @@ public class Teilnehmer {
         this.gleichstandRinge = summe == null ? null : summe.ringe();
         this.gleichstandZaehler1 = summe == null ? null : summe.zaehler1();
         this.gleichstandZaehler2 = summe == null ? null : summe.zaehler2();
+        this.gleichstandZaehler3 = summe == null ? null : summe.zaehler3();
     }
 
     /** true, wenn Stechen oder Los gesetzt sind, aber für eine andere Summe als die aktuelle. */
@@ -141,7 +163,8 @@ public class Teilnehmer {
         if (stechen == 0 && los == 0) return false;
         if (gleichstandRinge == null) return false;
         return aktuell == null || aktuell.ringe() != gleichstandRinge || aktuell.zaehler1() != gleichstandZaehler1
-                || aktuell.zaehler2() != gleichstandZaehler2;
+                || aktuell.zaehler2() != gleichstandZaehler2
+                || aktuell.zaehler3() != (gleichstandZaehler3 == null ? 0 : gleichstandZaehler3);
     }
 
     public Startplatz startplatz() {
@@ -158,6 +181,29 @@ public class Teilnehmer {
     public Character getPosition() { return position; }
     public boolean isAbmeldungEinzel() { return abmeldungEinzel; }
     public boolean isAbmeldungMannschaft() { return abmeldungMannschaft; }
+    public boolean isGaststarter() { return gaststarter; }
+    public void setGaststarter(boolean gaststarter) { this.gaststarter = gaststarter; }
+    public de.apollon.domain.meldung.Weitermeldung.Wunsch getWeitermeldung() { return weitermeldung; }
+    public void setWeitermeldung(de.apollon.domain.meldung.Weitermeldung.Wunsch w) { this.weitermeldung = w; }
+    public Integer getVorleistung() { return vorleistung; }
+    public void setVorleistung(Integer vorleistung) {
+        if (vorleistung != null && vorleistung < 0) throw new IllegalArgumentException("Die Vorleistung darf nicht negativ sein.");
+        this.vorleistung = vorleistung;
+    }
+    public boolean isUnterLimit() { return unterLimit; }
+
+    /** Limit bestätigt: unter dem Limit abmelden, über dem Limit wieder anmelden, wenn nur das Limit abgemeldet hatte. */
+    public void limitAnwenden(Integer ringe) {
+        boolean darunter = ringe != null && vorleistung != null && vorleistung < ringe;
+        if (darunter && !abmeldungEinzel) {
+            abmeldungEinzel = true;
+            unterLimit = true;
+            startplatzLoeschen();
+        } else if (!darunter && unterLimit) {
+            abmeldungEinzel = false;
+            unterLimit = false;
+        }
+    }
     public int getStechen() { return stechen; }
     public int getLos() { return los; }
     public int getVersion() { return version; }

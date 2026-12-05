@@ -20,7 +20,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Wizard 4 und 8: Drucksachen, Ergebnislisten, Mannschaftswertung, Quali, CSV und Abschluss. */
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:wizard48;DB_CLOSE_DELAY=-1")
+@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:wizard48;DB_CLOSE_DELAY=-1",
+        "apollon.datenverzeichnis=target/testdaten/abschluss"})
 @AutoConfigureMockMvc
 class AbschlussControllerTest {
 
@@ -57,7 +58,7 @@ class AbschlussControllerTest {
         mvc.perform(post(t.basis + "/abschliessen")).andExpect(status().isOk());
         mvc.perform(get(t.basis + "/teilnehmer")).andExpect(status().isOk());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(t.basis))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isOk());
         mvc.perform(get(t.basis + "/ablauf")).andExpect(status().isNotFound());
         mvc.perform(get("/api/stamm/schuetzen?suche=Anton")).andExpect(jsonPath("$[0].vorname").value("Anton"));
     }
@@ -90,7 +91,7 @@ class AbschlussControllerTest {
                 .andExpect(jsonPath("$.klassen[0].zeilen[*].vorname", contains("Dora", "Anton", "Bert", "Carl")))
                 .andExpect(jsonPath("$.klassen[0].zeilen[3].platz").isEmpty())
                 .andExpect(jsonPath("$.mannschaften[0].zeilen[0].geplatzt").value(true))
-                // Quali ab 275 Ringen, höchstens 2
+                // Quali nur nach Ringen ab 275 (04 Nr. 41), die Zahl der Quali-Plätze schneidet nichts ab (Nr. 43)
                 .andExpect(jsonPath("$.qualifikation[0].namen", contains("Dora D", "Anton A")));
 
         t.ergebnis("Carl", 1, 260, 8, 14);

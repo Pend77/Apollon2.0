@@ -1,6 +1,5 @@
 package de.apollon.server.api;
 
-import de.apollon.domain.model.Bogenart;
 import de.apollon.domain.model.Geschlecht;
 import de.apollon.server.teilnehmer.Mannschaft;
 import de.apollon.server.teilnehmer.MannschaftRepository;
@@ -49,11 +48,13 @@ class TeilnehmerController {
     }
 
     record TeilnehmerZeile(long id, Integer startnummer, String vorname, String nachname, String verein,
-                           Geschlecht geschlecht, LocalDate geburtsdatum, String passnummer, Bogenart bogen,
+                           Geschlecht geschlecht, LocalDate geburtsdatum, String passnummer, String bogen,
                            int klasseNummer, String klasse, int durchgang, String startplatz,
                            boolean abmeldungEinzel, boolean abmeldungMannschaft, String mannschaft, List<String> hinweise,
                            String auflage, List<AuflageWahl> auflagen,
-                           de.apollon.domain.model.Altersklasse hoehergemeldet, List<KlassenWahl> hoehermeldungWahl) {
+                           de.apollon.domain.model.Altersklasse hoehergemeldet, List<KlassenWahl> hoehermeldungWahl, boolean gaststarter,
+                           String nation, String flagge, de.apollon.domain.meldung.Weitermeldung.Wunsch weitermeldung,
+                           Integer vorleistung, boolean unterLimit) {
     }
 
     /** Eine Altersklasse zur Auswahl: Wert für die Anfrage, Text für die Anzeige. */
@@ -61,6 +62,9 @@ class TeilnehmerController {
     }
 
     record HoehermeldungAnfrage(de.apollon.domain.model.Altersklasse altersklasse) {
+    }
+
+    record WeitermeldungAnfrage(de.apollon.domain.meldung.Weitermeldung.Wunsch weitermeldung) {
     }
 
     /** Eine wählbare Auflage: Wert für die Anfrage, Text für die Anzeige. */
@@ -76,13 +80,14 @@ class TeilnehmerController {
 
     record Liste(List<TeilnehmerZeile> teilnehmer, List<KlassenZaehler> klassen, long ohneStartplatz,
                  boolean mannschaftenAktiv, String mannschaftsregel, List<MannschaftZeile> mannschaften,
-                 int durchgaenge, boolean meisterschaft, int sportjahr) {
+                 int durchgaenge, boolean meisterschaft, int sportjahr, boolean international, boolean weitermeldungFragen) {
     }
 
-    record AenderAnfrage(String vorname, String nachname, String verein, Bogenart bogen, Geschlecht geschlecht,
+    record AenderAnfrage(String vorname, String nachname, String verein, String bogen, Geschlecht geschlecht,
                          LocalDate geburtsdatum, String passnummer, Integer klasseNummer, Integer durchgang,
                          Boolean abmeldungEinzel, Boolean abmeldungMannschaft,
-                         de.apollon.domain.planung.Wettkampfvorgabe.Auflage auflage) {
+                         de.apollon.domain.planung.Wettkampfvorgabe.Auflage auflage, Boolean gaststarter, String nation,
+                         de.apollon.domain.meldung.Weitermeldung.Wunsch weitermeldung, Integer vorleistung) {
     }
 
     record MannschaftAnfrage(String name, List<Long> teilnehmer) {
@@ -106,12 +111,13 @@ class TeilnehmerController {
                 m.getMitglieder().stream().sorted(Comparator.comparing(Teilnehmer::anzeigename))
                         .map(Teilnehmer::anzeigename).toList())).toList();
         return new Liste(zeilen, klassen, ohne, t.isMannschaften(), t.getMannschaftsregel(), mz,
-                t.getDurchgaenge(), t.isMeisterschaft(), t.getSportjahr());
+                t.getDurchgaenge(), t.isMeisterschaft(), t.getSportjahr(), t.isInternational(),
+                TeilnehmerService.weitermeldungFragen(t));
     }
 
     @GetMapping("/klassenvorschlag")
     @Transactional(readOnly = true)
-    TeilnehmerService.Klassenvorschlag klassenvorschlag(@PathVariable long turnierId, @RequestParam Bogenart bogen,
+    TeilnehmerService.Klassenvorschlag klassenvorschlag(@PathVariable long turnierId, @RequestParam String bogen,
                                                        @RequestParam Geschlecht geschlecht,
                                                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate geburtsdatum) {
         return service.klassenvorschlag(turnierId, bogen, geschlecht, geburtsdatum);
@@ -129,8 +135,8 @@ class TeilnehmerController {
     @Transactional
     TeilnehmerZeile aendern(@PathVariable long turnierId, @PathVariable long id, @RequestBody AenderAnfrage a) {
         Teilnehmer tn = service.aendern(turnierId, id, new Angaben(a.vorname(), a.nachname(), a.verein(), a.bogen(),
-                a.geschlecht(), a.geburtsdatum(), a.passnummer(), a.klasseNummer(), a.durchgang(), null, a.auflage()),
-                a.abmeldungEinzel(), a.abmeldungMannschaft());
+                a.geschlecht(), a.geburtsdatum(), a.passnummer(), a.klasseNummer(), a.durchgang(), null, a.auflage(), a.nation()),
+                a.abmeldungEinzel(), a.abmeldungMannschaft(), a.gaststarter(), a.weitermeldung(), a.vorleistung());
         return zeile(tn, null);
     }
 
@@ -140,6 +146,13 @@ class TeilnehmerController {
     TeilnehmerZeile hoehermeldung(@PathVariable long turnierId, @PathVariable long id, @RequestBody HoehermeldungAnfrage a) {
         service.hoehermeldungSetzen(turnierId, id, a.altersklasse());
         return zeile(service.laden(turnierId, id), null);
+    }
+
+    /** W8: „Möchte die Person bei Qualifikation weitergemeldet werden?“ (07 E1), mit Protokoll. */
+    @PutMapping("/teilnehmer/{id}/weitermeldung")
+    @Transactional
+    TeilnehmerZeile weitermeldung(@PathVariable long turnierId, @PathVariable long id, @RequestBody WeitermeldungAnfrage a) {
+        return zeile(service.weitermeldungSetzen(turnierId, id, a.weitermeldung()), null);
     }
 
     @DeleteMapping("/teilnehmer/{id}")
@@ -171,7 +184,7 @@ class TeilnehmerController {
     private TeilnehmerZeile zeile(Teilnehmer tn, String mannschaft) {
         var s = tn.getSchuetze();
         return new TeilnehmerZeile(tn.getId(), tn.getStartnummer(), s.getVorname(), s.getNachname(), s.vereinsname(),
-                s.getGeschlecht(), s.getGeburtsdatum(), s.getPassnummer(), tn.getKlasse().getBogenart(),
+                s.getGeschlecht(), s.getGeburtsdatum(), s.getPassnummer(), tn.getKlasse().getBogenklasse(),
                 tn.getKlasse().getNummer(), tn.getKlasse().getName(), tn.getDurchgang(),
                 tn.startplatz() == null ? null : tn.startplatz().toString(),
                 tn.isAbmeldungEinzel(), tn.isAbmeldungMannschaft(), mannschaft, service.hinweise(tn),
@@ -179,6 +192,8 @@ class TeilnehmerController {
                 de.apollon.server.teilnehmer.Auflagen.wahl(tn).stream().map(a -> new AuflageWahl(a, a.kurz())).toList(),
                 service.hoehermeldung(s, tn.getTurnier()),
                 TeilnehmerService.hoehermeldungWahl(s, tn.getTurnier()).stream()
-                        .map(a -> new KlassenWahl(a, a.bezeichnung(s.getGeschlecht()))).toList());
+                        .map(a -> new KlassenWahl(a, a.bezeichnung(s.getGeschlecht()))).toList(), tn.isGaststarter(), s.getNation(),
+                de.apollon.domain.model.Nationen.flagge(s.getNation()), tn.getWeitermeldung(), tn.getVorleistung(),
+                tn.isUnterLimit());
     }
 }

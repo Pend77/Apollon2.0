@@ -1,0 +1,163 @@
+package de.apollon.server.api;
+
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** 07 Aufgabe B5: Turniere nach der DBSV-Wettkampfordnung über die echte API. */
+@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:dbsvturnier;DB_CLOSE_DELAY=-1",
+        "apollon.datenverzeichnis=target/testdaten/dbsvturnier"})
+@AutoConfigureMockMvc
+class DbsvTurnierTest {
+
+    @Autowired
+    MockMvc mvc;
+
+    /** FeWa (WKO Teil 9): erst Feldziele mit Pfeilwerten, dann Waldziele mit Treffer nach Pfeil. */
+    @Test
+    void fewaHatJeDurchgangEigeneEingabe() throws Exception {
+        TestTurnier t = TestTurnier.mit(mvc, """
+                {"name":"DBSV FeWa","typ":"FELD","regelwerk":"DBSV","runde":"FEWA","datum":"2026-08-01",
+                 "klassen":[{"bogenklasse":"RC","altersgruppe":"ALLGEMEIN","geschlecht":"MAENNLICH"}]}
+                """, """
+                Vorname;Nachname;Bogen;Geschlecht;Geburtsdatum
+                Fritz;F;Rc;m;01.01.1990
+                """);
+        String scheibe = t.json(t.basis + "/eingabe/1/1");
+        assertEquals("PFEILWERTE", JsonPath.read(scheibe, "$.schuetzen[0].jeDistanz[0].eingabeart"));
+        assertEquals("TREFFER_NACH_PFEIL", JsonPath.read(scheibe, "$.schuetzen[0].jeDistanz[1].eingabeart"));
+        assertNotNull(JsonPath.read(scheibe, "$.schuetzen[0].jeDistanz[1].zonen"));
+        int feldPfeile = JsonPath.read(scheibe, "$.schuetzen[0].jeDistanz[0].pfeile");
+        assertEquals(36, feldPfeile);
+
+        // Durchgang 1 mit Pfeilwerten der Feldauflage: 36 mal 5 sind 180 und der Durchgang ist fertig
+        long id = t.ids.get("Fritz");
+        String pfeile = String.join(",", Collections.nCopies(feldPfeile, "\"5\""));
+        mvc.perform(put(t.basis + "/eingabe/1/1").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"distanz\":1,\"eintraege\":[{\"teilnehmerId\":" + id + ",\"pfeile\":[" + pfeile + "],\"version\":null}]}"))
+                .andExpect(status().isOk());
+        String danach = t.json(t.basis + "/eingabe/1/1");
+        assertEquals(180, (int) JsonPath.read(danach, "$.schuetzen[0].ergebnisse[0].ringe"));
+        // Eine 6 gibt es nur auf den Feldzielen, nicht im Waldteil
+        mvc.perform(put(t.basis + "/eingabe/1/1").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"distanz\":2,\"eintraege\":[{\"teilnehmerId\":" + id + ",\"pfeile\":[\"6\"],\"version\":null}]}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    /** WKO 1.11.2: Rc Damen mit einer Meldung starten nach Bestätigung bei den Herren. */
+    @Test
+    void klasseMitZuWenigMeldungenWirdZusammengelegt() throws Exception {
+        TestTurnier t = TestTurnier.mit(mvc, """
+                {"name":"DBSV LM","typ":"FREILUFT","regelwerk":"DBSV","runde":"R720","datum":"2026-06-20",
+                 "meisterschaft":true,"ebene":"LAND",
+                 "klassen":[{"bogenklasse":"RC","altersgruppe":"ALLGEMEIN","geschlecht":"WEIBLICH"},
+                            {"bogenklasse":"RC","altersgruppe":"ALLGEMEIN","geschlecht":"MAENNLICH"}]}
+                """, """
+                Vorname;Nachname;Bogen;Geschlecht;Geburtsdatum
+                Dora;D;Rc;w;01.01.1990
+                H1;H;Rc;m;01.01.1990
+                H2;H;Rc;m;01.01.1990
+                H3;H;Rc;m;01.01.1990
+                H4;H;Rc;m;01.01.1990
+                H5;H;Rc;m;01.01.1990
+                """);
+        String e = t.json(t.basis + "/eroeffnung");
+        assertTrue(JsonPath.<Boolean>read(e, "$.aktiv"));
+        assertEquals(5, (int) JsonPath.read(e, "$.mindestens"));
+        assertEquals(1, (int) JsonPath.read(e, "$.vorschlaege.length()"));
+        assertEquals("ANDERES_GESCHLECHT", JsonPath.read(e, "$.vorschlaege[0].art"));
+        assertTrue(JsonPath.<Boolean>read(e, "$.vorschlaege[0].zusammenlegen"));
+        int klasse = JsonPath.read(e, "$.vorschlaege[0].klasseNummer");
+
+        mvc.perform(post(t.basis + "/eroeffnung/bestaetigen").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"klasseNummer\":" + klasse + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.vorschlaege.length()").value(0));
+        String liste = t.json(t.basis + "/teilnehmer");
+        String herren = JsonPath.<List<String>>read(liste, "$.teilnehmer[?(@.vorname == 'H1')].klasse").get(0);
+        assertEquals(List.of(herren), JsonPath.read(liste, "$.teilnehmer[?(@.vorname == 'Dora')].klasse"));
+
+        // Eigene Mindestzahl des Landesverbands: ab 7 hat auch die Herrenklasse zu wenige
+        mvc.perform(put(t.basis + "/eroeffnung/mindestzahlen").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"mindestens\":7,\"mindestensJugend\":null}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mindestens").value(7))
+                .andExpect(jsonPath("$.mindestensJugend").value(3))
+                .andExpect(jsonPath("$.vorschlaege[0].art").value("KEIN_ZIEL"));
+    }
+
+    /** WKO 7.5: Finale im Feld über alle Bogenklassen, gesetzt nach Bogenfaktor, Frauen mal 1,1. */
+    @Test
+    void feldFinaleUeberAlleBogenklassen() throws Exception {
+        TestTurnier t = TestTurnier.mit(mvc, """
+                {"name":"DBSV Feld","typ":"FELD","regelwerk":"DBSV","runde":"FELD","datum":"2026-07-11","finale":true,
+                 "klassen":[{"bogenklasse":"RC","altersgruppe":"ALLGEMEIN","geschlecht":"MAENNLICH"},
+                            {"bogenklasse":"CU","altersgruppe":"ALLGEMEIN","geschlecht":"MAENNLICH"},
+                            {"bogenklasse":"BB","altersgruppe":"ALLGEMEIN","geschlecht":"WEIBLICH"}]}
+                """, """
+                Vorname;Nachname;Bogen;Geschlecht;Geburtsdatum
+                Rolf;R;Rc;m;01.01.1990
+                Rudi;R;Rc;m;01.01.1990
+                Carl;C;Cu;m;01.01.1990
+                Bea;B;Bb;w;01.01.1990
+                """);
+        // Gesamt: Rolf 300 (mal 0,70 = 210), Rudi 280 (196), Carl 310 (mal 0,67 = 207,7), Bea 260 (mal 0,75 mal 1,1 = 214,5)
+        int[][] ringe = {{150, 150}, {140, 140}, {155, 155}, {130, 130}};
+        String[] namen = {"Rolf", "Rudi", "Carl", "Bea"};
+        for (int i = 0; i < namen.length; i++) {
+            for (int d = 1; d <= 2; d++) t.ergebnis(namen[i], d, ringe[i][d - 1], 10, 5);
+        }
+        t.amtlich();
+        String gs = t.json(t.basis + "/gleichstaende");
+        assertEquals(1, (int) JsonPath.read(gs, "$.klassen.length()"));
+        assertEquals("GESAMT", JsonPath.read(gs, "$.klassen[0].wettbewerb"));
+        assertEquals(4, (int) JsonPath.read(gs, "$.klassen[0].finalgroesse"));
+        int anker = JsonPath.read(gs, "$.klassen[0].nummer");
+
+        String finale = mvc.perform(post(t.basis + "/finale/" + anker + "/erstellen?wettbewerb=GESAMT"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertEquals("GESAMT", JsonPath.read(finale, "$[0].wettbewerb"));
+        assertTrue(JsonPath.<Boolean>read(finale, "$[0].parcours"));
+        // Halbfinale 1 gegen 4: Bea gegen Rudi, 2 gegen 3: Rolf gegen Carl. Je Match 4 Pfeile, einer je Stand
+        List<String> setz1 = JsonPath.read(finale, "$[0].runden[0].matches[?(@.a.setz == 1)].a.name");
+        assertTrue(setz1.get(0).contains("Bea"));
+        List<String> gegner1 = JsonPath.read(finale, "$[0].runden[0].matches[?(@.a.setz == 1)].b.name");
+        assertTrue(gegner1.get(0).contains("Rudi"));
+        assertEquals(4, (int) JsonPath.read(finale, "$[0].runden[0].matches[0].maxPassen"));
+    }
+
+    /** WKO 1.10.4: Ende der Einspruchsfrist steht auf der Ergebnisliste, sobald sie ausgehängt ist. */
+    @Test
+    void einspruchsfristNachDemAushang() throws Exception {
+        TestTurnier t = TestTurnier.mit(mvc, """
+                {"name":"DBSV Halle","typ":"HALLE","regelwerk":"DBSV","runde":"HALLE_18","datum":"2026-12-12",
+                 "klassen":[{"bogenklasse":"RC","altersgruppe":"ALLGEMEIN","geschlecht":"MAENNLICH"}]}
+                """, """
+                Vorname;Nachname;Bogen;Geschlecht;Geburtsdatum
+                Hans;H;Rc;m;01.01.1990
+                """);
+        String vorher = t.json(t.basis + "/ergebnisse");
+        assertEquals(15, (int) JsonPath.read(vorher, "$.einspruchMinuten"));
+        assertNull(JsonPath.read(vorher, "$.einspruchBis"));
+        mvc.perform(post(t.basis + "/aushang")).andExpect(status().is2xxSuccessful());
+        String nachher = t.json(t.basis + "/ergebnisse");
+        assertNotNull(JsonPath.read(nachher, "$.einspruchBis"));
+    }
+}

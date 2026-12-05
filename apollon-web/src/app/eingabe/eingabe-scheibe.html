@@ -25,7 +25,7 @@
     } @else {
     <label class="haken nur-ringe">
       <input type="checkbox" [checked]="nurRinge()" (change)="nurRingeUmschalten($any($event.target).checked)" />
-      Nur Ringe eingeben (ohne {{ u()?.zaehler1 }} und {{ u()?.zaehler2 }})
+      Nur Ringe eingeben (ohne {{ zaehlerNamen() }})
     </label>
 
     <div class="eingabezeilen">
@@ -44,18 +44,14 @@
                      (keydown.enter)="naechstesFeld($event)" />
             </label>
             @if (!nurRinge()) {
-              <label>
-                <span>{{ u()?.zaehler1 }}</span>
-                <input class="eingabefeld" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off"
-                       [value]="z?.zaehler1 ?? ''" (input)="tippen(s, 'zaehler1', $any($event.target).value)"
-                       (keydown.enter)="naechstesFeld($event)" />
-              </label>
-              <label>
-                <span>{{ u()?.zaehler2 }}</span>
-                <input class="eingabefeld" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off"
-                       [value]="z?.zaehler2 ?? ''" (input)="tippen(s, 'zaehler2', $any($event.target).value)"
-                       (keydown.enter)="naechstesFeld($event)" />
-              </label>
+              @for (f of zaehlerFelder(); track f.feld) {
+                <label>
+                  <span>{{ f.name }}</span>
+                  <input class="eingabefeld" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off"
+                         [value]="z?.[schluessel(f)] ?? ''" (input)="tippen(s, schluessel(f), $any($event.target).value)"
+                         (keydown.enter)="naechstesFeld($event)" />
+                </label>
+              }
             }
           </div>
           @for (m of z?.meldungen ?? []; track m) { <p class="eingabe-meldung" role="alert">{{ m }}</p> }

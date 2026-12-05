@@ -40,10 +40,15 @@ public final class Einheiten {
     }
 
     public static void pruefePosition(Turniertyp typ, char position) {
+        pruefePosition(typ.maxSchuetzenProScheibe(), position);
+    }
+
+    /** @param max größte Gruppe je Scheibe oder Ziel der Runde */
+    public static void pruefePosition(int max, char position) {
         int i = position - 'A';
-        if (i < 0 || i >= typ.maxSchuetzenProScheibe()) {
+        if (i < 0 || i >= max) {
             throw new IllegalArgumentException("Position " + position + " gibt es nicht. Erlaubt ist A bis "
-                    + position(typ.maxSchuetzenProScheibe() - 1) + ".");
+                    + position(max - 1) + ".");
         }
     }
 }

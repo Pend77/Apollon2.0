@@ -33,11 +33,23 @@ class AbschlussController {
         this.loeschen = loeschen;
     }
 
-    /** Nur abgeschlossene Turniere. Schützenstamm und Vereine bleiben. */
+    /**
+     * Nur abgeschlossene Turniere. Schützenstamm und Vereine bleiben.
+     *
+     * @return {@code protokoll}: Pfad des gesicherten Änderungsprotokolls oder null
+     */
     @org.springframework.web.bind.annotation.DeleteMapping
-    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
-    void loeschen(@PathVariable long turnierId) {
-        loeschen.loeschen(turnierId);
+    java.util.Map<String, String> loeschen(@PathVariable long turnierId) {
+        var pfad = loeschen.loeschen(turnierId);
+        var antwort = new java.util.HashMap<String, String>();
+        antwort.put("protokoll", pfad == null ? null : pfad.toString());
+        return antwort;
+    }
+
+    /** Wohin das Änderungsprotokoll beim Löschen geschrieben wird, für den Löschdialog. */
+    @GetMapping("/protokollordner")
+    java.util.Map<String, String> protokollordner(@PathVariable long turnierId) {
+        return java.util.Map.of("ordner", loeschen.protokollOrdner().toString());
     }
 
     @GetMapping("/druck")
@@ -63,6 +75,16 @@ class AbschlussController {
                         .filename("ergebnisse-einzel-" + turnierId + ".csv").build().toString())
                 .contentType(new MediaType("text", "csv", java.nio.charset.Charset.forName("windows-1252")))
                 .body(ergebnisse.csv(turnierId));
+    }
+
+    /** Meldedatei für die nächste Meisterschaft mit Vorleistung und Weitermeldung (07 E3). */
+    @GetMapping("/meldung.csv")
+    ResponseEntity<byte[]> meldedatei(@PathVariable long turnierId) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename("meldung-" + turnierId + ".csv").build().toString())
+                .contentType(new MediaType("text", "csv", java.nio.charset.StandardCharsets.UTF_8))
+                .body(ergebnisse.meldedatei(turnierId));
     }
 
     @PostMapping("/abschliessen")

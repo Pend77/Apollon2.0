@@ -51,6 +51,58 @@ final class TestTurnier {
 
     /** Trägt ein Ergebnis ein. Werte: Ringe, Zähler 1, Zähler 2. */
     void ergebnis(String vorname, int distanz, int ringe, int z1, int z2) throws Exception {
+        ergebnisMit(vorname, distanz, ringe, z1, z2, null, false).andExpect(status().isOk());
+    }
+
+    /**
+     * Hakt die drei Unterschriften eines Finalzettels ab (07_Neue_Anforderungen D3). Summen aus W7 gelten als vom Zettel
+     * übertragen, mit den Unterschriften ist das Match amtlich und die nächste Runde darf beginnen.
+     */
+    void matchAmtlich(long match) throws Exception {
+        mvc.perform(put(basis + "/finale/match/" + match + "/unterschriften").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"a\":true,\"b\":true,\"schreiber\":true}")).andExpect(status().isOk());
+    }
+
+    /**
+     * Macht alle Ergebnisse amtlich (07_Neue_Anforderungen D1): Jeder Zettel wird mit den Werten des Ergebnisses
+     * erfasst und von Schütze und Schreiber unterschrieben. Dann Frist 0 Minuten und amtliche Gesamtliste aushängen.
+     * Erst danach sind Stechen, Los und Finale möglich (04_Offene_Fragen Nr. 39).
+     */
+    void amtlich() throws Exception {
+        List<Map<String, Object>> blaetter = JsonPath.read(json(basis + "/zettel"), "$.blaetter");
+        for (Map<String, Object> b : blaetter) {
+            int sg = (Integer) b.get("startgruppe");
+            int scheibe = (Integer) b.get("scheibe");
+            int d = (Integer) b.get("durchgang");
+            String eingabe = json(basis + "/eingabe/" + sg + "/" + scheibe);
+            List<Integer> ids = JsonPath.read(eingabe, "$.schuetzen[*].teilnehmerId");
+            StringBuilder eintraege = new StringBuilder();
+            for (int id : ids) {
+                List<Map<String, Object>> werte = JsonPath.read(eingabe,
+                        "$.schuetzen[?(@.teilnehmerId == " + id + ")].ergebnisse[?(@.distanz == " + d + ")]");
+                if (werte.isEmpty()) continue;
+                Map<String, Object> w = werte.get(0);
+                if (!eintraege.isEmpty()) eintraege.append(',');
+                eintraege.append("{\"teilnehmerId\":").append(id).append(",\"ringe\":").append(w.get("ringe"))
+                        .append(",\"zaehler1\":").append(w.get("zaehler1")).append(",\"zaehler2\":").append(w.get("zaehler2"))
+                        .append(",\"zaehler3\":").append(w.get("zaehler3"))
+                        .append(",\"unterschriftSchuetze\":true,\"unterschriftSchreiber\":true}");
+            }
+            mvc.perform(put(basis + "/zettel/" + sg + "/" + scheibe + "/" + d).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"eintraege\":[" + eintraege + "]}")).andExpect(status().isOk());
+        }
+        mvc.perform(post(basis + "/gleichstaende/aushangfrist").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"minuten\":0}")).andExpect(status().isOk());
+        mvc.perform(post(basis + "/aushang")).andExpect(status().isNoContent());
+    }
+
+    /**
+     * Wie {@link #ergebnis}, aber mit Begründung und Bestätigung (07 A2) und ohne Prüfung der Antwort.
+     *
+     * @param grund null = ohne Begründung
+     */
+    org.springframework.test.web.servlet.ResultActions ergebnisMit(String vorname, int distanz, int ringe, int z1, int z2,
+                                                                  String grund, boolean bestaetigt) throws Exception {
         long id = ids.get(vorname);
         String plan = json(basis + "/teilnehmer");
         String platz = JsonPath.<List<String>>read(plan, "$.teilnehmer[?(@.id == " + id + ")].startplatz").get(0);
@@ -58,9 +110,11 @@ final class TestTurnier {
         String daten = json(basis + "/eingabe/1/" + scheibe);
         List<Integer> versionen = JsonPath.read(daten, "$.schuetzen[?(@.teilnehmerId == " + id + ")].ergebnisse[?(@.distanz == " + distanz + ")].version");
         String version = versionen.isEmpty() ? "null" : String.valueOf(versionen.get(0));
-        mvc.perform(put(basis + "/eingabe/1/" + scheibe).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"distanz\":" + distanz + ",\"eintraege\":[{\"teilnehmerId\":" + id + ",\"ringe\":" + ringe
-                                + ",\"zaehler1\":" + z1 + ",\"zaehler2\":" + z2 + ",\"version\":" + version + "}]}"))
-                .andExpect(status().isOk());
+        var anfrage = put(basis + "/eingabe/1/" + scheibe).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"distanz\":" + distanz + ",\"eintraege\":[{\"teilnehmerId\":" + id + ",\"ringe\":" + ringe
+                        + ",\"zaehler1\":" + z1 + ",\"zaehler2\":" + z2 + ",\"version\":" + version + "}]}");
+        if (grund != null) anfrage.header("X-Apollon-Grund", java.net.URLEncoder.encode(grund, StandardCharsets.UTF_8));
+        if (bestaetigt) anfrage.header("X-Apollon-Bestaetigt", "true");
+        return mvc.perform(anfrage);
     }
 }

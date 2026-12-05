@@ -66,6 +66,7 @@ class TeamfinaleControllerTest {
             }
             if (i < damen.length) for (int d = 1; d <= 2; d++) t.ergebnis(v + "w", d, damen[i], 10, 4);
         }
+        t.amtlich();
     }
 
     private long mannschaft(String name) throws Exception {
@@ -84,9 +85,13 @@ class TeamfinaleControllerTest {
 
     private String passen(long match, String a, String b, String rest) throws Exception {
         int version = JsonPath.<List<Integer>>read(finale(), "$[*].runden[*].matches[?(@.id == " + match + ")].version").get(0);
-        return mvc.perform(put(t.basis + "/finale/match/" + match).contentType(MediaType.APPLICATION_JSON)
+        var antwort = mvc.perform(put(t.basis + "/finale/match/" + match).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"passenA\":[" + a + "],\"passenB\":[" + b + "]," + rest + "\"version\":" + version + "}"))
-                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+                .andReturn().getResponse();
+        if (antwort.getStatus() != 200) return antwort.getContentAsString(StandardCharsets.UTF_8);
+        // Summen aus W7, danach unterschreiben alle (07 D3)
+        t.matchAmtlich(match);
+        return finale();
     }
 
     private long match(String json, String wettbewerb, int runde, int nummer) {
@@ -194,6 +199,7 @@ class TeamfinaleControllerTest {
             mvc.perform(post(f.basis + "/mannschaften").contentType(MediaType.APPLICATION_JSON)
                     .content("{\"name\":\"" + v + "\",\"teilnehmer\":[" + ids + "]}")).andExpect(status().isCreated());
         }
+        f.amtlich();
         return f;
     }
 

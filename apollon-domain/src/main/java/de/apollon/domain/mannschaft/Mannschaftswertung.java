@@ -1,7 +1,7 @@
 package de.apollon.domain.mannschaft;
 
 import de.apollon.domain.model.Ergebnis;
-import de.apollon.domain.model.Wertungsschema;
+import de.apollon.domain.model.Ergebnisvergleich;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -24,7 +24,7 @@ public final class Mannschaftswertung {
     private Mannschaftswertung() {
     }
 
-    public static Mannschaftsergebnis werte(List<Mitglied> mitglieder, Mannschaftsregel regel, Wertungsschema schema) {
+    public static Mannschaftsergebnis werte(List<Mitglied> mitglieder, Mannschaftsregel regel, Ergebnisvergleich schema) {
         if (mitglieder.size() < regel.minSchuetzen() || mitglieder.size() > regel.maxSchuetzen()) {
             throw new IllegalArgumentException("Eine Mannschaft hat hier " + regel.minSchuetzen() + " bis "
                     + regel.maxSchuetzen() + " Schützen, nicht " + mitglieder.size() + ".");
@@ -57,6 +57,19 @@ public final class Mannschaftswertung {
      * @param klassen je Mitglied die Wettkampfklasse
      */
     public static List<String> pruefeZusammensetzung(Mannschaftsregel regel, List<String> vereine, List<String> klassen) {
+        return pruefeZusammensetzung(regel, vereine, klassen,
+                "Alle Schützen müssen in derselben Wettkampfklasse starten (SpO 0.7.2.2).");
+    }
+
+    /**
+     * Wie {@link #pruefeZusammensetzung(Mannschaftsregel, List, List)}, aber mit den Mannschaftsgruppen des Regelwerks
+     * statt der Klassen (DBSV WKO 1.13: Frauen und Männer einer Altersstufe gemeinsam).
+     *
+     * @param gruppen       je Mitglied der Schlüssel der Mannschaftsgruppe
+     * @param gruppenFehler Meldung, wenn die Gruppen verschieden sind
+     */
+    public static List<String> pruefeZusammensetzung(Mannschaftsregel regel, List<String> vereine, List<String> gruppen,
+                                                     String gruppenFehler) {
         List<String> m = new ArrayList<>();
         int n = vereine.size();
         if (n < regel.minSchuetzen() || n > regel.maxSchuetzen()) {
@@ -67,8 +80,8 @@ public final class Mannschaftswertung {
         if (regel.gleicherVerein() && vereine.stream().map(v -> v == null ? "" : v.trim().toLowerCase()).distinct().count() > 1) {
             m.add("Alle Schützen müssen demselben Verein angehören (SpO 0.7.2.2).");
         }
-        if (regel.gleicheKlasse() && klassen.stream().distinct().count() > 1) {
-            m.add("Alle Schützen müssen in derselben Wettkampfklasse starten (SpO 0.7.2.2).");
+        if (regel.gleicheKlasse() && gruppen.stream().distinct().count() > 1) {
+            m.add(gruppenFehler);
         }
         return m;
     }

@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { datumLesbar } from '../ablauf/stationen';
 import { AbschlussApi, Druckdaten, DruckPerson, Ergebnisse, ErgebnisZeile } from '../api/abschluss-api';
 import { fehlertext } from '../api/turnier-api';
+import { Flagge } from '../shared/flagge';
 
 export const DOKUMENT_TITEL: Record<string, string> = {
   STARTLISTE: 'Startliste',
@@ -20,6 +21,15 @@ export const DOKUMENT_TITEL: Record<string, string> = {
 };
 
 /**
+ * Ziel des QR-Codes auf einem Schießzettel (07 D5): der Monitor mit ?klasse=, der auf den Finalbaum wechselt, sobald
+ * die Klasse ein Finale hat. So bleibt der gedruckte Code gültig. Mehrere Klassen auf einem Blatt: alle Ergebnisse.
+ */
+export function liveAdresse(basis: string, turnier: string, klassen: number[]): string {
+  const verschieden = [...new Set(klassen)];
+  return `${basis}/monitor/${turnier}` + (verschieden.length === 1 ? `?klasse=${verschieden[0]}` : '');
+}
+
+/**
  * Ein Schießzettel: eine ganze Scheibe (alle Schützen nebeneinander) in einer Distanz auf einem A4-Blatt.
  * Bei Papiererfassung gibt es zwei Exemplare, eins schreibt die Gruppe AB, eins die Gruppe CD.
  * Bei elektronischer Erfassung reicht eins, es dient als Kontrolle.
@@ -34,6 +44,9 @@ interface Zettel {
   positionen: { position: string; person: DruckPerson | null }[];
   exemplar: number;
   exemplare: number;
+  /** QR-Code oben rechts (07 D5): Live-Ergebnisse der Klasse. Stehen mehrere Klassen auf dem Blatt, alle. */
+  live: string;
+  liveBild: string;
 }
 
 /**
@@ -42,6 +55,7 @@ interface Zettel {
  */
 @Component({
   selector: 'app-druckansicht',
+  imports: [Flagge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './druckansicht.html',
 })
@@ -57,7 +71,7 @@ export class Druckansicht {
   /** Ergebnisliste nur für einen Durchgang, zum Aushängen nach dem Durchgang. */
   readonly durchgang = input<string>('');
 
-  /** QR-Codes: Adresse des Laptops im WLAN, z. B. http://192.168.178.73:8080 */
+  /** QR-Codes und Schießzettel: Adresse des Laptops im WLAN, z. B. http://192.168.178.73:8080 */
   readonly adresse = input<string>('');
 
   /** Urkunden: eine je Mannschaftsmitglied. */
@@ -70,6 +84,12 @@ export class Druckansicht {
   protected readonly jetzt = new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
   protected readonly titel = computed(() => DOKUMENT_TITEL[this.dokument()] ?? 'Druck');
   protected readonly bisPlatz = computed(() => Math.max(1, Number(this.bis()) || 3));
+  /** PDF-Datei aus dem Server, bisher nur für die Ergebnisliste. */
+  protected readonly pdfLink = computed(() => {
+    if (this.dokument() !== 'ERGEBNISLISTE') return null;
+    const dg = Number(this.durchgang()) || null;
+    return `/api/turnier/${this.id()}/pdf/ERGEBNISLISTE${dg ? '?durchgang=' + dg : ''}`;
+  });
 
   constructor() {
     effect(() => {
@@ -92,8 +112,57 @@ export class Druckansicht {
     }
   }
 
+  /** Offene Frage "Wird diese Liste ausgehängt?" und was danach passieren soll (04 Nr. 33). */
+  protected readonly aushangFrage = signal<'drucken' | 'pdf' | null>(null);
+
   protected drucken(): void {
-    window.print();
+    if (this.dokument() === 'ERGEBNISLISTE') this.aushangFrage.set('drucken');
+    else window.print();
+  }
+
+  protected pdfOeffnen(): void {
+    this.aushangFrage.set('pdf');
+  }
+
+  /**
+   * Ja merkt sich den Aushang. Ab dann braucht jede Korrektur dieser Startgruppe eine Begründung.
+   * Das PDF öffnet sich sofort, sonst hält der Browser das neue Fenster für ungewollt.
+   */
+  protected async aushangAntwort(ja: boolean): Promise<void> {
+    const was = this.aushangFrage();
+    this.aushangFrage.set(null);
+    const link = this.pdfLink();
+    // Fenster sofort öffnen, sonst hält der Browser es für ungewollt. Die Adresse folgt nach dem Aushang,
+    // damit das PDF schon das Ende der Einspruchsfrist enthält.
+    const fenster = was === 'pdf' && link ? window.open('about:blank', '_blank') : null;
+    if (ja) {
+      try {
+        await firstValueFrom(this.api.aushang(Number(this.id()), Number(this.durchgang()) || null));
+        // Neu laden, damit die Einspruchsfrist auf dem Ausdruck steht
+        if (this.e()?.einspruchMinuten) {
+          this.e.set(await firstValueFrom(this.api.ergebnisse(Number(this.id()), Number(this.durchgang()) || null)));
+        }
+      } catch (e) {
+        fenster?.close();
+        this.fehler.set(fehlertext(e));
+        return;
+      }
+    }
+    if (fenster && link) fenster.location.href = link;
+    // Nach dem Schließen des Dialogs, damit er nicht mitgedruckt wird
+    if (was === 'drucken') setTimeout(() => window.print());
+  }
+
+  /** Ende der Einspruchsfrist auf Seite 1 (DBSV WKO 1.10.4). Gleicher Text wie im PDF. */
+  protected einspruch(minuten: number, bis: string | null): string {
+    if (!bis) return `Einsprüche sind bis ${minuten} Minuten nach dem Aushang möglich.`;
+    const d = new Date(bis);
+    return `Einsprüche sind bis ${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr möglich (${minuten} Minuten nach dem ersten Aushang).`;
+  }
+
+  protected vermerk(zeitpunkt: string): string {
+    const d = new Date(zeitpunkt);
+    return `Nach dem Abschluss geändert am ${d.toLocaleDateString('de-DE')} um ${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr. Die Änderungen stehen im Änderungsprotokoll.`;
   }
 
   /** Die Druckansicht öffnet sich in einem eigenen Tab. Ohne Tab-Historie zurück zur Übersicht. */
@@ -140,6 +209,7 @@ export class Druckansicht {
     const d = this.d();
     if (!d) return [];
     const exemplare = this.papier() === '1' ? 2 : 1;
+    const basis = (this.adresse() || location.origin).replace(/\/$/, '');
     const jeScheibe = new Map<string, DruckPerson[]>();
     for (const p of d.teilnehmer.filter((x) => x.scheibe)) {
       const k = `${p.durchgang}|${String(p.scheibe).padStart(4, '0')}`;
@@ -157,8 +227,10 @@ export class Druckansicht {
         const anzahl = Math.max(d.turnier.typ === 'DREI_D' ? 6 : 4, ...auf.map((p) => (p.position ?? 'A').charCodeAt(0) - 64));
         const positionen = Array.from({ length: anzahl }, (_, i) => String.fromCharCode(65 + i))
           .map((position) => ({ position, person: auf.find((p) => p.position === position) ?? null }));
+        const live = liveAdresse(basis, this.id(), auf.map((p) => p.klasseNummer));
+        const liveBild = '/api/qr.svg?text=' + encodeURIComponent(live);
         for (let ex = 1; ex <= exemplare; ex++) {
-          out.push({ durchgang, scheibe: sortiert[0].scheibe!, distanz: dist, titel, schuetzen: auf, positionen, exemplar: ex, exemplare });
+          out.push({ durchgang, scheibe: sortiert[0].scheibe!, distanz: dist, titel, schuetzen: auf, positionen, exemplar: ex, exemplare, live, liveBild });
         }
       }
     }

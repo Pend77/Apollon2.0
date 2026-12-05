@@ -1,7 +1,5 @@
 package de.apollon.server.teilnehmer;
 
-import de.apollon.domain.model.Turniertyp;
-import de.apollon.domain.planung.Einheiten;
 import de.apollon.domain.planung.Rundenvorgabe;
 import de.apollon.domain.planung.Wettkampfvorgabe;
 import de.apollon.domain.planung.Wettkampfvorgabe.Auflage;
@@ -11,16 +9,18 @@ import de.apollon.server.turnier.Turnier;
 import java.util.List;
 import java.util.Optional;
 
-/** Auflage eines Teilnehmers: die gewählte, sonst der Vorschlag der Sportordnung. Regeln im Fachkern (Wettkampfvorgabe). */
+/**
+ * Auflage eines Teilnehmers: die gewählte, sonst der Vorschlag des Regelwerks. Die Regeln stehen im Fachkern
+ * ({@link de.apollon.domain.regelwerk.Regelwerksdefinition}).
+ */
 public final class Auflagen {
 
     private Auflagen() {
     }
 
-    /** Wählbare Auflagen, erste ist der Vorschlag. Leer bei Feld und 3D. */
+    /** Wählbare Auflagen, erste ist der Vorschlag. Leer bei Parcours. */
     public static List<Auflage> wahl(Turnier t, Klasse k) {
-        if (t.getTyp() != Turniertyp.HALLE && t.getTyp() != Turniertyp.FREILUFT) return List.of();
-        return Wettkampfvorgabe.wahl(t.getTyp(), k.getBogenart(), k.getAltersklasse(), t.isMeisterschaft());
+        return t.regeln().auflagen(t.runde(), k.kennung(), t.isMeisterschaft());
     }
 
     public static List<Auflage> wahl(Teilnehmer x) {
@@ -33,25 +33,22 @@ public final class Auflagen {
         return x.getAuflage() != null && w.contains(x.getAuflage()) ? x.getAuflage() : w.get(0);
     }
 
-    /** Entfernung und die tatsächlich geschossene Auflage. Leer bei Feld und 3D. */
+    /** Entfernung und die tatsächlich geschossene Auflage. Leer bei Parcours. */
     public static Optional<Wettkampfvorgabe> vorgabe(Teilnehmer x) {
         Turnier t = x.getTurnier();
-        Klasse k = x.getKlasse();
-        return Einheiten.vorgabe(t.getTyp(), k.getBogenart(), k.getAltersklasse(), t.isMeisterschaft()).map(v -> v.mitAuflage(effektiv(x)));
+        return t.regeln().vorgabe(t.runde(), x.getKlasse().kennung(), t.isMeisterschaft()).map(v -> v.mitAuflage(effektiv(x)));
     }
 
     /** Wer sich eine Scheibe teilen darf: gleiche Entfernung und gleiche Auflage. */
     public static String einheit(Teilnehmer x) {
         Turnier t = x.getTurnier();
-        Klasse k = x.getKlasse();
-        return Einheiten.einheit(t.getTyp(), k.getBogenart(), k.getAltersklasse(), t.isMeisterschaft(), effektiv(x));
+        return t.regeln().einheit(t.runde(), x.getKlasse().kennung(), t.isMeisterschaft(), effektiv(x));
     }
 
     /** Pfeile je Distanz und Passe, Zahl der Distanzen und erlaubte Pfeilwerte dieses Teilnehmers (Fachkern). */
     public static Rundenvorgabe rundenvorgabe(Teilnehmer x) {
         Turnier t = x.getTurnier();
-        Klasse k = x.getKlasse();
-        return Rundenvorgabe.fuer(t.getTyp(), t.getDistanzen(), k.getBogenart(), k.getAltersklasse(), t.isMeisterschaft(), effektiv(x));
+        return t.regeln().rundenvorgabe(t.runde(), t.getDistanzen(), x.getKlasse().kennung(), t.isMeisterschaft(), effektiv(x));
     }
 
     public static String kurz(Teilnehmer x) {

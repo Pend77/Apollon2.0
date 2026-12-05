@@ -1,0 +1,230 @@
+package de.apollon.domain.regelwerk;
+
+import de.apollon.domain.finale.Matchformat;
+import de.apollon.domain.finale.Wettbewerb;
+import de.apollon.domain.mannschaft.Mannschaftsregel;
+import de.apollon.domain.model.Ebene;
+import de.apollon.domain.model.Geschlecht;
+import de.apollon.domain.planung.Rundenvorgabe;
+import de.apollon.domain.planung.Wettkampfvorgabe;
+import de.apollon.domain.planung.Wettkampfvorgabe.Auflage;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Alle Regeln eines Regelwerks, die Apollon braucht (07 Aufgabe B1). Server und Oberfläche fragen nur diese
+ * Schnittstelle, nie die DSB-Enums direkt. Klassen werden über {@link Klassenkennung} angesprochen.
+ */
+public interface Regelwerksdefinition {
+
+    Regelwerk regelwerk();
+
+    /** Alle Runden in der Reihenfolge für Wizard 1. */
+    List<Runde> runden();
+
+    default Runde runde(String schluessel) {
+        return runden().stream().filter(r -> r.schluessel().equals(schluessel)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Die Runde " + schluessel + " gibt es bei "
+                        + regelwerk().bezeichnung() + " nicht."));
+    }
+
+    /** Bogenklassen, die in dieser Runde ausgeschrieben werden. */
+    List<Bogenklasse> bogenklassen(Runde runde);
+
+    /**
+     * Hinweis zu einer Bogenklasse in dieser Runde, z. B. WA Langbogen im Feld nur in Freizeitrunden. Sonst null.
+     */
+    default String hinweis(Runde runde, String bogenklasse) {
+        return null;
+    }
+
+    /**
+     * Klassen mit zu wenigen Meldungen bei einer Meisterschaft und was mit ihnen geschieht (DBSV WKO 1.11.2).
+     * Leer, wenn das Regelwerk jede Klasse eröffnet.
+     *
+     * @param meldungen Meldungen je angebotener Klasse
+     * @param regel     Mindestzahlen, vom Büro einstellbar (Landesverbände dürfen abweichen, WKO 1.10.3)
+     */
+    default java.util.List<Eroeffnungsvorschlag> klasseneroeffnung(Runde runde, java.util.Map<Klassenkennung, Integer> meldungen,
+                                                                  Klasseneroeffnung regel) {
+        return java.util.List.of();
+    }
+
+    /**
+     * Wie lange nach dem ersten Aushang der Ergebnisliste Einspruch erhoben werden kann. Leer, wenn das Regelwerk
+     * keine Frist auf die Liste schreibt.
+     */
+    default java.util.Optional<java.time.Duration> einspruchsfrist() {
+        return java.util.Optional.empty();
+    }
+
+    /**
+     * Wie lange die amtliche Ergebnisliste der Qualifikation aushängt, bevor Stechen, Los und Finale möglich sind
+     * (04_Offene_Fragen Nr. 39). Das Büro kann sie je Turnier ändern. Ohne Regel im Regelwerk 15 Minuten.
+     */
+    default java.time.Duration aushangfrist() {
+        return java.time.Duration.ofMinutes(15);
+    }
+
+    /**
+     * true, wenn Meisterschaften nach diesem Regelwerk Schützen an die nächste Meisterschaft weitermelden (07 E1).
+     * Beim DFBV entscheidet das Limit nur über den Meistertitel (DFBV Sportordnung 2, 07 B6), dort gibt es keine Weitermeldung.
+     */
+    default boolean weitermeldung() {
+        return true;
+    }
+
+    /**
+     * Wer das Stechen eines Finalmatches gewinnt (07 D3). Standard: die Summe der Stechpfeile, dann der Pfeil näher am
+     * Zentrum (DSB SpO 6.4.3.2 und 6.5.3.3.8).
+     */
+    default de.apollon.domain.finale.Stechregel stechregel(de.apollon.domain.finale.Wettbewerb wettbewerb) {
+        return de.apollon.domain.finale.Stechregel.SUMME_NAEHER;
+    }
+
+    /** Welche Summe bei einem Summenfehler auf dem Papierzettel gilt (07 D1). Standard ist die niedrigere. */
+    default de.apollon.domain.zettel.Zettelregel zettelregel(Runde runde) {
+        return de.apollon.domain.zettel.Zettelregel.NIEDRIGERE_SUMME;
+    }
+
+    /**
+     * Schlüssel der Mannschaftsgruppe: Alle Schützen einer Mannschaft brauchen denselben. Standard ist dieselbe
+     * Wettkampfklasse (DSB SpO 0.7.2.2).
+     */
+    default String mannschaftsgruppe(Runde runde, Klassenkennung k, boolean meisterschaft) {
+        return k.bogenklasse() + "|" + k.altersgruppe() + "|" + k.geschlecht();
+    }
+
+    /** Meldung, wenn eine Mannschaft Schützen verschiedener Gruppen enthält. */
+    default String mannschaftsgruppeFehler() {
+        return "Alle Schützen müssen in derselben Wettkampfklasse starten (SpO 0.7.2.2).";
+    }
+
+    /** Pflock im Feld und im 3D, leer auf der Scheibe oder wenn das Regelwerk keine Pflöcke kennt. */
+    default Optional<Pflock> pflock(Runde runde, Klassenkennung k) {
+        return Optional.empty();
+    }
+
+    /** Alle Bogenklassen des Regelwerks über alle Runden. */
+    List<Bogenklasse> bogenklassen();
+
+    /**
+     * Bogenklasse aus einem freien Text, etwa einer Importzeile (07 Aufgabe B2). Erst genau Schlüssel, Kürzel oder Name,
+     * dann ein eindeutiger Namensanfang, zuletzt ein eindeutiger Anfangsbuchstabe (wie bisher "r" für Recurve).
+     * Groß- und Kleinschreibung zählt nicht.
+     */
+    default Optional<Bogenklasse> bogenklasseAusText(String text) {
+        if (text == null || text.isBlank()) return Optional.empty();
+        String t = text.trim().toLowerCase(java.util.Locale.GERMAN);
+        List<Bogenklasse> alle = bogenklassen();
+        var genau = alle.stream().filter(b -> t.equals(b.schluessel().toLowerCase(java.util.Locale.GERMAN))
+                || t.equals(b.kuerzel().toLowerCase(java.util.Locale.GERMAN))
+                || t.equals(b.name().toLowerCase(java.util.Locale.GERMAN))).findFirst();
+        if (genau.isPresent()) return genau;
+        List<Bogenklasse> anfang = alle.stream()
+                .filter(b -> b.name().toLowerCase(java.util.Locale.GERMAN).startsWith(t)).toList();
+        if (anfang.size() == 1) return Optional.of(anfang.get(0));
+        List<Bogenklasse> buchstabe = alle.stream()
+                .filter(b -> Character.toLowerCase(b.name().charAt(0)) == t.charAt(0)).toList();
+        return buchstabe.size() == 1 ? Optional.of(buchstabe.get(0)) : Optional.empty();
+    }
+
+    default Bogenklasse bogenklasse(String schluessel) {
+        return bogenklassen().stream().filter(b -> b.schluessel().equals(schluessel)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Die Bogenklasse " + schluessel + " gibt es bei "
+                        + regelwerk().bezeichnung() + " nicht."));
+    }
+
+    /** Alle Altersklassen. Die erste ist die allgemeine Klasse (Herren bzw. Damen). */
+    List<Altersgruppe> altersgruppen();
+
+    default Altersgruppe altersgruppe(String schluessel) {
+        return altersgruppen().stream().filter(a -> a.schluessel().equals(schluessel)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Die Altersklasse " + schluessel + " gibt es bei "
+                        + regelwerk().bezeichnung() + " nicht."));
+    }
+
+    /**
+     * Altersklasse nach der Altersregel des Regelwerks.
+     *
+     * @param geburt             null = höchste Klasse (Herren bzw. Damen)
+     * @param stichtag           erster Wettkampftag
+     * @param folgendesSportjahr Klassen des folgenden Sportjahres (DSB SpO 0.1.5, DBSV WKO 1.9)
+     */
+    Altersgruppe altersgruppe(LocalDate geburt, LocalDate stichtag, boolean folgendesSportjahr);
+
+    /** Ob das Alter zur gemeldeten Altersklasse passt. Ältere dürfen immer in die höchste Klasse. */
+    boolean alterPasst(LocalDate geburt, LocalDate stichtag, boolean folgendesSportjahr, String altersgruppe);
+
+    /**
+     * Vorschlag aller Klassen für Wizard 1.
+     *
+     * @param ebene null ohne Meisterschaft
+     */
+    List<Wettkampfklasse> katalog(Runde runde, Ebene ebene);
+
+    /** Name und Nummer einer Klasse. */
+    Wettkampfklasse klasse(Runde runde, Klassenkennung k);
+
+    /**
+     * Klasse für einen Schützen in Wizard 2.
+     *
+     * @param hoehergemeldet Altersklasse aus einer Höhermeldung (nur DSB) oder null
+     * @param angeboten      Klassen des Turniers
+     */
+    Klassenvorschlag klassenvorschlag(Runde runde, String bogenklasse, Geschlecht geschlecht, LocalDate geburt,
+                                      LocalDate stichtag, boolean folgendesSportjahr, String hoehergemeldet,
+                                      Set<Klassenkennung> angeboten);
+
+    /** Altersklassen, in die ein Schütze dieser Altersklasse höher melden darf (DSB SpO 0.7.1.1), sonst leer. */
+    List<String> hoehermeldungen(String eigeneAltersgruppe);
+
+    /** Wählbare Auflagen, erste ist der Vorschlag. Leer, wenn es keine Wahl der Auflage gibt (Parcours). */
+    List<Auflage> auflagen(Runde runde, Klassenkennung k, boolean meisterschaft);
+
+    /** Entfernung und Auflage der Klasse, leer bei Parcours. */
+    Optional<Wettkampfvorgabe> vorgabe(Runde runde, Klassenkennung k, boolean meisterschaft);
+
+    /** Wer sich eine Scheibe bzw. Gruppe teilen darf: gleicher Schlüssel. */
+    String einheit(Runde runde, Klassenkennung k, boolean meisterschaft, Auflage gewaehlt);
+
+    /**
+     * Was ein Schütze schießt.
+     *
+     * @param turnierDistanzen Distanzen laut Wizard 1
+     * @param auflage          gewählte Auflage oder null für den Vorschlag
+     */
+    Rundenvorgabe rundenvorgabe(Runde runde, int turnierDistanzen, Klassenkennung k, boolean meisterschaft,
+                                Auflage auflage);
+
+    Gleichstandsregel gleichstand(Runde runde);
+
+    /** Finale dieser Runde für Einzel, Mannschaft oder Mixed, leer wenn es keines gibt. */
+    Optional<Finalregel> finale(Runde runde, Wettbewerb wettbewerb);
+
+    /** Format der Matches einer Bogenklasse. */
+    Matchformat matchformat(Runde runde, String bogenklasse, Wettbewerb wettbewerb);
+
+    /** Vorschlag der Mannschaftsregel in Wizard 1. */
+    Mannschaftsregel mannschaft(Runde runde, boolean meisterschaft);
+
+    Klasseneroeffnung eroeffnung();
+
+    Rekordregel rekorde();
+
+    /** Ob die Klassen des folgenden Sportjahres erlaubt sind. */
+    boolean folgendesSportjahrErlaubt(Runde runde, Ebene ebene, LocalDate datum);
+
+    /** Ob sie vorgeschlagen werden. */
+    default boolean folgendesSportjahrVorschlagen(Runde runde, Ebene ebene, LocalDate datum) {
+        return folgendesSportjahrErlaubt(runde, ebene, datum);
+    }
+
+    /** Sportjahr, nach dem die Klassen gelten. */
+    default int sportjahr(LocalDate datum, boolean folgendesSportjahr) {
+        return datum.getYear() + (folgendesSportjahr ? 1 : 0);
+    }
+}

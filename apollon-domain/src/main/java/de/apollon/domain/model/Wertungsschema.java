@@ -1,6 +1,5 @@
 package de.apollon.domain.model;
 
-import java.util.Comparator;
 
 /**
  * Beschreibt, welche Zusatzzähler bei einer Disziplin erfasst werden, welche Werte sie haben
@@ -17,7 +16,7 @@ import java.util.Comparator;
  */
 public record Wertungsschema(String zaehler1, String zaehler2, int maxProPfeil,
                              int wert1, int wert2, boolean zaehler2TeilVon1, int naechsterWert,
-                             boolean zaehler2Zuerst) {
+                             boolean zaehler2Zuerst) implements Ergebnisvergleich {
 
     /**
      * SpO 6.3.6.1: Bei Compound zählt in der Halle die äußere 10 als 9, die 10er sind also die Innen-10er.
@@ -32,6 +31,7 @@ public record Wertungsschema(String zaehler1, String zaehler2, int maxProPfeil,
     public static final Wertungsschema DREI_D = new Wertungsschema("11er", "10er", 11, 11, 10, false, 8, false);
 
     /** Aufsteigender Vergleich nach Ringen und danach nach den Zählern in SpO-Reihenfolge. */
+    @Override
     public int vergleiche(Ergebnis a, Ergebnis b) {
         int c = Integer.compare(a.ringe(), b.ringe());
         if (c != 0) return c;
@@ -42,10 +42,5 @@ public record Wertungsschema(String zaehler1, String zaehler2, int maxProPfeil,
         int dann1 = zaehler2Zuerst ? a.zaehler1() : a.zaehler2();
         int dann2 = zaehler2Zuerst ? b.zaehler1() : b.zaehler2();
         return Integer.compare(dann1, dann2);
-    }
-
-    /** Bester zuerst. */
-    public Comparator<Ergebnis> besteZuerst() {
-        return (a, b) -> vergleiche(b, a);
     }
 }

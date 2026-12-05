@@ -4,10 +4,12 @@ import {
   datumSetzen,
   durchgaengeSetzen,
   fehlerImSchritt,
+  klassenSchluessel,
   klassenSetzen,
   naechsterSamstag,
   naechsterSchritt,
   neuerEntwurf,
+  regelwerkWaehlen,
   sichtbareSchritte,
   typWaehlen,
   vorherigerSchritt,
@@ -115,5 +117,18 @@ describe('Wizard 1 Entwurf', () => {
     expect(fehlerImSchritt({ ...e, ebene: 'KREIS' })).toEqual([]);
     expect(anfrage({ ...e, ebene: 'KREIS', folgendesSportjahr: true }).ebene).toBe('KREIS');
     expect(anfrage({ ...e, ebene: 'KREIS', meisterschaft: false, folgendesSportjahr: true })).toMatchObject({ ebene: null, folgendesSportjahr: false });
+  });
+
+  it('schlägt DSB vor und verwirft beim Wechsel des Regelwerks Runde und Klassen (07 B7)', () => {
+    const e = klassenSetzen(neuerEntwurf(HEUTE), 'DSB|HALLE|false', [RECURVE_HERREN], 16);
+    expect(e.regelwerk).toBe('DSB');
+    expect(regelwerkWaehlen(e, 'DSB')).toBe(e);
+    const ifaa = regelwerkWaehlen({ ...e, runde: 'HALLE', mannschaftsregel: 'APOLLON' }, 'IFAA');
+    expect(ifaa).toMatchObject({ regelwerk: 'IFAA', runde: null, klassen: [], klassenFuer: null, mannschaftsregel: null });
+    const flint: TypVorschlag = { ...FELD, typ: 'HALLE', bezeichnung: 'Flint', regelwerk: 'IFAA', runde: 'FLINT' };
+    const mitRunde = typWaehlen(ifaa, flint);
+    expect(mitRunde.runde).toBe('FLINT');
+    expect(klassenSchluessel(mitRunde)).toBe('IFAA|FLINT|false');
+    expect(anfrage(mitRunde)).toMatchObject({ regelwerk: 'IFAA', runde: 'FLINT', typ: 'HALLE' });
   });
 });

@@ -9,10 +9,17 @@ export interface Cursor {
   pfeil: number;
 }
 
+/** Wert eines Pfeils. M ist kein Treffer, X allein die Innenzehn. Sonst die Zahl am Anfang ("15X" ist 15). */
 export function ringe(p: string): number {
   if (p === 'M') return 0;
   if (p === 'X') return 10;
-  return Number(p) || 0;
+  return parseInt(p, 10) || 0;
+}
+
+/** Zonentabelle eines Durchgangs (ab 1), die letzte gilt für alle weiteren. */
+export function zonenFuer<T>(zonen: T[], distanz: number): T | null {
+  if (!zonen.length) return null;
+  return zonen[Math.min(Math.max(distanz, 1), zonen.length) - 1];
 }
 
 export function summe(pfeile: (string | undefined)[]): number {
@@ -99,4 +106,30 @@ export function laufendeSummen(pfeile: (string | undefined)[], proPasse: number,
     gesamt += summe(p);
     return gesamt;
   });
+}
+
+/** Vorgabe eines Schützen in einem Durchgang. */
+export interface Durchgangsvorgabe<Z> {
+  pfeile: number;
+  pfeileProPasse: number;
+  pfeilwerte: string[];
+  /** Zonentabelle bei Treffer nach Pfeil, sonst null (Tastatur mit Pfeilwerten). */
+  zonen: Z | null;
+}
+
+/**
+ * Vorgabe eines Schützen im Durchgang (ab 1). Weichen die Durchgänge ab (DBSV FeWa), gilt der Eintrag aus
+ * jeDistanz, sonst die Vorgabe des Schützen.
+ */
+export function vorgabeFuer<Z>(s: {
+  pfeileProDistanz: number; pfeileProPasse: number; pfeilwerte: string[]; eingabeart: string; zonen: Z[];
+  jeDistanz?: { distanz: number; pfeile: number; pfeileProPasse: number; pfeilwerte: string[]; eingabeart: string; zonen: Z | null }[];
+}, distanz: number): Durchgangsvorgabe<Z> {
+  const d = s.jeDistanz?.length ? zonenFuer(s.jeDistanz, distanz) : null;
+  if (d) {
+    return { pfeile: d.pfeile, pfeileProPasse: d.pfeileProPasse, pfeilwerte: d.pfeilwerte,
+      zonen: d.eingabeart === 'TREFFER_NACH_PFEIL' ? d.zonen : null };
+  }
+  return { pfeile: s.pfeileProDistanz, pfeileProPasse: s.pfeileProPasse, pfeilwerte: s.pfeilwerte,
+    zonen: s.eingabeart === 'TREFFER_NACH_PFEIL' ? zonenFuer(s.zonen, distanz) : null };
 }

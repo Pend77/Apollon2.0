@@ -11,7 +11,9 @@ import de.apollon.domain.mannschaft.Mannschaftswertung;
 import de.apollon.domain.model.Ergebnis;
 import de.apollon.domain.model.Wertungsschema;
 import de.apollon.domain.wertung.Platzierung;
+import de.apollon.domain.protokoll.Aenderungsart;
 import de.apollon.server.ergebnis.Auswertung;
+import de.apollon.server.protokoll.AenderungService;
 import de.apollon.server.finale.FinaleService;
 import de.apollon.server.teilnehmer.Mannschaft;
 import de.apollon.server.teilnehmer.MannschaftRepository;
@@ -41,7 +43,8 @@ public class ErgebnisService {
 
     public record Zeile(Integer platz, long teilnehmerId, String vorname, String nachname, String verein, int durchgang,
                         List<Integer> distanzen, int ringe, int zaehler1, int zaehler2, String kennzeichen,
-                        boolean ausFinale, boolean vollstaendig) {
+                        boolean ausFinale, boolean vollstaendig, int zaehler3, boolean gaststarter,
+                        String nation, String flagge) {
     }
 
     public record KlassenListe(int nummer, String name, String spoZiffer, boolean mitFinale, List<Zeile> zeilen) {
@@ -52,21 +55,50 @@ public class ErgebnisService {
 
     /** @param ausFinale Platz aus dem Mannschafts- oder Mixed-Finale */
     public record MannschaftZeile(Integer platz, String name, String verein, List<Mitglied> mitglieder, Integer ringe,
-                                  Integer zaehler1, Integer zaehler2, boolean geplatzt, Long id, boolean ausFinale) {
+                                  Integer zaehler1, Integer zaehler2, boolean geplatzt, Long id, boolean ausFinale,
+                                  Integer zaehler3) {
         MannschaftZeile mitPlatz(Integer neu, boolean finale) {
-            return new MannschaftZeile(neu, name, verein, mitglieder, ringe, zaehler1, zaehler2, geplatzt, id, finale);
+            return new MannschaftZeile(neu, name, verein, mitglieder, ringe, zaehler1, zaehler2, geplatzt, id, finale, zaehler3);
         }
     }
 
     public record MannschaftListe(String titel, List<MannschaftZeile> zeilen) {
     }
 
-    public record Quali(String klasse, Integer qualiRinge, Integer qualiAnzahl, List<String> namen) {
+    /**
+     * Weitermeldung einer Klasse (07 E1, 04_Offene_Fragen Nr. 41 bis 43).
+     *
+     * @param qualiAnzahl verfügbare Plätze der nächsten Meisterschaft, nur zur Information
+     * @param namen       wer weitergeht (qualifiziert oder ohne Limitzahl gemeldet)
+     * @param meldungen   alle Starts der Klasse mit Status, in der Reihenfolge der Ergebnisliste
+     */
+    public record Quali(String klasse, Integer qualiRinge, Integer qualiAnzahl, List<String> namen,
+                        List<Meldezeile> meldungen, int nummer) {
     }
 
+    /** @param status Schlüssel aus {@link de.apollon.domain.meldung.Weitermeldung.Status}, statusText für die Anzeige */
+    public record Meldezeile(Integer platz, long teilnehmerId, String vorname, String nachname, String verein,
+                             String passnummer, int ringe, String status, String statusText, boolean weiter) {
+    }
+
+    /** Platz im Finale aller Bogenklassen (DBSV Parcours, WKO 7.5). */
+    public record GesamtPlatz(int platz, String name, String verein, String klasse) {
+    }
+
+    /**
+     * @param geaendertNachAbschluss letzte Änderung nach dem ersten Abschluss, Vermerk auf der Ergebnisliste (07 A2)
+     * @param einspruchMinuten       Einspruchsfrist nach dem ersten Aushang laut Regelwerk, null ohne Frist (DBSV WKO 1.10.4)
+     * @param einspruchBis           Ende der Frist, null solange die Liste nicht ausgehängt ist
+     * @param gesamtfinale           Plätze im Finale aller Bogenklassen, leer ohne dieses Finale
+     * @param amtlich                true, wenn alle Ergebnisse der Liste da und amtlich sind. Sonst heißt sie
+     *                               „Vorläufige Ergebnisliste“ (07 D1 Punkt 6)
+     */
     public record Ergebnisse(String turnier, String gesamttitel, String typBezeichnung, java.time.LocalDate datum, String ort,
                              String zaehler1, String zaehler2, int durchgaenge, boolean meisterschaft, boolean abgeschlossen,
-                             List<KlassenListe> klassen, List<MannschaftListe> mannschaften, List<Quali> qualifikation) {
+                             List<KlassenListe> klassen, List<MannschaftListe> mannschaften, List<Quali> qualifikation,
+                             java.time.LocalDateTime geaendertNachAbschluss, String zaehler3,
+                             Integer einspruchMinuten, java.time.LocalDateTime einspruchBis, List<GesamtPlatz> gesamtfinale,
+                             boolean amtlich) {
     }
 
     private final TurnierRepository turniere;
@@ -74,9 +106,14 @@ public class ErgebnisService {
     private final FinaleService finale;
     private final MannschaftRepository mannschaften;
     private final JdbcTemplate jdbc;
+    private final AenderungService protokoll;
+    private final de.apollon.server.protokoll.AushangRepository aushaenge;
 
     public ErgebnisService(TurnierRepository turniere, Auswertung auswertung, FinaleService finale,
-                           MannschaftRepository mannschaften, JdbcTemplate jdbc) {
+                           MannschaftRepository mannschaften, JdbcTemplate jdbc, AenderungService protokoll,
+                           de.apollon.server.protokoll.AushangRepository aushaenge) {
+        this.aushaenge = aushaenge;
+        this.protokoll = protokoll;
         this.turniere = turniere;
         this.auswertung = auswertung;
         this.finale = finale;
@@ -109,27 +146,69 @@ public class ErgebnisService {
                 return new Zeile(z.platz(), x.getId(), x.getSchuetze().getVorname(), x.getSchuetze().getNachname(),
                         x.getSchuetze().vereinsname(), x.getDurchgang(),
                         s.distanzen().values().stream().map(Ergebnis::ringe).toList(), summe.ringe(), summe.zaehler1(),
-                        summe.zaehler2(), z.quali().kennzeichen(), z.ausFinale(), s.vollstaendig());
+                        summe.zaehler2(), z.quali().kennzeichen(), z.ausFinale(), s.vollstaendig(), summe.zaehler3(), x.isGaststarter(),
+                        t.nation(x.getSchuetze()), de.apollon.domain.model.Nationen.flagge(t.nation(x.getSchuetze())));
             }).toList();
             klassen.add(new KlassenListe(k.getNummer(), k.getName(), k.getSpoZiffer(), !finalPlaetze.isEmpty(), zeilen));
-            if (t.isMeisterschaft()) quali.add(quali(k, zeilen));
+            if (durchgang == null && de.apollon.server.teilnehmer.TeilnehmerService.weitermeldungFragen(t)) quali.add(quali(k, zeilen, staende));
         }
-        return new Ergebnisse(t.getName(), t.getGesamttitel(), t.getTyp().bezeichnung(), t.getDatum(), t.getOrt(),
-                t.getTyp().schema().zaehler1(), t.getTyp().schema().zaehler2(), t.getDurchgaenge(), t.isMeisterschaft(),
-                t.isAbgeschlossen(), klassen, t.isMannschaften() ? mannschaftslisten(t, staende, durchgang == null) : List.of(), quali);
+        // Frist auf der Liste, wenn das Regelwerk sie verlangt (DBSV WKO 1.10.4). Das Büro kann sie ändern (07 D1).
+        java.time.Duration frist = t.regeln().einspruchsfrist().isPresent() ? t.aushangfrist() : null;
+        boolean amtlich = !staende.isEmpty() && staende.values().stream()
+                .allMatch(s -> s.beanstandet() || (s.vollstaendig() && !s.vorlaeufig()));
+        // Finalmatches ohne unterschriebenen Zettel machen die Liste ebenfalls vorläufig (07 D3)
+        amtlich = amtlich && finale.finalsAmtlich(t.getId());
+        return new Ergebnisse(t.getName(), t.getGesamttitel(), t.runde().name(), t.getDatum(), t.getOrt(),
+                t.gleichstand().bezeichnung(1), t.gleichstand().bezeichnung(2), t.getDurchgaenge(), t.isMeisterschaft(),
+                t.isAbgeschlossen(), klassen, t.isMannschaften() ? mannschaftslisten(t, staende, durchgang == null) : List.of(), quali,
+                t.getGeaendertNachAbschluss(), t.gleichstand().bezeichnung(3),
+                frist == null ? null : (int) frist.toMinutes(), einspruchBis(t, durchgang, frist),
+                durchgang == null ? gesamtfinale(t, staende) : List.of(), amtlich);
+    }
+
+    /** Ende der Einspruchsfrist: Frist nach dem ersten Aushang genau dieser Liste (gesamt oder eine Startgruppe). */
+    private java.time.LocalDateTime einspruchBis(Turnier t, Integer durchgang, java.time.Duration frist) {
+        if (frist == null) return null;
+        return aushaenge.findByTurnierIdOrderByZeitpunkt(t.getId()).stream()
+                .filter(a -> java.util.Objects.equals(a.getDurchgang(), durchgang))
+                .findFirst().map(a -> a.getZeitpunkt().plus(frist)).orElse(null);
+    }
+
+    /** Plätze aus dem Finale aller Bogenklassen, sobald es fertig ist. */
+    private List<GesamtPlatz> gesamtfinale(Turnier t, Map<Long, Auswertung.Stand> staende) {
+        if (!t.gesamtfinale() || t.getKlassen().isEmpty()) return List.of();
+        Klasse anker = de.apollon.server.ergebnis.Gesamtfinale.anker(t);
+        return finale.finalPlaetze(anker, de.apollon.domain.finale.Wettbewerb.GESAMT).entrySet().stream()
+                .filter(e -> staende.containsKey(e.getKey()))
+                .sorted(Map.Entry.comparingByValue())
+                .map(e -> {
+                    Teilnehmer x = staende.get(e.getKey()).teilnehmer();
+                    return new GesamtPlatz(e.getValue(), x.anzeigename(), x.getSchuetze().vereinsname(), x.getKlasse().getName());
+                }).toList();
     }
 
     /**
-     * Weitermeldung zur nächsten Meisterschaft (Funktionslandkarte 18.3): wer die Quali-Ringzahl erreicht,
-     * höchstens so viele wie Quali-Plätze. Ohne Angaben gilt keine Grenze.
+     * Weitermeldung zur nächsten Meisterschaft (Funktionslandkarte 18.3, 07 E1): nur nach Ringen. Qualifiziert ist, wer
+     * die Limitzahl erreicht und nicht verzichtet, bei gleichen Ringen alle (04_Offene_Fragen Nr. 41). Die Zahl der
+     * Quali-Plätze schneidet nichts ab (Nr. 43). Ohne Limitzahl wird jeder mit Ergebnis gemeldet, der nicht verzichtet.
      */
-    private static Quali quali(Klasse k, List<Zeile> zeilen) {
-        List<String> namen = zeilen.stream()
-                .filter(z -> z.vollstaendig() && z.platz() != null)
-                .filter(z -> k.getQualiRinge() == null || z.ringe() >= k.getQualiRinge())
-                .limit(k.getQualiAnzahl() == null ? Long.MAX_VALUE : k.getQualiAnzahl())
-                .map(z -> z.vorname() + " " + z.nachname()).toList();
-        return new Quali(k.getName(), k.getQualiRinge(), k.getQualiAnzahl(), namen);
+    private static Quali quali(Klasse k, List<Zeile> zeilen, Map<Long, Auswertung.Stand> staende) {
+        List<de.apollon.domain.meldung.Weitermeldung.Eintrag> eintraege = zeilen.stream()
+                .map(z -> new de.apollon.domain.meldung.Weitermeldung.Eintrag(String.valueOf(z.teilnehmerId()), z.platz(),
+                        z.ringe(), z.vollstaendig(), staende.get(z.teilnehmerId()).teilnehmer().getWeitermeldung()))
+                .toList();
+        List<de.apollon.domain.meldung.Weitermeldung.Meldung> meldungen =
+                de.apollon.domain.meldung.Weitermeldung.ermittle(eintraege, k.getQualiRinge());
+        List<Meldezeile> liste = new ArrayList<>();
+        for (int i = 0; i < zeilen.size(); i++) {
+            Zeile z = zeilen.get(i);
+            var status = meldungen.get(i).status();
+            Teilnehmer x = staende.get(z.teilnehmerId()).teilnehmer();
+            liste.add(new Meldezeile(z.platz(), z.teilnehmerId(), z.vorname(), z.nachname(), z.verein(),
+                    x.getSchuetze().getPassnummer(), z.ringe(), status.name(), status.text(), status.weiter()));
+        }
+        List<String> namen = liste.stream().filter(Meldezeile::weiter).map(m -> m.vorname() + " " + m.nachname()).toList();
+        return new Quali(k.getName(), k.getQualiRinge(), k.getQualiAnzahl(), namen, liste, k.getNummer());
     }
 
     /** Zeilen einer Mannschaftsliste mit Klasse und Wettbewerb, damit die Plätze aus dem Finale passen. */
@@ -144,7 +223,7 @@ public class ErgebnisService {
      * @param mitFinale false für Listen einer einzelnen Startgruppe
      */
     private List<MannschaftListe> mannschaftslisten(Turnier t, Map<Long, Auswertung.Stand> staende, boolean mitFinale) {
-        Wertungsschema schema = t.getTyp().schema();
+        var schema = t.gleichstand();
         Map<String, Gruppe> gruppen = new LinkedHashMap<>();
         List<Mannschaft> alle = new ArrayList<>(mannschaften.alleImTurnier(t.getId()));
         alle.addAll(mannschaften.mixedImTurnier(t.getId()));
@@ -168,12 +247,13 @@ public class ErgebnisService {
                         e.gestrichen().contains(String.valueOf(x.getId())));
             }).toList();
             String titel = mixed ? Teamauswertung.mixedName(m.getKlasse())
-                    : m.isAutomatisch() ? "Vereinsmannschaften " + m.getKlasse().getBogenart().bezeichnung() : m.getKlasse().getName();
+                    : m.isAutomatisch() ? "Vereinsmannschaften " + t.regeln().bogenklasse(m.getKlasse().kennung().bogenklasse()).name() : m.getKlasse().getName();
             Wettbewerb w = mixed ? Wettbewerb.MIXED : m.isAutomatisch() ? null : Wettbewerb.MANNSCHAFT;
             gruppen.computeIfAbsent(titel, g -> new Gruppe(m.getKlasse(), w, new ArrayList<>())).zeilen().add(
                     new MannschaftZeile(null, m.getName(), m.getVerein() == null ? null : m.getVerein().getName(), mz,
                             e.geplatzt() ? null : e.summe().ringe(), e.geplatzt() ? null : e.summe().zaehler1(),
-                            e.geplatzt() ? null : e.summe().zaehler2(), e.geplatzt(), m.getId(), false));
+                            e.geplatzt() ? null : e.summe().zaehler2(), e.geplatzt(), m.getId(), false,
+                            e.geplatzt() ? null : e.summe().zaehler3()));
         }
         List<MannschaftListe> out = new ArrayList<>();
         gruppen.forEach((titel, g) -> {
@@ -181,19 +261,24 @@ public class ErgebnisService {
             Comparator<MannschaftZeile> c = (a, b) -> {
                 if (a.geplatzt() != b.geplatzt()) return a.geplatzt() ? 1 : -1;
                 if (a.geplatzt()) return 0;
-                return schema.vergleiche(new Ergebnis(b.ringe(), b.zaehler1(), b.zaehler2()), new Ergebnis(a.ringe(), a.zaehler1(), a.zaehler2()));
+                return schema.vergleiche(new Ergebnis(b.ringe(), b.zaehler1(), b.zaehler2(), b.zaehler3()),
+                        new Ergebnis(a.ringe(), a.zaehler1(), a.zaehler2(), a.zaehler3()));
             };
             sortiert.sort(c);
+            // Meisterschaft nach DBSV: Mannschaftswertung erst ab 3 gewerteten Mannschaften (WKO 1.11.2)
+            int gewertet = (int) sortiert.stream().filter(z -> !z.geplatzt()).count();
+            boolean ohneWertung = g.wettbewerb() == Wettbewerb.MANNSCHAFT && !t.eroeffnung().mannschaftswertung(gewertet);
+            String name = ohneWertung ? titel + " (keine Wertung, weniger als " + t.eroeffnung().mannschaften() + " Mannschaften)" : titel;
             List<MannschaftZeile> mitPlatz = new ArrayList<>();
             for (int i = 0; i < sortiert.size(); i++) {
                 MannschaftZeile z = sortiert.get(i);
-                Integer platz = z.geplatzt() ? null
+                Integer platz = z.geplatzt() || ohneWertung ? null
                         : (i > 0 && c.compare(sortiert.get(i - 1), z) == 0 ? mitPlatz.get(i - 1).platz() : i + 1);
                 mitPlatz.add(z.mitPlatz(platz, false));
             }
             Map<Long, Integer> finalPlaetze = mitFinale && g.wettbewerb() != null && Teamauswertung.aktiv(t)
                     ? finale.finalPlaetze(g.klasse(), g.wettbewerb()) : Map.of();
-            out.add(new MannschaftListe(titel, finalPlaetze.isEmpty() ? mitPlatz : mitFinalplaetzen(mitPlatz, finalPlaetze)));
+            out.add(new MannschaftListe(name, finalPlaetze.isEmpty() ? mitPlatz : mitFinalplaetzen(mitPlatz, finalPlaetze)));
         });
         return out;
     }
@@ -222,6 +307,40 @@ public class ErgebnisService {
             i = j;
         }
         return out;
+    }
+
+    /**
+     * Meldedatei für die nächste Meisterschaft (07 E3 Punkt 3, Meldekette 04 Nr. 3): alle, die weitergehen, mit
+     * Vorleistung und Weitermeldung. Die Spalten liest der Teilnehmer-Import der höheren Meisterschaft direkt ein, die
+     * Ringe landen dort als Vorleistung für den Limitrechner. UTF-8 mit BOM, damit Excel die Umlaute richtig zeigt.
+     */
+    @Transactional(readOnly = true)
+    public byte[] meldedatei(long turnierId) {
+        Turnier t = turnier(turnierId);
+        Ergebnisse e = ergebnisse(turnierId, null);
+        Map<Long, Auswertung.Stand> staende = auswertung.staende(turnierId);
+        StringBuilder sb = new StringBuilder("\uFEFF");
+        sb.append("Vorname;Nachname;Verein;Bogen;Geschlecht;Geburtsdatum;Passnummer;Nation;Klasse;Kürzel;Platz;Vorleistung;Weitermeldung;Stand\r\n");
+        java.time.format.DateTimeFormatter datum = java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy");
+        for (Quali q : e.qualifikation()) {
+            Klasse k = t.klasse(q.nummer());
+            for (Meldezeile z : q.meldungen()) {
+                if (!z.weiter()) continue;
+                var s = staende.get(z.teilnehmerId()).teilnehmer().getSchuetze();
+                List<Object> w = java.util.Arrays.asList(s.getVorname(), s.getNachname(), s.vereinsname(), k.getBogenklasse(),
+                        s.getGeschlecht() == null ? null : s.getGeschlecht() == de.apollon.domain.model.Geschlecht.WEIBLICH ? "w" : "m",
+                        s.getGeburtsdatum() == null ? null : datum.format(s.getGeburtsdatum()), s.getPassnummer(), s.getNation(),
+                        k.getName(), k.getSpoZiffer(), z.platz(), z.ringe(), "ja", z.statusText());
+                sb.append(w.stream().map(ErgebnisService::csvFeld).collect(Collectors.joining(";"))).append("\r\n");
+            }
+        }
+        return sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private static String csvFeld(Object o) {
+        if (o == null) return "";
+        String s = String.valueOf(o);
+        return s.contains(";") || s.contains("\"") || s.contains("\n") ? "\"" + s.replace("\"", "\"\"") + "\"" : s;
     }
 
     /** CSV mit den Spalten des alten Apollon-Excel-Exports (Handbuch 13.2.4), Windows-Zeichensatz für deutsches Excel. */
@@ -270,8 +389,21 @@ public class ErgebnisService {
         return ziel;
     }
 
+    /**
+     * Abschließen braucht keine Begründung. Wieder öffnen ist eine Änderung nach dem Abschluss und braucht
+     * Begründung und Bestätigung (07 A2).
+     */
     public void abschliessen(long turnierId, boolean abgeschlossen) {
-        turnier(turnierId).setAbgeschlossen(abgeschlossen);
+        Turnier t = turnier(turnierId);
+        if (t.isAbgeschlossen() == abgeschlossen) return;
+        if (abgeschlossen) {
+            protokoll.protokolliereOhnePruefung(t, Aenderungsart.ABSCHLUSS, t.getId(), "Turnier", "Abschluss",
+                    "offen", "abgeschlossen", null);
+        } else {
+            protokoll.protokolliere(t, Aenderungsart.ABSCHLUSS, t.getId(), "Turnier", null, "Abschluss",
+                    "abgeschlossen", "wieder geöffnet");
+        }
+        t.setAbgeschlossen(abgeschlossen);
     }
 
     private Turnier turnier(long id) {

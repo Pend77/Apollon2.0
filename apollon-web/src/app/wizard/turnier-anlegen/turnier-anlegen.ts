@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { Ebene, EbeneWahl, fehlertext, RegelVorschlag, SportjahrVorschlag, TurnierApi, TypVorschlag } from '../../api/turnier-api';
+import {
+  Ebene, EbeneWahl, fehlertext, RegelVorschlag, Regelwerk, RegelwerkWahl, SportjahrVorschlag, TurnierApi, TypVorschlag,
+} from '../../api/turnier-api';
 import { Info } from '../shared/info';
 import { WizardRahmen } from '../shared/wizard-rahmen';
 import {
@@ -19,6 +21,7 @@ import {
   namensvorschlag,
   naechsterSchritt,
   neuerEntwurf,
+  regelwerkWaehlen,
   SCHRITTE,
   sichtbareSchritte,
   typWaehlen,
@@ -45,7 +48,10 @@ export class TurnierAnlegen implements OnInit {
   private readonly router = inject(Router);
 
   protected readonly e = signal<Entwurf>(entwurfLaden() ?? neuerEntwurf());
+  protected readonly regelwerke = signal<RegelwerkWahl[]>([]);
   protected readonly typen = signal<TypVorschlag[]>([]);
+  /** Hinweise zu Bogenklassen, die die Runde nicht anbietet (Schritt 5). */
+  protected readonly klassenHinweise = signal<string[]>([]);
   protected readonly finalgroessen = signal<number[]>([4, 8, 16, 32]);
   protected readonly regeln = signal<RegelVorschlag[]>([]);
   protected readonly ladefehler = signal<string | null>(null);
@@ -57,12 +63,13 @@ export class TurnierAnlegen implements OnInit {
   protected readonly ebenen = signal<EbeneWahl[]>([]);
   protected readonly ebeneText = computed(() => this.ebenen().find((x) => x.wert === this.e().ebene)?.text ?? null);
   private readonly sportjahrFrage = computed(() =>
-    `${this.e().datum ?? ''}|${this.e().meisterschaft ? (this.e().ebene ?? '') : ''}`);
+    `${this.e().datum ?? ''}|${this.e().meisterschaft ? (this.e().ebene ?? '') : ''}|${this.e().regelwerk}|${this.e().runde ?? ''}`);
   protected readonly typText = TYP_TEXT;
 
   protected readonly schritte = computed(() => sichtbareSchritte(this.e()));
   protected readonly frage = computed(() => SCHRITTE.find((s) => s.nummer === this.e().schritt)!.frage);
-  protected readonly typ = computed(() => this.typen().find((t) => t.typ === this.e().typ));
+  protected readonly typ = computed(() => this.typen().find((t) => this.istGewaehlt(t)));
+  protected readonly regelwerkText = computed(() => this.regelwerke().find((r) => r.schluessel === this.e().regelwerk)?.bezeichnung ?? this.e().regelwerk);
   protected readonly durchgangNummern = computed(() => Array.from({ length: this.e().durchgaenge }, (_, i) => i));
   protected readonly gewaehlteKlassen = computed(() => this.e().klassen.filter((k) => k.gewaehlt));
   protected readonly regel = computed(() => this.regeln().find((r) => r.schluessel === this.e().mannschaftsregel));
@@ -82,15 +89,16 @@ export class TurnierAnlegen implements OnInit {
     effect(() => entwurfMerken(this.e()));
     // Vorschlag neu holen, wenn sich Datum, Meisterschaft oder Ebene ändern
     effect(() => {
-      const [datum, ebene] = this.sportjahrFrage().split('|');
+      const [datum, ebene, regelwerk, runde] = this.sportjahrFrage().split('|');
       if (!datum) return;
-      void this.sportjahrHolen(datum, (ebene || null) as Ebene | null);
+      void this.sportjahrHolen(datum, (ebene || null) as Ebene | null, regelwerk as Regelwerk, runde || null);
     });
   }
 
   async ngOnInit(): Promise<void> {
     try {
-      this.typen.set(await firstValueFrom(this.api.typen()));
+      this.regelwerke.set(await firstValueFrom(this.api.regelwerke()));
+      await this.rundenLaden();
       this.ebenen.set(await firstValueFrom(this.api.ebenen()));
       await this.schrittVorbereiten();
     } catch (err) {
@@ -98,9 +106,9 @@ export class TurnierAnlegen implements OnInit {
     }
   }
 
-  private async sportjahrHolen(datum: string, ebene: Ebene | null): Promise<void> {
+  private async sportjahrHolen(datum: string, ebene: Ebene | null, regelwerk: Regelwerk, runde: string | null): Promise<void> {
     try {
-      const v = await firstValueFrom(this.api.sportjahrvorschlag(datum, ebene));
+      const v = await firstValueFrom(this.api.sportjahrvorschlag(datum, ebene, regelwerk, runde));
       this.sportjahr.set(v);
       // Nicht erlaubt (SpO 0.1.5): immer aus. Erlaubt: Vorschlag übernehmen, bis selbst gewählt wurde.
       if (!v.folgendesSportjahr && this.e().folgendesSportjahr) {
@@ -139,6 +147,33 @@ export class TurnierAnlegen implements OnInit {
     this.e.update((e) => typWaehlen(e, t));
   }
 
+  /** Gewählt ist die Runde, ältere Entwürfe kennen nur die Turnierart. */
+  protected istGewaehlt(t: TypVorschlag): boolean {
+    return this.e().runde ? t.runde === this.e().runde : t.typ === this.e().typ;
+  }
+
+  protected async regelwerkWaehlen(rw: Regelwerk): Promise<void> {
+    this.e.update((e) => regelwerkWaehlen(e, rw));
+    this.fehler.set([]);
+    await this.rundenLaden();
+  }
+
+  /** Runden des Regelwerks. Ist noch keine gewählt, die erste zur Turnierart, sonst die erste überhaupt. */
+  private async rundenLaden(): Promise<void> {
+    try {
+      const runden = await firstValueFrom(this.api.typen(this.e().regelwerk));
+      this.typen.set(runden);
+      if (!runden.some((t) => this.istGewaehlt(t)) && runden.length) {
+        this.typWaehlen(runden.find((t) => t.typ === this.e().typ) ?? runden[0]);
+      } else if (!this.e().runde) {
+        const t = runden.find((x) => x.typ === this.e().typ);
+        if (t?.runde) this.setze('runde', t.runde);
+      }
+    } catch (err) {
+      this.ladefehler.set(fehlertext(err));
+    }
+  }
+
   protected nameAendern(ev: Event): void {
     this.e.update((e) => ({ ...e, name: this.text(ev), nameGeaendert: true }));
     this.fehler.set([]);
@@ -169,7 +204,10 @@ export class TurnierAnlegen implements OnInit {
       HERREN: 'Damen und Herren', MASTER: 'Master', SENIOREN: 'Senioren', SCHUELER_A: 'Schüler A',
       SCHUELER_B: 'Schüler B', SCHUELER_C: 'Schüler C', JUGEND: 'Jugend', JUNIOREN: 'Junioren',
     };
-    return [...new Set(this.e().klassen.map((k) => k.vorschlag.altersklasse))].map((ak) => ({ ak, name: namen[ak] ?? ak }));
+    return [...new Set(this.e().klassen.map((k) => k.vorschlag.altersklasse))].map((ak) => ({
+      ak,
+      name: this.e().klassen.find((k) => k.vorschlag.altersklasse === ak)?.vorschlag.altersgruppeBezeichnung ?? namen[ak] ?? ak,
+    }));
   });
 
   /** Alle Klassen einer Altersklasse (alle Bögen) in einen Durchgang, z. B. "Sonntag Damen und Herren". */
@@ -265,12 +303,13 @@ export class TurnierAnlegen implements OnInit {
     const e = this.e();
     try {
       if (e.schritt >= 5 && e.klassenFuer !== klassenSchluessel(e)) {
-        const auswahl = await firstValueFrom(this.api.klassenauswahl(e.typ, e.meisterschaft));
+        const auswahl = await firstValueFrom(this.api.klassenauswahl(e.typ, e.meisterschaft, e.regelwerk, e.runde));
         this.finalgroessen.set(auswahl.finalgroessen);
+        this.klassenHinweise.set(auswahl.hinweise ?? []);
         this.e.update((x) => klassenSetzen(x, klassenSchluessel(x), auswahl.klassen, auswahl.finalgroesseVorschlag));
       }
       if (e.schritt >= 6 && e.mannschaften) {
-        const regeln = await firstValueFrom(this.api.mannschaftsregeln(e.meisterschaft));
+        const regeln = await firstValueFrom(this.api.mannschaftsregeln(e.meisterschaft, e.regelwerk, e.runde));
         this.regeln.set(regeln);
         if (!regeln.some((r) => r.schluessel === this.e().mannschaftsregel)) {
           this.setze('mannschaftsregel', regeln.find((r) => r.vorgeschlagen)?.schluessel ?? null);

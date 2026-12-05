@@ -55,6 +55,7 @@ class GleichstandControllerTest {
         t.ergebnis("Dora", 1, 270, 0, 30);
         t.ergebnis("Egon", 1, 270, 0, 30);
         t.ergebnis("Fritz", 1, 270, 1, 28);
+        t.amtlich();
     }
 
     @Test
@@ -152,7 +153,7 @@ class GleichstandControllerTest {
         alleErgebnisse();
         stechenFritz();
         mvc.perform(post(t.basis + "/gleichstaende/losen?klasse=1")).andExpect(status().isOk());
-        t.ergebnis("Dora", 1, 270, 2, 26);
+        t.ergebnisMit("Dora", 1, 270, 2, 26, "Zettel berichtigt", false).andExpect(status().isOk());
         mvc.perform(get(t.basis + "/gleichstaende"))
                 .andExpect(jsonPath("$.klassen[0].hinweis", containsString("Ein Ergebnis wurde nach Stechen oder Los geändert. Bitte neu klären.")))
                 .andExpect(jsonPath("$.klassen[0].faelle[?(@.art == 'STECHEN')].erledigt").value(false))
@@ -174,7 +175,7 @@ class GleichstandControllerTest {
         alleErgebnisse();
         stechenFritz();
         mvc.perform(post(t.basis + "/gleichstaende/losen?klasse=1")).andExpect(status().isOk());
-        t.ergebnis("Anton", 1, 289, 19, 11);
+        t.ergebnisMit("Anton", 1, 289, 19, 11, "Zettel berichtigt", false).andExpect(status().isOk());
         mvc.perform(get(t.basis + "/gleichstaende"))
                 .andExpect(jsonPath("$.klassen[0].hinweis").doesNotExist())
                 .andExpect(jsonPath("$.klassen[0].faelle[?(@.art == 'STECHEN')].erledigt").value(true))
@@ -194,7 +195,7 @@ class GleichstandControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"passenA\":[28],\"passenB\":[27],\"stechenSieger\":null,\"version\":" + version + "}"))
                 .andExpect(status().isOk());
-        t.ergebnis("Fritz", 1, 270, 0, 30);
+        t.ergebnisMit("Fritz", 1, 270, 0, 30, "Zettel berichtigt", false).andExpect(status().isOk());
         mvc.perform(get(t.basis + "/gleichstaende"))
                 .andExpect(jsonPath("$.klassen[0].hinweis", containsString("Das Finale hat schon begonnen")))
                 .andExpect(jsonPath("$.klassen[0].faelle[?(@.art == 'STECHEN')].erledigt").value(true))

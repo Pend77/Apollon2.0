@@ -14,6 +14,7 @@ Legende Spalte "Neu":
 | Pro Turnier eine neue Apollon-Kopie anlegen (3) | W1 | Ein Programm verwaltet beliebig viele Turniere. Kopieren entfällt. |
 | Gruppe 1 laden vor Neuanlage (3.1) | ENTFÄLLT | Kein "aktuelle Gruppe"-Zustand mehr. Alles ist immer sichtbar. |
 | Turniertyp Halle, Freiluft, Feld, 3D (3.1) | W1 Schritt 1 | Mit Bild und Erklärung. Typwechsel löscht nichts mehr unbemerkt. |
+| (neu) Regelwerk DSB, World Archery, DBSV, IFAA (DFBV) und seine Runden | W1 Schritt 1, erst Regelwerk, dann Runde (07 B7) | Alle Regeln über `Regelwerksdefinition` im Fachkern (07 B1). Runden, Bogenklassen und Altersgruppen sind Daten des Regelwerks, Klassen werden als Schlüssel gespeichert (07 B2). Wertung, Zähler und Gleichstand über die Rundenvorgabe, Eingabe „Treffer nach Pfeil“, K.O.-Runde in W6 (07 B3). Umgesetzt sind DSB, World Archery (07 B4, `regelwerk/wa/WaRegelwerk`), DBSV (07 B5, `regelwerk/dbsv/DbsvRegelwerk`) und IFAA (07 B6, `regelwerk/ifaa/IfaaRegelwerk`). Gaststarter je Start in W2 und auf der Ergebnisliste (07 B6). |
 | Anzahl Durchgänge, max. 6 (3.1) | W1 Schritt 3 | |
 | Option Meisterschaft (3.1) | W1 Schritt 4 | Als Frage formuliert. Schaltet Geburtsdatum als Pflicht, Abmeldung, Quali-Prüfung. |
 | Option Terminals (3.1, 12) | W5 | Ersetzt durch Handys und Tablets im Browser (entschieden). |
@@ -68,7 +69,8 @@ Legende Spalte "Neu":
 | Nur Ringe eingeben (10.1) | W5 Option | |
 | Ergebniseingabe Feld und 3D je Gruppe mit 6er/5er bzw. 11er/10er (10.2) | W5 | |
 | Check1 Statusreport grau, rot, grün (10.2) | W5 | Dauerhafte Fortschrittsanzeige "x von y Scheiben fertig". |
-| Kontrollfeld Ergebnis korrigieren (11) | W5 | Jede Korrektur wird protokolliert. |
+| Kontrollfeld Ergebnis korrigieren (11) | W5 | Jede Korrektur wird protokolliert. Hängt die Liste der Startgruppe schon aus, fragt Apollon „Warum wird das geändert?“. |
+| Kontrolle über den Papierzettel (neu, 07 D1) | W5 Zettel | Der unterschriebene Zettel ist führend. Erst mit beiden Unterschriften ist ein Ergebnis amtlich. Stechen, Los und Finale erst nach dem amtlichen Aushang und der Frist des Regelwerks. |
 | Stechen und Los eintragen (11, 16.1) | W6 | System erkennt die Fälle selbst. Stechen wird abgefragt, Los entscheidet das Programm per Zufall. |
 | Terminal-Buttons (12) | ENTFÄLLT | Eingabe direkt im Browser. |
 | Umgruppieren Feld für 2. Tag, Rücksetzen (20) | W5 Feld | Automatisch nach Rangliste Tag 1, danach manuell anpassbar. Rücksetzen bleibt. |
@@ -77,7 +79,7 @@ Legende Spalte "Neu":
 
 | Apollon (Kapitel) | Neu | Bemerkung |
 |---|---|---|
-| Ergebnislisten je Klasse, je Durchgang, gesamt, Einzel und Mannschaft (13, 13.1) | W8 | Eine Liste mit Filtern statt drei Buttons. |
+| Ergebnislisten je Klasse, je Durchgang, gesamt, Einzel und Mannschaft (13, 13.1) | W8 | Eine Liste mit Filtern statt drei Buttons. Als PDF-Datei aus dem Server (gesamt oder je Startgruppe) oder über den Druckdialog des Browsers. |
 | Kennzeichen DR für Rekord (13.1) | AUTO | |
 | Score und Monitorausgabe (13.1) | W5 Monitor | Live-Anzeige im Browser. Ersetzt Apollon Monitor. |
 | Liste bis Platz für Siegerehrung (13.1) | W8 | |
@@ -89,7 +91,16 @@ Legende Spalte "Neu":
 | Rekordliste alt und neu (15) | W8 | |
 | Stechen und Losen prüfen, Stechzettel (16.1) | W6 | |
 | Übergabe an Final Apollon, Zusatzklassen, Mixed (16.2) | W7 | Finale ist integriert. Keine Übergabe mehr. |
+| Finalzettel je Match (neu, 07 D2) | W7 | PDF, ein Blatt je Match mit beiden Seiten, Zeilen nach dem Matchformat, Stechen und drei Unterschriften. Auf Papier zwei Exemplare. Leerzettel für Runden ohne Paarung. |
 | Archiv auslagern und laden, XML (17) | W8 + ST | Vollsicherung als eine Datei. Import der alten Archiv-XML für die Migration. |
+| NEU Änderungsprotokoll (07 A2) | W8 Seite „Änderungen“ | Jede Änderung ab dem ersten Ergebnis mit Zeitpunkt, Gerät, vorher, nachher und Begründung. Filter nach Art und Schütze, als PDF. Gegen nachträgliche Änderung durch eine Prüfsummenkette gesichert. Beim Löschen des Turniers bleibt es als PDF im Datenordner. |
+| NEU Designsystem (07 A3) | `/entwurf`, später alle Seiten | Entwurf zur Freigabe: helle und dunkle Farben, große Titel, gruppierte Listen, Segmentsteuerung, Schalter, Blatt, Fortschrittsring. Ablaufleiste als Seitenleiste am Laptop und als Tab-Leiste am Tablet, Monitor mit eigenem dunklem Thema. |
+| NEU Aushang der Ergebnisliste (07 A2) | W4 und W8 Druckansicht | Beim Drucken fragt Apollon „Wird diese Liste ausgehängt?“. Danach brauchen Korrekturen eine Begründung, nach dem Abschluss zusätzlich eine Bestätigung und die Ergebnisliste trägt einen Vermerk. |
+| NEU Ansichten des Monitors (07 C1) | W5 Monitor, Station 5 | Vor dem ersten Ergebnis Scheibenplan der Startgruppe mit Startzeit, ab 60 Minuten vorher Countdown nach der Uhr des Laptops. Danach Ergebnisse, während eines Finales das Finale. Das Büro kann die Ansicht festlegen und eine Meldung einblenden. Der Monitor bekommt den Stand per Server-Sent Events. |
+| NEU Positionswechsel (07 C2) | W5 Monitor | Pfeil nach oben, nach unten oder Strich neben dem Platz, verglichen mit dem Stand nach der vorherigen Passe der Startgruppe. Form und Farbe, ab zwei Plätzen mit Zahl. |
+| NEU Ruhiges Laufen (07 C3) | W5 Monitor | Lange Listen laufen gleichmäßig hoch und runter, Geschwindigkeit in Station 5. Klassenüberschriften bleiben oben stehen. Bei reduzierter Bewegung seitenweise. |
+| NEU Laufleiste (07 C4) | W5 Monitor, Station 5 | Unten durchlaufend: welche Finalrunde auf welchen Scheiben läuft, ab wann die nächste Runde dran ist, die Meldung des Büros und auf Wunsch die nächste Startgruppe. |
+| NEU Landesflaggen (07 C5) | W1, W2, Monitor, Startliste, Ergebnisliste | W1 fragt, ob Schützen für verschiedene Länder starten. Dann zeigen Listen und Monitor das Land nach IOC mit Flagge, das PDF der Ergebnisliste zeichnet einfache Flaggen als Vektor. |
 
 ## 6. Meisterschaftsfunktionen
 
@@ -99,7 +110,9 @@ Legende Spalte "Neu":
 | Klassen der nächsten Meisterschaft, ungültige Klassen (18.2) | W8 Meldung | |
 | Abmeldung Einzel und Mannschaft (18.3) | W2 + W8 | |
 | Ergebnisliste mit Pass- und Vereinsnummer, Abgemeldete durchgestrichen (18.3) | W8 | |
-| Export Weitermeldung (Archivdateien) (18.3) | W8 | |
+| Export Weitermeldung (Archivdateien) (18.3) | W8 | Meldedatei `meldung.csv` mit Vorleistung und Weitermeldung, Gemeldetenliste als PDF (07 E3). Verzicht je Start in W2 und W8 (07 E1). |
+| Limitzahlen der nächsten Meisterschaft | W8 | Direkt eintragen oder aus CSV und Excel einlesen, Zuordnung der Klassen wird gemerkt (07 E2). Qualifiziert nur nach Ringen (04 Nr. 41). |
+| Limit der eigenen Meisterschaft aus Scheiben und Anteil (ersetzt Apollon Quali) | W3 Schritt 1 | Limitrechner mit Vorleistung je Teilnehmer, unter dem Limit wird abgemeldet (04 Nr. 42, 45). |
 | Export DSB Sportlerdatenbank / David (18.3) | W8 Export-Wizard | Spalten frei zuordenbar, Vorlage speicherbar. |
 | Startdaten je Klasse: Startgeld, Quali-Ringzahl, Anzahl, Startzeiten (19.1) | W1 Schritt 7 (nur bei Meisterschaft) | |
 | Texte Vereinseinladung, Bankverbindung, Mannschaftsstartgeld (19.2) | W1 Schritt 7 | |

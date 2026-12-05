@@ -28,6 +28,8 @@ export interface DurchgangPlan {
   ohnePlatz: Platz[];
   material: { auflage: string; schuetzen: number; scheiben: number }[];
   warnungen: string[];
+  /** Beginn der Startgruppe ohne Zeitzone, null = noch offen (07 C1). */
+  startzeit?: string | null;
 }
 
 export interface Scheibenplan {
@@ -37,6 +39,65 @@ export interface Scheibenplan {
   maxProScheibe: number;
   maxScheiben: number;
   durchgaenge: DurchgangPlan[];
+  /** "m" oder "yd". */
+  entfernungEinheit?: string;
+}
+
+/** Vorschlag der Klasseneröffnung (DBSV WKO 1.11.2). zusammenlegen = mit einem Klick übernehmbar. */
+export interface Eroeffnungsvorschlag {
+  klasseNummer: number;
+  klasse: string;
+  meldungen: number;
+  mindestens: number;
+  art: 'AUFRUECKEN' | 'ANDERES_GESCHLECHT' | 'KEIN_ZIEL';
+  zielNummer: number | null;
+  ziel: string | null;
+  wildcard: boolean;
+  zusammenlegen: boolean;
+  text: string;
+}
+
+export interface Eroeffnung {
+  aktiv: boolean;
+  mindestens: number;
+  mindestensJugend: number;
+  vorgabe: number;
+  vorgabeJugend: number;
+  vorschlaege: Eroeffnungsvorschlag[];
+}
+
+/** Limitrechner einer Klasse (04_Offene_Fragen Nr. 42). */
+export interface KlassenLimit {
+  nummer: number;
+  klasse: string;
+  meldungen: number;
+  ohneVorleistung: number;
+  /** Anteil an allen Meldungen in Prozent. */
+  anteil: number;
+  scheiben: number;
+  /** true = Vorschlag nach Anteil, false = eigene Zahl. */
+  scheibenVorschlag: boolean;
+  plaetze: number;
+  /** Limit, null = alle bekommen einen Platz. */
+  ringe: number | null;
+  zugelassen: number;
+  grenzfall: boolean;
+  ringeHoeher: number | null;
+  zugelassenHoeher: number;
+  /** Bestätigtes Limit, null ohne Bestätigung. */
+  bestaetigt: number | null;
+  /** Wegen des Limits abgemeldet. */
+  abgemeldet: number;
+  text: string;
+}
+
+export interface Limitrechner {
+  aktiv: boolean;
+  scheiben: number | null;
+  jeScheibe: number;
+  verteilt: number;
+  ohneVorleistung: number;
+  klassen: KlassenLimit[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -51,7 +112,39 @@ export class PlanungApi {
     return this.http.post<Scheibenplan>(`/api/turnier/${turnier}/scheibenplan/erstellen`, { proScheibe, verteilung, durchgang });
   }
 
+  eroeffnung(turnier: number): Observable<Eroeffnung> {
+    return this.http.get<Eroeffnung>(`/api/turnier/${turnier}/eroeffnung`);
+  }
+
+  mindestzahlen(turnier: number, mindestens: number | null, mindestensJugend: number | null): Observable<Eroeffnung> {
+    return this.http.put<Eroeffnung>(`/api/turnier/${turnier}/eroeffnung/mindestzahlen`, { mindestens, mindestensJugend });
+  }
+
+  eroeffnungBestaetigen(turnier: number, klasseNummer: number): Observable<Eroeffnung> {
+    return this.http.post<Eroeffnung>(`/api/turnier/${turnier}/eroeffnung/bestaetigen`, { klasseNummer });
+  }
+
+  limit(turnier: number): Observable<Limitrechner> {
+    return this.http.get<Limitrechner>(`/api/turnier/${turnier}/limit`);
+  }
+
+  /** Scheiben und Schützen je Scheibe. klassen: Nummer zu Scheiben, null nimmt den Vorschlag. */
+  limitPlanung(turnier: number, scheiben: number | null, jeScheibe: number | null,
+               klassen: Record<number, number | null> = {}, klassenZuruecksetzen = false): Observable<Limitrechner> {
+    return this.http.put<Limitrechner>(`/api/turnier/${turnier}/limit`, { scheiben, jeScheibe, klassen, klassenZuruecksetzen });
+  }
+
+  /** Limit einer Klasse bestätigen. Wer darunter liegt, wird abgemeldet. null = alle starten. */
+  limitBestaetigen(turnier: number, klasseNummer: number, ringe: number | null): Observable<Limitrechner> {
+    return this.http.post<Limitrechner>(`/api/turnier/${turnier}/limit/bestaetigen`, { klasseNummer, ringe });
+  }
+
   setzen(turnier: number, teilnehmerId: number, scheibe: number | null, position: string | null): Observable<Scheibenplan> {
     return this.http.post<Scheibenplan>(`/api/turnier/${turnier}/scheibenplan/setzen`, { teilnehmerId, scheibe, position });
+  }
+
+  /** „Wann geht es los?“ Uhrzeit null = noch offen. */
+  startzeit(turnier: number, startgruppe: number, datum: string | null, uhrzeit: string | null): Observable<Scheibenplan> {
+    return this.http.put<Scheibenplan>(`/api/turnier/${turnier}/scheibenplan/startgruppe/${startgruppe}/startzeit`, { datum, uhrzeit });
   }
 }

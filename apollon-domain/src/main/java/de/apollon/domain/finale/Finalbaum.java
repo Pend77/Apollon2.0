@@ -21,19 +21,31 @@ public final class Finalbaum {
         return bogen == Bogenart.COMPOUND ? Matchformat.EINZEL_KUMULATIV : Matchformat.EINZEL_SATZ;
     }
 
+    /** Runden bis zum Finale. Felder mit Freilosen (WA 24) zählen wie ihr Baum (32). */
     public static int runden(int groesse) {
-        Finaltabelle.pruefeGroesse(groesse);
-        return Integer.numberOfTrailingZeros(groesse);
+        return Integer.numberOfTrailingZeros(Finaltabelle.baum(groesse));
     }
 
     public static int matches(int groesse, int runde) {
-        return runde == 0 ? 1 : groesse >> runde;
+        return runde == 0 ? 1 : Finaltabelle.baum(groesse) >> runde;
     }
 
     /** Sieger eines Matches: Match 1 und 2 gehen in Match 1 der nächsten Runde (A und B), 3 und 4 in Match 2 usw. */
     public static Ziel sieger(int groesse, int runde, int nummer) {
         if (runde == 0 || runde >= runden(groesse)) return null;
         return new Ziel(runde + 1, (nummer + 1) / 2, nummer % 2 == 1 ? Seite.A : Seite.B);
+    }
+
+    /**
+     * Aus welchen Matches die Seiten eines Matches kommen, A zuerst. Runde 1 hat keine, das Match um Platz 3 bekommt
+     * die Verlierer der beiden Halbfinals.
+     */
+    public static java.util.List<Ziel> vorgaenger(int groesse, int runde, int nummer) {
+        if (runde == 1) return java.util.List.of();
+        int r = runde == 0 ? runden(groesse) - 1 : runde - 1;
+        int n = runde == 0 ? 1 : nummer;
+        if (r < 1) return java.util.List.of();
+        return java.util.List.of(new Ziel(r, 2 * n - 1, Seite.A), new Ziel(r, 2 * n, Seite.B));
     }
 
     /** Verlierer der Halbfinals schießen um Platz 3. */
@@ -49,8 +61,17 @@ public final class Finalbaum {
             case 2 -> "Halbfinale";
             case 4 -> "Viertelfinale";
             case 8 -> "Achtelfinale";
-            default -> "1/16-Finale";
+            default -> "1/" + matches(groesse, runde) + "-Finale";
         };
+    }
+
+    /**
+     * Rundenname für Laufleiste und Finalbaum (07 C4): 1/16-Finale, Achtelfinale, Viertelfinale, Halbfinale, Bronze,
+     * Gold. Anders als {@link #rundenname} heißen die Medaillenmatches nach der Medaille.
+     */
+    public static String medaillenname(int groesse, int runde) {
+        if (runde == 0) return "Bronze";
+        return matches(groesse, runde) == 1 ? "Gold" : rundenname(groesse, runde);
     }
 
     /**

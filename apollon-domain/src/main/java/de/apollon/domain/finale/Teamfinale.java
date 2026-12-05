@@ -70,10 +70,8 @@ public final class Teamfinale {
         }
         for (int p : pfeileA) pruefe(p);
         for (int p : pfeileB) pruefe(p);
-        int a = pfeileA.stream().mapToInt(Integer::intValue).sum();
-        int b = pfeileB.stream().mapToInt(Integer::intValue).sum();
-        if (a != b) return a > b ? Seite.A : Seite.B;
-        return naeher;
+        return Stechregel.SUMME_NAEHER.sieger(pfeileA.stream().map(String::valueOf).toList(),
+                pfeileB.stream().map(String::valueOf).toList(), naeher);
     }
 
     private static void pruefe(int pfeil) {

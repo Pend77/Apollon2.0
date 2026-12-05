@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { EingabeApi, EingabeSchuetze, EingabeUebersicht, geraetename, ScheibeDaten } from '../api/eingabe-api';
+import { EingabeApi, EingabeSchuetze, EingabeUebersicht, geraetename, ScheibeDaten, ZaehlerFeld } from '../api/eingabe-api';
+import { vorgabeFuer } from './pfeile';
 
 import { fehlertext } from '../api/turnier-api';
 import { PfeilEingabe } from './pfeil-eingabe';
@@ -10,8 +11,11 @@ interface Zeile {
   ringe: string;
   zaehler1: string;
   zaehler2: string;
+  zaehler3: string;
   meldungen: string[];
 }
+
+type Zaehlerschluessel = 'zaehler1' | 'zaehler2' | 'zaehler3';
 
 const NUR_RINGE = 'apollon.nurRinge';
 const EINGABEART = 'apollon.eingabeart';
@@ -83,10 +87,22 @@ export class EingabeScheibe {
         ringe: e ? String(e.ringe) : '',
         zaehler1: e ? String(e.zaehler1) : '',
         zaehler2: e ? String(e.zaehler2) : '',
+        zaehler3: e ? String(e.zaehler3 ?? 0) : '',
         meldungen: [],
       };
     }
     this.zeilen.set(z);
+  }
+
+  /** Zähler, die die Helfer tippen. Was das Programm selbst rechnet (Summe der Jagdrunde), fehlt hier. */
+  protected readonly zaehlerFelder = computed(() => this.u()?.zaehlerFelder ?? []);
+  protected readonly zaehlerNamen = computed(() => {
+    const n = this.zaehlerFelder().map((f) => f.name);
+    return n.length > 1 ? n.slice(0, -1).join(', ') + ' oder ' + n[n.length - 1] : n.join('');
+  });
+
+  protected schluessel(f: ZaehlerFeld): Zaehlerschluessel {
+    return `zaehler${f.feld}`;
   }
 
   protected bisher(s: EingabeSchuetze): number {
@@ -107,10 +123,10 @@ export class EingabeScheibe {
     const u = this.u();
     if (!z || !u) return;
     let meldungen: string[] = [];
-    if (z.ringe !== '' && (this.nurRinge() || (z.zaehler1 !== '' && z.zaehler2 !== ''))) {
-      const pfeile = this.daten()?.schuetzen.find((s) => s.teilnehmerId === id)?.pfeileProDistanz ?? u.pfeileProDistanz;
-      const r = await firstValueFrom(this.api.pruefen(u.typ, pfeile, +z.ringe, +(z.zaehler1 || 0),
-        +(z.zaehler2 || 0), this.nurRinge())).catch(() => null);
+    if (z.ringe !== '' && (this.nurRinge() || this.zaehlerFelder().every((f) => z[this.schluessel(f)] !== ''))) {
+      const werte = (['zaehler1', 'zaehler2', 'zaehler3'] as Zaehlerschluessel[]).map((k) => (z[k] === '' ? null : +z[k]));
+      const r = await firstValueFrom(this.api.pruefenSumme(Number(this.id()), id, this.distanz(), +z.ringe, werte,
+        this.nurRinge())).catch(() => null);
       meldungen = r?.meldungen ?? [];
     }
     this.zeilen.set({ ...this.zeilen(), [id]: { ...this.zeilen()[id], meldungen } });
@@ -139,7 +155,7 @@ export class EingabeScheibe {
   /** Distanz fertig: nächste offene Distanz dieser Scheibe, sonst nächste Scheibe, sonst Übersicht. */
   protected async pfeileFertig(neu: ScheibeDaten): Promise<void> {
     const offen = this.distanzNummern().find((n) => n > this.distanz()
-      && neu.schuetzen.some((x) => x.distanzen >= n && !(x.ergebnisse.find((e) => e.distanz === n)?.pfeile?.length === x.pfeileProDistanz)));
+      && neu.schuetzen.some((x) => x.distanzen >= n && !(x.ergebnisse.find((e) => e.distanz === n)?.pfeile?.length === vorgabeFuer(x, n).pfeile)));
     if (offen) {
       this.distanzWaehlen(offen);
       return;
@@ -164,10 +180,10 @@ export class EingabeScheibe {
     if (!d) return;
     const fehlend = this.schuetzen().filter((s) => {
       const z = this.zeilen()[s.teilnehmerId];
-      return z.ringe !== '' && !this.nurRinge() && (z.zaehler1 === '' || z.zaehler2 === '');
+      return z.ringe !== '' && !this.nurRinge() && this.zaehlerFelder().some((f) => z[this.schluessel(f)] === '');
     });
     if (fehlend.length) {
-      this.fehler.set(`Bei ${fehlend.map((s) => s.name).join(', ')} fehlen ${this.u()?.zaehler1} oder ${this.u()?.zaehler2}.`);
+      this.fehler.set(`Bei ${fehlend.map((s) => s.name).join(', ')} fehlen ${this.zaehlerNamen()}.`);
       return;
     }
     const eintraege = this.schuetzen().map((s) => {
@@ -178,6 +194,7 @@ export class EingabeScheibe {
         ringe: z.ringe === '' ? null : +z.ringe,
         zaehler1: z.zaehler1 === '' ? null : +z.zaehler1,
         zaehler2: z.zaehler2 === '' ? null : +z.zaehler2,
+        zaehler3: z.zaehler3 === '' ? null : +z.zaehler3,
         version: alt ? alt.version : null,
       };
     });

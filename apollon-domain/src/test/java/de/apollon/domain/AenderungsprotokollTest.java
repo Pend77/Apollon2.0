@@ -1,0 +1,99 @@
+package de.apollon.domain;
+
+import de.apollon.domain.protokoll.Aenderungsart;
+import de.apollon.domain.protokoll.Begruendungspflicht;
+import de.apollon.domain.protokoll.Begruendungspflicht.Stufe;
+import de.apollon.domain.protokoll.Pruefkette;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Änderungsprotokoll: Begründungspflicht und Prüfkette (07_Neue_Anforderungen A2). */
+class AenderungsprotokollTest {
+
+    @Test
+    void ohneAushangKeineBegruendung() {
+        assertEquals(Stufe.KEINE, Begruendungspflicht.stufe(Aenderungsart.ERGEBNIS, true, false, false));
+    }
+
+    @Test
+    void korrekturNachAushangBrauchtBegruendung() {
+        assertEquals(Stufe.BEGRUENDUNG, Begruendungspflicht.stufe(Aenderungsart.ERGEBNIS, true, true, false));
+        assertEquals(Stufe.BEGRUENDUNG, Begruendungspflicht.stufe(Aenderungsart.STECHEN, true, true, false));
+    }
+
+    @Test
+    void neueEingabeNachAushangBrauchtKeine() {
+        assertEquals(Stufe.KEINE, Begruendungspflicht.stufe(Aenderungsart.ERGEBNIS, false, true, false));
+    }
+
+    @Test
+    void startplatzStehtNichtAufDerListe() {
+        assertEquals(Stufe.KEINE, Begruendungspflicht.stufe(Aenderungsart.STARTPLATZ, true, true, false));
+        assertEquals(Stufe.KEINE, Begruendungspflicht.stufe(Aenderungsart.AUFLAGE, true, true, false));
+    }
+
+    @Test
+    void nachAbschlussImmerBegruendungUndBestaetigung() {
+        assertEquals(Stufe.BESTAETIGUNG, Begruendungspflicht.stufe(Aenderungsart.STARTPLATZ, false, false, true));
+        assertThrows(Begruendungspflicht.Fehlt.class, () -> Begruendungspflicht.pruefe(Stufe.BESTAETIGUNG, "Tippfehler", false));
+        assertThrows(Begruendungspflicht.Fehlt.class, () -> Begruendungspflicht.pruefe(Stufe.BESTAETIGUNG, " ", true));
+        assertDoesNotThrow(() -> Begruendungspflicht.pruefe(Stufe.BESTAETIGUNG, "Tippfehler", true));
+    }
+
+    @Test
+    void begruendungDarfNichtLeerSein() {
+        var f = assertThrows(Begruendungspflicht.Fehlt.class, () -> Begruendungspflicht.pruefe(Stufe.BEGRUENDUNG, "", false));
+        assertEquals(Stufe.BEGRUENDUNG, f.stufe());
+        assertTrue(f.getMessage().contains(Begruendungspflicht.FRAGE));
+        assertDoesNotThrow(() -> Begruendungspflicht.pruefe(Stufe.BEGRUENDUNG, "Zettel falsch abgetippt", false));
+        assertDoesNotThrow(() -> Begruendungspflicht.pruefe(Stufe.KEINE, null, false));
+    }
+
+    @Test
+    void heileKetteHatKeinenBruch() {
+        assertEquals(-1, Pruefkette.ersterBruch(kette(3)));
+        assertEquals(-1, Pruefkette.ersterBruch(List.of()));
+    }
+
+    @Test
+    void geaenderterEintragBrichtDieKette() {
+        List<Pruefkette.Glied> k = new ArrayList<>(kette(4));
+        Pruefkette.Glied zwei = k.get(1);
+        List<String> manipuliert = new ArrayList<>(zwei.felder());
+        manipuliert.set(2, "300");
+        k.set(1, new Pruefkette.Glied(manipuliert, zwei.pruefsumme()));
+        assertEquals(1, Pruefkette.ersterBruch(k));
+    }
+
+    @Test
+    void geloeschterEintragBrichtDieKette() {
+        List<Pruefkette.Glied> k = new ArrayList<>(kette(4));
+        k.remove(1);
+        assertEquals(1, Pruefkette.ersterBruch(k));
+    }
+
+    @Test
+    void leerUndNullSindVerschieden() {
+        assertNotEquals(Pruefkette.pruefsumme(null, java.util.Arrays.asList("a", null)), Pruefkette.pruefsumme(null, List.of("a", "")));
+    }
+
+    private static List<Pruefkette.Glied> kette(int n) {
+        List<Pruefkette.Glied> out = new ArrayList<>();
+        String vorher = null;
+        for (int i = 0; i < n; i++) {
+            List<String> felder = List.of("Ergebnis", "Durchgang 1", String.valueOf(280 + i), String.valueOf(281 + i));
+            String p = Pruefkette.pruefsumme(vorher, felder);
+            out.add(new Pruefkette.Glied(felder, p));
+            vorher = p;
+        }
+        return out;
+    }
+}

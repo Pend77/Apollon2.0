@@ -1,6 +1,6 @@
 package de.apollon.server.teilnehmer;
 
-import de.apollon.domain.model.Bogenart;
+import de.apollon.domain.regelwerk.Regelwerksdefinition;
 import de.apollon.domain.model.Geschlecht;
 import de.apollon.server.teilnehmer.TeilnehmerService.Angaben;
 
@@ -35,6 +35,11 @@ final class TeilnehmerImport {
         SPALTEN.put("geburtsdatum", List.of("geburtsdatum", "geboren", "geb", "geb.datum", "jahrgang"));
         SPALTEN.put("pass", List.of("passnummer", "pass", "pass-nr", "passnr", "pass-nr."));
         SPALTEN.put("durchgang", List.of("startgruppe", "durchgang", "gruppe"));
+        SPALTEN.put("nation", List.of("nation", "land", "country", "nat", "ioc"));
+        // Ringe aus der unteren Meisterschaft für den Limitrechner (04_Offene_Fragen Nr. 42)
+        SPALTEN.put("vorleistung", List.of("vorleistung", "ringe", "qualiringe", "quali", "ergebnis", "meldeergebnis"));
+        // Weitermeldung an die nächste Meisterschaft (07 E1), Ja oder Nein
+        SPALTEN.put("weitermeldung", List.of("weitermeldung", "weitermelden"));
     }
 
     private static final DateTimeFormatter DEUTSCH = DateTimeFormatter.ofPattern("d.M.yyyy");
@@ -42,7 +47,7 @@ final class TeilnehmerImport {
     private TeilnehmerImport() {
     }
 
-    static List<Zeile> lies(String text) {
+    static List<Zeile> lies(String text, Regelwerksdefinition regeln) {
         List<String> zeilen = text.lines().filter(z -> !z.isBlank()).toList();
         if (zeilen.isEmpty()) throw new IllegalArgumentException("Die Datei ist leer.");
         char trenner = trennzeichen(zeilen.get(0));
@@ -67,14 +72,44 @@ final class TeilnehmerImport {
             try {
                 out.add(new Zeile(z + 1, new Angaben(
                         wert(w, spalte, "vorname"), wert(w, spalte, "nachname"), wert(w, spalte, "verein"),
-                        bogen(wert(w, spalte, "bogen")), geschlecht(wert(w, spalte, "geschlecht")),
+                        bogen(wert(w, spalte, "bogen"), regeln), geschlecht(wert(w, spalte, "geschlecht")),
                         datum(wert(w, spalte, "geburtsdatum")), wert(w, spalte, "pass"), null,
-                        durchgang(wert(w, spalte, "durchgang")), null), null));
+                        durchgang(wert(w, spalte, "durchgang")), null, null, nation(wert(w, spalte, "nation")),
+                        weitermeldung(wert(w, spalte, "weitermeldung")), vorleistung(wert(w, spalte, "vorleistung"))), null));
             } catch (IllegalArgumentException e) {
                 out.add(new Zeile(z + 1, null, e.getMessage()));
             }
         }
         return out;
+    }
+
+    /** Ringe der Vorleistung, leer = keine. */
+    static Integer vorleistung(String text) {
+        if (text == null) return null;
+        try {
+            int r = Integer.parseInt(text.trim());
+            if (r < 0) throw new NumberFormatException();
+            return r;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Vorleistung „" + text.trim() + "“ ist keine Ringzahl.");
+        }
+    }
+
+    /** Ja, J, X oder 1 heißt weitermelden, Nein, N oder 0 heißt verzichtet, leer = nicht gefragt. */
+    static de.apollon.domain.meldung.Weitermeldung.Wunsch weitermeldung(String text) {
+        if (text == null) return null;
+        return switch (text.trim().toLowerCase(Locale.GERMAN)) {
+            case "ja", "j", "x", "1", "yes", "y" -> de.apollon.domain.meldung.Weitermeldung.Wunsch.JA;
+            case "nein", "n", "0", "no" -> de.apollon.domain.meldung.Weitermeldung.Wunsch.NEIN;
+            default -> throw new IllegalArgumentException("Weitermeldung „" + text.trim() + "“: bitte Ja oder Nein.");
+        };
+    }
+
+    /** Land nach IOC oder ISO, unbekannte Kürzel melden die Zeile (07 C5). */
+    private static String nation(String text) {
+        if (text == null || text.isBlank()) return null;
+        return de.apollon.domain.model.Nationen.zu(text).map(de.apollon.domain.model.Nationen.Nation::ioc)
+                .orElseThrow(() -> new IllegalArgumentException("Welches Land ist mit „" + text.trim() + "“ gemeint?"));
     }
 
     private static char trennzeichen(String kopf) {
@@ -110,15 +145,11 @@ final class TeilnehmerImport {
         return w.get(i);
     }
 
-    static Bogenart bogen(String s) {
+    /** Schlüssel der Bogenklasse aus dem Text der Importzeile (07 Aufgabe B2). */
+    static String bogen(String s, Regelwerksdefinition regeln) {
         if (s == null) return null;
-        String b = s.toLowerCase(Locale.GERMAN);
-        if (b.startsWith("r")) return Bogenart.RECURVE;
-        if (b.startsWith("c")) return Bogenart.COMPOUND;
-        if (b.startsWith("b")) return Bogenart.BLANKBOGEN;
-        if (b.startsWith("l")) return Bogenart.LANGBOGEN;
-        if (b.startsWith("t")) return Bogenart.TRADITIONELL;
-        throw new IllegalArgumentException("Bogen \"" + s + "\" ist unbekannt.");
+        return regeln.bogenklasseAusText(s).map(b -> b.schluessel())
+                .orElseThrow(() -> new IllegalArgumentException("Bogen \"" + s + "\" ist unbekannt."));
     }
 
     static Geschlecht geschlecht(String s) {

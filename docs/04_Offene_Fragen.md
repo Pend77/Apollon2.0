@@ -1,6 +1,6 @@
 # Offene Fragen und Annahmen
 
-Stand: vierte Runde, alle Fragen am 03.12.2026 mit dem Anwender durchgegangen.
+Stand: fünfte Runde, Entscheidungen zu `07_Neue_Anforderungen.md` am 04.12.2026 mit dem Anwender durchgegangen.
 
 ## Entschieden
 
@@ -64,6 +64,62 @@ Ohne Änderung bestätigt: 5, 7, 9, 17. Die übrigen stehen in der Tabelle.
 | 4 | Urkunden und Startkarten nach den Berichten der .mdb | offen |
 | 13 | Vereinsmannschaften: Klassen zusammenfassen einstellbar | offen |
 | 15 | Mannschafts- und Mixed-Finale | offen |
-| 16 | Drucksachen als PDF mit OpenPDF | offen |
+| 16 | Drucksachen als PDF mit OpenPDF | teilweise. Bausteine und Ergebnisliste erledigt (07 Aufgabe A1). Für die eingebettete Schrift ist zusätzlich `openpdf-fonts-extra` am 04.12.2026 freigegeben. Weitere Drucksachen folgen in den Aufgaben von 07 |
 | 1 | bogenfax.de: Format und Art der Anbindung klären | offen, wartet auf Klärung |
 | 2 | Detlev Ahlers anfragen | offen, Aufgabe des Anwenders |
+
+## Entscheidungen der fünften Runde (04.12.2026)
+
+Grundlage ist `07_Neue_Anforderungen.md`. Die Spalte Aufgabe verweist auf die Aufgabe dort.
+
+| Nr. | Aufgabe | Thema | Entscheidung |
+|---|---|---|---|
+| 20 | I | KI | Nur als optionaler Zusatz mit Internet (Cloud-API). Ohne Netz läuft alles mit manueller Eingabe weiter. |
+| 21 | B | Regelwerke | Auswählbar sind DSB (SpO), World Archery, DBSV und IFAA (DFBV). |
+| 22 | J | Webseite | Keine eigene Webseite. Anleitungen und Hilfe kommen ins Programm. |
+| 23 | A2 | Aufbewahrung des Änderungsprotokolls | Bis zum Löschen des Turniers. Vor dem Löschen wird das Protokoll als PDF gesichert. |
+| 24 | B2 | Klassennummer bei WA, DBSV, IFAA | Das Kürzel des Regelwerks steht auf Startkarte und Liste (WA `RU18W`, DBSV `Rc-U15-w`, DFBV `01`). Keine laufende Nummer. |
+| 25 | C | Server-Sent Events | Jetzt umstellen, mit `SseEmitter` von Spring. Die Abfrage bleibt als Rückfall. |
+| 26 | C5 | Flaggen | SVG-Dateien aus `flag-icons` (MIT-Lizenz) mit Lizenzhinweis, keine Laufzeitbibliothek. |
+| 27 | E2 | Apache POI | Freigegeben für Import und Export von Excel. |
+| 28 | F2 | Gleichstand bei Kreis-, Bezirks- und Landesrekorden | Einstellbar je Ebene („Gleichstand zählt als Rekord“ ja oder nein). |
+| 29 | G2 | Modulares Turnier | Erst nach Phase B und H bauen, wenn klar ist, welche Bausteine gebraucht werden. Vorher Entwurf in `02_Wizards.md` mit dem Anwender abstimmen. |
+| 30 | H3 | Liga | Noch offen. Erst die Ligaordnungen des DSB und des eigenen Landesverbands beschaffen und lesen, dann entscheiden. |
+| 31 | J1 | Format der Hilfe | Markdown-Dateien mit eigenem kleinen Umwandler, keine neue Bibliothek. |
+| 32 | B5 | DBSV Feld, Pflock für U10 | Gelb, im Javadoc als Annahme markiert. Beim DBSV nachfragen. |
+| 33 | A2 | Wann gilt eine Ergebnisliste als ausgehängt? | Beim Drucken und beim Öffnen des PDFs der Ergebnisliste fragt Apollon „Wird diese Liste ausgehängt?“. Ja merkt sich Zeitpunkt und Startgruppe (Tabelle `aushang`), ohne Startgruppe gilt es für die Gesamtliste. |
+| 34 | A2 | Wann ist eine Begründung Pflicht? | Nur bei Korrekturen: ein vorhandener Wert ändert sich und seine Startgruppe oder die Gesamtliste hängt aus. Neue Einträge und Änderungen ohne Wirkung auf die Ergebnisliste (Startplatz, Auflage, Zettel mit „Tablet gilt“) brauchen keine. Nach dem Abschluss braucht jede Änderung Begründung und Bestätigung. Protokolliert wird ab dem ersten Ergebnis immer. |
+| 35 | A2 | Filter „Person“ im Änderungsprotokoll | Der betroffene Schütze oder die Mannschaft (eigene Spalte `betrifft`). Das Gerät wird angezeigt, aber nicht gefiltert. |
+| 36 | A2 | Protokoll beim Löschen des Turniers | Der Server schreibt es vorher automatisch als PDF in den Datenordner (Unterordner `protokolle`). Geht das nicht, wird nicht gelöscht. Der Löschdialog nennt den Ordner, W8 bietet das PDF vorher zum Herunterladen an. |
+
+## Daraus folgende Aufgaben der fünften Runde
+
+| Nr. | Aufgabe | Stand |
+|---|---|---|
+| 26 | Lizenzhinweis für `flag-icons` auf der Seite „Über Apollon“ (J1) | offen |
+| 27 | Apache POI in `apollon-server/pom.xml` aufnehmen, wenn E2 gebaut wird | offen |
+| 30 | Ligaordnung des DSB und des Landesverbands beschaffen | offen, Aufgabe des Anwenders |
+| 32 | DBSV fragen, von welchem Pflock U10 im Feld schießt | offen, Aufgabe des Anwenders |
+
+## Entscheidungen der sechsten Runde (05.12.2026)
+
+| Nr. | Aufgabe | Frage | Entscheidung |
+|---|---|---|---|
+| 37 | D1 | Darf das Büro einen Zettel trotz fehlender Unterschrift annehmen? | Nein. Ohne beide Unterschriften (Schütze und Schreiber) wird das Ergebnis nie amtlich. Der Zettel geht zur Unterschrift zurück. Das Büro kann nur „Zettel fehlt oder nicht unterschrieben“ festhalten (`BEANSTANDET`). |
+| 38 | D3 | Darf die nächste Finalrunde mit einem vorläufigen Sieger beginnen? | Nein. Die nächste Runde erst, wenn das Match amtlich ist (Zettel erfasst und von allen unterschrieben). Ändert der Zettel später den Sieger, warnt W7 und das Büro entscheidet mit Begründung. |
+| 39 | D1, D3 | Aushangfrist vor Stechen und Finale | Das amtliche Ergebnis der Qualifikation muss eine Frist lang aushängen, damit Einsprüche möglich sind. Erst danach sind Stechen, Los und „Finale erstellen“ möglich. Die Frist kommt aus dem Regelwerk: DSB 20 Minuten (SpO 6.3.6.1.7), WA 5 Minuten (Book 2, 3.12.3.1), DBSV 15 Minuten (WKO 1.10.4), IFAA 60 Minuten (DFBV 9.6). Ohne Angabe 15 Minuten. Das Büro kann sie je Turnier ändern. Sie beginnt mit dem Aushang einer amtlichen Liste (Nr. 33), eine vorläufige Liste zählt nicht. |
+| 40 | D3 | Gilt die Frist auch zwischen den Finalrunden? | Nein. Zwischen den Finalrunden reicht ein amtliches Match. |
+
+Nr. 34 nennt noch „Zettel mit „Tablet gilt““. Seit D1 gibt es „Tablet gilt“ nicht mehr, bei Abweichung gilt immer der Zettel.
+
+## Entscheidungen der siebten Runde (05.12.2026)
+
+| Nr. | Aufgabe | Frage | Entscheidung |
+|---|---|---|---|
+| 41 | E1 | Wer ist für die nächste Meisterschaft qualifiziert? | Nur nach Ringen. Qualifiziert ist, wer die Limitzahl erreicht und nicht verzichtet. Haben mehrere genau die Limitzahl, sind alle qualifiziert. Eine Begrenzung nach Plätzen und Nachrücker nach Plätzen gibt es nicht (weicht von 07 E1 ab). |
+| 42 | E1 | Wie entsteht die Limitzahl? | Die höhere Meisterschaft rechnet sie, wenn alle Meldungen da sind. Aus der Zahl der Scheiben, dem Anteil der Klasse an den Meldungen und den Schützen je Scheibe ergeben sich die Plätze der Klasse, zum Beispiel 50 Scheiben, 10 Prozent Junioren, 4 Schützen je Scheibe, also 20 Plätze. Die Limitzahl sind die Ringe des letzten, der noch einen Platz bekommt. Wer verzichtet, zählt nicht mit. Haben mehrere genau diese Ringzahl, plant der Verantwortliche eine Scheibe mehr oder setzt die Ringzahl eins höher. Apollon zeigt beides. Der Rechner wird in Phase E gebaut. |
+| 43 | E1 | Was wird aus „Anzahl Quali-Plätze“ (`klasse.quali_anzahl`)? | Bleibt als Angabe „verfügbare Plätze der nächsten Meisterschaft“, schneidet die Liste der Qualifizierten aber nicht mehr ab. |
+| 44 | E2 | Wie weit geht das Einlesen der Limitzahlen? | Limit je Klasse dieses Turniers. Zeilen des Dokuments werden eigenen Klassen zugeordnet. CSV und Excel (Apache POI, Nr. 27), PDF und Foto erst mit Phase I. Ein eigenes Klassenmodell der nächsten Meisterschaft (Funktionslandkarte 18.2) folgt später. |
+| 45 | E1 | Was passiert mit Gemeldeten unter dem errechneten Limit? | Sie werden abgemeldet und als „unter dem Limit“ gemerkt. Sinkt das Limit später, meldet Apollon sie wieder an. Wer keine Vorleistung hat, bleibt angemeldet und erscheint als Hinweis (Annahme). |
+| 46 | E1 | Wo steht der Limitrechner? | In W3 Schritt 1 neben der Klasseneröffnung, vor dem Scheibenplan. |
+| 47 | Build | Wer baut und testet? | Der Anwender startet `mvnw clean verify` in VS Code mit Claude Code. |

@@ -40,20 +40,24 @@ public class ScheibenplanService {
     public record Material(String auflage, int schuetzen, int scheiben) {
     }
 
+    /** @param startzeit Beginn der Startgruppe oder null, W3 kann ihn ändern (07 C1) */
     public record DurchgangPlan(int nummer, List<Scheibe> scheiben, List<Platz> ohnePlatz, List<Material> material,
-                                List<String> warnungen) {
+                                List<String> warnungen, java.time.LocalDateTime startzeit) {
     }
 
     public record Plan(Turniertyp typ, String scheibenwort, int proScheibeVorschlag, int maxProScheibe, int maxScheiben,
-                       List<DurchgangPlan> durchgaenge) {
+                       List<DurchgangPlan> durchgaenge, String entfernungEinheit) {
     }
 
     private final TurnierRepository turniere;
     private final TeilnehmerRepository teilnehmer;
+    private final de.apollon.server.protokoll.AenderungService protokoll;
 
-    public ScheibenplanService(TurnierRepository turniere, TeilnehmerRepository teilnehmer) {
+    public ScheibenplanService(TurnierRepository turniere, TeilnehmerRepository teilnehmer,
+                               de.apollon.server.protokoll.AenderungService protokoll) {
         this.turniere = turniere;
         this.teilnehmer = teilnehmer;
+        this.protokoll = protokoll;
     }
 
     @Transactional(readOnly = true)
@@ -92,16 +96,16 @@ public class ScheibenplanService {
                     });
                 }
             }
-            if (!jeScheibe.isEmpty() && ((TreeMap<Integer, ?>) jeScheibe).lastKey() > t.getTyp().maxScheibenProDurchgang()) {
-                warnungen.add("Es werden mehr als " + t.getTyp().maxScheibenProDurchgang() + " " + wort(t)
+            if (!jeScheibe.isEmpty() && ((TreeMap<Integer, ?>) jeScheibe).lastKey() > t.runde().maxScheiben()) {
+                warnungen.add("Es werden mehr als " + t.runde().maxScheiben() + " " + wort(t)
                         + "n gebraucht. Eine weitere Startgruppe wäre sinnvoll.");
             }
             dps.add(new DurchgangPlan(d, scheiben, ohne,
                     material.entrySet().stream().map(e -> new Material(e.getKey(), e.getValue()[0], scheibenJeAuflage.get(e.getKey()).size())).toList(),
-                    warnungen));
+                    warnungen, startzeit(t, d)));
         }
-        int max = t.getTyp().maxSchuetzenProScheibe();
-        return new Plan(t.getTyp(), wort(t), Math.min(4, max), max, t.getTyp().maxScheibenProDurchgang(), dps);
+        int max = t.runde().gruppeMax();
+        return new Plan(t.getTyp(), wort(t), Math.min(4, max), max, t.runde().maxScheiben(), dps, t.runde().einheit().kurz());
     }
 
     /**
@@ -110,9 +114,16 @@ public class ScheibenplanService {
      * @param durchgang null = alle Durchgänge
      */
     public Plan erstellen(long turnierId, Integer durchgang, int proScheibe, Verteilung verteilung, Long zufallsSamen) {
+        var vorher = protokoll.bild(turnierId);
+        Plan p = erstellenOhneProtokoll(turnierId, durchgang, proScheibe, verteilung, zufallsSamen);
+        protokoll.vergleiche(turnier(turnierId), vorher);
+        return p;
+    }
+
+    private Plan erstellenOhneProtokoll(long turnierId, Integer durchgang, int proScheibe, Verteilung verteilung, Long zufallsSamen) {
         Turnier t = turnier(turnierId);
-        if (proScheibe < 1 || proScheibe > t.getTyp().maxSchuetzenProScheibe()) {
-            throw new IllegalArgumentException("Je " + wort(t) + " sind 1 bis " + t.getTyp().maxSchuetzenProScheibe()
+        if (proScheibe < 1 || proScheibe > t.runde().gruppeMax()) {
+            throw new IllegalArgumentException("Je " + wort(t) + " sind 1 bis " + t.runde().gruppeMax()
                     + " Schützen möglich.");
         }
         Random zufall = zufallsSamen == null ? new Random() : new Random(zufallsSamen);
@@ -146,6 +157,13 @@ public class ScheibenplanService {
 
     /** Setzt einen Schützen von Hand. Ist der Platz belegt, wird getauscht. Ohne Scheibe wird der Platz frei. */
     public Plan setzen(long turnierId, long teilnehmerId, Integer scheibe, Character position) {
+        var vorher = protokoll.bild(turnierId);
+        Plan p = setzenOhneProtokoll(turnierId, teilnehmerId, scheibe, position);
+        protokoll.vergleiche(turnier(turnierId), vorher);
+        return p;
+    }
+
+    private Plan setzenOhneProtokoll(long turnierId, long teilnehmerId, Integer scheibe, Character position) {
         Turnier t = turnier(turnierId);
         Teilnehmer x = teilnehmer.findByIdAndTurnierId(teilnehmerId, turnierId)
                 .orElseThrow(() -> new IllegalArgumentException("Diesen Teilnehmer gibt es nicht."));
@@ -155,7 +173,7 @@ public class ScheibenplanService {
         }
         if (scheibe < 1) throw new IllegalArgumentException(wort(t) + "nnummern beginnen bei 1.");
         char pos = position == null ? freiePosition(t, x.getDurchgang(), scheibe) : Character.toUpperCase(position);
-        Einheiten.pruefePosition(t.getTyp(), pos);
+        Einheiten.pruefePosition(t.runde().gruppeMax(), pos);
         Startplatz ziel = new Startplatz(scheibe, pos);
         Startplatz alt = x.startplatz();
         aktive(turnierId).stream()
@@ -184,7 +202,7 @@ public class ScheibenplanService {
         List<Character> belegt = aktive(t.getId()).stream()
                 .filter(o -> o.getDurchgang() == durchgang && Integer.valueOf(scheibe).equals(o.getScheibe()))
                 .map(Teilnehmer::getPosition).toList();
-        for (int i = 0; i < t.getTyp().maxSchuetzenProScheibe(); i++) {
+        for (int i = 0; i < t.runde().gruppeMax(); i++) {
             if (!belegt.contains(Einheiten.position(i))) return Einheiten.position(i);
         }
         throw new IllegalArgumentException(wort(t) + " " + scheibe + " ist voll.");
@@ -195,20 +213,32 @@ public class ScheibenplanService {
     }
 
     private static String einheit(Turnier t, Klasse k) {
-        return Einheiten.einheit(t.getTyp(), k.getBogenart(), k.getAltersklasse(), t.isMeisterschaft());
+        return t.regeln().einheit(t.runde(), k.kennung(), t.isMeisterschaft(), null);
     }
 
     private static Optional<Wettkampfvorgabe> vorgabe(Turnier t, Klasse k) {
-        return Einheiten.vorgabe(t.getTyp(), k.getBogenart(), k.getAltersklasse(), t.isMeisterschaft());
+        return t.regeln().vorgabe(t.runde(), k.kennung(), t.isMeisterschaft());
     }
 
     /** Feld und 3D schießen in Gruppen statt auf Scheiben. */
     public static String wort(Turnier t) {
-        return t.getTyp() == Turniertyp.FELD || t.getTyp() == Turniertyp.DREI_D ? "Gruppe" : "Scheibe";
+        return t.runde().parcours() ? "Gruppe" : "Scheibe";
     }
 
     private static Platz platz(Teilnehmer x, char position) {
         return new Platz(position, x.getId(), x.anzeigename(), x.getSchuetze().vereinsname(), x.getKlasse().getName(), Auflagen.kurz(x));
+    }
+
+    private static java.time.LocalDateTime startzeit(Turnier t, int startgruppe) {
+        return t.getDurchgangsplan().stream().filter(x -> x.getNummer() == startgruppe).findFirst()
+                .map(de.apollon.server.turnier.Durchgang::getStartzeit).orElse(null);
+    }
+
+    /** „Wann geht es los?“ Tag und Uhrzeit einer Startgruppe ändern (07 C1). Uhrzeit null = noch offen. */
+    public Plan startzeit(long turnierId, int startgruppe, java.time.LocalDate datum, java.time.LocalTime uhrzeit) {
+        turnier(turnierId).startzeitSetzen(startgruppe, datum, uhrzeit);
+        turniere.flush();
+        return plan(turnierId);
     }
 
     private Turnier turnier(long id) {

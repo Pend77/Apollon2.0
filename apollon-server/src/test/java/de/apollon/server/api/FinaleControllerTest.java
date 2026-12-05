@@ -53,6 +53,7 @@ class FinaleControllerTest {
         t.ergebnis("Ca", 1, 290, 20, 10);
         t.ergebnis("Cb", 1, 285, 15, 15);
         t.ergebnis("Cc", 1, 280, 10, 20);
+        t.amtlich();
     }
 
     private String uebersicht() throws Exception {
@@ -68,11 +69,14 @@ class FinaleControllerTest {
         return JsonPath.<java.util.List<Integer>>read(uebersicht(), "$[*].runden[*].matches[?(@.id == " + match + ")].version").get(0);
     }
 
+    /** Summen aus W7, danach unterschreiben alle (07 D3). */
     private String passen(long match, String a, String b, String stechen) throws Exception {
         int version = version(match);
-        return mvc.perform(put(t.basis + "/finale/match/" + match).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put(t.basis + "/finale/match/" + match).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"passenA\":[" + a + "],\"passenB\":[" + b + "],\"stechenSieger\":" + stechen + ",\"version\":" + version + "}"))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+                .andExpect(status().isOk());
+        t.matchAmtlich(match);
+        return uebersicht();
     }
 
     @Test
@@ -165,7 +169,7 @@ class FinaleControllerTest {
 
     @Test
     void ohneGeklaerteGleichstaendeKeinFinale() throws Exception {
-        t.ergebnis("Fuenf", 1, 275, 5, 25);
+        t.ergebnisMit("Fuenf", 1, 275, 5, 25, "Zettel berichtigt", false).andExpect(status().isOk());
         mvc.perform(post(t.basis + "/finale/1/erstellen"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Erst die Gleichstände klären (Station 6)."));
