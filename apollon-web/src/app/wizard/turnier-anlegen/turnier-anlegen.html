@@ -52,6 +52,32 @@
             </fieldset>
           }
         }
+        <details class="vorlage-wahl ki-ausschreibung">
+          <summary>Gibt es eine Ausschreibung als PDF, Foto oder Text?
+            <app-info text="Die KI liest die Ausschreibung und schlägt die Einstellungen vor. Gespeichert wird erst am Ende des Wizards." />
+          </summary>
+          @if (kiGesperrt(); as grund) { <p class="leise">{{ grund }}</p> }
+          <label class="knopf datei" [class.aus]="!!kiGesperrt() || kiLiest()">Ausschreibung wählen
+            <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.xlsx,.csv" hidden
+                   [disabled]="!!kiGesperrt() || kiLiest()" (change)="ausschreibungGewaehlt($event)" />
+          </label>
+          <label>Oder den Text der Ausschreibung hier einfügen
+            <textarea #ausschreibungText rows="4" [disabled]="!!kiGesperrt() || kiLiest()"></textarea>
+          </label>
+          <button type="button" class="knopf" [disabled]="!!kiGesperrt() || kiLiest()"
+                  (click)="ausschreibungLesen(null, ausschreibungText.value)">Text lesen lassen</button>
+          @if (kiLiest()) { <p class="leise">Die KI liest die Ausschreibung. Das dauert bis zu einer Minute.</p> }
+          @if (kiVorschau(); as v) {
+            <label>An welchem Tag findet das Turnier statt?
+              <input type="date" [value]="v.datum ?? ''" (change)="kiDatum(text($event))" />
+            </label>
+            <p>Vorschlag: <strong>{{ v.name }}</strong>, {{ v.klassen.length }} {{ v.klassen.length === 1 ? 'Klasse' : 'Klassen' }},
+              {{ v.durchgaenge }} {{ v.durchgaenge === 1 ? 'Startgruppe' : 'Startgruppen' }}</p>
+            @for (h of v.hinweise; track h) { <p class="hinweis warnung">{{ h }}</p> }
+            <button type="button" class="knopf haupt" (click)="kiUebernehmen()">Vorschlag übernehmen und weiter</button>
+          }
+          @if (kiFehler()) { <p class="hinweis fehler">{{ kiFehler() }}</p> }
+        </details>
         @if (e().vorlageName) {
           <p class="leise">Die Einstellungen stammen aus „{{ e().vorlageName }}“.</p>
         }

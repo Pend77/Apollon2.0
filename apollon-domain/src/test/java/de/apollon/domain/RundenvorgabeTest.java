@@ -23,6 +23,14 @@ class RundenvorgabeTest {
         return Rundenvorgabe.fuer(typ, 2, b, ak, false, a);
     }
 
+    /** Höchstes Ergebnis: Halle 2 mal 30 Pfeile zu 10 Ringen (SpO 6.4.1.2.1), Spot ebenso, Feld 72 Pfeile zu 6. */
+    @Test
+    void hoechstmoeglich() {
+        assertEquals(600, r(Turniertyp.HALLE, Bogenart.RECURVE, Altersklasse.HERREN, null).hoechstmoeglich());
+        assertEquals(720, r(Turniertyp.FREILUFT, Bogenart.RECURVE, Altersklasse.HERREN, null).hoechstmoeglich());
+        assertEquals(432, r(Turniertyp.FELD, Bogenart.RECURVE, Altersklasse.HERREN, null).hoechstmoeglich());
+    }
+
     /** Tabelle aus 06_Umsetzung_Review 3a: SpO 6.4.1.2.1, 6.5.1.2.1, 6.6.2, 6.7.2. */
     @Test
     void jeTypNachSpo() {

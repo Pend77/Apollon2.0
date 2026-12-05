@@ -12,6 +12,8 @@ import {
   RekordZeile,
 } from '../api/rekord-api';
 import { fehlertext } from '../api/turnier-api';
+import { KiApi, KiStatus } from '../api/ki-api';
+import { kiGesperrt, zustimmungsfrage } from '../shared/ki';
 import { Info } from '../wizard/shared/info';
 import { alsEintrag, filterParameter, geschlechter, LEERER_FILTER, neuerEintrag, regelwerkWechseln, tag } from './rekorde-logik';
 
@@ -27,6 +29,11 @@ import { alsEintrag, filterParameter, geschlechter, LEERER_FILTER, neuerEintrag,
 })
 export class RekordeSeite {
   private readonly api = inject(RekordApi);
+  private readonly ki = inject(KiApi);
+  private readonly kiStatus = signal<KiStatus | null>(null);
+  /** Warum die KI nicht hilft, null = sie hilft (07 I1). */
+  protected readonly kiGesperrt = computed(() => kiGesperrt(this.kiStatus()));
+  protected readonly liest = signal(false);
 
   protected readonly auswahl = signal<RekordAuswahl | null>(null);
   protected readonly rekorde = signal<RekordZeile[] | null>(null);
@@ -64,6 +71,7 @@ export class RekordeSeite {
 
   constructor() {
     void this.start();
+    void firstValueFrom(this.ki.status()).then((s) => this.kiStatus.set(s), () => undefined);
   }
 
   private regelwerk(schluessel: string): RekordRegelwerk | undefined {
@@ -205,6 +213,30 @@ export class RekordeSeite {
     } catch (e) {
       this.vorschau.set(null);
       this.fehler.set(fehlertext(e));
+    }
+  }
+
+  /**
+   * PDF einer Rekordliste mit der KI lesen (07 I2). Die Liste enthält Namen, darum erst fragen. Die gelesenen Zeilen
+   * bleiben als CSV, so lassen sich Spalten neu wählen, ohne die KI noch einmal zu fragen.
+   */
+  protected async kiGewaehlt(ev: Event): Promise<void> {
+    const input = ev.target as HTMLInputElement;
+    const datei = input.files?.[0];
+    input.value = '';
+    if (!datei || !confirm(zustimmungsfrage('Namen der Rekordhalter'))) return;
+    this.liest.set(true);
+    try {
+      const g = await firstValueFrom(this.ki.rekorde(datei, this.vorgabe()));
+      this.datei = new File([g.csv], 'ki-rekordliste.csv', { type: 'text/csv' });
+      this.vorschau.set(g.vorschau);
+      this.gewaehlt.set(g.vorschau.zeilen.map((z) => !!z.eintrag && !z.vorhanden));
+      this.fehler.set(null);
+    } catch (e) {
+      this.vorschau.set(null);
+      this.fehler.set(fehlertext(e));
+    } finally {
+      this.liest.set(false);
     }
   }
 

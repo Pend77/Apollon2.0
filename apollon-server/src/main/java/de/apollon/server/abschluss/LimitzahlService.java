@@ -91,10 +91,19 @@ public class LimitzahlService {
     /** Liest die Datei und ordnet zu, speichert nichts (07 E2 Punkt 4). */
     @Transactional(readOnly = true)
     public Vorschau vorschau(long turnierId, byte[] daten, String dateiname, Map<Spalte, Integer> spalten) {
+        return vorschau(turnierId, Tabellendatei.lies(daten, dateiname), spalten);
+    }
+
+    /**
+     * Vorschau aus einer fertigen Tabelle, z. B. von der KI (07 I2). Eine Limitzahl über dem höchsten möglichen
+     * Ergebnis der Klasse ist ein Lesefehler und wird als Fehler der Zeile gezeigt (07 I1 Punkt 5).
+     */
+    @Transactional(readOnly = true)
+    public Vorschau vorschau(long turnierId, List<List<String>> tabelle, Map<Spalte, Integer> spalten) {
         Turnier t = turnier(turnierId);
         List<Limitliste.Kandidat> kandidaten = t.getKlassen().stream()
                 .map(k -> new Limitliste.Kandidat(k.getNummer(), k.getSpoZiffer(), k.getName())).toList();
-        Limitliste.Ergebnis e = Limitliste.lies(Tabellendatei.lies(daten, dateiname), spalten, kandidaten, gemerkt(t));
+        Limitliste.Ergebnis e = Limitliste.lies(tabelle, spalten, kandidaten, gemerkt(t));
         Map<Integer, Long> jeKlasse = new HashMap<>();
         e.zeilen().stream().filter(z -> z.klasse() != null).forEach(z -> jeKlasse.merge(z.klasse(), 1L, Long::sum));
         List<Vorschauzeile> zeilen = new ArrayList<>();
@@ -104,7 +113,8 @@ public class LimitzahlService {
             zeilen.add(new Vorschauzeile(z.zeilennummer(), z.text(), z.ringe(), z.plaetze(), z.klasse(),
                     k == null ? null : k.getName(), z.grund().name(), z.grund().text(), bisher,
                     k != null && bisher != null && !Objects.equals(bisher, z.ringe()),
-                    k != null && jeKlasse.getOrDefault(z.klasse(), 0L) > 1, z.fehler()));
+                    k != null && jeKlasse.getOrDefault(z.klasse(), 0L) > 1,
+                    z.fehler() != null || k == null ? z.fehler() : Limitliste.pruefeRinge(z.ringe(), hoechstens(t, k))));
         }
         Map<String, Integer> sp = new java.util.LinkedHashMap<>();
         e.spalten().forEach((s, i) -> sp.put(s.name(), i));
@@ -162,6 +172,11 @@ public class LimitzahlService {
                             + "VALUES (?, ?, ?, ?, ?, ?)", t.getRegelwerk().name(), schluessel, kk.bogenklasse(),
                     kk.altersgruppe(), kk.geschlecht().name(), LocalDateTime.now());
         }
+    }
+
+    /** Höchstes Ergebnis der Klasse mit der vorgeschlagenen Auflage (Fachkern). */
+    private static int hoechstens(Turnier t, Klasse k) {
+        return t.regeln().rundenvorgabe(t.runde(), t.getDistanzen(), k.kennung(), t.isMeisterschaft(), null).hoechstmoeglich();
     }
 
     private static Klasse klasse(Turnier t, int nummer) {

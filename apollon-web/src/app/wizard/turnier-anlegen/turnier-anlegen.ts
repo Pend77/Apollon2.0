@@ -8,6 +8,8 @@ import { Info } from '../shared/info';
 import { RekordApi, RekordAuswahl } from '../../api/rekord-api';
 import { Vorbelegung, VorlageApi, VorlageQuellen } from '../../api/vorlage-api';
 import { WizardRahmen } from '../shared/wizard-rahmen';
+import { KiApi, KiStatus } from '../../api/ki-api';
+import { kiGesperrt, zustimmungsfrage } from '../../shared/ki';
 import {
   anfrage,
   datumSetzen,
@@ -58,6 +60,14 @@ export class TurnierAnlegen implements OnInit {
   protected readonly quellen = signal<VorlageQuellen | null>(null);
   protected readonly vorschau = signal<Vorbelegung | null>(null);
   protected readonly vorlageFehler = signal<string | null>(null);
+
+  /** Schritt 1: Vorschlag aus einer Ausschreibung, die die KI gelesen hat (07 I2). */
+  private readonly ki = inject(KiApi);
+  private readonly kiStatus = signal<KiStatus | null>(null);
+  protected readonly kiGesperrt = computed(() => kiGesperrt(this.kiStatus()));
+  protected readonly kiLiest = signal(false);
+  protected readonly kiVorschau = signal<Vorbelegung | null>(null);
+  protected readonly kiFehler = signal<string | null>(null);
 
   protected readonly e = signal<Entwurf>(entwurfLaden() ?? neuerEntwurf());
   protected readonly regelwerke = signal<RegelwerkWahl[]>([]);
@@ -110,6 +120,7 @@ export class TurnierAnlegen implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+    void firstValueFrom(this.ki.status()).then((st) => this.kiStatus.set(st), () => undefined);
     try {
       this.regelwerke.set(await firstValueFrom(this.api.regelwerke()));
       await this.rundenLaden();
@@ -160,10 +171,58 @@ export class TurnierAnlegen implements OnInit {
       this.vorlageFehler.set('An welchem Tag findet das Turnier statt?');
       return;
     }
-    this.e.update((e) => vorbelegungUebernehmen(e, v));
+    await this.vorbelegen(v);
     this.vorschau.set(null);
+  }
+
+  private async vorbelegen(v: Vorbelegung): Promise<void> {
+    this.e.update((e) => vorbelegungUebernehmen(e, v));
     this.fehler.set([]);
     await this.rundenLaden();
+  }
+
+  protected async ausschreibungGewaehlt(ev: Event): Promise<void> {
+    const input = ev.target as HTMLInputElement;
+    const datei = input.files?.[0] ?? null;
+    input.value = '';
+    if (datei) await this.ausschreibungLesen(datei, null);
+  }
+
+  /**
+   * Ausschreibung mit der KI lesen (07 I2). Sie kann Namen von Ansprechpartnern enthalten, darum erst fragen. Der
+   * Vorschlag füllt nur den Entwurf, gespeichert wird wie immer im letzten Schritt.
+   */
+  protected async ausschreibungLesen(datei: File | null, text: string | null): Promise<void> {
+    this.kiFehler.set(null);
+    if (!datei && !text?.trim()) {
+      this.kiFehler.set('Welche Ausschreibung soll die KI lesen? Bitte eine Datei wählen oder den Text einfügen.');
+      return;
+    }
+    if (!confirm(zustimmungsfrage('vielleicht Namen von Ansprechpartnern'))) return;
+    this.kiLiest.set(true);
+    try {
+      this.kiVorschau.set(await firstValueFrom(this.ki.ausschreibung(datei, text?.trim() || null)));
+    } catch (err) {
+      this.kiVorschau.set(null);
+      this.kiFehler.set(fehlertext(err));
+    } finally {
+      this.kiLiest.set(false);
+    }
+  }
+
+  protected kiDatum(datum: string): void {
+    this.kiVorschau.update((v) => (v ? { ...v, datum: datum || null } : v));
+  }
+
+  protected async kiUebernehmen(): Promise<void> {
+    const v = this.kiVorschau();
+    if (!v) return;
+    if (!v.datum) {
+      this.kiFehler.set('An welchem Tag findet das Turnier statt?');
+      return;
+    }
+    await this.vorbelegen(v);
+    this.kiVorschau.set(null);
   }
 
   protected sportjahrWaehlen(folgendes: boolean): void {

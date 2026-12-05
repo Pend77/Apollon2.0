@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   AbschlussApi,
@@ -8,7 +8,9 @@ import {
   LimitVorschau,
   LimitVorschauzeile,
 } from '../../api/abschluss-api';
+import { KiApi, KiStatus } from '../../api/ki-api';
 import { fehlertext } from '../../api/turnier-api';
+import { kiGesperrt } from '../../shared/ki';
 import { Info } from '../shared/info';
 
 /** Wahl je Vorschauzeile: Klassennummer, 0 = gehört nicht dazu, null = offen. */
@@ -46,9 +48,13 @@ type Wahl = number | null;
         Aus Datei einlesen (CSV oder Excel)
         <input type="file" accept=".csv,.txt,.xlsx,.xls" hidden (change)="dateiGewaehlt($event)" />
       </label>
-      <button type="button" class="knopf zweitrangig" disabled
-              title="PDF und Fotos liest später die KI. Das braucht Internet (Phase I).">PDF oder Foto einlesen</button>
+      <label class="knopf zweitrangig datei" [class.aus]="gesperrt()" [attr.title]="gesperrt()">
+        PDF oder Foto mit der KI lesen
+        <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" hidden [disabled]="!!gesperrt() || liest()" (change)="kiGewaehlt($event)" />
+      </label>
     </div>
+    @if (gesperrt(); as g) { <p class="leise">PDF oder Foto: {{ g }}</p> }
+    @if (liest()) { <p class="hinweis" role="status">Die KI liest die Limitliste. Das kann eine Minute dauern.</p> }
 
     @if (vorschau(); as v) {
       <div class="karte innen">
@@ -105,6 +111,7 @@ type Wahl = number | null;
 })
 export class Limitzahlen {
   private readonly api = inject(AbschlussApi);
+  private readonly ki = inject(KiApi);
 
   readonly turnier = input.required<number>();
   /** Limitzahlen haben sich geändert, die Liste der Gemeldeten muss neu laden. */
@@ -116,6 +123,10 @@ export class Limitzahlen {
   protected readonly wahl = signal<Wahl[]>([]);
   protected readonly fehler = signal<string | null>(null);
   private datei: File | null = null;
+  private readonly kiStatus = signal<KiStatus | null>(null);
+  /** Warum die KI nicht hilft, null = sie hilft (07 I1). */
+  protected readonly gesperrt = computed(() => kiGesperrt(this.kiStatus()));
+  protected readonly liest = signal(false);
 
   protected readonly spaltenNamen: { schluessel: LimitSpalte; text: string }[] = [
     { schluessel: 'KLASSE', text: 'Klasse' },
@@ -129,6 +140,30 @@ export class Limitzahlen {
       const t = this.turnier();
       void this.laden(t);
     });
+    void firstValueFrom(this.ki.status()).then((s) => this.kiStatus.set(s), () => undefined);
+  }
+
+  /**
+   * PDF oder Foto der Limitliste (07 I2). Die KI liest die Zeilen, die Vorschau ordnet sie zu wie bei einer Datei.
+   * Die gelesenen Zeilen bleiben als CSV, so lassen sich Spalten neu wählen, ohne die KI noch einmal zu fragen.
+   */
+  protected async kiGewaehlt(ev: Event): Promise<void> {
+    const input = ev.target as HTMLInputElement;
+    const datei = input.files?.[0];
+    input.value = '';
+    if (!datei) return;
+    this.liest.set(true);
+    try {
+      const g = await firstValueFrom(this.ki.limitzahlen(this.turnier(), datei));
+      this.datei = new File([g.csv], 'ki-limitliste.csv', { type: 'text/csv' });
+      this.vorschau.set(g.vorschau);
+      this.wahl.set(g.vorschau.zeilen.map((z) => z.klasse));
+      this.fehler.set(null);
+    } catch (e) {
+      this.fehler.set(fehlertext(e));
+    } finally {
+      this.liest.set(false);
+    }
   }
 
   private async laden(t: number): Promise<void> {

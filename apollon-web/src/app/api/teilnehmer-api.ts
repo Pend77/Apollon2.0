@@ -145,6 +145,8 @@ export interface ImportZeile {
   klasse: string | null;
   status: 'OK' | 'DUBLETTE' | 'FEHLER';
   meldung: string | null;
+  /** steht schon im Schützenstamm (07 I2) */
+  stamm?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })

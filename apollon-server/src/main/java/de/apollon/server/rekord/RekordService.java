@@ -213,9 +213,15 @@ public class RekordService {
      */
     @Transactional(readOnly = true)
     public Vorschau vorschau(byte[] daten, String dateiname, Rekordliste.Vorgabe vorgabe, Map<Spalte, Integer> spalten) {
+        return vorschau(Tabellendatei.lies(daten, dateiname), vorgabe, spalten);
+    }
+
+    /** Vorschau aus einer fertigen Tabelle, z. B. von der KI (07 I2). */
+    @Transactional(readOnly = true)
+    public Vorschau vorschau(List<List<String>> tabelle, Rekordliste.Vorgabe vorgabe, Map<Spalte, Integer> spalten) {
         if (vorgabe.regelwerk() == null) throw new IllegalArgumentException("Nach welchem Regelwerk gelten die Rekorde?");
         if (vorgabe.runde() != null) vorgabe.regelwerk().definition().runde(vorgabe.runde());
-        var gelesen = Rekordliste.lies(Tabellendatei.lies(daten, dateiname), spalten, vorgabe);
+        var gelesen = Rekordliste.lies(tabelle, spalten, vorgabe);
         List<Gespeichert> alle = alle();
         Map<Long, Gespeichert> nachId = new HashMap<>();
         alle.forEach(g -> nachId.put(g.rekord().id(), g));

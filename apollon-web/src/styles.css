@@ -192,6 +192,9 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
 .knopf.klein { min-height: 40px; padding: 0 0.8rem; font-size: 0.9rem; }
 .knopf.datei { position: relative; overflow: hidden; align-self: flex-start; }
 .knopf.datei input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+/* Ausgegrauter Dateiknopf, z. B. KI ohne Internet (07 I1) */
+.knopf.datei.aus { opacity: 0.5; }
+.knopf.datei input:disabled { cursor: not-allowed; }
 .hinweis.warnung { background: #fff4d6; color: #6b4e00; }
 .hinweis.erfolg { background: #e3f3e6; color: #1d5e2b; }
 .hinweistext { color: #8a5a00; font-size: 0.85rem; }

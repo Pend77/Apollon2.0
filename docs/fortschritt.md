@@ -589,3 +589,32 @@ Stand 05.12.2026: Server und Oberfläche gebaut, Tests grün (Server 12 neue Tes
 Offen:
 - Mit einem echten Schlüssel noch nicht ausprobiert. Die Form der Anfrage folgt der Dokumentation der API (Stand Dezember 2026).
 - Ein Schlüssel aus der Umgebungsvariable `ANTHROPIC_API_KEY` wird nicht gelesen, nur der aus den Einstellungen.
+
+## I2: Anwendungsfälle
+
+Stand 05.12.2026: erledigt. `mvnw clean verify` grün (Fachkern 236, Server 166, Oberfläche 70 Tests).
+
+Server:
+
+- `ki/KiLesen` mit den vier Fällen aus 07 I2. Die KI liest Zeilen mit festen Feldern (`KiTabelle`), daraus wird eine Tabelle mit Kopfzeile wie aus einer CSV-Datei. Zuordnung und Prüfung laufen über dieselben Wege wie beim Einlesen einer Datei. Die Antwort enthält die Vorschau und die CSV, so wählt die Oberfläche Spalten neu, ohne die KI noch einmal zu fragen (und zu bezahlen).
+- Limitzahlen (E2): `POST /api/turnier/{id}/ki/limitzahlen`, Vorschau aus `LimitzahlService.vorschau(turnier, tabelle, spalten)`. Neu für alle Wege, auch CSV und Excel: Eine Limitzahl über dem höchsten möglichen Ergebnis der Klasse ist ein Fehler der Zeile (`Limitliste.pruefeRinge`, `Rundenvorgabe.hoechstmoeglich` im Fachkern, 07 I1 Punkt 5).
+- Rekorde (F1): `POST /api/ki/rekorde` mit denselben Vorgaben wie `/api/rekorde/vorschau`. Leere Spalten bleiben weg, damit Ebene, Gebiet und Runde des Büros gelten.
+- Meldungen: `POST /api/turnier/{id}/ki/meldung` mit Datei (PDF, Foto, Excel) oder Text (E-Mail). Liefert die Prüfung des Imports aus W2, gespeichert wird erst mit dem Import der CSV. `ImportZeile.stamm` markiert, wer schon im Schützenstamm steht (Vorschlag aus dem Stamm).
+- Ausschreibung (W1): `POST /api/ki/ausschreibung`. Die Anweisung nennt alle Regelwerke mit Runden, Bögen und Altersgruppen, die KI antwortet mit Schlüsseln. Daraus entsteht eine `Turniervorlage`, `VorlageService.vorbelegung(vorlage, ...)` macht die Vorbelegung wie bei einer Vorlage. Klassen, die es in der Runde nicht gibt, fallen mit Hinweis weg. Die Vorlage geht beim Anlegen nicht mit (`vorlage` leer).
+- Zustimmung: Rekorde, Meldungen und Ausschreibungen nur mit `zustimmung=true`, sonst 400. Limitlisten ohne.
+- Hochladen bis 25 MB (`spring.servlet.multipart`), vorher 1 MB.
+- Tests: `KiAnwendungTest` (5) mit Fake-`KiDienst`, der jede Antwort gegen das Schema prüft. `LimitlisteTest` und `RundenvorgabeTest` je ein neuer Test.
+
+Oberfläche:
+
+- W8 Limitzahlen: Knopf „PDF oder Foto mit der KI lesen“ statt des bisher ausgegrauten Platzhalters. Die gelesene CSV bleibt als Datei im Speicher, Spaltenwahl und Übernehmen laufen wie beim Einlesen einer CSV.
+- Stammdaten Rekorde: Knopf „PDF mit der KI einlesen“ öffnet das Einlesen, dort liest die KI mit den gewählten Vorgaben. Vorher die Frage nach der Zustimmung (Namen der Rekordhalter).
+- W2 Import: Aufklapper „Kam die Meldung als PDF, Foto, Excel oder E-Mail?“ mit Datei oder eingefügtem Text. Nach der Zustimmung (Namen und Geburtsdaten) zeigt die gewohnte Prüfung des Imports die Zeilen, wer schon im Schützenstamm steht, ist markiert. Angelegt wird erst mit „Übernehmen“.
+- W1 Schritt 1: Aufklapper „Gibt es eine Ausschreibung als PDF, Foto oder Text?“. Der Vorschlag zeigt Name, Klassen, Startgruppen und die Hinweise, „Vorschlag übernehmen und weiter“ füllt den Entwurf wie eine Vorlage. Fehlt das Datum, fragt die Vorschau danach.
+- Alle KI-Knöpfe sind ohne Schlüssel oder Netz ausgegraut und zeigen den Grund (`shared/ki.ts`).
+
+Offene Punkte:
+
+- Nicht mit einem echten Schlüssel und echten Dokumenten getestet. Wie gut die KI Ausschreibungen und handschriftliche Meldungen liest, zeigt erst der Probelauf.
+- Die Ausschreibung übernimmt keine Mannschaftsregel und keine Rekordebenen, das fragt W1 wie bisher.
+- Die Meldung per KI kennt keine Auflage und keine Höhermeldung, beides setzt das Büro danach in W2.

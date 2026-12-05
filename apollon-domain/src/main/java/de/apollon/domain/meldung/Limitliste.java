@@ -161,6 +161,18 @@ public final class Limitliste {
         return l.size() == 1 ? Optional.of(l.get(0)) : Optional.empty();
     }
 
+    /**
+     * Ist die Limitzahl überhaupt erreichbar? Eine Limitzahl über dem höchsten möglichen Ergebnis ist ein Lesefehler,
+     * etwa der KI oder einer verrutschten Spalte (07 I1 Punkt 5).
+     *
+     * @param hoechstens höchstes Ergebnis der Klasse, siehe {@code Rundenvorgabe.hoechstmoeglich}
+     * @return Fehlertext oder null
+     */
+    public static String pruefeRinge(Integer ringe, int hoechstens) {
+        if (ringe == null || hoechstens <= 0 || ringe <= hoechstens) return null;
+        return "Die Limitzahl " + ringe + " ist höher als möglich (höchstens " + hoechstens + ").";
+    }
+
     /** Klein, ohne Leerzeichen, Punkte, Bindestriche und Akzente, ß wird ss. Schlüssel für Vergleich und Merken. */
     public static String normal(String s) {
         String n = Normalizer.normalize(s.toLowerCase(Locale.GERMAN), Normalizer.Form.NFD)

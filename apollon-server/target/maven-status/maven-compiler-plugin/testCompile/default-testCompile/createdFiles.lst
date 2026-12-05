@@ -7,6 +7,7 @@ de\apollon\server\api\FinaleControllerTest.class
 de\apollon\server\api\RekordmarkierungTest.class
 de\apollon\server\api\PdfControllerTest.class
 de\apollon\server\api\FinalpfeileMigrationTest.class
+de\apollon\server\api\KiAnwendungTest.class
 de\apollon\server\api\FinalpfeileTest.class
 de\apollon\server\api\MonitorAnsichtTest.class
 de\apollon\server\ki\FakeApi.class
@@ -14,10 +15,12 @@ de\apollon\server\api\EingabeControllerTest.class
 de\apollon\server\api\ZugriffsschutzTest.class
 de\apollon\server\api\VorlageTest.class
 de\apollon\server\api\PapierzettelTest.class
+de\apollon\server\api\KiAnwendungTest$Konfiguration.class
 de\apollon\server\api\NationTest.class
 de\apollon\server\api\SportjahrTest.class
 de\apollon\server\api\TurnierWizardControllerTest.class
 de\apollon\server\api\WertungAllgemeinEingabeTest.class
+de\apollon\server\api\KiAnwendungTest$FakeKi.class
 de\apollon\server\api\TeilnehmerControllerTest.class
 de\apollon\server\api\RundenvorgabeEingabeTest.class
 de\apollon\server\api\PositionswechselTest.class

@@ -222,7 +222,8 @@ public class TeilnehmerService {
         protokoll.vergleiche(t, vorher);
     }
 
-    public record ImportZeile(int zeile, String name, String klasse, String status, String meldung) {
+    /** @param stamm die Person steht schon im Schützenstamm und wird übernommen (07 I2 Meldungen) */
+    public record ImportZeile(int zeile, String name, String klasse, String status, String meldung, boolean stamm) {
     }
 
     /**
@@ -234,18 +235,19 @@ public class TeilnehmerService {
         var vorher = nurPruefen ? null : protokoll.bild(turnierId);
         for (TeilnehmerImport.Zeile z : TeilnehmerImport.lies(text, turnier(turnierId).regeln())) {
             if (z.fehler() != null) {
-                out.add(new ImportZeile(z.nummer(), null, null, "FEHLER", z.fehler()));
+                out.add(new ImportZeile(z.nummer(), null, null, "FEHLER", z.fehler(), false));
                 continue;
             }
             Angaben a = z.angaben();
             String name = (a.vorname() == null ? "" : a.vorname()) + " " + (a.nachname() == null ? "" : a.nachname());
+            boolean bekannt = schuetzeFinden(a).getId() != null;
             try {
                 Teilnehmer tn = anlegenOhneProtokoll(turnierId, a, false);
-                out.add(new ImportZeile(z.nummer(), name.trim(), tn.getKlasse().getName(), "OK", null));
+                out.add(new ImportZeile(z.nummer(), name.trim(), tn.getKlasse().getName(), "OK", null, bekannt));
             } catch (MoeglicheDublette e) {
-                out.add(new ImportZeile(z.nummer(), name.trim(), null, "DUBLETTE", e.getMessage()));
+                out.add(new ImportZeile(z.nummer(), name.trim(), null, "DUBLETTE", e.getMessage(), bekannt));
             } catch (IllegalArgumentException e) {
-                out.add(new ImportZeile(z.nummer(), name.trim(), null, "FEHLER", e.getMessage()));
+                out.add(new ImportZeile(z.nummer(), name.trim(), null, "FEHLER", e.getMessage(), bekannt));
             }
         }
         if (nurPruefen) {

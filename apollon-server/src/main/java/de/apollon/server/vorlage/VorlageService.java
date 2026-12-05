@@ -231,8 +231,19 @@ public class VorlageService {
     @Transactional(readOnly = true)
     public Vorbelegung vorbelegung(String quelle, LocalDate datum) {
         Gespeichert g = quelle(quelle);
-        Turniervorlage v = g.vorlage();
-        List<String> hinweise = new ArrayList<>();
+        return vorbelegung(g.vorlage(), quelle, g.name(), g.turnierId(), datum, true, List.of());
+    }
+
+    /**
+     * Vorbelegung aus einer Vorlage, die nicht gespeichert ist, z. B. aus einer Ausschreibung, die die KI gelesen hat
+     * (07 I2). Klassen, die es in der Runde nicht gibt, fallen mit Hinweis weg.
+     *
+     * @param mitVorlage false = die Vorlage geht beim Anlegen nicht mit zurück, {@link #anwenden} entfällt
+     * @param vorab      Hinweise, die vor den eigenen stehen
+     */
+    public Vorbelegung vorbelegung(Turniervorlage v, String quelle, String quelleName, Long turnierId, LocalDate datum,
+                                   boolean mitVorlage, List<String> vorab) {
+        List<String> hinweise = new ArrayList<>(vorab);
         Runde runde = pruefe(v, hinweise);
         Regelwerksdefinition regeln = v.regelwerk().definition();
 
@@ -263,13 +274,13 @@ public class VorlageService {
         }
         Turniervorlage.KlasseVorlage erste = v.klassen() == null || v.klassen().isEmpty() ? null : v.klassen().get(0);
         boolean finale = v.finale() && runde.finaleMoeglich();
-        return new Vorbelegung(quelle, g.name(), v.regelwerk(), runde.schluessel(), runde.grundform(), name, neu,
+        return new Vorbelegung(quelle, quelleName, v.regelwerk(), runde.schluessel(), runde.grundform(), name, neu,
                 v.ort(), v.veranstalter(), gruppen.size(), distanzen, termine, v.meisterschaft(), finale, v.rekorde(),
                 v.mannschaften(), v.meisterschaft() ? v.ebene() : null, v.international(), klassen,
                 v.mannschaftsregel(), v.vereinsmannschaften(), erste == null ? null : erste.startgeld(),
                 erste == null ? null : erste.qualiRinge(), erste == null ? null : erste.qualiAnzahl(), v.einladung(),
                 v.bankverbindung(), v.startkarte(), v.rekordebenen() == null ? List.of() : v.rekordebenen(), hinweise,
-                v, g.turnierId());
+                mitVorlage ? v : null, turnierId);
     }
 
     /** Prüft Regelwerk und Runde einer Vorlage. Fehlt etwas Wichtiges, gibt es eine Meldung. */

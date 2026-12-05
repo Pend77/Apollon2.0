@@ -85,8 +85,8 @@
       <button type="button" class="knopf haupt" (click)="neu()">Rekord eintragen</button>
       <span class="knopfreihe">
         <button type="button" class="knopf zweitrangig" (click)="einlesenOeffnen()">Aus Datei einlesen (CSV oder Excel)</button>
-        <button type="button" class="knopf zweitrangig" disabled
-                title="PDF-Rekordlisten liest später die KI. Das braucht Internet (Phase I).">PDF einlesen</button>
+        <button type="button" class="knopf zweitrangig" [disabled]="!!kiGesperrt()" [attr.title]="kiGesperrt()"
+                (click)="einlesenOeffnen()">PDF mit der KI einlesen</button>
       </span>
     </div>
 
@@ -251,7 +251,13 @@
             Datei wählen
             <input type="file" accept=".csv,.txt,.xlsx,.xls" hidden (change)="dateiGewaehlt($event)" />
           </label>
+          <label class="knopf zweitrangig datei" [class.aus]="kiGesperrt()" [attr.title]="kiGesperrt()">
+            PDF mit der KI lesen
+            <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" hidden [disabled]="!!kiGesperrt() || liest()" (change)="kiGewaehlt($event)" />
+          </label>
         </div>
+        @if (kiGesperrt(); as g) { <p class="leise">PDF: {{ g }}</p> }
+        @if (liest()) { <p class="hinweis" role="status">Die KI liest die Rekordliste. Das kann einige Minuten dauern.</p> }
 
         @if (vorschau(); as v) {
           <h3>Stimmt die Vorschau?</h3>

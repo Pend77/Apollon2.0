@@ -58,4 +58,13 @@ class LimitlisteTest {
         assertEquals(Grund.NUMMER, e.zeilen().get(0).grund());
         assertEquals("Limitzahl „viel“ ist keine ganze Zahl.", e.zeilen().get(1).fehler());
     }
+
+    /** Eine Limitzahl über dem höchsten möglichen Ergebnis ist ein Lesefehler (07 I1 Punkt 5). */
+    @Test
+    void limitzahlUeberDemHoechstwert() {
+        assertNull(Limitliste.pruefeRinge(560, 600));
+        assertNull(Limitliste.pruefeRinge(600, 600));
+        assertNull(Limitliste.pruefeRinge(null, 600));
+        assertEquals("Die Limitzahl 5600 ist höher als möglich (höchstens 600).", Limitliste.pruefeRinge(5600, 600));
+    }
 }
