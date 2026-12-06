@@ -7,6 +7,7 @@ de\apollon\domain\monitor\Platzverlauf.class
 de\apollon\domain\finale\Matchwertung$1.class
 de\apollon\domain\model\Turniertyp.class
 de\apollon\domain\planung\Scheibenplan$Schuetze.class
+de\apollon\domain\planung\Scheibenbelegung$Belag.class
 de\apollon\domain\regelwerk\ifaa\IfaaRegelwerk.class
 de\apollon\domain\vorlage\Vorjahr.class
 de\apollon\domain\regelwerk\Regelwerksdefinition.class
@@ -39,6 +40,7 @@ de\apollon\domain\regelwerk\ifaa\IfaaMixedmannschaft$Mitglied.class
 de\apollon\domain\protokoll\Begruendungspflicht.class
 de\apollon\domain\zettel\Aushangfrist.class
 de\apollon\domain\mannschaft\Mannschaftsergebnis$Status.class
+de\apollon\domain\planung\Scheibenplan$Ziel.class
 de\apollon\domain\protokoll\Pruefkette.class
 de\apollon\domain\rekord\Rekordliste$Spalte.class
 de\apollon\domain\meldung\Weitermeldung.class
@@ -73,11 +75,13 @@ de\apollon\domain\mannschaft\Mannschaftswertung.class
 de\apollon\domain\regelwerk\Gleichstandsregel$AnzahlTreffer.class
 de\apollon\domain\regelwerk\Runde.class
 de\apollon\domain\finale\Matchwertung$Matchstand.class
+de\apollon\domain\planung\Scheibenbelegung$Auflagenbild.class
 de\apollon\domain\regelwerk\Altersgruppe.class
 de\apollon\domain\regelwerk\Gleichstandsregel$Anzahl.class
 de\apollon\domain\planung\Rundenvorgabe$1.class
 de\apollon\domain\regelwerk\Gleichstandsregel$Sonderverfahren.class
 de\apollon\domain\ablauf\Ablaufleiste$Fortschritt.class
+de\apollon\domain\planung\Scheibenplan$Offen.class
 de\apollon\domain\wertung\Platzierung.class
 de\apollon\domain\export\Feldkatalog.class
 de\apollon\domain\meldung\Limitliste$Zeile.class
@@ -111,6 +115,7 @@ de\apollon\domain\finale\Finaltabelle$Paarung.class
 de\apollon\domain\meldung\Weitermeldung$Wunsch.class
 de\apollon\domain\model\Nationen$Nation.class
 de\apollon\domain\rekord\Rekorduebernahme.class
+de\apollon\domain\planung\Wettkampfvorgabe$Platzbedarf.class
 de\apollon\domain\ablauf\Ablaufleiste.class
 de\apollon\domain\planung\Scheibenplan$Plan.class
 de\apollon\domain\protokoll\Begruendungspflicht$Fehlt.class
@@ -126,10 +131,12 @@ de\apollon\domain\model\Bogenart.class
 de\apollon\domain\regelwerk\dbsv\DbsvWertung.class
 de\apollon\domain\rekord\Rekordebene.class
 de\apollon\domain\regelwerk\Pflock.class
+de\apollon\domain\planung\Scheibenbelegung.class
 de\apollon\domain\planung\Startplatz.class
 de\apollon\domain\planung\Scheibenplan$Belegung.class
 de\apollon\domain\model\Bogenart$1.class
 de\apollon\domain\rekord\Rekordbestand.class
+de\apollon\domain\planung\Scheibenbelegung$Belegt.class
 de\apollon\domain\rekord\Rekordliste$Zeile.class
 de\apollon\domain\wertung\Rangliste.class
 de\apollon\domain\klassen\Klassenwahl.class
@@ -139,6 +146,7 @@ de\apollon\domain\model\Wertungsschema.class
 de\apollon\domain\monitor\Platzverlauf$Wechsel.class
 de\apollon\domain\wertung\Gleichstandspruefung.class
 de\apollon\domain\klassen\Hoehermeldung.class
+de\apollon\domain\planung\Scheibenbelegung$Haelfte.class
 de\apollon\domain\meldung\Weitermeldung$Status.class
 de\apollon\domain\model\Ebene.class
 de\apollon\domain\wertung\Gleichstandsfall.class

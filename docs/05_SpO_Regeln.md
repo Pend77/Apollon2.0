@@ -8,6 +8,7 @@ Seitenangaben: Gesamtseite (Seite in Teil 6). Teil 6 beginnt auf Gesamtseite 273
 - Teil 6 Bogen vollständig, außer den reinen Ausrüstungsseiten 6.2 (Bogen, Pfeile, Visiere).
 - Teil 0 die für Bogen relevanten Abschnitte 0.7 (Klassen, Mannschaften), 0.9 (Wettkämpfe), 0.12 (Ergebnisgleichheit), 0.13 (Einspruch), 0.14 (Titel, Rekorde).
 - Teil 14 (Mitteilung TK Bogen) und Teil 15 (Finalregeln) geprüft. Teil 15 betrifft nur Gewehr und Pistole.
+- Seit 06.12.2026 liegt die SpO 2027 als PDF unter `../Regelwerke/SpO`.
 - Nicht gelesen: Teile 1 bis 5 und 7 bis 12 (andere Disziplinen), Teil 13 Bogenlaufen.
 
 ## Wettbewerbsziffern (6.1.1, S. 273)
@@ -37,6 +38,30 @@ Feld (6.6.2, S. 313): 24 Scheiben mit je 3 Pfeilen, 12 bekannt und 12 unbekannt.
 3D (6.7.2, 6.7.7.2, S. 321 und 323): 24 Ziele, 2 Pfeile je Ziel, beide zählen. Zonen 11, 10, 8, 5. Gruppen zu 4, mindestens 3, höchstens 6 (6.7.8.2).
 
 Höchstens 4 Schützen je Scheibe in Halle und Freiluft (6.3.2.3).
+
+## Auflagen auf der Scheibe (SpO 2027 als PDF, nachgelesen am 06.12.2026, Aufgabe K1)
+
+Die Schützen schießen in zwei Gruppen AB und CD im Wechsel (6.3.2.4). A und B stehen dabei nebeneinander. Daraus folgt die Teilung der Scheibe: **die linke Hälfte gehört A und C, die rechte B und D** (04 Nr. 56). Belegt durch:
+
+- 6.4.1.2.1, 40 cm und Las Vegas: A links oben, B rechts oben, C links unten, D rechts unten. Las Vegas wird anstelle der 40 cm aufgezogen.
+- 6.4.1.2.2, vertikale Dreifachauflage: A erste Spalte von links, C zweite, B dritte, D vierte.
+- 6.4.1.2.3, 60 cm: A und C links, B und D rechts. 60-cm-Spot (5 Ringe): wie 40 cm im Quadrat.
+- 6.5.1.2.1, 80 cm 6-Ring im Freien: vier Auflagen wie 40 cm. Drei im Dreieck: A links unten, B oben, C rechts unten.
+- 6.6 (Feld, Teil 6 Seite 41): 80 cm je eine pro Scheibe, 60 cm zwei nebeneinander, 40 cm vier im Quadrat.
+
+Platzbedarf je Auflage (`Wettkampfvorgabe.Auflage.platzbedarf`, 04 Nr. 59):
+
+| Auflage | Platzbedarf | Fundstelle |
+|---|---|---|
+| 122 cm | ganze Scheibe | 6.5.1.2.2 |
+| 80 cm (Halle und Freiluft) | ganze Scheibe | 6.4.1.2.3, 6.6 „je eine pro Scheibe“ |
+| 60 cm | eine je Hälfte, A und C teilen sich die linke | 6.4.1.2.3 |
+| 40 cm, Las Vegas | eine je Schütze | 6.4.1.2.1 |
+| vertikale Dreifachauflage | eine je Schütze | 6.4.1.2.2 |
+| 60-cm-Spot | eine je Schütze | 6.4.1.2.3 |
+| 80 cm 6-Ring, 80-cm-Spots | eine je Schütze | 6.5.1.2.1 |
+
+Regeln je Scheibe (`Scheibenbelegung.pruefe`): eine Entfernung, je Hälfte eine Auflagenart, eine Auflage für die ganze Scheibe verträgt keine andere. Schießen nur zwei Schützen auf eine Scheibe, ist A links und B rechts (WA Book 3 11.1.2). Die SpO regelt gemischte Hälften nicht ausdrücklich, WA Book 2 7.2.3 zeigt „2 vertical triples & 2 full“ und DBSV WKO 4.1.3 erlaubt „A und C im Block, B und D auf Dreifachauflagen“.
 
 ## Wertungszonen der Auflagen (nachgelesen am 03.12.2026)
 

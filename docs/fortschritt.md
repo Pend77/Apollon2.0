@@ -618,3 +618,25 @@ Offene Punkte:
 - Nicht mit einem echten Schlüssel und echten Dokumenten getestet. Wie gut die KI Ausschreibungen und handschriftliche Meldungen liest, zeigt erst der Probelauf.
 - Die Ausschreibung übernimmt keine Mannschaftsregel und keine Rekordebenen, das fragt W1 wie bisher.
 - Die Meldung per KI kennt keine Auflage und keine Höhermeldung, beides setzt das Büro danach in W2.
+
+# Phase K: Auflagen je Scheibenhälfte und Zettel ohne Tablet
+
+Anweisungen in `09_Phase_K_Auflagen_und_Zettel.md`. Entscheidungen 04 Nr. 56 bis 59.
+
+## K1: Belegung der Scheibe mit Auflagen (Fachkern)
+
+Stand 06.12.2026: erledigt.
+
+Vorab geprüft (SpO 2027 als PDF in `../Regelwerke/SpO`, WA Book 2 und 3, DBSV WKO, DFBV): Alle Regelwerke teilen die Scheibe gleich. Die linke Hälfte gehört A und C, die rechte B und D, weil A und B gleichzeitig nebeneinander schießen (SpO 6.3.2.4, 6.4.1.2.1 bis 6.4.1.2.3, WA Book 3 11.1.2, DBSV WKO 4.1.3, DFBV 6.7.2.5). `09` und Nr. 56 nannten „AB links, CD rechts“. Der Anwender hat am 06.12.2026 die Berichtigung bestätigt. Tabelle mit Fundstellen in `05_SpO_Regeln.md` (Abschnitt „Auflagen auf der Scheibe“) und `08_Regelwerke.md`.
+
+- `Wettkampfvorgabe.Platzbedarf` und `Auflage.platzbedarf()`: 122 cm und 80 cm ganze Scheibe, 60 cm eine je Hälfte, alle übrigen eine je Schütze (04 Nr. 59). `Auflage.mitArtikel()` für die Meldungen.
+- `planung/Scheibenbelegung`: `Haelfte` (A, C, E links, B, D, F rechts), `Belag` (Entfernung und Auflage), `pruefe` mit Klartext, `passt`, `bilder` (Auflagenbilder je Hälfte oder für die ganze Scheibe, für K3).
+- `Scheibenplan.erstelle`: Mit Belag und gerader Zahl je Scheibe belegt eine Einheit Hälften. Erst ganze Scheiben der Einheit, ein Rest kommt in die freie rechte Hälfte der vorigen Einheit gleicher Entfernung, sonst auf eine neue Scheibe links. Die Reihenfolge bleibt „Einheit 1, gemeinsame Scheibe, Einheit 2“. Ohne Belag, bei Auflagen für die ganze Scheibe und bei ungerader Zahl je Scheibe wie bisher.
+- `Scheibenplan.ergaenze`: erster freier Platz der niedrigsten Scheibe, auf dem `Scheibenbelegung.passt`.
+- Zwei Schützen je Scheibe: A links, B rechts (WA Book 3 11.1.2). Das ergibt sich aus der Hälftenregel, eine Sonderregel ist nicht nötig.
+- Tests `ScheibenbelegungTest` (13), darunter alle sechs aus `09`. Der Server nutzt die neue Belegung erst mit K2.
+
+Offene Punkte:
+
+- IFAA: Ob Vollscheibe und Spotscheibe auf einer Scheibe hängen dürfen, regelt DFBV 6.6.5.5 nicht. Bis zur Klärung gilt die Hälftenregel (04, Entscheidungen der neunten Runde).
+- Bei 6 Schützen 40er gibt es jetzt 4 und 2 statt 3 und 3 auf zwei Scheiben, damit die freie Hälfte einer anderen Einheit gleicher Entfernung nutzen kann.
