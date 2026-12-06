@@ -176,6 +176,12 @@
           @for (g of a.startgruppen; track g.nummer) {
             <section class="blatt">
               <h2>{{ g.titel || g.nummer + '. Startgruppe' }}@if (g.startzeit) {, {{ zeit(g.startzeit) }}}</h2>
+              @if (a.schiessleitung) {
+                <p class="schiessleitung" [class.rechts]="a.schiessleitung === 'RECHTS'">
+                  @if (a.schiessleitung === 'LINKS') { ◀ Schießleitung bei {{ a.scheibenwort }} 1, größte Entfernung }
+                  @else { Größte Entfernung, Schießleitung bei der letzten {{ a.scheibenwort }} ▶ }
+                </p>
+              }
               <div class="auflagen-raster">
                 @for (s of g.scheiben; track s.nummer) {
                   <div class="auflagen-karte" [class.umbau]="s.umbau">

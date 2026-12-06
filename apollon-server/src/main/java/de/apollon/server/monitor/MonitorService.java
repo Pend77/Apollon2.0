@@ -61,17 +61,19 @@ public class MonitorService {
      * @param startzeit  Beginn dieser Startgruppe oder null
      * @param tempo      Laufgeschwindigkeit in Pixel je Sekunde (C3)
      * @param laufleiste Texte der Laufleiste (C4): laufende Finals, Meldung des Büros, nächste Startgruppe. Leer = ausblenden
+     * @param schiessleitung LINKS oder RECHTS, der Vorlauf zeigt die Seite der Schießleitung (09 K6), sonst null
      */
     public record Monitor(String turnier, Integer durchgang, int durchgaenge, String zaehler1, String zaehler2,
                           long erfasst, long gesamt, List<KlassenTabelle> klassen, String zaehler3,
                           Monitoransicht ansicht, LocalDateTime serverzeit, int startgruppe, String startgruppeTitel,
                           LocalDateTime startzeit, List<VorlaufZeile> vorlauf, String meldung, int tempo,
-                          List<String> laufleiste) {
+                          List<String> laufleiste, String schiessleitung) {
 
         /** Derselbe Stand ohne die Uhrzeit. Danach entscheidet der Strom, ob er etwas schicken muss. */
         public Monitor ohneZeit() {
             return new Monitor(turnier, durchgang, durchgaenge, zaehler1, zaehler2, erfasst, gesamt, klassen, zaehler3,
-                    ansicht, null, startgruppe, startgruppeTitel, startzeit, vorlauf, meldung, tempo, laufleiste);
+                    ansicht, null, startgruppe, startgruppeTitel, startzeit, vorlauf, meldung, tempo, laufleiste,
+                    schiessleitung);
         }
     }
 
@@ -159,7 +161,7 @@ public class MonitorService {
                 t.gleichstand().bezeichnung(2), erfasst, gesamt, klassen, t.gleichstand().bezeichnung(3),
                 ansicht, LocalDateTime.now().withNano(0), gruppe, d == null ? gruppe + ". Startgruppe" : d.getTitel(),
                 d == null ? null : d.getStartzeit(), vorlauf, t.getMonitorMeldung(), t.getMonitorTempo(),
-                laufleiste(t, gruppe));
+                laufleiste(t, gruppe), t.schiessleitung().sortiert() ? t.schiessleitung().name() : null);
     }
 
     /** Laufleiste (07 C4): laufende Finals, die Meldung des Büros und auf Wunsch die nächste Startgruppe. */

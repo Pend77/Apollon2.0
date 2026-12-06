@@ -57,11 +57,26 @@ public final class Scheibenplan {
 
     public static Plan erstelle(List<Schuetze> schuetzen, int proScheibe, int startScheibe,
                                 Verteilung verteilung, Random zufall) {
+        return erstelle(schuetzen, proScheibe, startScheibe, verteilung, zufall, Schiessleitung.KEINE);
+    }
+
+    /**
+     * Wie oben, die Einheiten aber vor der Vergabe nach Entfernung sortiert, die größte auf der Seite der Schießleitung
+     * (09 K6). Gleiche Entfernungen behalten ihre Reihenfolge, so gelten Klassenfolge, Hälftenregel und Vereinsregel
+     * weiter. Einheiten ohne Belag (Feld und 3D) bleiben am Ende.
+     *
+     * @param leitung null wie {@link Schiessleitung#KEINE}
+     */
+    public static Plan erstelle(List<Schuetze> schuetzen, int proScheibe, int startScheibe,
+                                Verteilung verteilung, Random zufall, Schiessleitung leitung) {
         int m = Math.max(1, Math.min(6, proScheibe));
         Map<String, List<Schuetze>> einheiten = new LinkedHashMap<>();
         for (Schuetze s : schuetzen) einheiten.computeIfAbsent(s.einheit(), k -> new ArrayList<>()).add(s);
 
         List<List<Schuetze>> gruppen = new ArrayList<>(einheiten.values());
+        if (leitung != null) {
+            gruppen = leitung.sortiere(gruppen, g -> g.get(0).belag() == null ? -1 : g.get(0).belag().entfernung());
+        }
         List<List<Ziel>> zieleJe = new ArrayList<>();
         boolean[] teilt = new boolean[gruppen.size()];
         int scheibe = startScheibe;

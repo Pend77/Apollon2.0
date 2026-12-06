@@ -190,6 +190,17 @@ export class ScheibenplanWizard {
   }
 
   /** Nachmeldungen direkt in der Vorschau einteilen, ohne die bestehenden Plätze anzufassen. */
+  /** Scheiben wieder zur Schießleitung hin nummerieren (09 K6). Wer zusammen schießt, bleibt zusammen. */
+  protected async sortieren(d: DurchgangPlan): Promise<void> {
+    if (!confirm('Die Scheiben bekommen neue Nummern. Schon gedruckte Startkarten und Zettel stimmen danach nicht mehr. Neu sortieren?')) return;
+    try {
+      this.plan.set(await firstValueFrom(this.api.sortieren(this.turnier(), d.nummer)));
+      this.fehler.set([]);
+    } catch (e) {
+      this.fehler.set([fehlertext(e)]);
+    }
+  }
+
   protected async nachmeldungenEinteilen(d: DurchgangPlan): Promise<void> {
     try {
       this.plan.set(await firstValueFrom(this.api.erstellen(this.turnier(), this.proScheibe(), 'NUR_NEUE', d.nummer)));

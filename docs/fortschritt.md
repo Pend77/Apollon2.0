@@ -722,3 +722,16 @@ Dabei gefunden und behoben:
 - PDF: Die Überschrift der Karte stieß an das Schema, freie Zellen am Ende einer Reihe hatten einen Rahmen.
 
 Offen: Als Überschrift der Startgruppe steht im Auflagenplan ihr Titel, ohne eigenen Titel also der Name des Turniers. Station 4 (Drucken) bleibt grau, solange die Pflichtlisten nicht gedruckt sind, das ist gewollt.
+
+## K6: Entfernungen zur Schießleitung hin sortiert
+
+Stand 06.12.2026. Entscheidung Nr. 60: in der Halle wählbar und vorgeschlagen (weicht vom Vorschlag in 09 ab, dort „Vorschlag aus“).
+
+- Fundstelle: SpO 6.5.2.5 „Empfohlene Anlage des Wettkampffeldes“. Die Skizze zeigt den Stand des Schießleiters (8) am Ende der Schießlinie auf der Seite der 90-m-Scheiben, ohne Text dazu. WA Book 2 7.2.5.8 verlangt nur eine erhöhte Plattform mit freier Sicht, WA Book 3 sagt zum Aufbau des Feldes nichts. Dass die Entfernungen über alle Scheiben sortiert liegen und die Schießleitung links oder rechts stehen kann, ist als Anforderung des Anwenders gekennzeichnet (Javadoc `planung/Schiessleitung`, 04 Nr. 60).
+- Fachkern `planung/Schiessleitung` (LINKS, RECHTS, KEINE): `wahl(runde)` (im Freien links oder rechts, in der Halle auch „nicht sortieren“, bei Feld, Wald und 3D nichts), `vorschlag` LINKS, `sortiere` stabil nach Entfernung, `pruefe` liefert die Warnung mit der ersten Bruchstelle, `neueNummern` für „neu sortieren“. `Scheibenplan.erstelle(..., leitung)` sortiert die Einheiten vor der Vergabe, gleiche Entfernungen behalten Klassenfolge, Hälftenregel und Vereinsregel. 8 Tests (70, 60, 50 und 30 m links und rechts, gleiche Entfernung mit zwei Auflagen weiter 2 Scheiben, zwei Startgruppen je für sich).
+- `turnier.schiessleitung` (V39), null bei Parcours und älteren Turnieren, dann wird nicht sortiert (`Turnier.schiessleitung()` gibt KEINE). W1 fragt in Schritt 3 „Wo steht die Schießleitung?“, die Wahl kommt mit `/typen` (`schiessleitung` je Runde). Geht in Vorlagen mit (`Turniervorlage.schiessleitung`, Vorbelegung).
+- Nachmeldungen (`NUR_NEUE`) kommen wie bisher zuerst auf eine freie Hälfte gleicher Entfernung (`Scheibenbelegung.passt` verlangt eine Entfernung je Scheibe). Muss hinten eine Scheibe angehängt werden und bricht das die Reihe, zeigt W3 die Warnung (`DurchgangPlan.sortierung`) mit dem Knopf „Scheibenplan neu sortieren“. Umsetzen von Hand ebenso, nur Warnung.
+- „Neu sortieren“ (`POST /scheibenplan/startgruppe/{n}/sortieren`) vergibt die vorhandenen Scheibennummern neu, wer zusammen schießt, bleibt zusammen. Jeder geänderte Startplatz steht im Änderungsprotokoll (A2), Startnummern werden neu vergeben. Vorher fragt W3, weil gedruckte Startkarten und Zettel danach nicht mehr stimmen.
+- W3, Auflagenplan (Ansicht und PDF) und Monitor-Vorlauf zeigen „◀ Schießleitung bei Scheibe 1“ links oder „Schießleitung bei der letzten Scheibe ▶“ rechts über der Scheibenreihe.
+- Server-Tests `SchiessleitungTest` (4): Vorschlag und Wahl je Runde, RECHTS mit Auflagenplan, Monitor und Vorlage, Nachmeldung mit 60 m hinten erzeugt die Warnung, „neu sortieren“ stellt 70, 60, 50 her und protokolliert, Halle „nicht sortieren“.
+

@@ -220,7 +220,7 @@ public class KiLesen {
                 runde.schluessel(), a.path("ort").asText(null), a.path("veranstalter").asText(null),
                 runde.standardDistanzen(), gruppen, meisterschaft, finale, false, a.path("mannschaften").asBoolean(false),
                 meisterschaft ? ebene : null, false, null, null, false, null, null, null, null, null, null, null, null,
-                null, klassen, List.of());
+                null, klassen, List.of(), null);
         return vorlagen.vorbelegung(v, "ki:ausschreibung", d.name() == null ? "Ausschreibung" : d.name(), null, datum,
                 false, hinweise);
     }

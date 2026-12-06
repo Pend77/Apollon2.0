@@ -201,6 +201,18 @@
             }
           </fieldset>
           <p class="hinweis">Je Startgruppe sind bis zu {{ typ()?.maxScheiben }} Scheiben möglich.</p>
+          @if (typ()?.schiessleitung?.length) {
+            <div class="janein">
+              <span>Wo steht die Schießleitung?
+                <app-info text="Die Schießleitung muss das ganze Feld sehen. Deshalb liegt die größte Entfernung auf ihrer Seite und die Entfernungen werden zu ihr hin sortiert." />
+              </span>
+              <div class="umschalter">
+                @for (s of typ()!.schiessleitung!; track s.wert) {
+                  <button type="button" [class.an]="schiessleitung() === s.wert" (click)="setze('schiessleitung', s.wert)">{{ s.text }}</button>
+                }
+              </div>
+            </div>
+          }
         </div>
       }
 
@@ -495,6 +507,7 @@
           @if (typ()?.finaleMoeglich) { <dt>Finale</dt><dd>{{ e().finale ? 'ja' : 'nein' }}</dd> }
           <dt>Rekorde prüfen</dt><dd>{{ e().rekorde ? (rekordText() || 'ja') : 'nein' }}</dd>
           <dt>Länder</dt><dd>{{ e().international ? 'mit Flaggen' : 'nein' }}</dd>
+          @if (typ()?.schiessleitung?.length) { <dt>Schießleitung</dt><dd>{{ schiessleitungText() }}</dd> }
           <dt>Mannschaften</dt>
           <dd>
             @if (e().mannschaften) {

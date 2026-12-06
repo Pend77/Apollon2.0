@@ -51,6 +51,7 @@ public class AuflagenplanPdf {
                 if (!erste || d.startgruppen().size() > 1) pdf.neueSeite();
                 erste = false;
                 pdf.ueberschrift(titel(g));
+                if (d.schiessleitung() != null) pdf.element(schiessleitung(d));
                 pdf.element(scheiben(pdf, d, g));
                 if (!g.umbauDanach().isEmpty()) {
                     pdf.ueberschrift("Umbau nach der " + g.nummer() + ". Startgruppe");
@@ -80,6 +81,16 @@ public class AuflagenplanPdf {
             t.zeile(zeile);
         }
         return t;
+    }
+
+    /** Auf welcher Seite die Schießleitung steht (09 K6), links oder rechts über den Scheiben. */
+    static Paragraph schiessleitung(AuflagenplanService.Daten d) {
+        boolean links = "LINKS".equals(d.schiessleitung());
+        Paragraph p = new Paragraph(links ? "◄ Schießleitung bei " + d.scheibenwort() + " 1, größte Entfernung"
+                : "Größte Entfernung, Schießleitung bei der letzten " + d.scheibenwort() + " ►", PdfSchrift.fett(12));
+        p.setAlignment(links ? Element.ALIGN_LEFT : Element.ALIGN_RIGHT);
+        p.setSpacingAfter(2);
+        return p;
     }
 
     private static String titel(AuflagenplanService.Startgruppe g) {

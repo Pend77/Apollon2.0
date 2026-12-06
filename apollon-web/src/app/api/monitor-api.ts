@@ -61,6 +61,8 @@ export interface MonitorDaten {
   tempo: number;
   /** Laufleiste (C4): laufende Finals, Meldung, nächste Startgruppe. Leer = ausblenden. */
   laufleiste: string[];
+  /** LINKS oder RECHTS: Seite der Schießleitung für den Vorlauf (09 K6), sonst null. */
+  schiessleitung?: 'LINKS' | 'RECHTS' | null;
 }
 
 export interface MonitorEinstellung {

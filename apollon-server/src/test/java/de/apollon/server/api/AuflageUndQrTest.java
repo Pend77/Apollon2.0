@@ -156,6 +156,8 @@ class AuflageUndQrTest {
         org.junit.jupiter.api.Assertions.assertTrue(text.contains("Wie viele Auflagen werden gebraucht?"), text);
         org.junit.jupiter.api.Assertions.assertTrue(text.contains("Scheibe 2, 18 m"), text);
         org.junit.jupiter.api.Assertions.assertTrue(text.contains("rechts: 1 × Spot (B)"), text);
+        // Halle mit Vorschlag LINKS (09 K6, 04 Nr. 60)
+        org.junit.jupiter.api.Assertions.assertTrue(text.contains("Schießleitung bei Scheibe 1, größte Entfernung"), text);
     }
 
     @Test

@@ -250,6 +250,9 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
 
 /* ---- Wizard 3 Scheibenplan ---- */
 .auswahlknoepfe.gross button { min-width: 72px; min-height: 64px; font-size: 1.4rem; }
+/* Seite der Schießleitung über der Scheibenreihe (09 K6): links bei Scheibe 1 oder rechts bei der letzten */
+.schiessleitung { font-weight: 700; margin: 0.75rem 0 0; }
+.schiessleitung.rechts { text-align: right; }
 .scheibenraster { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.75rem; margin: 1rem 0; }
 .scheibe { background: var(--farbe-flaeche); border: 1px solid var(--farbe-rand); border-radius: var(--radius); padding: 0.5rem; display: flex; flex-direction: column; gap: 0.35rem; }
 .scheibe.neu { border-style: dashed; }

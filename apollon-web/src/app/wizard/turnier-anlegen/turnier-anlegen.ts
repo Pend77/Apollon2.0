@@ -93,6 +93,14 @@ export class TurnierAnlegen implements OnInit {
   protected readonly schritte = computed(() => sichtbareSchritte(this.e()));
   protected readonly frage = computed(() => SCHRITTE.find((s) => s.nummer === this.e().schritt)!.frage);
   protected readonly typ = computed(() => this.typen().find((t) => this.istGewaehlt(t)));
+  /** Gewählte Seite der Schießleitung, sonst der Vorschlag der Runde (09 K6). */
+  protected readonly schiessleitung = computed(() => {
+    const wahl = this.typ()?.schiessleitung ?? [];
+    const e = this.e().schiessleitung;
+    return wahl.find((s) => s.wert === e)?.wert ?? wahl.find((s) => s.vorgeschlagen)?.wert ?? null;
+  });
+  protected readonly schiessleitungText = computed(() =>
+    this.typ()?.schiessleitung?.find((s) => s.wert === this.schiessleitung())?.text ?? '');
   protected readonly regelwerkText = computed(() => this.regelwerke().find((r) => r.schluessel === this.e().regelwerk)?.bezeichnung ?? this.e().regelwerk);
   protected readonly durchgangNummern = computed(() => Array.from({ length: this.e().durchgaenge }, (_, i) => i));
   protected readonly gewaehlteKlassen = computed(() => this.e().klassen.filter((k) => k.gewaehlt));

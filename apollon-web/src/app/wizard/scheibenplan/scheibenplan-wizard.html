@@ -113,6 +113,11 @@
             </span>
           </div>
           @for (w of d.warnungen; track w) { <p class="hinweis warnung">{{ w }}</p> }
+          @if (d.sortierung) {
+            <p class="hinweis warnung">{{ d.sortierung }}
+              <button type="button" class="knopf" (click)="sortieren(d)">Scheibenplan neu sortieren</button>
+            </p>
+          }
 
           @if (d.ohnePlatz.length) {
             <section class="karte ablage" [class.ziel]="ueber() === 'ohne'"
@@ -138,6 +143,12 @@
             </section>
           }
 
+          @if (p.schiessleitung) {
+            <p class="schiessleitung" [class.rechts]="p.schiessleitung === 'RECHTS'">
+              @if (p.schiessleitung === 'LINKS') { ◀ Schießleitung bei {{ p.scheibenwort }} 1, größte Entfernung }
+              @else { Größte Entfernung, Schießleitung bei der letzten {{ p.scheibenwort }} ▶ }
+            </p>
+          }
           <div class="scheibenraster">
             @for (s of d.scheiben; track s.nummer) {
               <div class="scheibe">

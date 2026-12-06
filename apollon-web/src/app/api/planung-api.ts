@@ -63,6 +63,8 @@ export interface DurchgangPlan {
   warnungen: string[];
   /** Beginn der Startgruppe ohne Zeitzone, null = noch offen (07 C1). */
   startzeit?: string | null;
+  /** Warnung, wenn die Entfernungen nicht zur Schießleitung hin sortiert liegen (09 K6), sonst null. */
+  sortierung?: string | null;
 }
 
 export interface Scheibenplan {
@@ -74,6 +76,8 @@ export interface Scheibenplan {
   durchgaenge: DurchgangPlan[];
   /** "m" oder "yd". */
   entfernungEinheit?: string;
+  /** LINKS (bei Scheibe 1) oder RECHTS (bei der letzten Scheibe), null = nicht sortiert (09 K6). */
+  schiessleitung?: 'LINKS' | 'RECHTS' | null;
 }
 
 /** Vorschlag der Klasseneröffnung (DBSV WKO 1.11.2). zusammenlegen = mit einem Klick übernehmbar. */
@@ -174,6 +178,11 @@ export class PlanungApi {
 
   setzen(turnier: number, teilnehmerId: number, scheibe: number | null, position: string | null): Observable<Scheibenplan> {
     return this.http.post<Scheibenplan>(`/api/turnier/${turnier}/scheibenplan/setzen`, { teilnehmerId, scheibe, position });
+  }
+
+  /** „Scheibenplan neu sortieren“ (09 K6): Scheiben zur Schießleitung hin neu nummerieren. */
+  sortieren(turnier: number, startgruppe: number): Observable<Scheibenplan> {
+    return this.http.post<Scheibenplan>(`/api/turnier/${turnier}/scheibenplan/startgruppe/${startgruppe}/sortieren`, {});
   }
 
   /** „Wann geht es los?“ Uhrzeit null = noch offen. */

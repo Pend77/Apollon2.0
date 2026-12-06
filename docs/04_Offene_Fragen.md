@@ -149,5 +149,8 @@ Auflagen je Scheibenhälfte und Zettelkontrolle ohne Tablet (Phase K, `09_Phase_
 | 57 | K5 | Wie werden die Unterschriften bei der Zettelerfassung eingegeben? | Eigenes Tastaturfeld je Zeile, keine Haken oder Schalter. |
 | 58 | K4 | Was wird vom Zettel ohne Tablet abgetippt? | Summe und die Zähler des Regelwerks (z. B. 10er und X). Pfeil für Pfeil nur bei Bedarf. |
 | 59 | K1 | Wie werden Grenzfälle eingeordnet? | 60er Spot und 80er Spots: jeder Schütze eine eigene Auflage (SpO 6.4.1.2.3, vier im Quadrat). 80 cm in der Halle und im Freien: ganze Scheibe (SpO 6.6 „je eine pro Scheibe“). Eine Scheibe hat genau eine Entfernung. IFAA wie DSB je Hälfte eine Auflage. |
+| 60 | K6 | Gilt die Sortierung der Entfernungen zur Schießleitung hin auch in der Halle? | Ja, in der Halle wählbar und vorgeschlagen (06.12.2026). W1 fragt in der Halle „links bei Scheibe 1“, „rechts bei der letzten Scheibe“ oder „nicht sortieren“, Vorschlag links. Im Freien nur links oder rechts, Vorschlag links. Bei Feld, Wald und 3D wird nicht gefragt. |
+
+Fundstelle zu K6: SpO 6.5.2.5 „Empfohlene Anlage des Wettkampffeldes“ zeigt in der Skizze den Stand des Schießleiters (8) am Ende der Schießlinie auf der Seite der 90-m-Scheiben. Text gibt es dazu nicht. WA Book 2 7.2.5.8 verlangt nur eine erhöhte Plattform mit freier Sicht, WA Book 3 sagt zum Aufbau des Feldes nichts. Dass die Entfernungen über alle Scheiben sortiert liegen und die Schießleitung links oder rechts stehen kann, ist eine Anforderung des Anwenders.
 
 Offen: Ob bei der IFAA Vollscheibe und Spotscheibe auf einer Scheibe hängen dürfen (DFBV 6.6.5.5 nennt nur 4 Auflagen je Scheibe), ist nicht geregelt. Bis zur Klärung gilt die Hälftenregel wie beim DSB.

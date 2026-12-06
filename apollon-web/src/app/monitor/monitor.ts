@@ -41,6 +41,11 @@ import { startanzeige } from './zeit';
         @switch (m.ansicht) {
           @case ('VORLAUF') {
             @if (!m.vorlauf.length) { <p class="monitor-fehler">Für diese Startgruppe ist noch niemand eingeteilt.</p> }
+            @if (m.schiessleitung && m.vorlauf.length) {
+              <p class="schiessleitung" [class.rechts]="m.schiessleitung === 'RECHTS'">
+                @if (m.schiessleitung === 'LINKS') { ◀ Schießleitung bei Scheibe 1 } @else { Schießleitung bei der letzten Scheibe ▶ }
+              </p>
+            }
             <table class="monitor-vorlauf">
               <thead><tr><th>Name</th><th>Verein</th><th>Klasse</th><th class="zahl">Scheibe</th></tr></thead>
               <tbody>

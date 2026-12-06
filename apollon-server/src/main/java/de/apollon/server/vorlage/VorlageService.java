@@ -78,7 +78,8 @@ public class VorlageService {
                               BigDecimal startgeld, Integer qualiRinge, Integer qualiAnzahl, String einladung,
                               String bankverbindung, String startkarte,
                               List<RekordpruefungService.Angabe> rekordebenen, List<String> hinweise,
-                              Turniervorlage vorlage, Long vorjahr) {
+                              Turniervorlage vorlage, Long vorjahr,
+                              de.apollon.domain.planung.Schiessleitung schiessleitung) {
     }
 
     private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.yyyy");
@@ -144,7 +145,7 @@ public class VorlageService {
                 t.getAushangfrist(), t.getMannschaftsregel(), t.isVereinsmannschaften(), t.getEroeffnungMindestens(),
                 t.getEroeffnungMindestensJugend(), t.getLimitScheiben(), t.getLimitJeScheibe(), t.getEinladungText(),
                 t.getBankverbindung(), t.getStartkartenText(), t.getMonitorTempo(), t.isMonitorNaechste(), klassen,
-                rekordpruefung.angaben(t.getId()));
+                rekordpruefung.angaben(t.getId()), t.getSchiessleitung());
     }
 
     // ------------------------------------------------------------------ Speichern, Datei, Löschen
@@ -280,7 +281,8 @@ public class VorlageService {
                 v.mannschaftsregel(), v.vereinsmannschaften(), erste == null ? null : erste.startgeld(),
                 erste == null ? null : erste.qualiRinge(), erste == null ? null : erste.qualiAnzahl(), v.einladung(),
                 v.bankverbindung(), v.startkarte(), v.rekordebenen() == null ? List.of() : v.rekordebenen(), hinweise,
-                mitVorlage ? v : null, turnierId);
+                mitVorlage ? v : null, turnierId,
+                v.schiessleitung() == null ? null : de.apollon.domain.planung.Schiessleitung.fuer(runde, v.schiessleitung()));
     }
 
     /** Prüft Regelwerk und Runde einer Vorlage. Fehlt etwas Wichtiges, gibt es eine Meldung. */

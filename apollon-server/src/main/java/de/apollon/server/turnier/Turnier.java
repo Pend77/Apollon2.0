@@ -74,6 +74,10 @@ public class Turnier {
     /** Schützen starten für verschiedene Länder, dann zeigen Listen und Monitor die Flaggen (07 C5). */
     private boolean international;
 
+    /** Wo die Schießleitung steht, die Entfernungen liegen zu ihr hin sortiert (09 K6). null = nicht sortieren. */
+    @Enumerated(EnumType.STRING)
+    private de.apollon.domain.planung.Schiessleitung schiessleitung;
+
     /** Einspruchsfrist vor Stechen und Finale in Minuten (04_Offene_Fragen Nr. 39). null = Vorgabe des Regelwerks. */
     private Integer aushangfrist;
     private boolean mannschaften;
@@ -264,6 +268,12 @@ public class Turnier {
     public void setEbene(Ebene ebene) { this.ebene = ebene; }
     public boolean isInternational() { return international; }
     public void setInternational(boolean international) { this.international = international; }
+    public de.apollon.domain.planung.Schiessleitung getSchiessleitung() { return schiessleitung; }
+    public void setSchiessleitung(de.apollon.domain.planung.Schiessleitung s) { this.schiessleitung = s; }
+    /** Wie sortiert wird, {@code KEINE} auch bei älteren Turnieren und Parcours (09 K6). */
+    public de.apollon.domain.planung.Schiessleitung schiessleitung() {
+        return schiessleitung == null ? de.apollon.domain.planung.Schiessleitung.KEINE : schiessleitung;
+    }
 
     /** Frist des Turniers, sonst die des Regelwerks (07 D1). */
     public java.time.Duration aushangfrist() {

@@ -36,6 +36,7 @@ de\apollon\server\api\WeitermeldungTest.class
 de\apollon\server\api\LimitrechnerTest.class
 de\apollon\server\api\WaTurnierTest.class
 de\apollon\server\ki\ClaudeKiDienstTest$Einstellungen.class
+de\apollon\server\api\SchiessleitungTest.class
 de\apollon\server\api\RekordTest.class
 de\apollon\server\api\AuflageUndQrTest.class
 de\apollon\server\api\IfaaTurnierTest.class

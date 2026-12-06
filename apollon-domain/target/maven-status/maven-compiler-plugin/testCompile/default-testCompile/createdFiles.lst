@@ -28,6 +28,7 @@ de\apollon\domain\LimitrechnerTest.class
 de\apollon\domain\util\QrCodeTest.class
 de\apollon\domain\EinheitenTest.class
 de\apollon\domain\LimitlisteTest.class
+de\apollon\domain\SchiessleitungTest.class
 de\apollon\domain\KlassenermittlungTest.class
 de\apollon\domain\FinaleTest.class
 de\apollon\domain\AblaufTest.class

@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Ebene, Regelwerk, RekordWahl, Turniertyp } from './turnier-api';
+import { Ebene, Regelwerk, RekordWahl, Schiessleitung, Turniertyp } from './turnier-api';
 
 /** Woraus ein neues Turnier entstehen kann (07 G1). quelle ist „vorlage:3“ oder „turnier:5“. */
 export interface VorlageQuelle {
@@ -43,6 +43,8 @@ export interface Vorbelegung {
   mannschaften: boolean;
   ebene: Ebene | null;
   international: boolean;
+  /** Aus der Vorlage (09 K6), null = Vorschlag. */
+  schiessleitung?: Schiessleitung | null;
   klassen: VorgabeKlasse[];
   mannschaftsregel: string | null;
   vereinsmannschaften: boolean;

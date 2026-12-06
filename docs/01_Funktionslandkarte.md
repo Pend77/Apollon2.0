@@ -47,6 +47,7 @@ Legende Spalte "Neu":
 | Automatisches Setzen klassenweise (4.6) | W3 | Algorithmus aus der HTML-App. Vereine werden verteilt. |
 | NEU Auflagen je Scheibenhälfte (09 K1) | W3 | Je Hälfte eine Auflage, links A und C, rechts B und D. 40er und Spot dürfen sich eine Scheibe teilen, 122 cm und 80 cm brauchen die ganze Scheibe. Die Automatik legt Reste gleicher Entfernung zusammen. Umsetzen von Hand wird geprüft und mit Klartext abgewiesen (K2). W3 zeigt je Scheibe ein kleines Schema. |
 | NEU Auflagenplan für die Helfer (09 K3) | W3, W4, Turniertag | Je Startgruppe eine Seite mit dem Schema jeder Scheibe und den Buchstaben der Schützen, vorne der Bedarf je Auflage, dazu was zwischen den Startgruppen umgebaut wird. Als Druckansicht und als PDF, nur am Laptop. |
+| NEU Entfernungen zur Schießleitung hin (09 K6) | W1 Schritt 3, W3, Auflagenplan, Monitor | W1 fragt, ob die Schießleitung links bei Scheibe 1 oder rechts bei der letzten Scheibe steht, in der Halle auch „nicht sortieren“. Der Scheibenplan legt die größte Entfernung auf ihre Seite. Bricht eine Nachmeldung die Reihe, warnt W3 und bietet „Scheibenplan neu sortieren“ an. |
 | Teilnehmer ändern (5) | W2 | |
 | Teilnehmer löschen inkl. Ergebnisse (6) | W2 | Mit Rückfrage. Löschen per Doppelklick entfällt. |
 | Scheibenbereich von bis (7.1) | W4 | Als Filter in jeder Druckausgabe. |

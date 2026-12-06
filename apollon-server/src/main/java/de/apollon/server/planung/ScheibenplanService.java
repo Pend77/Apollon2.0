@@ -61,13 +61,18 @@ public class ScheibenplanService {
     public record Material(String auflage, int schuetzen, int scheiben, int auflagen) {
     }
 
-    /** @param startzeit Beginn der Startgruppe oder null, W3 kann ihn ändern (07 C1) */
+    /**
+     * @param startzeit  Beginn der Startgruppe oder null, W3 kann ihn ändern (07 C1)
+     * @param sortierung Warnung, wenn die Entfernungen nicht zur Schießleitung hin sortiert liegen (09 K6), sonst null.
+     *                   W3 bietet dann „Scheibenplan neu sortieren“ an.
+     */
     public record DurchgangPlan(int nummer, List<Scheibe> scheiben, List<Platz> ohnePlatz, List<Material> material,
-                                List<String> warnungen, java.time.LocalDateTime startzeit) {
+                                List<String> warnungen, java.time.LocalDateTime startzeit, String sortierung) {
     }
 
+    /** @param schiessleitung LINKS, RECHTS oder null, wenn nicht sortiert wird (09 K6) */
     public record Plan(Turniertyp typ, String scheibenwort, int proScheibeVorschlag, int maxProScheibe, int maxScheiben,
-                       List<DurchgangPlan> durchgaenge, String entfernungEinheit) {
+                       List<DurchgangPlan> durchgaenge, String entfernungEinheit, String schiessleitung) {
     }
 
     private final TurnierRepository turniere;
@@ -127,10 +132,44 @@ public class ScheibenplanService {
             dps.add(new DurchgangPlan(d, scheiben, ohne,
                     material.entrySet().stream().map(e -> new Material(e.getKey(), e.getValue()[0],
                             scheibenJeAuflage.get(e.getKey()).size(), e.getValue()[1])).toList(),
-                    warnungen, startzeit(t, d)));
+                    warnungen, startzeit(t, d), t.schiessleitung().pruefe(entfernungenVon(scheiben), t.runde().einheit().kurz())
+                            .orElse(null)));
         }
         int max = t.runde().gruppeMax();
-        return new Plan(t.getTyp(), wort(t), Math.min(4, max), max, t.runde().maxScheiben(), dps, t.runde().einheit().kurz());
+        return new Plan(t.getTyp(), wort(t), Math.min(4, max), max, t.runde().maxScheiben(), dps, t.runde().einheit().kurz(),
+                t.schiessleitung().sortiert() ? t.schiessleitung().name() : null);
+    }
+
+    private static Map<Integer, Integer> entfernungenVon(List<Scheibe> scheiben) {
+        Map<Integer, Integer> out = new TreeMap<>();
+        for (Scheibe s : scheiben) if (s.entfernung() != null) out.put(s.nummer(), s.entfernung());
+        return out;
+    }
+
+    /**
+     * „Scheibenplan neu sortieren“ (09 K6 Punkt 3): Die Scheiben der Startgruppe bekommen neue Nummern, damit die
+     * Entfernungen wieder zur Schießleitung hin sortiert liegen. Wer zusammen auf einer Scheibe schießt, bleibt
+     * zusammen. Jeder geänderte Startplatz wird protokolliert (A2).
+     */
+    public Plan sortieren(long turnierId, int startgruppe) {
+        Turnier t = turnier(turnierId);
+        if (!t.schiessleitung().sortiert()) {
+            throw new IllegalArgumentException("Für dieses Turnier ist nicht eingestellt, wo die Schießleitung steht.");
+        }
+        if (startgruppe < 1 || startgruppe > t.getDurchgaenge()) {
+            throw new IllegalArgumentException("Diese Startgruppe gibt es nicht.");
+        }
+        var vorher = protokoll.bild(turnierId);
+        Map<Integer, Integer> entfernungen = entfernungen(turnierId).getOrDefault(startgruppe, Map.of());
+        Map<Integer, Integer> neu = t.schiessleitung().neueNummern(entfernungen);
+        for (Teilnehmer x : aktive(turnierId)) {
+            if (x.getDurchgang() != startgruppe || x.startplatz() == null) continue;
+            Integer nr = neu.get(x.getScheibe());
+            if (nr != null) x.setStartplatz(new Startplatz(nr, x.getPosition()));
+        }
+        startnummernVergeben(turnierId);
+        protokoll.vergleiche(t, vorher);
+        return plan(turnierId);
     }
 
     /**
@@ -206,7 +245,7 @@ public class ScheibenplanService {
                     String.valueOf(x.getId()), x.getSchuetze().vereinsname(), Auflagen.einheit(x), belag(x))).toList();
             Scheibenplan.Plan p = Scheibenplan.erstelle(liste, proScheibe, 1,
                     verteilung == Verteilung.MELDEREIHENFOLGE ? Scheibenplan.Verteilung.MELDEREIHENFOLGE
-                            : Scheibenplan.Verteilung.AUSLOSEN_VEREINE_TRENNEN, zufall);
+                            : Scheibenplan.Verteilung.AUSLOSEN_VEREINE_TRENNEN, zufall, t.schiessleitung());
             for (Teilnehmer x : imDurchgang) x.setStartplatz(p.plaetze().get(String.valueOf(x.getId())));
         }
         startnummernVergeben(turnierId);

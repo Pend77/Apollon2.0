@@ -189,6 +189,8 @@ export interface Auflagenplan {
   /** jeStartgruppe in der Reihenfolge von startgruppen, hoechstens zum Bereitlegen. */
   bedarf: { auflage: string; kurz: string; jeStartgruppe: number[]; hoechstens: number }[];
   startgruppen: { nummer: number; titel: string | null; startzeit: string | null; scheiben: AuflagenplanScheibe[]; umbauDanach: string[] }[];
+  /** LINKS oder RECHTS, damit die Helfer die Richtung erkennen (09 K6), sonst null. */
+  schiessleitung?: 'LINKS' | 'RECHTS' | null;
 }
 
 @Injectable({ providedIn: 'root' })

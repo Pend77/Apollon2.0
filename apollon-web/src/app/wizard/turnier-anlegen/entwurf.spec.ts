@@ -170,5 +170,14 @@ describe('Wizard 1 Entwurf', () => {
     expect(a.vorjahr).toBe(5);
     expect(a.vorlage).toEqual({ art: 'apollon-turniervorlage' });
     expect(a.klassen).toHaveLength(1);
+    expect(a.schiessleitung).toBeNull();
+  });
+
+  it('schickt die Seite der Schießleitung mit und übernimmt sie aus der Vorlage (09 K6)', () => {
+    const e = neuerEntwurf(HEUTE);
+    expect(anfrage(e).schiessleitung).toBeNull();
+    expect(anfrage({ ...e, schiessleitung: 'RECHTS' }).schiessleitung).toBe('RECHTS');
+    const v = { termine: [], klassen: [], rekordebenen: [], hinweise: [], schiessleitung: 'KEINE' } as unknown as Vorbelegung;
+    expect(vorbelegungUebernehmen(e, v).schiessleitung).toBe('KEINE');
   });
 });

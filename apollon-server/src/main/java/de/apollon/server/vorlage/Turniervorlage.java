@@ -28,7 +28,8 @@ public record Turniervorlage(String art, int format, String name, String turnier
                              Integer eroeffnungMindestensJugend, Integer limitScheiben, Integer limitJeScheibe,
                              String einladung, String bankverbindung, String startkarte, Integer monitorTempo,
                              Boolean monitorNaechste, List<KlasseVorlage> klassen,
-                             List<RekordpruefungService.Angabe> rekordebenen) {
+                             List<RekordpruefungService.Angabe> rekordebenen,
+                             de.apollon.domain.planung.Schiessleitung schiessleitung) {
 
     public static final String ART = "apollon-turniervorlage";
     public static final int FORMAT = 1;
@@ -38,7 +39,8 @@ public record Turniervorlage(String art, int format, String name, String turnier
         return new Turniervorlage(art, format, neu, turniername, datum, regelwerk, runde, ort, veranstalter, distanzen,
                 startgruppen, meisterschaft, finale, rekorde, mannschaften, ebene, international, aushangfrist,
                 mannschaftsregel, vereinsmannschaften, eroeffnungMindestens, eroeffnungMindestensJugend, limitScheiben,
-                limitJeScheibe, einladung, bankverbindung, startkarte, monitorTempo, monitorNaechste, klassen, rekordebenen);
+                limitJeScheibe, einladung, bankverbindung, startkarte, monitorTempo, monitorNaechste, klassen, rekordebenen,
+                schiessleitung);
     }
 
     /**

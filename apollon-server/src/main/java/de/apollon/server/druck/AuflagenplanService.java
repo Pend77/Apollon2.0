@@ -37,8 +37,9 @@ public class AuflagenplanService {
     public record Bedarf(String auflage, String kurz, List<Integer> jeStartgruppe, int hoechstens) {
     }
 
+    /** @param schiessleitung LINKS oder RECHTS, damit die Helfer die Richtung erkennen (09 K6), sonst null */
     public record Daten(String turnier, String untertitel, String scheibenwort, String entfernungEinheit,
-                        List<Bedarf> bedarf, List<Startgruppe> startgruppen) {
+                        List<Bedarf> bedarf, List<Startgruppe> startgruppen, String schiessleitung) {
     }
 
     private final TurnierRepository turniere;
@@ -83,7 +84,8 @@ public class AuflagenplanService {
                 .map(b -> new Bedarf(b.auflage().bezeichnung(), b.auflage().kurz(), b.jeStartgruppe(), b.hoechstens())).toList();
         String untertitel = (t.getGesamttitel() == null || t.getGesamttitel().isBlank() ? t.getName() : t.getGesamttitel())
                 + (t.getOrt() == null || t.getOrt().isBlank() ? "" : ", " + t.getOrt());
-        return new Daten(t.getName(), untertitel, ScheibenplanService.wort(t), t.runde().einheit().kurz(), bedarf, out);
+        return new Daten(t.getName(), untertitel, ScheibenplanService.wort(t), t.runde().einheit().kurz(), bedarf, out,
+                t.schiessleitung().sortiert() ? t.schiessleitung().name() : null);
     }
 
     /** „links: 2 × 40er (A, C)“, „alle: 1 × 122-cm-Auflage (A, B, C, D)“. */

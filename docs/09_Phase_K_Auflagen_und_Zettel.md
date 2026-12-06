@@ -138,3 +138,34 @@ Ziel: Ein Zettel mit vier Schützen ist in wenigen Sekunden abgetippt. **Keine H
 - `CLAUDE.md`, `01_Funktionslandkarte.md`, `README.md` (Todo) und `fortschritt.md` nachziehen.
 - Im Browser am Laptop durchklicken: ein Turnier ohne Tablets von W3 über den Auflagenplan bis zur amtlichen Ergebnisliste. Das Ergebnis im Fortschritt festhalten.
 - Danach weiter mit Phase H (H1, H2), dann J1, dann G2. H3 wartet auf die Ligaordnungen (04_Offene_Fragen Nr. 30).
+
+---
+
+## Aufgabe K6: Entfernungen im Freien zur Schießleitung hin sortiert (Nachtrag 06.12.2026)
+
+**Anforderung des Anwenders:** Im Freien muss die Schießleitung (Ampel) das ganze Feld einsehen können. Sie steht entweder links bei der ersten Scheibe oder rechts bei der letzten Scheibe. Deshalb liegen die Entfernungen sortiert auf der Scheibenreihe, und **die größte Entfernung liegt auf der Seite der Schießleitung**.
+
+**Heute:** `ScheibenplanService` sortiert die Schützen nach Klassennummer (`getKlasse().getNummer()`), die Entfernung spielt für die Reihenfolge der Scheiben keine Rolle.
+
+**Umsetzung:**
+1. Turniereinstellung `schiessleitung` mit den Werten `LINKS` (bei Scheibe 1) und `RECHTS` (bei der letzten Scheibe). Gefragt in W1 bei Runden im Freien mit Scheibenreihe, Vorschlag `LINKS`. Bei Feld, Wald, 3D und Parcours nicht gefragt. In der Halle nicht gefragt (Entscheidung unten).
+2. Fachkern `Scheibenplan`: Die Einheiten werden vor der Vergabe nach Entfernung sortiert.
+   - `LINKS`: Scheibe 1 hat die größte Entfernung, danach absteigend.
+   - `RECHTS`: Scheibe 1 hat die kleinste Entfernung, danach aufsteigend, die letzte Scheibe hat die größte.
+   - Innerhalb gleicher Entfernung bleibt die bisherige Reihenfolge (Klassennummer, Hälftenregel aus K1, Vereinsregel).
+   - Je Startgruppe für sich.
+3. Nachmeldungen (`ergaenze`, Verteilung `NUR_NEUE`): Ein Schütze kommt bevorzugt auf eine freie Hälfte gleicher Entfernung. Muss eine neue Scheibe angehängt werden und bricht das die Sortierung, zeigt W3 eine Warnung mit dem Angebot „Scheibenplan neu sortieren“. Keine stille Umsortierung, weil Startkarten und Zettel schon gedruckt sein können.
+4. Umsetzen von Hand in W3 ist weiter erlaubt. Bricht es die Sortierung, zeigt W3 eine Warnung (kein Fehler).
+5. W3, Auflagenplan (K3) und Monitor-Vorlauf (C1) zeigen ein Symbol oder den Text „Schießleitung“ an der richtigen Seite der Scheibenreihe, damit Helfer und Büro die Richtung erkennen.
+6. Die Einstellung geht in Vorlagen (G1) mit.
+7. Javadoc mit Fundstelle, falls SpO oder WA (Book 3, Aufbau des Feldes) dazu etwas sagen. Steht dort nichts, als Anforderung des Anwenders kennzeichnen.
+
+**(Entscheidung)** vor dem Bau den Anwender fragen und in `04_Offene_Fragen.md` als Nr. 60 eintragen: Gilt die Sortierung auch in der Halle (dort meist 18 m, Schüler 10 m bzw. andere Entfernung auf eigener Scheibe)? Vorschlag: in der Halle wählbar, Vorschlag aus.
+
+**Tests (Fachkern):**
+- 70 m, 60 m, 50 m und 30 m gemischt, `LINKS`: Scheibe 1 hat 70 m, die Entfernungen fallen über die Scheiben nie wieder an.
+- Dieselben Schützen mit `RECHTS`: die letzte Scheibe hat 70 m, die Entfernungen steigen.
+- Gleiche Entfernung, zwei Auflagen: die Hälftenregel aus K1 gilt weiter, die Zahl der Scheiben ändert sich nicht.
+- Zwei Startgruppen werden je für sich sortiert.
+
+**Tests (Server):** Nachmeldung mit neuer Entfernung, die nur hinten angehängt werden kann, erzeugt eine Warnung. „Neu sortieren“ stellt die Sortierung wieder her und protokolliert die Änderung (A2).

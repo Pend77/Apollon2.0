@@ -1,4 +1,4 @@
-import { AnlageAnfrage, Ebene, KlassenVorschlag, Regelwerk, RekordWahl, Turniertyp, TypVorschlag } from '../../api/turnier-api';
+import { AnlageAnfrage, Ebene, KlassenVorschlag, Regelwerk, RekordWahl, Schiessleitung, Turniertyp, TypVorschlag } from '../../api/turnier-api';
 import { VorgabeKlasse, Vorbelegung } from '../../api/vorlage-api';
 
 /**
@@ -43,6 +43,8 @@ export interface Entwurf {
   rekordebenen?: RekordWahl[];
   /** Schützen starten für verschiedene Länder, Listen zeigen Flaggen (07 C5). */
   international: boolean;
+  /** Wo die Schießleitung steht (09 K6). Fehlt oder null = Vorschlag des Servers. */
+  schiessleitung?: Schiessleitung | null;
   mannschaften: boolean;
   /** Klassen des folgenden Sportjahres (SpO 0.1.5). Wird aus dem Vorschlag gefüllt, bis der Benutzer selbst wählt. */
   folgendesSportjahr: boolean;
@@ -119,6 +121,7 @@ export function neuerEntwurf(heute: Date = new Date()): Entwurf {
     rekorde: false,
     rekordebenen: [],
     international: false,
+    schiessleitung: null,
     mannschaften: true,
     folgendesSportjahr: false,
     sportjahrGewaehlt: false,
@@ -248,6 +251,7 @@ export function anfrage(e: Entwurf): AnlageAnfrage {
     rekorde: e.rekorde,
     rekordebenen: e.rekorde ? (e.rekordebenen ?? []).map((r) => ({ ...r, gebiet: r.gebiet?.trim() || null })) : [],
     international: !!e.international,
+    schiessleitung: e.schiessleitung ?? null,
     mannschaften: e.mannschaften,
     folgendesSportjahr: e.meisterschaft && !!e.ebene && !!e.folgendesSportjahr,
     ebene: e.meisterschaft ? (e.ebene ?? null) : null,
@@ -335,6 +339,7 @@ export function vorbelegungUebernehmen(e: Entwurf, v: Vorbelegung): Entwurf {
     rekorde: v.rekorde,
     rekordebenen: v.rekordebenen ?? [],
     international: v.international,
+    schiessleitung: v.schiessleitung ?? null,
     mannschaften: v.mannschaften,
     folgendesSportjahr: false,
     sportjahrGewaehlt: false,
