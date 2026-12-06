@@ -25,6 +25,8 @@ export interface MonitorZeile {
   flagge: string | null;
   /** Mindestens ein Ergebnis ist noch nicht amtlich (07 D1). */
   vorlaeufig?: boolean;
+  /** Neuer Rekord, z. B. „LR“ (07 F2), sonst null. */
+  rekord?: string | null;
 }
 
 export interface VorlaufZeile {
@@ -59,6 +61,8 @@ export interface MonitorDaten {
   tempo: number;
   /** Laufleiste (C4): laufende Finals, Meldung, nächste Startgruppe. Leer = ausblenden. */
   laufleiste: string[];
+  /** LINKS oder RECHTS: Seite der Schießleitung für den Vorlauf (09 K6), sonst null. */
+  schiessleitung?: 'LINKS' | 'RECHTS' | null;
 }
 
 export interface MonitorEinstellung {

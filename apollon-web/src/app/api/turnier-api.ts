@@ -32,6 +32,17 @@ export interface TypVorschlag {
   /** "m" oder "yd". */
   entfernungEinheit?: string;
   parcours?: boolean;
+  /** „Wo steht die Schießleitung?“ (09 K6). Leer, wenn W1 nicht fragt (Feld, Wald, 3D). */
+  schiessleitung?: SchiessleitungWahl[];
+}
+
+/** LINKS bei Scheibe 1, RECHTS bei der letzten Scheibe, KEINE nur in der Halle (04 Nr. 60). */
+export type Schiessleitung = 'LINKS' | 'RECHTS' | 'KEINE';
+
+export interface SchiessleitungWahl {
+  wert: Schiessleitung;
+  text: string;
+  vorgeschlagen: boolean;
 }
 
 export interface KlassenVorschlag {
@@ -104,6 +115,13 @@ export interface AnlageAnfrage {
   ebene: Ebene | null;
   /** Schützen starten für verschiedene Länder (07 C5). */
   international?: boolean;
+  /** Wo die Schießleitung steht (09 K6), null = Vorschlag des Servers. */
+  schiessleitung?: Schiessleitung | null;
+  /** Welche Rekorde zählen hier (07 F2), nur mit Rekorden. */
+  rekordebenen?: RekordWahl[];
+  /** Vorlage oder Turnier des Vorjahres, aus dem W1 gefüllt wurde (07 G1). Der Server übernimmt daraus, was W1 nicht fragt. */
+  vorlage?: unknown;
+  vorjahr?: number | null;
   klassen: KlassenAngabe[];
   mannschaftsregel: string | null;
   vereinsmannschaften: boolean;
@@ -239,4 +257,16 @@ export function fehlertext(e: unknown): string {
     if (detail) return detail;
   }
   return 'Etwas ist schiefgegangen. Bitte noch einmal versuchen.';
+}
+
+/**
+ * Eine in W1 gewählte Rekordebene (07 F2).
+ *
+ * @param gebiet Kreis, Bezirk, Land oder Verein, bei Deutschland und Welt leer
+ * @param gleichstand zählt ein gleiches Ergebnis als Rekord (nur Verein bis Land, 04_Offene_Fragen Nr. 28)
+ */
+export interface RekordWahl {
+  ebene: string;
+  gebiet: string | null;
+  gleichstand: boolean;
 }

@@ -1,0 +1,173 @@
+package de.apollon.server.ki;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Base64;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** Anbindung der KI über die Messages API (07 Aufgabe I1). Gegen {@link FakeApi} auf localhost, nie gegen das Internet. */
+class ClaudeKiDienstTest {
+
+    private final ObjectMapper json = new ObjectMapper();
+    private FakeApi api;
+    private Einstellungen einstellungen;
+    private ClaudeKiDienst ki;
+
+    /** Einstellungen ohne Datenbank. */
+    static final class Einstellungen extends KiEinstellungen {
+        Einstellung wert;
+
+        Einstellungen(Einstellung wert) {
+            super(null);
+            this.wert = wert;
+        }
+
+        @Override
+        public Einstellung lesen() {
+            return wert;
+        }
+    }
+
+    private Zielschema ziel() throws Exception {
+        return new Zielschema("Lies die Limitzahlen.", json.readTree("""
+                {"type":"object","additionalProperties":false,"required":["zeilen"],
+                 "properties":{"zeilen":{"type":"array","items":{"type":"object","additionalProperties":false,
+                   "required":["klasse","ringe"],
+                   "properties":{"klasse":{"type":"string"},"ringe":{"type":["integer","null"]}}}}}}"""));
+    }
+
+    @BeforeEach
+    void starten() throws Exception {
+        api = new FakeApi();
+        einstellungen = new Einstellungen(new KiEinstellungen.Einstellung(FakeApi.SCHLUESSEL, "claude-opus-5-5", null));
+        ki = new ClaudeKiDienst(einstellungen, json, api.adresse(), Duration.ofSeconds(5));
+    }
+
+    @AfterEach
+    void stoppen() {
+        api.close();
+    }
+
+    /** PDF geht als Dokument mit, das Schema als strukturierte Ausgabe. Der Schlüssel steht nur im Header. */
+    @Test
+    void pdfUndSchemaGehenMit() throws Exception {
+        api.antwort = FakeApi.text("{\"zeilen\":[{\"klasse\":\"Recurve Herren\",\"ringe\":560}]}");
+        byte[] pdf = "%PDF-1.7 Limitliste".getBytes(StandardCharsets.US_ASCII);
+
+        JsonNode e = ki.lies(Dokument.aus(pdf, "limits.pdf"), ziel());
+
+        assertThat(e.path("zeilen").get(0).path("ringe").asInt()).isEqualTo(560);
+        JsonNode a = json.readTree(api.letzteAnfrage);
+        assertThat(a.path("model").asText()).isEqualTo("claude-opus-5-5");
+        assertThat(a.path("output_config").path("format").path("type").asText()).isEqualTo("json_schema");
+        assertThat(a.path("output_config").path("format").path("schema")).isEqualTo(ziel().schema());
+        assertThat(a.path("fallbacks").asText()).isEqualTo("default");
+        assertThat(a.has("tool_choice")).isFalse();
+        JsonNode dok = a.path("messages").get(0).path("content").get(0);
+        assertThat(dok.path("type").asText()).isEqualTo("document");
+        assertThat(dok.path("source").path("media_type").asText()).isEqualTo("application/pdf");
+        assertThat(Base64.getDecoder().decode(dok.path("source").path("data").asText())).isEqualTo(pdf);
+        assertThat(api.letzteHeader.get("x-api-key")).isEqualTo(FakeApi.SCHLUESSEL);
+        assertThat(api.letzteHeader.get("anthropic-version")).isEqualTo(ClaudeKiDienst.API_VERSION);
+        assertThat(api.letzteHeader.get("anthropic-beta")).isEqualTo(ClaudeKiDienst.BETA_AUSWEICHEN);
+        assertThat(api.letzteAnfrage).doesNotContain(FakeApi.SCHLUESSEL);
+    }
+
+    /** Fotos gehen als Bild mit, Text als Textblock. Haiku hat kein Ausweichen. */
+    @Test
+    void fotoUndText() throws Exception {
+        api.antwort = FakeApi.text("{\"zeilen\":[]}");
+        einstellungen.wert = new KiEinstellungen.Einstellung(FakeApi.SCHLUESSEL, "claude-haiku-5-5", null);
+        byte[] jpg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 1, 2, 3};
+        ki.lies(Dokument.aus(jpg, "foto.jpg"), ziel());
+        JsonNode bild = json.readTree(api.letzteAnfrage).path("messages").get(0).path("content").get(0);
+        assertThat(bild.path("type").asText()).isEqualTo("image");
+        assertThat(bild.path("source").path("media_type").asText()).isEqualTo("image/jpeg");
+        assertThat(json.readTree(api.letzteAnfrage).has("fallbacks")).isFalse();
+        assertThat(api.letzteHeader).doesNotContainKey("anthropic-beta");
+
+        ki.lies(Dokument.text("Hallo Turnierleitung, wir melden Anna Bogen.", "mail"), ziel());
+        JsonNode text = json.readTree(api.letzteAnfrage).path("messages").get(0).path("content").get(0);
+        assertThat(text.path("type").asText()).isEqualTo("text");
+        assertThat(text.path("text").asText()).contains("Anna Bogen");
+    }
+
+    /** Eine Antwort, die nicht zum Schema passt, wird abgewiesen (Punkt 5). */
+    @Test
+    void antwortWirdGegenDasSchemaGeprueft() throws Exception {
+        api.antwort = FakeApi.text("{\"zeilen\":[{\"klasse\":\"Recurve Herren\",\"ringe\":\"viele\"}]}");
+        assertThatThrownBy(() -> ki.lies(Dokument.text("x", null), ziel()))
+                .isInstanceOf(KiFehler.class).hasMessageContaining("passt nicht").hasMessageContaining("von Hand");
+        api.antwort = FakeApi.text("kein json");
+        assertThatThrownBy(() -> ki.lies(Dokument.text("x", null), ziel())).isInstanceOf(KiFehler.class);
+    }
+
+    @Test
+    void ablehnungUndAbgeschnitten() throws Exception {
+        api.antwort = "{\"stop_reason\":\"refusal\",\"content\":[]}";
+        assertThatThrownBy(() -> ki.lies(Dokument.text("x", null), ziel())).hasMessageContaining("nicht aus");
+        api.antwort = "{\"stop_reason\":\"max_tokens\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"zei\"}]}";
+        assertThatThrownBy(() -> ki.lies(Dokument.text("x", null), ziel())).hasMessageContaining("zu lang");
+    }
+
+    /** Nach dem Ausweichen auf ein anderes Modell zählt nur dessen Text. */
+    @Test
+    void nachDemAusweichenZaehltDerNeueText() throws Exception {
+        api.antwort = "{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"zei\"},"
+                + "{\"type\":\"fallback\"},{\"type\":\"text\",\"text\":\"{\\\"zeilen\\\":[]}\"}]}";
+        assertThat(ki.lies(Dokument.text("x", null), ziel()).path("zeilen").isArray()).isTrue();
+    }
+
+    /** Falscher Schlüssel, Überlastung mit einem zweiten Versuch, kein Netz und kein Schlüssel. */
+    @Test
+    void verstaendlicheFehler() throws Exception {
+        api.code = 401;
+        assertThatThrownBy(() -> ki.lies(Dokument.text("x", null), ziel())).hasMessageContaining("Schlüssel nicht an");
+        api.code = 529;
+        api.anfragen = 0;
+        assertThatThrownBy(() -> ki.lies(Dokument.text("x", null), ziel())).hasMessageContaining("überlastet");
+        assertThat(api.anfragen).isEqualTo(2);
+
+        ClaudeKiDienst ohneNetz = new ClaudeKiDienst(einstellungen, json, "http://127.0.0.1:1", Duration.ofSeconds(2));
+        assertThatThrownBy(() -> ohneNetz.lies(Dokument.text("x", null), ziel())).hasMessage(KiFehler.KEIN_NETZ);
+        assertThat(ohneNetz.status().erreichbar()).isFalse();
+        assertThat(ohneNetz.status().hinweis()).isEqualTo(KiFehler.KEIN_NETZ);
+
+        einstellungen.wert = new KiEinstellungen.Einstellung(null, "claude-opus-5-5", null);
+        assertThatThrownBy(() -> ki.lies(Dokument.text("x", null), ziel())).hasMessageContaining("Schlüssel");
+    }
+
+    /** Der Status fragt das Modell ab und merkt sich das Ergebnis, bis sich die Einstellung ändert. */
+    @Test
+    void status() {
+        assertThat(ki.status().erreichbar()).isTrue();
+        einstellungen.wert = new KiEinstellungen.Einstellung("sk-falsch", "claude-opus-5-5", null);
+        KiStatus s = ki.status();
+        assertThat(s.eingerichtet()).isTrue();
+        assertThat(s.erreichbar()).isFalse();
+        assertThat(s.hinweis()).contains("Schlüssel");
+        einstellungen.wert = new KiEinstellungen.Einstellung(null, "claude-opus-5-5", null);
+        assertThat(ki.status().eingerichtet()).isFalse();
+    }
+
+    /** Die Art kommt aus dem Inhalt, Excel wird zu Text. Zu große Fotos weist Apollon vorher ab. */
+    @Test
+    void dokumentart() {
+        assertThat(Dokument.aus("%PDF-1.4".getBytes(StandardCharsets.US_ASCII), "x.dat").art()).isEqualTo(Dokument.Art.PDF);
+        assertThat(Dokument.aus(new byte[]{(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0}, null).medienart()).isEqualTo("image/png");
+        assertThat(Dokument.aus("Klasse;Limit\nRecurve;560".getBytes(StandardCharsets.UTF_8), "x.csv").text()).contains("560");
+        byte[] gross = new byte[Dokument.HOECHSTENS_BILD + 1];
+        gross[0] = (byte) 0xFF;
+        gross[1] = (byte) 0xD8;
+        assertThatThrownBy(() -> Dokument.aus(gross, "x.jpg")).hasMessageContaining("5 MB");
+        assertThat(new KiEinstellungen.Einstellung("geheim", "m", null).toString()).doesNotContain("geheim");
+    }
+}

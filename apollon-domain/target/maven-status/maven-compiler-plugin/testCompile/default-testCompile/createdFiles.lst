@@ -1,3 +1,5 @@
+de\apollon\domain\RekordpruefungTest.class
+de\apollon\domain\RekorduebernahmeTest.class
 de\apollon\domain\FinalzettelTest.class
 de\apollon\domain\TeilnehmerRegelnTest.class
 de\apollon\domain\MonitorTest.class
@@ -7,6 +9,7 @@ de\apollon\domain\PlausibilitaetTest.class
 de\apollon\domain\RegelwerkDsbTest.class
 de\apollon\domain\RegelwerkDatenTest.class
 de\apollon\domain\TeamfinaleTest.class
+de\apollon\domain\VorjahrTest.class
 de\apollon\domain\ZettelTest.class
 de\apollon\domain\RegelwerkWaTest.class
 de\apollon\domain\AenderungsprotokollTest.class
@@ -14,7 +17,9 @@ de\apollon\domain\PfeilwertungTest.class
 de\apollon\domain\RanglisteTest.class
 de\apollon\domain\NationenTest.class
 de\apollon\domain\PlanungTest.class
+de\apollon\domain\RekordbestandTest.class
 de\apollon\domain\RegelwerkIfaaTest.class
+de\apollon\domain\ScheibenbelegungTest.class
 de\apollon\domain\FinalpfeileTest.class
 de\apollon\domain\RegelwerkDbsvTest.class
 de\apollon\domain\WertungAllgemeinTest.class
@@ -23,6 +28,7 @@ de\apollon\domain\LimitrechnerTest.class
 de\apollon\domain\util\QrCodeTest.class
 de\apollon\domain\EinheitenTest.class
 de\apollon\domain\LimitlisteTest.class
+de\apollon\domain\SchiessleitungTest.class
 de\apollon\domain\KlassenermittlungTest.class
 de\apollon\domain\FinaleTest.class
 de\apollon\domain\AblaufTest.class

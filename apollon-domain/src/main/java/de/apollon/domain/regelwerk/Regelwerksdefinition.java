@@ -215,6 +215,26 @@ public interface Regelwerksdefinition {
 
     Rekordregel rekorde();
 
+    /**
+     * Ob bei diesem Turnier ein Rekord dieser Ebene aufgestellt werden kann (07 Aufgabe F2). Ohne eigene Regel überall,
+     * wo das Regelwerk Rekorde kennt. Welche Ebenen zählen, wählt W1.
+     *
+     * @param turnierEbene  Ebene der Meisterschaft, null ohne Meisterschaft
+     * @param international internationales Turnier
+     */
+    default boolean rekordMoeglich(Runde runde, Ebene turnierEbene, boolean meisterschaft, boolean international,
+                                   de.apollon.domain.rekord.Rekordebene rekordebene) {
+        return rekorde().vorhanden();
+    }
+
+    /**
+     * Klassen, deren Rekorde ein Schütze dieser Klasse zusätzlich aufstellen darf, z. B. Junioren in der
+     * Herrenklasse (SpO 0.14). Ohne eigene Regel keine.
+     */
+    default List<Klassenkennung> rekordAuchIn(Klassenkennung klasse) {
+        return List.of();
+    }
+
     /** Ob die Klassen des folgenden Sportjahres erlaubt sind. */
     boolean folgendesSportjahrErlaubt(Runde runde, Ebene ebene, LocalDate datum);
 

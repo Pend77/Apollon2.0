@@ -63,6 +63,11 @@ public class Ergebnis {
     @Column(name = "tablet_zaehler1") private Integer tabletZaehler1;
     @Column(name = "tablet_zaehler2") private Integer tabletZaehler2;
     @Column(name = "tablet_zaehler3") private Integer tabletZaehler3;
+    /**
+     * Am Laptop aus dem Zettel angelegt, ohne dass ein Tablet etwas geschickt hat (09 K4). Kommt später ein Tablet-Wert,
+     * steht er nur in tablet_* zum Vergleich, das Ergebnis bleibt der Zettel.
+     */
+    @Column(name = "ohne_tablet", nullable = false) private boolean ohneTablet;
     /** Hinweis aus der Übernahme alter Daten (V26), verschwindet mit dem nächsten Zettel. */
     @Column(name = "zettel_hinweis") private String zettelHinweis;
 
@@ -183,8 +188,34 @@ public class Ergebnis {
         tabletZaehler3 = zaehler3;
     }
 
-    /** Was das Tablet erfasst hatte. Ohne Ersatz durch den Zettel das aktuelle Ergebnis. */
+    /** Ergebnis aus dem Zettel ohne Tablet (09 K4). */
+    public static Ergebnis ausZettel(Teilnehmer teilnehmer, int distanz, de.apollon.domain.model.Ergebnis wert, String von) {
+        Ergebnis e = new Ergebnis(teilnehmer, distanz, wert, von);
+        e.ohneTablet = true;
+        return e;
+    }
+
+    /** Am Laptop aus dem Zettel angelegt, auch wenn das Tablet inzwischen nachgetragen hat. */
+    public boolean isAusZettel() {
+        return ohneTablet;
+    }
+
+    /** true, solange kein Tablet einen Wert geschickt hat. */
+    public boolean isOhneTablet() {
+        return ohneTablet && tabletRinge == null;
+    }
+
+    /** Ein Tablet schickt nach dem Zettel doch noch Werte. Sie stehen nur zum Vergleich da, das Ergebnis bleibt (09 K4). */
+    public void tabletNachtragen(de.apollon.domain.model.Ergebnis wert) {
+        tabletRinge = wert.ringe();
+        tabletZaehler1 = wert.zaehler1();
+        tabletZaehler2 = wert.zaehler2();
+        tabletZaehler3 = wert.zaehler3();
+    }
+
+    /** Was das Tablet erfasst hatte. Ohne Ersatz durch den Zettel das aktuelle Ergebnis, ohne Tablet null. */
     public de.apollon.domain.model.Ergebnis tablet() {
+        if (isOhneTablet()) return null;
         return tabletRinge == null ? wert()
                 : new de.apollon.domain.model.Ergebnis(tabletRinge, tabletZaehler1, tabletZaehler2, tabletZaehler3);
     }

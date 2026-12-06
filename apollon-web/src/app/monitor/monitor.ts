@@ -41,6 +41,11 @@ import { startanzeige } from './zeit';
         @switch (m.ansicht) {
           @case ('VORLAUF') {
             @if (!m.vorlauf.length) { <p class="monitor-fehler">Für diese Startgruppe ist noch niemand eingeteilt.</p> }
+            @if (m.schiessleitung && m.vorlauf.length) {
+              <p class="schiessleitung" [class.rechts]="m.schiessleitung === 'RECHTS'">
+                @if (m.schiessleitung === 'LINKS') { ◀ Schießleitung bei Scheibe 1 } @else { Schießleitung bei der letzten Scheibe ▶ }
+              </p>
+            }
             <table class="monitor-vorlauf">
               <thead><tr><th>Name</th><th>Verein</th><th>Klasse</th><th class="zahl">Scheibe</th></tr></thead>
               <tbody>
@@ -76,7 +81,7 @@ import { startanzeige } from './zeit';
                         <tr [class.offen]="!z.vollstaendig" [class.vorlaeufig]="z.vorlaeufig">
                           <td class="rang">{{ z.platz ?? '' }}</td>
                           <td class="wechsel">@if (z.trend) { <app-trend [trend]="z.trend" [plaetze]="z.plaetzeVeraendert" /> }</td>
-                          <td class="name">{{ z.name }}@if (z.nation) { <app-flagge [nation]="z.nation" [flagge]="z.flagge" /> }<span>{{ z.verein ?? '' }}</span></td>
+                          <td class="name">{{ z.name }}@if (z.nation) { <app-flagge [nation]="z.nation" [flagge]="z.flagge" /> }@if (z.rekord) { <b class="rekord-kuerzel">{{ z.rekord }}</b> }<span>{{ z.verein ?? '' }}</span></td>
                           <td class="zahl">{{ z.distanzen.join(' + ') }}</td>
                           <td class="zahl summe">{{ z.platz ? z.ringe : '' }}</td>
                         </tr>

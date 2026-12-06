@@ -152,22 +152,52 @@
       }
 
       @case ('AUFLAGENPLAN') {
-        @for (g of auflagenplan(); track g.durchgang) {
+        @if (ap(); as a) {
           <section class="blatt">
             <header class="blattkopf">
-              <h1>Auflagenplan, {{ g.durchgang }}. Startgruppe</h1>
-              <p>{{ d.turnier.gesamttitel }}, {{ startzeit(g.durchgang) }}</p>
+              <h1>Auflagenplan für die Helfer</h1>
+              <p>{{ a.untertitel }}</p>
             </header>
-            <table class="drucktabelle auflagenplan">
-              <thead><tr><th>{{ d.turnier.scheibenwort }}</th><th>Entfernung</th><th>Auflagen</th><th>Je Position</th></tr></thead>
-              <tbody>
-                @for (s of g.scheiben; track s.nummer) {
-                  <tr><td class="gross">{{ s.nummer }}</td><td>{{ s.entfernung ? s.entfernung + ' ' + (d.turnier.entfernungEinheit ?? 'm') : '' }}</td><td><strong>{{ s.zusammen }}</strong></td><td>{{ s.positionen }}</td></tr>
-                }
-              </tbody>
-            </table>
-            <p class="drucktext"><strong>Insgesamt: {{ g.summe }}</strong> (dazu Ersatz)</p>
+            @if (!a.startgruppen.length) {
+              <p class="drucktext">Es hat noch niemand eine {{ a.scheibenwort }}. Bitte zuerst den Scheibenplan erstellen.</p>
+            } @else {
+              <table class="drucktabelle bedarf">
+                <caption>Wie viele Auflagen werden gebraucht?</caption>
+                <thead><tr><th>Auflage</th>@for (g of a.startgruppen; track g.nummer) { <th class="zahl">{{ g.nummer }}. Startgruppe</th> }<th class="zahl">Höchstens</th></tr></thead>
+                <tbody>
+                  @for (b of a.bedarf; track b.auflage) {
+                    <tr><td>{{ b.auflage }}@if (b.kurz !== b.auflage) { ({{ b.kurz }}) }</td>@for (n of b.jeStartgruppe; track $index) { <td class="zahl">{{ n }}</td> }<td class="zahl"><strong>{{ b.hoechstens }}</strong></td></tr>
+                  }
+                </tbody>
+              </table>
+              <p class="leise">Höchstens = so viele Auflagen jeder Art liegen bereit, wenn zwischen den Startgruppen umgebaut wird. Dazu Ersatz.</p>
+            }
           </section>
+          @for (g of a.startgruppen; track g.nummer) {
+            <section class="blatt">
+              <h2>{{ g.titel || g.nummer + '. Startgruppe' }}@if (g.startzeit) {, {{ zeit(g.startzeit) }}}</h2>
+              @if (a.schiessleitung) {
+                <p class="schiessleitung" [class.rechts]="a.schiessleitung === 'RECHTS'">
+                  @if (a.schiessleitung === 'LINKS') { ◀ Schießleitung bei {{ a.scheibenwort }} 1, größte Entfernung }
+                  @else { Größte Entfernung, Schießleitung bei der letzten {{ a.scheibenwort }} ▶ }
+                </p>
+              }
+              <div class="auflagen-raster">
+                @for (s of g.scheiben; track s.nummer) {
+                  <div class="auflagen-karte" [class.umbau]="s.umbau">
+                    <strong class="gross">{{ a.scheibenwort }} {{ s.nummer }}@if (s.entfernung) {, {{ s.entfernung }} {{ a.entfernungEinheit }}}</strong>
+                    <app-auflagen-schema [figuren]="s.figuren" />
+                    @for (z of s.auflagen; track z) { <span>{{ z }}</span> }
+                    @if (s.umbau) { <span class="umbau-text">Danach umbauen: {{ s.umbau }}</span> }
+                  </div>
+                }
+              </div>
+              @if (g.umbauDanach.length) {
+                <h3>Umbau nach der {{ g.nummer }}. Startgruppe</h3>
+                <ul class="umbau-liste">@for (u of g.umbauDanach; track u) { <li>{{ u }}</li> }</ul>
+              }
+            </section>
+          }
         }
       }
 
@@ -234,7 +264,7 @@
                 <thead><tr><th>Platz</th><th>Name</th><th>Verein</th><th class="zahl">Durchgänge</th><th class="zahl">Ringe</th><th class="zahl">{{ e.zaehler1 }}</th><th class="zahl">{{ e.zaehler2 }}</th>@if (e.zaehler3) {<th class="zahl">{{ e.zaehler3 }}</th>}<th></th></tr></thead>
                 <tbody>
                   @for (z of k.zeilen; track z.teilnehmerId) {
-                    <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.nachname }}, {{ z.vorname }}@if (z.gaststarter) { (Gaststarter)}@if (z.nation) { <app-flagge [nation]="z.nation" [flagge]="z.flagge ?? null" /> }</td><td>{{ z.verein }}</td><td class="zahl">{{ z.distanzen.join(' / ') }}</td><td class="zahl">{{ z.vollstaendig ? z.ringe : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler1 : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler2 : '' }}</td>@if (e.zaehler3) {<td class="zahl">{{ z.vollstaendig ? z.zaehler3 : '' }}</td>}<td>{{ z.ausFinale ? 'F' : z.kennzeichen }}</td></tr>
+                    <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.nachname }}, {{ z.vorname }}@if (z.gaststarter) { (Gaststarter)}@if (z.nation) { <app-flagge [nation]="z.nation" [flagge]="z.flagge ?? null" /> }</td><td>{{ z.verein }}</td><td class="zahl">{{ z.distanzen.join(' / ') }}</td><td class="zahl">{{ z.vollstaendig ? z.ringe : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler1 : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler2 : '' }}</td>@if (e.zaehler3) {<td class="zahl">{{ z.vollstaendig ? z.zaehler3 : '' }}</td>}<td>{{ z.ausFinale ? 'F' : z.kennzeichen }}@if (z.rekord) { <span class="rekord-kuerzel">{{ z.rekord }}</span>}</td></tr>
                   }
                 </tbody>
               </table>
@@ -256,11 +286,12 @@
                 <thead><tr><th>Platz</th><th>Mannschaft</th><th>Schützen</th><th class="zahl">Ringe</th></tr></thead>
                 <tbody>
                   @for (z of m.zeilen; track z.name) {
-                    <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.name }}</td><td>@for (mg of z.mitglieder; track mg.name) {<span [class.gestrichen]="mg.gestrichen">{{ mg.name }} {{ mg.ringe ?? '' }}</span>@if (!$last) {, }}</td><td class="zahl">{{ z.geplatzt ? 'nicht gewertet' : z.ringe }}</td></tr>
+                    <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.name }}</td><td>@for (mg of z.mitglieder; track mg.name) {<span [class.gestrichen]="mg.gestrichen">{{ mg.name }} {{ mg.ringe ?? '' }}</span>@if (!$last) {, }}</td><td class="zahl">{{ z.geplatzt ? 'nicht gewertet' : z.ringe }}@if (z.rekord) { <span class="rekord-kuerzel">{{ z.rekord }}</span>}</td></tr>
                   }
                 </tbody>
               </table>
             }
+            @if (e.rekordlegende) { <p class="drucktext klein">{{ e.rekordlegende }}</p> }
             <p class="drucktext klein">F = Platz aus dem Finale, S = Stechen, L = Los (nur für die Setzliste).</p>
           </section>
         }

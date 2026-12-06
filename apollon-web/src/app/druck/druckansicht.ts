@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { datumLesbar } from '../ablauf/stationen';
-import { AbschlussApi, Druckdaten, DruckPerson, Ergebnisse, ErgebnisZeile } from '../api/abschluss-api';
+import { AbschlussApi, Auflagenplan, Druckdaten, DruckPerson, Ergebnisse, ErgebnisZeile } from '../api/abschluss-api';
+import { AuflagenSchema } from '../shared/auflagen-schema';
 import { fehlertext } from '../api/turnier-api';
 import { Flagge } from '../shared/flagge';
 
@@ -55,7 +56,7 @@ interface Zettel {
  */
 @Component({
   selector: 'app-druckansicht',
-  imports: [Flagge],
+  imports: [Flagge, AuflagenSchema],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './druckansicht.html',
 })
@@ -78,6 +79,8 @@ export class Druckansicht {
   readonly jeMitglied = input<string>('0');
 
   protected readonly d = signal<Druckdaten | null>(null);
+  /** Nur AUFLAGENPLAN (07 K3). */
+  protected readonly ap = signal<Auflagenplan | null>(null);
   protected readonly e = signal<Ergebnisse | null>(null);
   protected readonly fehler = signal<string | null>(null);
   protected readonly datum = datumLesbar;
@@ -86,6 +89,7 @@ export class Druckansicht {
   protected readonly bisPlatz = computed(() => Math.max(1, Number(this.bis()) || 3));
   /** PDF-Datei aus dem Server, bisher nur für die Ergebnisliste. */
   protected readonly pdfLink = computed(() => {
+    if (this.dokument() === 'AUFLAGENPLAN') return `/api/turnier/${this.id()}/pdf/AUFLAGENPLAN`;
     if (this.dokument() !== 'ERGEBNISLISTE') return null;
     const dg = Number(this.durchgang()) || null;
     return `/api/turnier/${this.id()}/pdf/ERGEBNISLISTE${dg ? '?durchgang=' + dg : ''}`;
@@ -105,6 +109,7 @@ export class Druckansicht {
       if (['ERGEBNISLISTE', 'SIEGEREHRUNG', 'URKUNDEN'].includes(dok)) {
         this.e.set(await firstValueFrom(this.api.ergebnisse(id, dok === 'ERGEBNISLISTE' ? durchgang : null)));
       }
+      if (dok === 'AUFLAGENPLAN') this.ap.set(await firstValueFrom(this.api.auflagenplan(id)));
       this.d.set(await firstValueFrom(this.api.druck(id)));
       document.title = `${this.titel()} ${this.d()?.turnier.name ?? ''}`;
     } catch (e) {
@@ -120,8 +125,16 @@ export class Druckansicht {
     else window.print();
   }
 
+  /** Nur die Ergebnisliste fragt nach dem Aushang, alle anderen PDF öffnen sofort. */
   protected pdfOeffnen(): void {
-    this.aushangFrage.set('pdf');
+    const link = this.pdfLink();
+    if (this.dokument() === 'ERGEBNISLISTE') this.aushangFrage.set('pdf');
+    else if (link) window.open(link, '_blank');
+  }
+
+  /** Uhrzeit aus einem Zeitpunkt, z. B. "18:00 Uhr". */
+  protected zeit(iso: string): string {
+    return iso.slice(11, 16) + ' Uhr';
   }
 
   /**
@@ -281,29 +294,6 @@ export class Druckansicht {
   /** Noch nicht alle Ergebnisse da: dann ist es ein Zwischenstand. */
   protected readonly zwischenstand = computed(() =>
     (this.e()?.klassen ?? []).some((k) => k.zeilen.some((z) => !z.vollstaendig)));
-
-  /** Auflagenplan: je Startgruppe die Scheiben mit Entfernung und Auflage je Position. */
-  protected readonly auflagenplan = computed(() => {
-    const d = this.d();
-    if (!d) return [];
-    return d.durchgaenge.map((dg) => {
-      const personen = d.teilnehmer.filter((p) => p.durchgang === dg.nummer && p.scheibe);
-      const scheiben = [...new Set(personen.map((p) => p.scheibe!))].sort((a, b) => a - b).map((nr) => {
-        const auf = personen.filter((p) => p.scheibe === nr).sort((a, b) => (a.position ?? '').localeCompare(b.position ?? ''));
-        const zaehlung = new Map<string, number>();
-        auf.forEach((p) => zaehlung.set(p.auflage ?? '?', (zaehlung.get(p.auflage ?? '?') ?? 0) + 1));
-        return {
-          nummer: nr,
-          entfernung: auf[0]?.entfernung ?? null,
-          zusammen: [...zaehlung.entries()].map(([a, n]) => `${n} × ${a}`).join(', '),
-          positionen: auf.map((p) => `${p.position} ${p.auflage ?? ''}`).join('  '),
-        };
-      });
-      const summe = new Map<string, number>();
-      personen.forEach((p) => summe.set(p.auflage ?? '?', (summe.get(p.auflage ?? '?') ?? 0) + 1));
-      return { durchgang: dg.nummer, scheiben, summe: [...summe.entries()].map(([a, n]) => `${n} × ${a}`).join(', ') };
-    }).filter((x) => x.scheiben.length);
-  });
 
   /** QR-Codes: je Startgruppe und Scheibe ein Code, der direkt auf die Eingabe dieser Scheibe führt. */
   protected readonly qrcodes = computed(() => {

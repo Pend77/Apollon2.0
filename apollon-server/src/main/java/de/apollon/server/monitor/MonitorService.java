@@ -42,7 +42,7 @@ public class MonitorService {
     public record Zeile(Integer platz, String name, String verein, int ringe, int zaehler1, int zaehler2,
                         List<Integer> distanzen, boolean vollstaendig, int zaehler3,
                         Platzverlauf.Trend trend, int plaetzeVeraendert, String nation, String flagge,
-                        boolean vorlaeufig) {
+                        boolean vorlaeufig, String rekord) {
     }
 
     /** @param nummer Nummer der Klasse, damit ein Handy mit ?klasse=3 nur seine Klasse zeigt (07 D5) */
@@ -61,17 +61,19 @@ public class MonitorService {
      * @param startzeit  Beginn dieser Startgruppe oder null
      * @param tempo      Laufgeschwindigkeit in Pixel je Sekunde (C3)
      * @param laufleiste Texte der Laufleiste (C4): laufende Finals, Meldung des Büros, nächste Startgruppe. Leer = ausblenden
+     * @param schiessleitung LINKS oder RECHTS, der Vorlauf zeigt die Seite der Schießleitung (09 K6), sonst null
      */
     public record Monitor(String turnier, Integer durchgang, int durchgaenge, String zaehler1, String zaehler2,
                           long erfasst, long gesamt, List<KlassenTabelle> klassen, String zaehler3,
                           Monitoransicht ansicht, LocalDateTime serverzeit, int startgruppe, String startgruppeTitel,
                           LocalDateTime startzeit, List<VorlaufZeile> vorlauf, String meldung, int tempo,
-                          List<String> laufleiste) {
+                          List<String> laufleiste, String schiessleitung) {
 
         /** Derselbe Stand ohne die Uhrzeit. Danach entscheidet der Strom, ob er etwas schicken muss. */
         public Monitor ohneZeit() {
             return new Monitor(turnier, durchgang, durchgaenge, zaehler1, zaehler2, erfasst, gesamt, klassen, zaehler3,
-                    ansicht, null, startgruppe, startgruppeTitel, startzeit, vorlauf, meldung, tempo, laufleiste);
+                    ansicht, null, startgruppe, startgruppeTitel, startzeit, vorlauf, meldung, tempo, laufleiste,
+                    schiessleitung);
         }
     }
 
@@ -79,6 +81,7 @@ public class MonitorService {
     private final Auswertung auswertung;
     private final FinalmatchRepository finalmatches;
     private final de.apollon.server.finale.FinaleService finale;
+    private final de.apollon.server.rekord.RekordpruefungService rekordpruefung;
     /** Bei „Nur Summen“: die letzten beiden verschiedenen Platzlisten je Monitor und Startgruppe (07 C2.4). */
     private final Map<String, Verlauf> gedaechtnis = new ConcurrentHashMap<>();
 
@@ -87,11 +90,17 @@ public class MonitorService {
     }
 
     public MonitorService(TurnierRepository turniere, Auswertung auswertung, FinalmatchRepository finalmatches,
-                          de.apollon.server.finale.FinaleService finale) {
+                          de.apollon.server.finale.FinaleService finale,
+                          de.apollon.server.rekord.RekordpruefungService rekordpruefung) {
+        this.rekordpruefung = rekordpruefung;
         this.finale = finale;
         this.turniere = turniere;
         this.auswertung = auswertung;
         this.finalmatches = finalmatches;
+    }
+
+    private static String rekordtext(de.apollon.server.rekord.RekordpruefungService.Treffer t) {
+        return t == null ? null : t.text();
     }
 
     public Turnier turnier(long id) {
@@ -118,6 +127,8 @@ public class MonitorService {
                 vorherigePlaetze(t, staende, inGruppe, jetzt, turnierId + "|" + durchgang + "|" + gruppe), jetzt);
 
         List<KlassenTabelle> klassen = new ArrayList<>();
+        // 07 F2: Rekord nur bei vollständigem Ergebnis, Zwischenstände zeigen keinen „Rekord möglich“
+        var rekorde = rekordpruefung.pruefer(t);
         ranglisten.forEach((k, rangliste) -> {
             List<Zeile> zeilen = rangliste.stream().map(r -> {
                 Ergebnis s = r.stand().summe();
@@ -127,7 +138,7 @@ public class MonitorService {
                         r.stand().distanzen().values().stream().map(Ergebnis::ringe).toList(), r.stand().vollstaendig(), s.zaehler3(),
                         w == null ? null : w.trend(), w == null ? 0 : w.plaetze(),
                         t.nation(r.stand().teilnehmer().getSchuetze()), Nationen.flagge(t.nation(r.stand().teilnehmer().getSchuetze())),
-                        r.stand().vorlaeufig());
+                        r.stand().vorlaeufig(), rekorde == null ? null : rekordtext(rekorde.einzel(r.stand())));
             }).toList();
             // Klassen ohne jedes Ergebnis (z. B. die erst am nächsten Tag schießen) nicht anzeigen
             if (zeilen.stream().anyMatch(z -> !z.distanzen().isEmpty())) klassen.add(new KlassenTabelle(k.getName(), zeilen, k.getNummer()));
@@ -150,7 +161,7 @@ public class MonitorService {
                 t.gleichstand().bezeichnung(2), erfasst, gesamt, klassen, t.gleichstand().bezeichnung(3),
                 ansicht, LocalDateTime.now().withNano(0), gruppe, d == null ? gruppe + ". Startgruppe" : d.getTitel(),
                 d == null ? null : d.getStartzeit(), vorlauf, t.getMonitorMeldung(), t.getMonitorTempo(),
-                laufleiste(t, gruppe));
+                laufleiste(t, gruppe), t.schiessleitung().sortiert() ? t.schiessleitung().name() : null);
     }
 
     /** Laufleiste (07 C4): laufende Finals, die Meldung des Büros und auf Wunsch die nächste Startgruppe. */

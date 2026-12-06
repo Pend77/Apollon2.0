@@ -1,4 +1,5 @@
 import { KlassenVorschlag, TypVorschlag } from '../../api/turnier-api';
+import { Vorbelegung } from '../../api/vorlage-api';
 import {
   anfrage,
   datumSetzen,
@@ -10,9 +11,12 @@ import {
   naechsterSchritt,
   neuerEntwurf,
   regelwerkWaehlen,
+  rekordebeneSetzen,
+  rekordebeneWaehlen,
   sichtbareSchritte,
   typWaehlen,
   vorherigerSchritt,
+  vorbelegungUebernehmen,
 } from './entwurf';
 
 const FELD: TypVorschlag = {
@@ -130,5 +134,50 @@ describe('Wizard 1 Entwurf', () => {
     expect(mitRunde.runde).toBe('FLINT');
     expect(klassenSchluessel(mitRunde)).toBe('IFAA|FLINT|false');
     expect(anfrage(mitRunde)).toMatchObject({ regelwerk: 'IFAA', runde: 'FLINT', typ: 'HALLE' });
+  });
+
+  it('fragt bei Rekorden, welche zählen, und schickt sie mit (07 F2)', () => {
+    let e = { ...neuerEntwurf(new Date(2027, 0, 4)), schritt: 4, rekorde: true };
+    expect(fehlerImSchritt(e)).toContain('Welche Rekorde zählen hier?');
+    e = rekordebeneWaehlen(e, 'LAND', true);
+    e = rekordebeneSetzen(e, 'LAND', { gebiet: ' Westfalen ', gleichstand: true });
+    expect(fehlerImSchritt(e)).toEqual([]);
+    expect(anfrage(e).rekordebenen).toEqual([{ ebene: 'LAND', gebiet: 'Westfalen', gleichstand: true }]);
+    expect(anfrage({ ...e, rekorde: false }).rekordebenen).toEqual([]);
+    expect(rekordebeneWaehlen(e, 'LAND', false).rekordebenen).toEqual([]);
+  });
+
+  it('übernimmt eine Vorlage, wählt nur ihre Klassen und schickt sie beim Anlegen mit (07 G1)', () => {
+    const v: Vorbelegung = {
+      quelle: 'turnier:5', quelleName: 'Kreismeisterschaft Halle 2026', regelwerk: 'DSB', runde: 'HALLE', typ: 'HALLE',
+      name: 'Kreismeisterschaft Halle 2027', datum: '2027-01-16', ort: 'Hamm', veranstalter: null, durchgaenge: 2,
+      distanzen: 2, termine: [{ datum: '2027-01-16', uhrzeit: '09:00:00' }, { datum: '2027-01-17', uhrzeit: null }],
+      meisterschaft: true, finale: false, rekorde: false, mannschaften: true, ebene: 'KREIS', international: false,
+      klassen: [{ bogenklasse: 'RECURVE', altersgruppe: 'HERREN', geschlecht: 'MAENNLICH', finalgroesse: 0, durchgang: 2 }],
+      mannschaftsregel: 'SPO', vereinsmannschaften: false, startgeld: 10, qualiRinge: 500, qualiAnzahl: null,
+      einladung: 'Willkommen', bankverbindung: null, startkarte: null, rekordebenen: [], hinweise: [],
+      vorlage: { art: 'apollon-turniervorlage' }, vorjahr: 5,
+    };
+    let e = vorbelegungUebernehmen(neuerEntwurf(HEUTE), v);
+    expect(e.schritt).toBe(2);
+    expect(e.termine).toEqual([{ datum: '2027-01-16', uhrzeit: '09:00' }, { datum: '2027-01-17', uhrzeit: '' }]);
+    expect(typWaehlen(e, FELD).name).toBe('Kreismeisterschaft Halle 2027');
+    const damen: KlassenVorschlag = { ...RECURVE_HERREN, geschlecht: 'WEIBLICH', bezeichnung: 'Recurve Damen' };
+    e = klassenSetzen(e, klassenSchluessel(e), [RECURVE_HERREN, damen], 32);
+    expect(e.klassen.map((k) => [k.gewaehlt, k.durchgang])).toEqual([[true, 2], [false, null]]);
+    expect(e.klassenVorgabe).toBeNull();
+    const a = anfrage(e);
+    expect(a.vorjahr).toBe(5);
+    expect(a.vorlage).toEqual({ art: 'apollon-turniervorlage' });
+    expect(a.klassen).toHaveLength(1);
+    expect(a.schiessleitung).toBeNull();
+  });
+
+  it('schickt die Seite der Schießleitung mit und übernimmt sie aus der Vorlage (09 K6)', () => {
+    const e = neuerEntwurf(HEUTE);
+    expect(anfrage(e).schiessleitung).toBeNull();
+    expect(anfrage({ ...e, schiessleitung: 'RECHTS' }).schiessleitung).toBe('RECHTS');
+    const v = { termine: [], klassen: [], rekordebenen: [], hinweise: [], schiessleitung: 'KEINE' } as unknown as Vorbelegung;
+    expect(vorbelegungUebernehmen(e, v).schiessleitung).toBe('KEINE');
   });
 });

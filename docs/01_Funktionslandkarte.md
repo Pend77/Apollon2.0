@@ -19,7 +19,8 @@ Legende Spalte "Neu":
 | Option Meisterschaft (3.1) | W1 Schritt 4 | Als Frage formuliert. Schaltet Geburtsdatum als Pflicht, Abmeldung, Quali-Prüfung. |
 | Option Terminals (3.1, 12) | W5 | Ersetzt durch Handys und Tablets im Browser (entschieden). |
 | Option Finale (3.1) | W1 Schritt 4 | |
-| Option Rekorde (3.1, 3.8) | W1 Schritt 4 + ST | |
+| Option Rekorde (3.1, 3.8) | W1 Schritt 4 + ST | „Welche Rekorde zählen hier?“ mit Gebiet und Gleichstand je Ebene (07 F2). |
+| Turnier wie letztes Jahr, Vorlagen (neu, 07 G1) | W1 Schritt 1 + ST | „Soll das Turnier wie ein früheres aussehen?“ Vorlagen pflegen, als Datei weitergeben und einlesen auf `/vorlagen`. Teilnehmer des Vorjahres als Vorschlag in W2. |
 | Pfade Archiv, Monitordatei, Finaldatei (3.1) | ENTFÄLLT | Monitor und Finale sind Teil des Systems. Keine Dateipfade mehr. |
 | Gesamtüberschrift und Gruppenüberschriften (3.1, 3.4) | W1 Schritt 2 | Vorschlag wird aus Name und Typ erzeugt. Pro Durchgang überschreibbar. |
 | FTP-Parameter und HTML-Navigation (3.1) | W8 | Offline zuerst. HTML-Export als Datei. FTP optional, wenn Netz da ist. |
@@ -29,7 +30,7 @@ Legende Spalte "Neu":
 | Klassen mit Nummer, Name, Mannschaftsname, Finalgröße, SpO-Ziffer je Disziplin, Distanzüberschriften (3.6) | W1 Schritt 5 + ST | Klassen sind nach DSB SpO vorbelegt. Anfänger wählen nur ab. Doppelte Nummern prüft das System. |
 | Klassen an Monitor übergeben (3.6) | ENTFÄLLT | Monitor nutzt dieselben Daten. |
 | Klassen für Vereinsmannschaften und Teilnehmerzahl (3.7) | W1 Schritt 6 | |
-| Rekorde je Klasse Einzel und Mannschaft (3.8) | ST | Import und Pflege. Wird über Turniere hinweg behalten. |
+| Rekorde je Klasse Einzel und Mannschaft (3.8) | ST | Import und Pflege auf der Seite `/rekorde` (07 F1). Wird über Turniere hinweg behalten. Abgelöste Rekorde bleiben sichtbar. |
 
 ## 2. Teilnehmer und Startliste
 
@@ -44,6 +45,9 @@ Legende Spalte "Neu":
 | Namentabelle pflegen (4.5.2) | ST | |
 | Setzen aus Namentabelle per Klick (4.5.3) | W2 + W3 | Suchen und übernehmen. "Nicht gesetzt" und "Starter pro Klasse" sind ständig sichtbare Zähler. |
 | Automatisches Setzen klassenweise (4.6) | W3 | Algorithmus aus der HTML-App. Vereine werden verteilt. |
+| NEU Auflagen je Scheibenhälfte (09 K1) | W3 | Je Hälfte eine Auflage, links A und C, rechts B und D. 40er und Spot dürfen sich eine Scheibe teilen, 122 cm und 80 cm brauchen die ganze Scheibe. Die Automatik legt Reste gleicher Entfernung zusammen. Umsetzen von Hand wird geprüft und mit Klartext abgewiesen (K2). W3 zeigt je Scheibe ein kleines Schema. |
+| NEU Auflagenplan für die Helfer (09 K3) | W3, W4, Turniertag | Je Startgruppe eine Seite mit dem Schema jeder Scheibe und den Buchstaben der Schützen, vorne der Bedarf je Auflage, dazu was zwischen den Startgruppen umgebaut wird. Als Druckansicht und als PDF, nur am Laptop. |
+| NEU Entfernungen zur Schießleitung hin (09 K6) | W1 Schritt 3, W3, Auflagenplan, Monitor | W1 fragt, ob die Schießleitung links bei Scheibe 1 oder rechts bei der letzten Scheibe steht, in der Halle auch „nicht sortieren“. Der Scheibenplan legt die größte Entfernung auf ihre Seite. Bricht eine Nachmeldung die Reihe, warnt W3 und bietet „Scheibenplan neu sortieren“ an. |
 | Teilnehmer ändern (5) | W2 | |
 | Teilnehmer löschen inkl. Ergebnisse (6) | W2 | Mit Rückfrage. Löschen per Doppelklick entfällt. |
 | Scheibenbereich von bis (7.1) | W4 | Als Filter in jeder Druckausgabe. |
@@ -70,7 +74,7 @@ Legende Spalte "Neu":
 | Ergebniseingabe Feld und 3D je Gruppe mit 6er/5er bzw. 11er/10er (10.2) | W5 | |
 | Check1 Statusreport grau, rot, grün (10.2) | W5 | Dauerhafte Fortschrittsanzeige "x von y Scheiben fertig". |
 | Kontrollfeld Ergebnis korrigieren (11) | W5 | Jede Korrektur wird protokolliert. Hängt die Liste der Startgruppe schon aus, fragt Apollon „Warum wird das geändert?“. |
-| Kontrolle über den Papierzettel (neu, 07 D1) | W5 Zettel | Der unterschriebene Zettel ist führend. Erst mit beiden Unterschriften ist ein Ergebnis amtlich. Stechen, Los und Finale erst nach dem amtlichen Aushang und der Frist des Regelwerks. |
+| Kontrolle über den Papierzettel (neu, 07 D1) | W5 Zettel | Der unterschriebene Zettel ist führend. Erst mit beiden Unterschriften ist ein Ergebnis amtlich. Stechen, Los und Finale erst nach dem amtlichen Aushang und der Frist des Regelwerks. Ohne Tablets ist der Zettel die einzige Quelle, alle Blätter kommen aus dem Scheibenplan (09 K4). Abtippen nur mit der Tastatur, Unterschrift als ein Zeichen, Enter springt zum nächsten offenen Zettel (09 K5). |
 | Stechen und Los eintragen (11, 16.1) | W6 | System erkennt die Fälle selbst. Stechen wird abgefragt, Los entscheidet das Programm per Zufall. |
 | Terminal-Buttons (12) | ENTFÄLLT | Eingabe direkt im Browser. |
 | Umgruppieren Feld für 2. Tag, Rücksetzen (20) | W5 Feld | Automatisch nach Rangliste Tag 1, danach manuell anpassbar. Rücksetzen bleibt. |
@@ -80,7 +84,7 @@ Legende Spalte "Neu":
 | Apollon (Kapitel) | Neu | Bemerkung |
 |---|---|---|
 | Ergebnislisten je Klasse, je Durchgang, gesamt, Einzel und Mannschaft (13, 13.1) | W8 | Eine Liste mit Filtern statt drei Buttons. Als PDF-Datei aus dem Server (gesamt oder je Startgruppe) oder über den Druckdialog des Browsers. |
-| Kennzeichen DR für Rekord (13.1) | AUTO | |
+| Kennzeichen DR für Rekord (13.1) | AUTO | KR, BR, LR, DR in Ergebnisliste und Monitor, Ebenen wählt W1 Schritt 4 (07 F2). |
 | Score und Monitorausgabe (13.1) | W5 Monitor | Live-Anzeige im Browser. Ersetzt Apollon Monitor. |
 | Liste bis Platz für Siegerehrung (13.1) | W8 | |
 | Ländervergleich (13.1) | W8 | |
@@ -88,7 +92,7 @@ Legende Spalte "Neu":
 | HTML-Ausgabe und FTP-Upload (13.2.3) | W8 | |
 | Excel-Export Einzel und Mannschaft mit festen Spalten (13.2.4) | W8 | Spalten 1:1 übernehmen, weil nachgelagerte Programme sie erwarten könnten. |
 | Urkunden in 7 Schritten, Vorlagen, Exemplare je Mannschaftsmitglied (14) | W8 | Ein Dialog. "1 Urkunde pro Mannschaftsmitglied" als Haken. Vorlagen ohne Access-Kenntnisse anpassbar. |
-| Rekordliste alt und neu (15) | W8 | |
+| Rekordliste alt und neu (15) | W8 | Karte „Neue Rekorde“ mit Übernahme in den Stamm und PDF `REKORDE` (07 F3). |
 | Stechen und Losen prüfen, Stechzettel (16.1) | W6 | |
 | Übergabe an Final Apollon, Zusatzklassen, Mixed (16.2) | W7 | Finale ist integriert. Keine Übergabe mehr. |
 | Finalzettel je Match (neu, 07 D2) | W7 | PDF, ein Blatt je Match mit beiden Seiten, Zeilen nach dem Matchformat, Stechen und drei Unterschriften. Auf Papier zwei Exemplare. Leerzettel für Runden ohne Paarung. |

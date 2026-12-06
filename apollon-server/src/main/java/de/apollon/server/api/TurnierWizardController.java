@@ -46,15 +46,31 @@ import java.util.stream.Collectors;
 class TurnierWizardController {
 
     private final TurnierRepository turniere;
+    private final de.apollon.server.rekord.RekordpruefungService rekordpruefung;
+    private final de.apollon.server.vorlage.VorlageService vorlagen;
 
-    TurnierWizardController(TurnierRepository turniere) {
+    TurnierWizardController(TurnierRepository turniere, de.apollon.server.rekord.RekordpruefungService rekordpruefung,
+                            de.apollon.server.vorlage.VorlageService vorlagen) {
+        this.vorlagen = vorlagen;
+        this.rekordpruefung = rekordpruefung;
         this.turniere = turniere;
     }
 
     record TypVorschlag(Turniertyp typ, String bezeichnung, int standardDistanzen, int maxDistanzen,
                         int pfeileProDistanz, int maxScheiben, String zaehler1, String zaehler2,
                         boolean finaleMoeglich, int maxDurchgaenge, Regelwerk regelwerk, String runde,
-                        String hinweis, String entfernungEinheit, boolean parcours) {
+                        String hinweis, String entfernungEinheit, boolean parcours,
+                        List<SchiessleitungWahl> schiessleitung) {
+    }
+
+    /** „Wo steht die Schießleitung?“ (09 K6). Leer, wenn W1 nicht fragt (Feld, Wald, 3D). */
+    record SchiessleitungWahl(de.apollon.domain.planung.Schiessleitung wert, String text, boolean vorgeschlagen) {
+    }
+
+    static List<SchiessleitungWahl> schiessleitung(Runde r) {
+        var vorschlag = de.apollon.domain.planung.Schiessleitung.vorschlag(r);
+        return de.apollon.domain.planung.Schiessleitung.wahl(r).stream()
+                .map(s -> new SchiessleitungWahl(s, s.bezeichnung(), s == vorschlag)).toList();
     }
 
     /** Schritt 1: ein Regelwerk zur Auswahl (07 Aufgabe B7). */
@@ -118,7 +134,9 @@ class TurnierWizardController {
                          @Valid List<KlassenAngabe> klassen,
                          String mannschaftsregel, boolean vereinsmannschaften,
                          Meisterschaftsdaten meisterschaftsdaten, Boolean folgendesSportjahr,
-                         Ebene ebene, Boolean international) {
+                         Ebene ebene, Boolean international, de.apollon.domain.planung.Schiessleitung schiessleitung,
+                         List<de.apollon.server.rekord.RekordpruefungService.Angabe> rekordebenen,
+                         de.apollon.server.vorlage.Turniervorlage vorlage, Long vorjahr) {
     }
 
     /** @param begruendung warum das folgende Sportjahr hier erlaubt ist, für Schritt 4 */
@@ -140,7 +158,7 @@ class TurnierWizardController {
         return regeln.runden().stream().map(r -> new TypVorschlag(r.grundform(), r.name(),
                 r.standardDistanzen(), r.maxDistanzen(), r.pfeileProDistanz(), r.maxScheiben(),
                 regeln.gleichstand(r).bezeichnung(1), regeln.gleichstand(r).bezeichnung(2), r.finaleMoeglich(),
-                Turniertyp.MAX_DURCHGAENGE, rw, r.schluessel(), r.hinweis(), r.einheit().kurz(), r.parcours())).toList();
+                Turniertyp.MAX_DURCHGAENGE, rw, r.schluessel(), r.hinweis(), r.einheit().kurz(), r.parcours(), schiessleitung(r))).toList();
     }
 
     record EbeneWahl(Ebene wert, String text) {
@@ -248,6 +266,7 @@ class TurnierWizardController {
         }
         t.setEbene(a.meisterschaft() ? a.ebene() : null);
         t.setInternational(Boolean.TRUE.equals(a.international()));
+        t.setSchiessleitung(de.apollon.domain.planung.Schiessleitung.fuer(t.runde(), a.schiessleitung()));
         // Standard aus. Den Vorschlag macht Schritt 4 über /vorschlag/sportjahr.
         boolean folgendes = Boolean.TRUE.equals(a.folgendesSportjahr());
         if (folgendes && !t.regeln().folgendesSportjahrErlaubt(t.runde(), t.getEbene(), a.datum())) {
@@ -284,8 +303,13 @@ class TurnierWizardController {
             t.setMeisterschaftsdaten(m.startgeld(), m.qualiRinge(), m.qualiAnzahl(),
                     leerZuNull(m.einladung()), leerZuNull(m.bankverbindung()), leerZuNull(m.startkarte()));
         }
+        // 07 G1: was W1 nicht fragt, kommt aus der Vorlage. Das Vorjahr merkt sich das Turnier für W2.
+        vorlagen.anwenden(t, a.vorlage(), a.vorjahr());
         t.setWizardSchritt(8);
-        return TurnierDaten.von(turniere.save(t));
+        Turnier gespeichert = turniere.save(t);
+        // 07 F2: Welche Rekorde zählen hier? Ohne Angabe bei eingeschalteten Rekorden fragt der Server nach.
+        rekordpruefung.speichern(gespeichert, a.rekordebenen());
+        return TurnierDaten.von(gespeichert);
     }
 
     @GetMapping("/liste")

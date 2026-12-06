@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { Figur } from './planung-api';
 
 export interface DruckPerson {
   id: number;
@@ -59,6 +60,8 @@ export interface ErgebnisZeile {
   gaststarter?: boolean;
   nation?: string | null;
   flagge?: string | null;
+  /** Neuer Rekord, z. B. „LR“ oder „LR (Herren)“ (07 F2), sonst null. */
+  rekord?: string | null;
 }
 
 export interface Ergebnisse {
@@ -78,7 +81,7 @@ export interface Ergebnisse {
   mannschaften: {
     titel: string;
     zeilen: { platz: number | null; name: string; verein: string | null; mitglieder: { name: string; ringe: number | null; gestrichen: boolean }[];
-      ringe: number | null; zaehler1: number | null; zaehler2: number | null; zaehler3: number | null; geplatzt: boolean }[];
+      ringe: number | null; zaehler1: number | null; zaehler2: number | null; zaehler3: number | null; geplatzt: boolean; rekord?: string | null }[];
   }[];
   qualifikation: Quali[];
   /** Zeitpunkt der letzten Änderung nach dem ersten Abschluss, sonst null (07 A2). */
@@ -91,6 +94,8 @@ export interface Ergebnisse {
   gesamtfinale?: { platz: number; name: string; verein: string | null; klasse: string }[];
   /** Alle Ergebnisse der Liste sind amtlich (07 D1), sonst ist sie vorläufig. */
   amtlich?: boolean;
+  /** Erklärung der Rekordkürzel, null ohne neuen Rekord (07 F2). */
+  rekordlegende?: string | null;
 }
 
 /** Status eines Starts bei der Weitermeldung (07 E1), Schlüssel aus dem Fachkern. */
@@ -165,8 +170,35 @@ export interface LimitUebernahme {
   vonHand: boolean;
 }
 
+/** Auflagenplan für die Helfer (07 K3). Schema und Texte kommen fertig vom Server. */
+export interface AuflagenplanScheibe {
+  nummer: number;
+  entfernung: number | null;
+  figuren: Figur[];
+  /** z. B. „links: 2 × 40er (A, C)“ */
+  auflagen: string[];
+  /** Was nach dieser Startgruppe umzubauen ist, sonst null. */
+  umbau: string | null;
+}
+
+export interface Auflagenplan {
+  turnier: string;
+  untertitel: string;
+  scheibenwort: string;
+  entfernungEinheit: string;
+  /** jeStartgruppe in der Reihenfolge von startgruppen, hoechstens zum Bereitlegen. */
+  bedarf: { auflage: string; kurz: string; jeStartgruppe: number[]; hoechstens: number }[];
+  startgruppen: { nummer: number; titel: string | null; startzeit: string | null; scheiben: AuflagenplanScheibe[]; umbauDanach: string[] }[];
+  /** LINKS oder RECHTS, damit die Helfer die Richtung erkennen (09 K6), sonst null. */
+  schiessleitung?: 'LINKS' | 'RECHTS' | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AbschlussApi {
+  auflagenplan(turnier: number): Observable<Auflagenplan> {
+    return this.http.get<Auflagenplan>(`/api/turnier/${turnier}/auflagenplan`);
+  }
+
   private readonly http = inject(HttpClient);
 
   druck(turnier: number): Observable<Druckdaten> {

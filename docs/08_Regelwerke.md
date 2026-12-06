@@ -69,6 +69,11 @@ Kategoriekürzel (Art. 4.4): Bogen plus Klasse plus Geschlecht, z. B. `RW`, `RU2
 Außerhalb internationaler Turniere darf der Veranstalter Einfach- oder Dreifachauflage bzw. Einfach- oder 6-Ring-Auflage frei wählen, auch gemischt in einer Kategorie (Fußnoten 1 und 2).
 Rekordrunden zusätzlich (Art. 5.3.1.1): 1440 Runde (144 Pfeile, Teilentfernungen 90, 70, 60, 50, 40, 30 m zu je 36 Pfeilen), Doppelrunden, 25 m (60 Pfeile). Welche Klasse welche vier 1440-Entfernungen schießt, steht nicht in Book 2. **Offen**, bei Bedarf in Book 6 suchen oder als freie Runde anlegen.
 
+### Auflagen auf der Scheibe (Book 2, 7.2.3 und Appendix 4, Book 3, 11.1.2, gelesen am 06.12.2026)
+
+- Book 3 11.1.2: Bei vier Auflagen schießt A oben links, B oben rechts, C unten links, D unten rechts. Bei vier vertikalen Dreifachauflagen A Spalte 1, B Spalte 3, C Spalte 2, D Spalte 4. Zwei Schützen auf zwei Auflagen: A links, B rechts. Die linke Hälfte gehört also A und C (wie SpO, 05 Abschnitt „Auflagen auf der Scheibe“).
+- Book 2 7.2.3: 18 m mit 4 oder 2 vollen 40ern, 4 oder 2 vertikalen Dreifachauflagen, „2 vertical triples & 2 full“ (gemischt, Image 20), Dreiecksauflagen. 50 m Compound 3 oder 4 Auflagen 80 cm 6-Ring. 122 cm eine je Scheibe.
+
 ### Wertung (Book 2, Art. 8.1)
 
 - 122 und 80 cm: 10 bis 1, innere 10 als X.
@@ -214,6 +219,9 @@ Entfernungen und Auflagen (Tabelle 3.1.1, Spalten aus `pdftotext -layout` zugeor
 Die letzte Zeile ist am PDF (Teil 3, Seite 1) bestätigt. Der Spot ist eine 80-cm-Auflage mit Werten 10 bis 5.
 
 ### Halle (WKO Teil 4)
+
+Auflagen auf der Scheibe (WKO 4.1.3, gelesen am 06.12.2026): Mehrere Auflagen je Scheibe wie bei WA. „Es ist zulässig, Bogensportler A und C auf im Block angebrachte Auflagen und Bogensportler B und D auf senkrecht angebrachte Dreifachauflagen schießen zu lassen und umgekehrt.“ Bei zwei Auflagen nebeneinander schießen die links vom Pflock stehenden auf die linke Auflage (WKO 8.4).
+
 
 60 Pfeile in 2 Durchgängen zu 30, Passe 3 Pfeile, ein Tag, 18 m oder 25 m. Cu wertet als 10 nur den kleinen Innenring (4.3.1).
 Gleichstand (4.7): mehr 10er, dann mehr 9er, dann gleichrangig.
@@ -397,6 +405,10 @@ Achtung: Die 3D-Drei-Pfeil-Wertung des DFBV hat drei Zonen und andere Werte als 
 Pflöcke: Feld Erwachsene, Junge Erwachsene, Senioren weiß, Junioren blau, Schüler schwarz. Jagd rot, blau, schwarz. Tierbild und 3D gelb, blau, schwarz. Junioren und Schüler bekommen einen Zusatzmarker in der Farbe der Erwachsenen.
 Entfernungen der Feld-, Jagd- und Tierbildrunde stehen in den Tabellen 6.7.3.1, 6.7.4.1 und 6.7.5.1 (Yards, mit Spalten Erwachsene, Junioren, Schüler). Mit `pdftotext -layout` gut lesbar.
 Gruppen mindestens 3 Teilnehmer (6.7.1.5). Bei Meisterschaften alle einer Gruppe in derselben Wettbewerbsklasse (6.3.2).
+
+### Auflagen auf der Scheibe (DFBV 6.6.5.5 und 6.7.2, gelesen am 06.12.2026)
+
+Halle: vier Auflagen je Scheibe, Vollscheibe oder Spotscheibe (6.6.5.5). Ob beide auf einer Scheibe hängen dürfen, steht dort nicht, bis zur Klärung gilt die Hälftenregel wie beim DSB (04, Entscheidungen der neunten Runde). Feld 50 cm: bei zwei Auflagen Teilnehmer 1 und 3 links, 2 und 4 rechts (6.7.2.5).
 
 ### Gleichstand (DFBV 7.1.4)
 

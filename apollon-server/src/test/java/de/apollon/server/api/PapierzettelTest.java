@@ -134,10 +134,6 @@ class PapierzettelTest {
     @Test
     void zettelregelMitEingetipptenPfeilen() throws Exception {
         long anton = t.ids.get("Anton");
-        mvc.perform(put(t.basis + "/zettel/1/1/1").contentType(MediaType.APPLICATION_JSON).content(
-                        "{\"eintraege\":[{\"teilnehmerId\":" + anton + ",\"ringe\":290,\"pfeile\":[" + pfeile(15, 15) + "]}]}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail", containsString("Am Tablet ist noch nichts erfasst")));
         mvc.perform(put(t.basis + "/eingabe/1/1").with(TABLET).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"distanz\":1,\"eintraege\":[{\"teilnehmerId\":" + anton + ",\"pfeile\":[" + pfeile(15, 15) + "]}]}"))
                 .andExpect(status().isOk());
@@ -147,6 +143,95 @@ class PapierzettelTest {
                 .andExpect(jsonPath("$.zeilen[0].zettelSumme").value(290))
                 .andExpect(jsonPath("$.zeilen[0].zettel.ringe").value(285))
                 .andExpect(jsonPath("$.zeilen[0].gleich").value(true));
+    }
+
+    // ---- 09 K4: Zettelkontrolle ohne Tablet
+
+    /** Speichert den Zettel eines Schützen am Laptop, ohne dass ein Tablet etwas geschickt hat. */
+    private org.springframework.test.web.servlet.ResultActions zettelOhneTablet(String name, int ringe, int zehner,
+                                                                               int neuner, boolean unterschrieben) throws Exception {
+        long id = t.ids.get(name);
+        String blatt = null;
+        List<Map<String, Object>> blaetter = JsonPath.read(t.json(t.basis + "/zettel"), "$.blaetter");
+        for (Map<String, Object> b : blaetter) {
+            String pfad = t.basis + "/zettel/" + b.get("startgruppe") + "/" + b.get("scheibe") + "/" + b.get("durchgang");
+            List<Integer> ids = JsonPath.read(t.json(pfad), "$.zeilen[*].teilnehmerId");
+            if (ids.contains((int) id)) blatt = pfad;
+        }
+        return mvc.perform(put(blatt).contentType(MediaType.APPLICATION_JSON).content(
+                "{\"eintraege\":[{\"teilnehmerId\":" + id + ",\"ringe\":" + ringe + ",\"zaehler1\":" + zehner
+                        + ",\"zaehler2\":" + neuner + ",\"unterschriftSchuetze\":" + unterschrieben
+                        + ",\"unterschriftSchreiber\":" + unterschrieben + "}]}"));
+    }
+
+    /** Turnier ohne jede Tablet-Eingabe: Die Übersicht zeigt alle Blätter aus dem Scheibenplan als offen. */
+    @Test
+    void ohneTabletAlleBlaetterAusDemScheibenplan() throws Exception {
+        String json = t.json(t.basis + "/zettel");
+        List<String> status = JsonPath.read(json, "$.blaetter[*].status");
+        List<Integer> schuetzen = JsonPath.read(json, "$.blaetter[*].schuetzen");
+        assertFalse(status.isEmpty());
+        assertTrue(status.stream().allMatch("OFFEN"::equals), status.toString());
+        assertEquals(6, schuetzen.stream().mapToInt(Integer::intValue).sum());
+        assertEquals(status.size(), JsonPath.<Integer>read(json, "$.offen"));
+        // Ein Blatt ohne Ergebnis lässt sich öffnen, die Zeilen haben noch keinen Status
+        mvc.perform(get(t.basis + "/zettel/1/1/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.zeilen[0].status").doesNotExist());
+    }
+
+    /** Zettel ohne Tablet mit 285, Zählern und beiden Unterschriften ergibt AMTLICH mit 285, protokolliert. */
+    @Test
+    void zettelOhneTabletWirdAmtlich() throws Exception {
+        long anton = t.ids.get("Anton");
+        zettelOhneTablet("Anton", 285, 15, 15, true)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.zeilen[?(@.teilnehmerId == " + anton + ")].status").value("AMTLICH"))
+                .andExpect(jsonPath("$.zeilen[?(@.teilnehmerId == " + anton + ")].zettel.ringe").value(285))
+                .andExpect(jsonPath("$.zeilen[?(@.teilnehmerId == " + anton + ")].ohneTablet").value(true))
+                .andExpect(jsonPath("$.zeilen[?(@.teilnehmerId == " + anton + ")].tablet").value(org.hamcrest.Matchers.contains((Object) null)))
+                .andExpect(jsonPath("$.zeilen[?(@.teilnehmerId == " + anton + ")].gleich").value(org.hamcrest.Matchers.contains((Object) null)));
+        mvc.perform(get(t.basis + "/eingabe/1/1")).andExpect(jsonPath("$.schuetzen[0].ergebnisse[0].ringe").value(285));
+        // Unplausible Werte vom Zettel werden wie jede Eingabe abgewiesen
+        zettelOhneTablet("Bert", 301, 0, 0, true).andExpect(status().isBadRequest());
+    }
+
+    /** Ohne Unterschrift bleibt der Zettel ohne Tablet ZETTEL_ERFASST, W6 lässt kein Stechen zu (wie 07 D1). */
+    @Test
+    void zettelOhneTabletOhneUnterschriftKeinStechen() throws Exception {
+        zettelOhneTablet("Anton", 290, 20, 10, false).andExpect(status().isOk());
+        zettelOhneTablet("Bert", 280, 10, 20, false);
+        zettelOhneTablet("Carl", 280, 10, 20, false);
+        zettelOhneTablet("Dora", 270, 0, 30, false);
+        zettelOhneTablet("Egon", 270, 0, 30, false);
+        zettelOhneTablet("Fritz", 270, 0, 30, false).andExpect(status().isOk());
+        String json = t.json(t.basis + "/zettel");
+        assertEquals(0, JsonPath.<Integer>read(json, "$.offen"));
+        assertTrue(JsonPath.<Integer>read(json, "$.unterschrift") > 0);
+        mvc.perform(post(t.basis + "/gleichstaende/stechen").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"klasse\":1,\"weiter\":[" + t.ids.get("Fritz") + "]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail", containsString("Noch nicht alle Ergebnisse sind amtlich")));
+    }
+
+    /** Ein später eingehender Tablet-Wert 287 ändert das amtliche Ergebnis 285 nicht, er steht nur zum Vergleich da. */
+    @Test
+    void spaeteresTabletAendertDenZettelNicht() throws Exception {
+        long anton = t.ids.get("Anton");
+        zettelOhneTablet("Anton", 285, 15, 15, true).andExpect(status().isOk());
+        int version = JsonPath.<Integer>read(t.json(t.basis + "/eingabe/1/1"), "$.schuetzen[0].ergebnisse[0].version");
+        mvc.perform(put(t.basis + "/eingabe/1/1").with(TABLET).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"distanz\":1,\"eintraege\":[{\"teilnehmerId\":" + anton + ",\"pfeile\":[" + pfeile(17, 13)
+                                + "],\"version\":" + version + "}]}"))
+                .andExpect(status().isOk());
+        mvc.perform(get(t.basis + "/eingabe/1/1")).andExpect(jsonPath("$.schuetzen[0].ergebnisse[0].ringe").value(285));
+        mvc.perform(get(t.basis + "/zettel/1/1/1"))
+                .andExpect(jsonPath("$.zeilen[?(@.teilnehmerId == " + anton + ")].status").value("AMTLICH"))
+                .andExpect(jsonPath("$.zeilen[?(@.teilnehmerId == " + anton + ")].zettel.ringe").value(285))
+                .andExpect(jsonPath("$.zeilen[?(@.teilnehmerId == " + anton + ")].tablet.ringe").value(287))
+                .andExpect(jsonPath("$.zeilen[?(@.teilnehmerId == " + anton + ")].gleich").value(false))
+                .andExpect(jsonPath("$.zeilen[?(@.teilnehmerId == " + anton + ")].ohneTablet").value(false));
+        assertEquals(1, JsonPath.<Integer>read(t.json(t.basis + "/zettel"), "$.abweichungen"));
     }
 
     /** 07 D1 Test: Ohne Unterschrift bleibt das Ergebnis ZETTEL_ERFASST und W6 lässt kein Stechen zu. */

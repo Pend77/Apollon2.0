@@ -2,6 +2,8 @@ package de.apollon.server.planung;
 
 import de.apollon.domain.model.Turniertyp;
 import de.apollon.domain.planung.Einheiten;
+import de.apollon.domain.planung.Auflagenschema;
+import de.apollon.domain.planung.Scheibenbelegung;
 import de.apollon.domain.planung.Scheibenplan;
 import de.apollon.domain.planung.Startplatz;
 import de.apollon.domain.planung.Wettkampfvorgabe;
@@ -34,19 +36,43 @@ public class ScheibenplanService {
     public record Platz(char position, long teilnehmerId, String name, String verein, String klasse, String auflage) {
     }
 
-    public record Scheibe(int nummer, String auflage, Integer entfernung, List<Platz> plaetze) {
+    /**
+     * Eine Auflage auf der Scheibe (07 K2, K3): für eine Hälfte ({@code LINKS}, {@code RECHTS}) oder die ganze Scheibe
+     * ({@code haelfte} null). {@code anzahl} ist die Zahl der aufgezogenen Auflagen, bei 40ern eine je Schütze.
+     */
+    public record Bild(String haelfte, String auflage, String kurz, String platzbedarf, List<Character> positionen,
+                       int anzahl) {
     }
 
-    public record Material(String auflage, int schuetzen, int scheiben) {
+    /** Eine aufgezogene Auflage im Schema, Kreise in cm auf der Scheibe 130 × 130 ({@code Auflagenschema}). */
+    public record Figur(String auflage, String kurz, String haelfte, String buchstaben, List<Auflagenschema.Kreis> kreise) {
+        public static Figur aus(Auflagenschema.Figur f) {
+            return new Figur(f.auflage().bezeichnung(), f.auflage().kurz(), f.haelfte() == null ? null : f.haelfte().name(),
+                    f.buchstaben(), f.kreise());
+        }
     }
 
-    /** @param startzeit Beginn der Startgruppe oder null, W3 kann ihn ändern (07 C1) */
+    /** @param hinweis z. B. „Die rechte Hälfte ist frei.“, kein Fehler */
+    public record Scheibe(int nummer, String auflage, Integer entfernung, List<Platz> plaetze, List<Bild> bilder,
+                          List<Figur> figuren, String hinweis) {
+    }
+
+    /** @param auflagen wie viele Auflagen aufgezogen werden, bei 60ern eine je Hälfte, bei 122 cm eine je Scheibe */
+    public record Material(String auflage, int schuetzen, int scheiben, int auflagen) {
+    }
+
+    /**
+     * @param startzeit  Beginn der Startgruppe oder null, W3 kann ihn ändern (07 C1)
+     * @param sortierung Warnung, wenn die Entfernungen nicht zur Schießleitung hin sortiert liegen (09 K6), sonst null.
+     *                   W3 bietet dann „Scheibenplan neu sortieren“ an.
+     */
     public record DurchgangPlan(int nummer, List<Scheibe> scheiben, List<Platz> ohnePlatz, List<Material> material,
-                                List<String> warnungen, java.time.LocalDateTime startzeit) {
+                                List<String> warnungen, java.time.LocalDateTime startzeit, String sortierung) {
     }
 
+    /** @param schiessleitung LINKS, RECHTS oder null, wenn nicht sortiert wird (09 K6) */
     public record Plan(Turniertyp typ, String scheibenwort, int proScheibeVorschlag, int maxProScheibe, int maxScheiben,
-                       List<DurchgangPlan> durchgaenge, String entfernungEinheit) {
+                       List<DurchgangPlan> durchgaenge, String entfernungEinheit, String schiessleitung) {
     }
 
     private final TurnierRepository turniere;
@@ -81,31 +107,102 @@ public class ScheibenplanService {
             for (var e : jeScheibe.entrySet()) {
                 List<Teilnehmer> belegt = e.getValue().stream().sorted(Comparator.comparing(Teilnehmer::getPosition)).toList();
                 Optional<Wettkampfvorgabe> v = Auflagen.vorgabe(belegt.get(0));
-                if (belegt.stream().map(Auflagen::einheit).distinct().count() > 1) {
-                    warnungen.add(wort(t) + " " + e.getKey() + ": Hier schießen Schützen mit unterschiedlicher Entfernung oder Auflage.");
-                }
+                List<Scheibenbelegung.Belegt> b = belegung(belegt);
+                Scheibenbelegung.pruefe(e.getKey(), b, t.runde().einheit().kurz()).ifPresent(warnungen::add);
+                List<Scheibenbelegung.Auflagenbild> bilder = Scheibenbelegung.bilder(b);
                 String auflagen = belegt.stream().map(Auflagen::kurz).filter(java.util.Objects::nonNull).distinct()
                         .collect(java.util.stream.Collectors.joining(" und "));
                 scheiben.add(new Scheibe(e.getKey(), auflagen.isEmpty() ? null : auflagen,
                         v.map(Wettkampfvorgabe::entfernungMeter).orElse(null),
-                        belegt.stream().map(x -> platz(x, x.getPosition())).toList()));
+                        belegt.stream().map(x -> platz(x, x.getPosition())).toList(),
+                        bilder.stream().map(ScheibenplanService::bild).toList(),
+                        Auflagenschema.figuren(bilder).stream().map(Figur::aus).toList(), freieHaelfte(bilder)));
                 for (Teilnehmer x : belegt) {
                     Auflagen.vorgabe(x).ifPresent(w -> {
                         material.computeIfAbsent(w.auflage().bezeichnung(), k -> new int[2])[0]++;
                         scheibenJeAuflage.computeIfAbsent(w.auflage().bezeichnung(), k -> new java.util.HashSet<>()).add(e.getKey());
                     });
                 }
+                for (var bild : bilder) material.computeIfAbsent(bild.auflage().bezeichnung(), k -> new int[2])[1] += bild.anzahl();
             }
             if (!jeScheibe.isEmpty() && ((TreeMap<Integer, ?>) jeScheibe).lastKey() > t.runde().maxScheiben()) {
                 warnungen.add("Es werden mehr als " + t.runde().maxScheiben() + " " + wort(t)
                         + "n gebraucht. Eine weitere Startgruppe wäre sinnvoll.");
             }
             dps.add(new DurchgangPlan(d, scheiben, ohne,
-                    material.entrySet().stream().map(e -> new Material(e.getKey(), e.getValue()[0], scheibenJeAuflage.get(e.getKey()).size())).toList(),
-                    warnungen, startzeit(t, d)));
+                    material.entrySet().stream().map(e -> new Material(e.getKey(), e.getValue()[0],
+                            scheibenJeAuflage.get(e.getKey()).size(), e.getValue()[1])).toList(),
+                    warnungen, startzeit(t, d), t.schiessleitung().pruefe(entfernungenVon(scheiben), t.runde().einheit().kurz())
+                            .orElse(null)));
         }
         int max = t.runde().gruppeMax();
-        return new Plan(t.getTyp(), wort(t), Math.min(4, max), max, t.runde().maxScheiben(), dps, t.runde().einheit().kurz());
+        return new Plan(t.getTyp(), wort(t), Math.min(4, max), max, t.runde().maxScheiben(), dps, t.runde().einheit().kurz(),
+                t.schiessleitung().sortiert() ? t.schiessleitung().name() : null);
+    }
+
+    private static Map<Integer, Integer> entfernungenVon(List<Scheibe> scheiben) {
+        Map<Integer, Integer> out = new TreeMap<>();
+        for (Scheibe s : scheiben) if (s.entfernung() != null) out.put(s.nummer(), s.entfernung());
+        return out;
+    }
+
+    /**
+     * „Scheibenplan neu sortieren“ (09 K6 Punkt 3): Die Scheiben der Startgruppe bekommen neue Nummern, damit die
+     * Entfernungen wieder zur Schießleitung hin sortiert liegen. Wer zusammen auf einer Scheibe schießt, bleibt
+     * zusammen. Jeder geänderte Startplatz wird protokolliert (A2).
+     */
+    public Plan sortieren(long turnierId, int startgruppe) {
+        Turnier t = turnier(turnierId);
+        if (!t.schiessleitung().sortiert()) {
+            throw new IllegalArgumentException("Für dieses Turnier ist nicht eingestellt, wo die Schießleitung steht.");
+        }
+        if (startgruppe < 1 || startgruppe > t.getDurchgaenge()) {
+            throw new IllegalArgumentException("Diese Startgruppe gibt es nicht.");
+        }
+        var vorher = protokoll.bild(turnierId);
+        Map<Integer, Integer> entfernungen = entfernungen(turnierId).getOrDefault(startgruppe, Map.of());
+        Map<Integer, Integer> neu = t.schiessleitung().neueNummern(entfernungen);
+        for (Teilnehmer x : aktive(turnierId)) {
+            if (x.getDurchgang() != startgruppe || x.startplatz() == null) continue;
+            Integer nr = neu.get(x.getScheibe());
+            if (nr != null) x.setStartplatz(new Startplatz(nr, x.getPosition()));
+        }
+        startnummernVergeben(turnierId);
+        protokoll.vergleiche(t, vorher);
+        return plan(turnierId);
+    }
+
+    /**
+     * Auflagen je Startgruppe und Scheibe als Werte des Fachkerns, für den Auflagenplan (07 K3). Leer bei Feld und 3D.
+     */
+    @Transactional(readOnly = true)
+    public List<de.apollon.domain.planung.Auflagenplan.Startgruppe> belegung(long turnierId) {
+        Turnier t = turnier(turnierId);
+        List<Teilnehmer> alle = aktive(turnierId).stream().filter(x -> x.startplatz() != null).toList();
+        List<de.apollon.domain.planung.Auflagenplan.Startgruppe> out = new ArrayList<>();
+        for (int d = 1; d <= t.getDurchgaenge(); d++) {
+            int dg = d;
+            Map<Integer, List<Teilnehmer>> jeScheibe = new TreeMap<>();
+            alle.stream().filter(x -> x.getDurchgang() == dg)
+                    .forEach(x -> jeScheibe.computeIfAbsent(x.getScheibe(), k -> new ArrayList<>()).add(x));
+            List<de.apollon.domain.planung.Auflagenplan.Scheibe> scheiben = new ArrayList<>();
+            jeScheibe.forEach((nr, belegt) -> scheiben.add(new de.apollon.domain.planung.Auflagenplan.Scheibe(nr,
+                    Scheibenbelegung.bilder(belegung(belegt)))));
+            out.add(new de.apollon.domain.planung.Auflagenplan.Startgruppe(d, scheiben));
+        }
+        return out;
+    }
+
+    /** Entfernung einer belegten Scheibe, null bei Feld und 3D oder wenn sie leer ist. */
+    @Transactional(readOnly = true)
+    public Map<Integer, Map<Integer, Integer>> entfernungen(long turnierId) {
+        Map<Integer, Map<Integer, Integer>> out = new TreeMap<>();
+        for (Teilnehmer x : aktive(turnierId)) {
+            if (x.startplatz() == null) continue;
+            Auflagen.vorgabe(x).ifPresent(v -> out.computeIfAbsent(x.getDurchgang(), k -> new TreeMap<>())
+                    .putIfAbsent(x.getScheibe(), v.entfernungMeter()));
+        }
+        return out;
     }
 
     /**
@@ -137,18 +234,18 @@ public class ScheibenplanService {
                     .toList();
             if (verteilung == Verteilung.NUR_NEUE) {
                 List<Scheibenplan.Belegung> vorhanden = imDurchgang.stream().filter(x -> x.startplatz() != null)
-                        .map(x -> new Scheibenplan.Belegung(x.startplatz(), Auflagen.einheit(x))).toList();
+                        .map(x -> new Scheibenplan.Belegung(x.startplatz(), Auflagen.einheit(x), belag(x))).toList();
                 List<Teilnehmer> neue = imDurchgang.stream().filter(x -> x.startplatz() == null).toList();
                 Map<String, Startplatz> plaetze = Scheibenplan.ergaenze(neue.stream().map(x -> new Scheibenplan.Schuetze(
-                        String.valueOf(x.getId()), x.getSchuetze().vereinsname(), Auflagen.einheit(x))).toList(), vorhanden, proScheibe);
+                        String.valueOf(x.getId()), x.getSchuetze().vereinsname(), Auflagen.einheit(x), belag(x))).toList(), vorhanden, proScheibe);
                 neue.forEach(x -> x.setStartplatz(plaetze.get(String.valueOf(x.getId()))));
                 continue;
             }
             List<Scheibenplan.Schuetze> liste = imDurchgang.stream().map(x -> new Scheibenplan.Schuetze(
-                    String.valueOf(x.getId()), x.getSchuetze().vereinsname(), Auflagen.einheit(x))).toList();
+                    String.valueOf(x.getId()), x.getSchuetze().vereinsname(), Auflagen.einheit(x), belag(x))).toList();
             Scheibenplan.Plan p = Scheibenplan.erstelle(liste, proScheibe, 1,
                     verteilung == Verteilung.MELDEREIHENFOLGE ? Scheibenplan.Verteilung.MELDEREIHENFOLGE
-                            : Scheibenplan.Verteilung.AUSLOSEN_VEREINE_TRENNEN, zufall);
+                            : Scheibenplan.Verteilung.AUSLOSEN_VEREINE_TRENNEN, zufall, t.schiessleitung());
             for (Teilnehmer x : imDurchgang) x.setStartplatz(p.plaetze().get(String.valueOf(x.getId())));
         }
         startnummernVergeben(turnierId);
@@ -176,16 +273,67 @@ public class ScheibenplanService {
         Einheiten.pruefePosition(t.runde().gruppeMax(), pos);
         Startplatz ziel = new Startplatz(scheibe, pos);
         Startplatz alt = x.startplatz();
-        aktive(turnierId).stream()
+        Optional<Teilnehmer> getauscht = aktive(turnierId).stream()
                 .filter(o -> !o.getId().equals(x.getId()) && o.getDurchgang() == x.getDurchgang() && ziel.equals(o.startplatz()))
-                .findFirst()
-                .ifPresent(o -> {
-                    if (alt == null) o.startplatzLoeschen();
-                    else o.setStartplatz(alt);
-                });
+                .findFirst();
+        pruefeUmsetzen(t, x, ziel, getauscht.orElse(null), alt);
+        getauscht.ifPresent(o -> {
+            if (alt == null) o.startplatzLoeschen();
+            else o.setStartplatz(alt);
+        });
         x.setStartplatz(ziel);
         startnummernVergeben(turnierId);
         return plan(turnierId);
+    }
+
+    /**
+     * Prüft vor dem Umsetzen die Zielscheibe und bei einem Tausch auch die alte Scheibe mit
+     * {@link Scheibenbelegung#pruefe} (07 K2). Wer eine ungültige Scheibe verlässt, ohne zu tauschen, wird nicht
+     * aufgehalten, so lässt sich ein alter Plan reparieren.
+     */
+    private void pruefeUmsetzen(Turnier t, Teilnehmer x, Startplatz ziel, Teilnehmer getauscht, Startplatz alt) {
+        List<Teilnehmer> imDurchgang = aktive(t.getId()).stream()
+                .filter(o -> o.getDurchgang() == x.getDurchgang() && o.startplatz() != null).toList();
+        java.util.Set<Integer> betroffen = new java.util.TreeSet<>();
+        betroffen.add(ziel.scheibe());
+        if (getauscht != null && alt != null) betroffen.add(alt.scheibe());
+        for (int nr : betroffen) {
+            List<Scheibenbelegung.Belegt> nachher = new ArrayList<>();
+            for (Teilnehmer o : imDurchgang) {
+                if (o == x || o == getauscht) continue;
+                if (o.getScheibe() == nr) nachher.add(new Scheibenbelegung.Belegt(o.getPosition(), belag(o)));
+            }
+            if (ziel.scheibe() == nr) nachher.add(new Scheibenbelegung.Belegt(ziel.position(), belag(x)));
+            if (getauscht != null && alt != null && alt.scheibe() == nr) {
+                nachher.add(new Scheibenbelegung.Belegt(alt.position(), belag(getauscht)));
+            }
+            Optional<String> fehler = Scheibenbelegung.pruefe(nr, nachher, t.runde().einheit().kurz());
+            if (fehler.isPresent()) throw new IllegalArgumentException(fehler.get());
+        }
+    }
+
+    private static List<Scheibenbelegung.Belegt> belegung(List<Teilnehmer> belegt) {
+        return belegt.stream().map(x -> new Scheibenbelegung.Belegt(x.getPosition(), belag(x))).toList();
+    }
+
+    /** Entfernung und Auflage, null bei Feld und 3D. */
+    private static Scheibenbelegung.Belag belag(Teilnehmer x) {
+        return Auflagen.vorgabe(x).map(Scheibenbelegung.Belag::aus).orElse(null);
+    }
+
+    private static Bild bild(Scheibenbelegung.Auflagenbild b) {
+        return new Bild(b.haelfte() == null ? null : b.haelfte().name(), b.auflage().bezeichnung(), b.auflage().kurz(),
+                b.platzbedarf().name(), b.positionen(), b.anzahl());
+    }
+
+    /** Hinweis, wenn eine Hälfte leer bleibt (09 K1 Punkt 3). Bei einer Auflage für alle gibt es keine Hälften. */
+    private static String freieHaelfte(List<Scheibenbelegung.Auflagenbild> bilder) {
+        if (bilder.isEmpty() || bilder.get(0).haelfte() == null) return null;
+        boolean links = bilder.stream().anyMatch(b -> b.haelfte() == Scheibenbelegung.Haelfte.LINKS);
+        boolean rechts = bilder.stream().anyMatch(b -> b.haelfte() == Scheibenbelegung.Haelfte.RECHTS);
+        if (!links) return "Die linke Hälfte ist frei.";
+        if (!rechts) return "Die rechte Hälfte ist frei.";
+        return null;
     }
 
     /** Startnummern laufen über alle Durchgänge in der Reihenfolge der Startplätze. */

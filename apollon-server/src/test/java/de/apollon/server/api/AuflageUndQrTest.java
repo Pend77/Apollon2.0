@@ -65,13 +65,19 @@ class AuflageUndQrTest {
 
         String plan = mvc.perform(post(basis + "/scheibenplan/erstellen").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"proScheibe\":4,\"verteilung\":\"MELDEREIHENFOLGE\"}"))
-                .andExpect(jsonPath("$.durchgaenge[0].scheiben.length()").value(2))
+                // 07 K1: links 2 × 40er für A und C, rechts 2 × Spot für B und D, eine Scheibe statt zwei
+                .andExpect(jsonPath("$.durchgaenge[0].scheiben.length()").value(1))
+                .andExpect(jsonPath("$.durchgaenge[0].scheiben[0].bilder.length()").value(2))
+                .andExpect(jsonPath("$.durchgaenge[0].scheiben[0].bilder[0].haelfte").value("LINKS"))
+                .andExpect(jsonPath("$.durchgaenge[0].scheiben[0].bilder[0].kurz").value("40er"))
+                .andExpect(jsonPath("$.durchgaenge[0].scheiben[0].bilder[1].positionen", containsInAnyOrder("B", "D")))
                 .andExpect(jsonPath("$.durchgaenge[0].material.length()").value(2))
+                .andExpect(jsonPath("$.durchgaenge[0].material[0].auflagen").value(2))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         List<String> auflagen = JsonPath.read(plan, "$.durchgaenge[0].scheiben[*].auflage");
-        org.junit.jupiter.api.Assertions.assertEquals(List.of("40er", "Spot"), auflagen);
+        org.junit.jupiter.api.Assertions.assertEquals(List.of("40er und Spot"), auflagen);
 
-        // Umentscheiden: der Platz wird frei, weil 40er und Spot sich keine Scheibe teilen
+        // Umentscheiden: Wer die Auflage wechselt, verliert seinen Platz
         mvc.perform(put(basis + "/teilnehmer/" + d).contentType(MediaType.APPLICATION_JSON).content("{\"auflage\":\"CM40\"}"))
                 .andExpect(jsonPath("$.auflage").value("40er"))
                 .andExpect(jsonPath("$.startplatz").isEmpty());
@@ -81,6 +87,77 @@ class AuflageUndQrTest {
                 .andExpect(jsonPath("$.teilnehmer[0].entfernung").value(18))
                 .andExpect(jsonPath("$.dokumente[*].schluessel", hasItem("AUFLAGENPLAN")))
                 .andExpect(jsonPath("$.dokumente[*].schluessel", hasItem("QRCODES")));
+    }
+
+    /** 07 K2: Umsetzen von Hand prüft die Hälften (04 Nr. 56, links A und C, rechts B und D). */
+    @Test
+    void umsetzenPrueftDieHaelften() throws Exception {
+        long p1 = melden("P", "RECURVE", null);
+        melden("Q", "RECURVE", null);
+        long s = melden("S", "RECURVE", "DREIFACH_VERTIKAL");
+        String plan = mvc.perform(post(basis + "/scheibenplan/erstellen").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"proScheibe\":4,\"verteilung\":\"MELDEREIHENFOLGE\"}"))
+                .andExpect(jsonPath("$.durchgaenge[0].scheiben.length()").value(1))
+                .andExpect(jsonPath("$.durchgaenge[0].scheiben[0].hinweis").isEmpty())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        List<String> plaetze = JsonPath.read(plan, "$.durchgaenge[0].scheiben[0].plaetze[*].position");
+        org.junit.jupiter.api.Assertions.assertEquals(List.of("A", "B", "C"), plaetze);
+
+        // Spot auf C, der 40er von C käme dafür auf B: links 40er und Spot gemischt
+        mvc.perform(post(basis + "/scheibenplan/setzen").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"teilnehmerId\":" + s + ",\"scheibe\":1,\"position\":\"C\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Auf der linken Hälfte von Scheibe 1 schießt A auf die 40er, "
+                        + "C auf den Spot. A und C brauchen dieselbe Auflage."));
+
+        // Auf D der rechten Hälfte neben dem Spot ist Platz
+        mvc.perform(post(basis + "/scheibenplan/setzen").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"teilnehmerId\":" + s + ",\"scheibe\":1,\"position\":\"D\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.durchgaenge[0].warnungen.length()").value(0));
+
+        // Ein 40er auf eine freie Scheibe: Hinweis auf die freie rechte Hälfte, kein Fehler
+        mvc.perform(post(basis + "/scheibenplan/setzen").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"teilnehmerId\":" + p1 + ",\"scheibe\":2,\"position\":\"A\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.durchgaenge[0].scheiben[1].hinweis").value("Die rechte Hälfte ist frei."));
+    }
+
+    /** 07 K3: Auflagenplan mit Bedarf, Schema und als PDF für eine Startgruppe mit gemischter Belegung. */
+    @Test
+    void auflagenplanMitBedarfUndPdf() throws Exception {
+        for (String n : List.of("P", "Q", "R", "T")) melden(n, "RECURVE", null);
+        melden("S", "RECURVE", "DREIFACH_VERTIKAL");
+        melden("U", "RECURVE", "DREIFACH_VERTIKAL");
+        mvc.perform(post(basis + "/scheibenplan/erstellen").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"proScheibe\":4,\"verteilung\":\"MELDEREIHENFOLGE\"}"))
+                .andExpect(jsonPath("$.durchgaenge[0].scheiben.length()").value(2));
+
+        mvc.perform(get(basis + "/auflagenplan"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bedarf.length()").value(2))
+                .andExpect(jsonPath("$.bedarf[0].kurz").value("40er"))
+                .andExpect(jsonPath("$.bedarf[0].jeStartgruppe[0]").value(4))
+                .andExpect(jsonPath("$.bedarf[0].hoechstens").value(4))
+                .andExpect(jsonPath("$.bedarf[1].kurz").value("Spot"))
+                .andExpect(jsonPath("$.bedarf[1].hoechstens").value(2))
+                // ohne Partner gleichmäßig: A links, B rechts (WA Book 3 11.1.2)
+                .andExpect(jsonPath("$.startgruppen[0].scheiben[1].auflagen[1]").value("rechts: 1 × Spot (B)"))
+                .andExpect(jsonPath("$.startgruppen[0].scheiben[1].figuren.length()").value(2))
+                .andExpect(jsonPath("$.startgruppen[0].scheiben[0].entfernung").value(18));
+
+        byte[] pdf = mvc.perform(get(basis + "/pdf/AUFLAGENPLAN"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andReturn().getResponse().getContentAsByteArray();
+        var reader = new org.openpdf.text.pdf.PdfReader(pdf);
+        String text = new org.openpdf.text.pdf.parser.PdfTextExtractor(reader).getTextFromPage(1);
+        org.junit.jupiter.api.Assertions.assertTrue(text.contains("Auflagenplan für die Helfer"), text);
+        org.junit.jupiter.api.Assertions.assertTrue(text.contains("Wie viele Auflagen werden gebraucht?"), text);
+        org.junit.jupiter.api.Assertions.assertTrue(text.contains("Scheibe 2, 18 m"), text);
+        org.junit.jupiter.api.Assertions.assertTrue(text.contains("rechts: 1 × Spot (B)"), text);
+        // Halle mit Vorschlag LINKS (09 K6, 04 Nr. 60)
+        org.junit.jupiter.api.Assertions.assertTrue(text.contains("Schießleitung bei Scheibe 1, größte Entfernung"), text);
     }
 
     @Test

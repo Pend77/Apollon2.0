@@ -124,7 +124,7 @@ public class AenderungService {
         String grund = k.grund() != null ? k.grund() : hinweis;
         aenderungen.save(new Aenderung(t.getId(), jetzt, k.geraet(), art, objektId, kurz(betrifft, 200), kurz(feld, 100),
                 kurz(alt, 1000), kurz(neu, 1000), kurz(grund, 1000), vorgaenger));
-        if (t.getAbgeschlossenAm() != null && art != Aenderungsart.ABSCHLUSS) t.geaendertNachAbschluss(jetzt);
+        if (t.getAbgeschlossenAm() != null && art != Aenderungsart.ABSCHLUSS && art != Aenderungsart.REKORD) t.geaendertNachAbschluss(jetzt);
     }
 
     // ---- Vorher-Nachher für Teilnehmer und Mannschaften

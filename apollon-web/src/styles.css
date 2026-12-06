@@ -192,6 +192,9 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
 .knopf.klein { min-height: 40px; padding: 0 0.8rem; font-size: 0.9rem; }
 .knopf.datei { position: relative; overflow: hidden; align-self: flex-start; }
 .knopf.datei input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+/* Ausgegrauter Dateiknopf, z. B. KI ohne Internet (07 I1) */
+.knopf.datei.aus { opacity: 0.5; }
+.knopf.datei input:disabled { cursor: not-allowed; }
 .hinweis.warnung { background: #fff4d6; color: #6b4e00; }
 .hinweis.erfolg { background: #e3f3e6; color: #1d5e2b; }
 .hinweistext { color: #8a5a00; font-size: 0.85rem; }
@@ -236,20 +239,37 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
 .mannschaftsliste { list-style: none; padding: 0; }
 .mannschaftsliste li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.6rem 0; border-bottom: 1px solid var(--farbe-grund); }
 
-.dialog-hintergrund { position: fixed; inset: 0; background: rgba(20, 28, 40, 0.45); z-index: 10; }
+/* Der Dialog liegt immer über dem Hintergrund. Steht er neben dem Hintergrund (Zettel, W2, W7), braucht er einen höheren
+   z-index als der Hintergrund weiter unten (100). Sonst deckt der Hintergrund ihn grau ab und nimmt jeden Klick (09 K4). */
+.dialog-hintergrund { position: fixed; inset: 0; background: rgba(20, 28, 40, 0.45); z-index: 100; }
 .dialog {
-  position: fixed; z-index: 11; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  position: fixed; z-index: 101; left: 50%; top: 50%; transform: translate(-50%, -50%);
   width: min(560px, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow-y: auto;
   background: var(--farbe-flaeche); border-radius: var(--radius); padding: 1.5rem; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
 }
 
 /* ---- Wizard 3 Scheibenplan ---- */
 .auswahlknoepfe.gross button { min-width: 72px; min-height: 64px; font-size: 1.4rem; }
+/* Seite der Schießleitung über der Scheibenreihe (09 K6): links bei Scheibe 1 oder rechts bei der letzten */
+.schiessleitung { font-weight: 700; margin: 0.75rem 0 0; }
+.schiessleitung.rechts { text-align: right; }
 .scheibenraster { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.75rem; margin: 1rem 0; }
 .scheibe { background: var(--farbe-flaeche); border: 1px solid var(--farbe-rand); border-radius: var(--radius); padding: 0.5rem; display: flex; flex-direction: column; gap: 0.35rem; }
 .scheibe.neu { border-style: dashed; }
 .scheibe-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; padding: 0 0.25rem; }
 .scheibe-kopf strong { font-size: 1.2rem; }
+
+/* Schema der Auflagen auf einer Scheibe (07 K2, K3). Strohscheibe hell, Auflagen weiß mit goldener Mitte. */
+.auflagen-schema { display: block; width: 100%; max-width: 16rem; }
+.auflagen-schema.kompakt { max-width: 5.5rem; }
+.auflagen-schema svg { display: block; width: 100%; height: auto; }
+.auflagen-schema .scheibe-flaeche { fill: #efe6cf; stroke: var(--farbe-leise); stroke-width: 1; }
+.auflagen-schema .trennlinie { stroke: var(--farbe-leise); stroke-width: 0.8; stroke-dasharray: 3 2; }
+.auflagen-schema .ring { fill: #ffffff; stroke: var(--farbe-text); stroke-width: 0.8; }
+.auflagen-schema .gold { fill: #f2c400; }
+.auflagen-schema .buchstabe { fill: var(--farbe-text); font-weight: 700; text-anchor: middle; dominant-baseline: central;
+  paint-order: stroke; stroke: #ffffff; stroke-width: 3px; }
+.scheibe-schema { display: flex; gap: 0.5rem; align-items: center; padding: 0 0.25rem; }
 .platz {
   display: flex; align-items: center; gap: 0.6rem; min-height: 52px; width: 100%; text-align: left; font: inherit; color: inherit;
   background: var(--farbe-grund); border: 2px solid transparent; border-radius: 8px; padding: 0.25rem 0.5rem; cursor: pointer;
@@ -328,6 +348,7 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
 .monitor-klasse td.name span { display: block; font-size: 0.9rem; color: #a9b6c9; }
 .monitor-klasse td.zahl { text-align: right; font-variant-numeric: tabular-nums; color: #a9b6c9; white-space: nowrap; }
 .monitor-klasse td.summe { color: #fff; font-weight: 700; }
+.monitor-klasse .rekord-kuerzel { color: #ffd166; margin-left: 0.4rem; }
 .monitor-klasse tr.offen td.summe { color: #a9b6c9; }
 .monitor-fehler { font-size: 1.5rem; }
 .monitor-kopf h1 small { display: block; font-size: 1.2rem; font-weight: 400; color: #a9b6c9; }
@@ -338,7 +359,8 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
 .monitor-vorlauf th { text-align: left; color: #8fc1ff; font-weight: 600; padding: 0.3rem 0.5rem; border-bottom: 2px solid #33445e;  position: sticky; top: 0; background: #0f1a2b; }
 .monitor-vorlauf td { padding: 0.3rem 0.5rem; border-bottom: 1px solid #22324a; }
 .monitor-vorlauf .zahl { text-align: right; font-variant-numeric: tabular-nums; }
-.monitor-vorlauf td.platz { font-weight: 700; color: #fff; }
+/* Nicht der Platz-Kasten aus W3: sonst stand die Scheibe weiß auf weiß (seit C1, gefunden bei 09 K6) */
+.monitor-vorlauf td.platz { display: table-cell; min-height: 0; width: auto; background: none; border: 0; border-bottom: 1px solid #22324a; border-radius: 0; cursor: default; text-align: right; font-weight: 700; color: #fff; }
 .janein.startzeit { flex-wrap: wrap; gap: 0.75rem; align-items: center; }
 .monitor-klasse td.wechsel { width: 2.6rem; padding-left: 0; padding-right: 0; }
 /* Laufleiste (07 C4): läuft von rechts nach links, steht unten fest */
@@ -492,6 +514,17 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
 /* Schießzettel im Querformat: eigene Seitenvorlage für die ganze Druckseite, die übrigen Listen bleiben hochkant */
 @page quer { size: A4 landscape; margin: 8mm; }
 .dok-schiesszettel { max-width: 297mm; page: quer; }
+/* Auflagenplan quer, vier Scheiben je Zeile, aus einem Meter lesbar (07 K3) */
+.dok-auflagenplan { max-width: 297mm; page: quer; }
+.auflagen-raster { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; }
+.auflagen-karte { border: 1px solid #888; border-radius: 2mm; padding: 3mm; display: flex; flex-direction: column; gap: 1mm;
+  break-inside: avoid; font-size: 11pt; }
+.auflagen-karte .gross { font-size: 16pt; }
+.auflagen-karte .auflagen-schema { max-width: 48mm; align-self: center; }
+.auflagen-karte.umbau { border-width: 2px; border-color: #000; }
+.auflagen-karte .umbau-text { font-weight: 700; }
+.umbau-liste { font-size: 12pt; }
+.drucktabelle.bedarf caption { text-align: left; font-weight: 700; font-size: 12pt; padding-bottom: 2mm; }
 .dok-schiesszettel .zettelblatt { gap: 2mm; padding: 3mm 4mm; }
 .dok-schiesszettel .zettelblatt .zetteltabelle th,
 .dok-schiesszettel .zettelblatt .zetteltabelle td { height: calc(92mm / var(--zeilen)); }
@@ -547,7 +580,7 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
 .zettelkachel.status-unterschrift { background: #fff4d6; border-color: var(--ampel-gelb); }
 .zettelkachel.status-beanstandet { background: var(--farbe-fehler-hell); border-color: var(--farbe-fehler); }
 .zettelkachel.gewaehlt { box-shadow: 0 0 0 3px var(--farbe-haupt); }
-.dialog.breit { width: min(760px, calc(100vw - 2rem)); }
+.dialog.breit { width: min(760px, calc(100vw - 2rem)); max-width: none; }
 .vergleich { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: center; }
 .vergleich .stimmt { color: var(--ampel-gruen); font-weight: 700; }
 .unterschriften { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; margin-top: 0.4rem; }
@@ -705,3 +738,45 @@ select.klein { min-height: 40px; width: auto; font-size: 0.85rem; }
 .karte.innen { margin-top: 1rem; border: 1px solid var(--farbe-rand); box-shadow: none; }
 .karte.innen .zeile { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
 small.fehler { color: var(--farbe-fehler, #b42318); }
+
+/* Stammdaten „Rekorde“ (07 F1) */
+.rekorde .zeile { flex-wrap: wrap; align-items: flex-end; }
+.rekorde .zeile input { max-width: 220px; }
+.rekorde .zeile input.schmal { max-width: 90px; }
+.rekorde > .knopfreihe { margin: 1rem 0; }
+.rekordliste tr.abgeloest td { color: var(--farbe-leise); }
+.rekordliste td.knoepfe { white-space: nowrap; text-align: right; }
+
+/* W1 Schritt 4: Welche Rekorde zählen hier? (07 F2) */
+.rekordebenen { margin: 0.5rem 0 1rem; }
+.vorlage-wahl { border: 1px solid var(--farbe-rand, #d0d7e2); border-radius: 8px; padding: 0.75rem 1rem; margin: 0 0 1.25rem; display: grid; gap: 0.6rem; }
+.vorlage-wahl label { display: grid; gap: 0.25rem; }
+.vorlage-wahl select { max-width: 100%; }
+.vorjahr-liste td:first-child { width: 2rem; }
+.rekordebene { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem 1.25rem; padding: 0.25rem 0; }
+.rekordebene .feld input { max-width: 240px; }
+/* Rekord in Listen und auf dem Monitor */
+.rekord-kuerzel { font-weight: 700; color: var(--farbe-haupt); white-space: nowrap; }
+
+/* Zettelerfassung nur mit Tastatur (09 K5): eine Zeile wie eine Tabelle, feste Breiten, damit die Felder untereinander stehen */
+.dialog.zettel-dialog { width: min(980px, calc(100vw - 2rem)); max-width: none; }
+.zettel-legende { font-size: 0.9rem; }
+.zettel-tabelle { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.zettel-tabelle th { text-align: left; font-size: 0.85rem; font-weight: 600; padding: 0.25rem 0.4rem; }
+.zettel-tabelle td { padding: 0.3rem 0.4rem; vertical-align: middle; }
+.zettel-tabelle tr.zettel-zeile td { border-top: 1px solid var(--farbe-rand); }
+.zettel-tabelle tr.zettel-zeile.fehlerhaft td { background: var(--farbe-fehler-hell); }
+.zettel-tabelle .sp-pos { width: 2.5rem; }
+.zettel-tabelle .sp-name { width: auto; }
+.zettel-tabelle .sp-klasse { width: 11rem; font-size: 0.9rem; }
+.zettel-tabelle .sp-zahl { width: 5.5rem; }
+.zettel-tabelle .sp-unterschrift { width: 10rem; }
+.zettel-tabelle .sp-name .zettel-status { margin-left: 0.4rem; }
+.zettel-tabelle input.zettelfeld { width: 100%; min-height: 40px; font-size: 1.1rem; text-align: right; padding: 0.2rem 0.4rem; }
+.zettel-tabelle input.unterschrift-feld { width: 2.6rem; text-align: center; text-transform: uppercase; }
+.zettel-tabelle .unterschrift-text { margin-left: 0.4rem; font-size: 0.8rem; }
+.zettel-tabelle input.unplausibel { border-color: var(--farbe-fehler); background: var(--farbe-fehler-hell); outline-color: var(--farbe-fehler); }
+.zettel-tabelle tr.zettel-zusatz td { padding-top: 0; font-size: 0.9rem; }
+.zettel-tabelle .zettelpfeile { display: flex; flex-direction: column; gap: 0.25rem; margin: 0.25rem 0; }
+.zettel-tabelle .zettelpfeile input { width: 100%; }
+.zettel-tabelle .eingabe-meldung { margin: 0.1rem 0; }

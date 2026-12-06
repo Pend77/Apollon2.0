@@ -51,4 +51,10 @@ class ScheibenplanController {
     Plan setzen(@PathVariable long turnierId, @RequestBody SetzAnfrage a) {
         return service.setzen(turnierId, a.teilnehmerId(), a.scheibe(), a.position());
     }
+
+    /** „Scheibenplan neu sortieren“ (09 K6): die Scheiben einer Startgruppe zur Schießleitung hin neu nummerieren. */
+    @PostMapping("/startgruppe/{startgruppe}/sortieren")
+    Plan sortieren(@PathVariable long turnierId, @PathVariable int startgruppe) {
+        return service.sortieren(turnierId, startgruppe);
+    }
 }

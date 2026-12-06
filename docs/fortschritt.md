@@ -345,7 +345,7 @@ Offen:
 
 Stand: erledigt.
 
-Annahmen aus dem Plan vom 05.12.2026. Der Anwender hat sie noch nicht bestätigt, bitte prüfen:
+Annahmen aus dem Plan vom 05.12.2026. Vom Anwender am 05.12.2026 alle bestätigt (04 Nr. 54):
 1. Der Status eines Matches wird gerechnet, nicht gespeichert (`finale.Matchstatus`). Gespeichert sind nur die Fakten: Zettel erfasst, drei Unterschriften, beanstandet. Das weicht von D3 Server Punkt 1 ab, der eine Spalte `status` nennt.
 2. Alte entschiedene Matches sind amtlich, die Unterschriften gelten als gegeben (Vermerk im Protokoll), wie bei D1.
 3. Auf dem Finalzettel werden nur die Pfeile abgetippt, Satzsummen und Sieger rechnet der Fachkern. Die Summe auf dem Zettel wird nicht erfasst, eine `Zettelregel` je Satz gibt es deshalb nicht.
@@ -414,7 +414,7 @@ Offen:
 
 Entscheidungen in `04_Offene_Fragen.md` Nr. 41 bis 47 (05.12.2026). Wichtigste Abweichung von 07 E1: Qualifiziert wird nur nach Ringen, nicht nach Plätzen. Die Limitzahl rechnet die höhere Meisterschaft aus ihren Scheiben, deshalb gibt es zusätzlich den Limitrechner.
 
-Stand: Code fertig, Bau und Tests noch offen. In dieser Sitzung standen weder Java 21 noch Maven zur Verfügung. Geprüft sind der Fachkern (kompiliert, die neuen Tests laufen mit einer Ersatz-JUnit grün) und die Oberfläche (Angular-Compiler und `tsc` für die Tests ohne Fehler). Der Server ist nicht kompiliert. Bitte `mvnw clean verify` laufen lassen (04 Nr. 47).
+Stand 05.12.2026: erledigt und committet („Weitermeldungen von Meisterschaften“). `mvnw clean verify` ist grün. Dafür waren zwei Korrekturen nötig: Kommentar und Annotation von `ErgebnisService.csv` standen über der neuen Methode `meldedatei`, und die Testergebnisse in `WeitermeldungTest` waren mit 30 Pfeilen nicht möglich (Ringe und Zähler passten nicht zusammen).
 
 ## E1: Weitermeldung gewünscht oder nicht
 
@@ -455,9 +455,294 @@ Annahmen:
 - `GET /api/turnier/{id}/meldung.csv`: alle, die weitergehen, mit Vorleistung, Weitermeldung und Stand. Die höhere Meisterschaft liest sie in W2 wie eine Teilnehmerliste ein, die Ringe werden Vorleistung. Damit ist der erste Schritt der Meldekette (04 Nr. 3) gemacht.
 
 Offen nach Phase E:
-- Bau und alle Tests auf dem Rechner des Anwenders.
 - Der alte CSV-Export (Apollon-Spalten) bleibt unverändert, die Weitermeldung steht nur in der neuen Meldedatei.
 - Zusammenführen mehrerer unterer Meisterschaften geht über mehrfachen Import in W2. Eine eigene Ansicht der Meldekette (Nr. 3) fehlt noch.
 - Klassenmodell der nächsten Meisterschaft (Funktionslandkarte 18.2) nicht gebaut (Nr. 44).
 - Vorleistung lässt sich in W2 ändern, aber nicht leeren.
 - Die Limitzahlen in W8 werden nicht protokolliert.
+
+# Phase F: Rekorde
+
+Stand 05.12.2026: F1 bis F3 erledigt und einzeln committet. `mvnw clean verify` ist grün (Fachkern 231, Server 147, Oberfläche 65 Tests).
+
+## F1: Rekorde pflegen
+
+Stand 05.12.2026: erledigt. Fachkern 222, Server 143, Oberfläche 62 Tests grün. Im Browser nur der Aufruf der Seite und ein Rekord über die API mit dem gebauten JAR geprüft, nicht durchgeklickt.
+
+- Fachkern `domain/rekord`: `Rekordebene` (Verein, Kreis, Bezirk, Land, Deutschland, Welt mit Kürzel VR bis WR), `Rekord` als Werttyp, `Rekordbestand` (welcher gilt, welcher abgelöst ist), `Rekordliste` (Einlesen aus einer Tabelle). Test `RekordbestandTest` (6).
+- V33 erweitert `rekord` um Regelwerk, Runde, Zahl der Durchgänge, Bogenklasse, Altersgruppe, Geschlecht, Ebene, Gebiet, Verein des Inhabers, Ort, gültig ab, abgelöst durch und Zeitpunkt der Erfassung.
+- Server `rekord/RekordService` mit JdbcTemplate, `api/RekordController` unter `/api/rekorde` (Liste mit Filter, Auswahllisten, Anlegen, Ändern, Löschen, Vorschau, Übernehmen). Server-Test `RekordTest` (5).
+- Regel für die Ablösung (`Rekordbestand`): Rekorde mit gleichem Regelwerk, gleicher Runde, Zahl der Durchgänge, Klasse, Einzel oder Mannschaft, Ebene und Gebiet bilden eine Kette nach „gilt ab“ (sonst Wettkampftag), bei gleichem Tag nach Ringen. Jeder wird vom nächsten abgelöst und bleibt sichtbar („abgelöst am 21.01.2024 von Max Muster (581)“). Gleicher Tag und gleiche Ringe sind gemeinsame Halter (WA Book 2, Art. 5). Wird ein Rekord gelöscht, gilt sein Vorgänger wieder. Ob ein Ergebnis überhaupt ein Rekord ist, prüft erst F2.
+- Gebiet: Pflicht bei Kreis, Bezirk und Land. Beim Verein steht dort der Verein, bei Deutschland und Welt fällt es weg. Verglichen wird ohne Groß- und Kleinschreibung und Leerzeichen.
+- Einlesen (`Rekordliste`): CSV und Excel über `datei/Tabellendatei` aus E2. Spalten an der Kopfzeile erkannt oder von Hand gewählt. Die Klasse steht in einer Spalte („Recurve Herren“, „Damen Blankbogen“, „Compound Damen Mannschaft“) oder in Bogen, Altersklasse und Geschlecht. Regelwerk, Ebene, Gebiet, Runde und Durchgänge gibt das Büro für die ganze Datei vor, eine Spalte der Datei geht vor. Steht nur das Jahr da, gilt der 1. Januar. Die Vorschau zeigt je Zeile den gelesenen Rekord, Fehler, „steht schon im Stamm“ und den bisher geltenden Rekord. Übernommen wird nur, was angehakt ist, Doppelte werden übersprungen.
+- Oberfläche: Seite `/rekorde` (nur am Laptop, erst bei Bedarf geladen, damit das Startbündel nicht wächst), Link „Rekorde“ unter „Stammdaten“ auf der Startseite. Filter nach Ebene, Gebiet, Regelwerk, Runde, Bogen, Altersklasse und Geschlecht, Haken „Auch abgelöste Rekorde zeigen?“. Eintragen und Ändern mit Fragen, Löschen mit Rückfrage. „PDF einlesen“ ist ausgegraut (Phase I). Logik in `stamm/rekorde-logik.ts`, Test `rekorde-logik.spec.ts` (4).
+
+Annahmen:
+- Ein Rekord gilt für eine Zahl von Durchgängen (`distanzen`, z. B. 2 für 60 Pfeile Halle), leer heißt für jede Zahl. Das steht nicht in 07 F1, ohne das würde F2 einen Rekord über 30 Pfeile mit einem über 60 Pfeile vergleichen.
+- `datum` ist der Wettkampftag, `gueltig_ab` nur, wenn ein Rekord erst später anerkannt wurde.
+- Alte Spalten `turniertyp` und `spo_ziffer` bleiben für den Import aus der .mdb und dürfen jetzt leer sein. Zeilen ohne Regelwerk zeigt die Seite nicht.
+
+Offen:
+- Import aus der alten .mdb (Punkt 5) kommt mit dem Jackcess-Import.
+- PDF-Rekordlisten über die KI (Phase I).
+- Änderungen an Rekorden im Stamm werden nicht protokolliert. Das Änderungsprotokoll (A2) gehört zu einem Turnier, die Übernahme aus einem Turnier protokolliert F3.
+- Seite nicht im Browser durchgeklickt.
+
+## F2: Rekorde automatisch markieren
+
+Stand 05.12.2026: erledigt. Fachkern 229, Server 146, Oberfläche 63 Tests grün. Mit dem gebauten JAR nicht im Browser durchgeklickt.
+
+- Regelwerk: `Regelwerksdefinition.rekordMoeglich(runde, ebene des Turniers, Meisterschaft, international, Rekordebene)` und `rekordAuchIn(klasse)`. DSB: DR nur bei einer DM oder einem internationalen Turnier, WR nur international, Junioren dürfen Rekorde der Herren und Damen mit gleichem Bogen aufstellen (SpO 0.14). IFAA: Rekorde nur auf Landes- und Bundesmeisterschaften in Halle, Feld und Jagd. WA: mindestens 1 Ring mehr (über die vorhandene `Rekordregel`).
+- Fachkern `domain/rekord/Rekordpruefung`: prüft eine vollständige Leistung gegen den Stamm, Ebenen von oben nach unten, erst die eigene Klasse, dann die aus `rekordAuchIn`. Vereinsrekorde zählen nur für den eigenen Verein. Ein Rekord mit fester Zahl von Durchgängen gilt nur bei gleicher Zahl. Rekorde, die erst nach dem Turniertag gelten, zählen nicht. Gleichstand zählt nur, wenn er für die Ebene eingestellt ist (Nr. 28, nur Verein bis Land). Kürzel höchste Ebene zuerst, z. B. „DR LR“ oder „LR (Herren)“. Test `RekordpruefungTest` (7), darunter die drei aus 07 F2.
+- V34 `turnier_rekordwertung` (Ebene, Gebiet, Gleichstand je Turnier). Löschen des Turniers löscht sie mit.
+- W1 Schritt 4 fragt „Welche Rekorde zählen hier?“ mit einem Haken je Ebene, dem Gebiet (Vorschläge aus dem Stamm) und „Zählt ein gleiches Ergebnis als Rekord?“. Ohne Auswahl fragt W1 nach. Die Ablaufleiste zeigt die Auswahl, `GET /api/turnier/{id}/rekordwertung`.
+- Server `rekord/RekordpruefungService` markiert Einzel und Mannschaften in Ergebnisliste (Druckansicht, PDF, W8) und Monitor. Mannschaften nur, wenn sie gewertet sind, alle Mitglieder fertig und nichts beanstandet ist, automatische Vereinsmannschaften nicht. Die Ergebnisliste erklärt die vorkommenden Kürzel (`Ergebnisse.rekordlegende`). Server-Test `RekordmarkierungTest` (3).
+
+Annahmen:
+- Ohne geltenden Rekord im Stamm wird nichts markiert. Ein erster Rekord entsteht nur durch Eintrag im Stamm.
+- WA verlangt bei gleichen Ringen mehr X. Der Stamm kennt die X des alten Rekords nicht, deshalb zählt bei WA nur mehr Ringe oder ein gemeinsamer Halter am selben Tag.
+- IFAA: „RM“ ist die Landesebene, Halle schließt Flint ein.
+- Turniere von vor F2 haben keine Rekordebenen, W1 lässt sich nachträglich nicht ändern (Nächste Schritte Punkt 2).
+
+Offen:
+- Urkunden gibt es noch nicht, dort fehlt das Kürzel.
+- Ein Rekord aus demselben Turnier, der schon im Stamm steht, wird erst mit F3 erkannt (`rekord.turnier_id`).
+
+## F3: Neue Rekorde übernehmen
+
+Stand 05.12.2026: erledigt. Fachkern 231, Server 147, Oberfläche 65 Tests grün. Das gebaute JAR startet mit leerem Datenordner, W8 und `/api/rekorde` antworten. Nicht im Browser durchgeklickt.
+
+- Fachkern `domain/rekord/Rekorduebernahme`: Der neue Rekord bekommt den Schlüssel des bisherigen (Klasse, Ebene, Gebiet, Runde, Durchgänge), damit er ihn im Stamm ablöst. Ein Junior im Herrenrekord steht also in der Herrenklasse. Haben mehrere im selben Turnier denselben Rekord gebrochen, ist nur das beste Ergebnis vorgeschlagen, bei gleichen Ringen alle. Test `RekorduebernahmeTest` (2).
+- V35 `rekord.turnier_id`: aus welchem Turnier ein Rekord übernommen wurde. Die Prüfung dieses Turniers lässt ihn weg (`RekordService.stammOhne`), so bleiben die Markierungen nach der Übernahme gleich. Beim Löschen des Turniers bleibt der Rekord (Fremdschlüssel mit SET NULL).
+- Server `rekord/RekordUebernahmeService`, API `GET /api/turnier/{id}/neue-rekorde` und `POST .../uebernehmen` mit den gewählten Kennungen. Kandidaten sind genau die Markierungen der Gesamtliste (`ErgebnisService.rekordfunde`). Übernehmen geht erst nach dem Abschluss, schon übernommene werden übersprungen.
+- Protokoll: neue `Aenderungsart.REKORD`. Jede Übernahme steht im Änderungsprotokoll mit altem und neuem Wert. Sie braucht keine Begründung und setzt keinen Vermerk „nach dem Abschluss geändert“, weil sie die Ergebnisse nicht ändert.
+- PDF `REKORDE` (`rekord/RekordlistePdf`, quer): Ebene, Klasse, bisheriger Rekord mit Inhaber und Datum, neuer Rekord und Stand (im Stamm, offen, übertroffen).
+- W8: neue Karte „Welche neuen Rekorde kommen in den Stamm?“ (`wizard/abschluss/neue-rekorde.ts`) mit Haken je Rekord, Vorauswahl der vorgeschlagenen, Rückfrage vor der Übernahme und Link auf das PDF. Test `neue-rekorde.spec.ts` (2).
+
+Annahmen:
+- Inhaber einer Mannschaft ist „Mannschaftsname (Mitglieder)“, gestrichene Ergebnisse zählen nicht als Mitglied.
+- Ein eingestellter Rekord (Gleichstand) löst den alten im Stamm ab, wenn er an einem anderen Tag fiel. Gemeinsame Halter kennt `Rekordbestand` nur für denselben Tag. Der alte Rekord bleibt als abgelöst sichtbar.
+- Ort des neuen Rekords ist der Ort des Turniers.
+
+Offen:
+- Wird ein übernommener Rekord nach Wiederöffnen des Turniers ungültig (Ergebnis korrigiert), bleibt er im Stamm. Das Büro löscht ihn auf der Seite Rekorde.
+- Urkunden mit Rekordkürzel kommen mit den Urkunden.
+
+# Phase G: Turnierkonzepte und Stammdaten
+
+Stand 05.12.2026: G1 erledigt, G2 als Entwurf zur Abstimmung (Bau nach Phase H). Je Aufgabe committet, `mvnw clean verify` grün.
+
+## G1: Turnier kopieren und Vorlagen
+
+Stand 05.12.2026: erledigt. Fachkern 234, Server 149, Oberfläche 68 Tests grün. Das gebaute JAR startet, `/vorlagen` und `/api/vorlagen` antworten. Nicht im Browser durchgeklickt.
+
+- Fachkern `domain/vorlage/Vorjahr`: Datum gleicher Wochentag 52 Wochen später (bei älteren Turnieren das nächste ab heute), Name mit neuem Jahr („Halle 2026“ wird „Halle 2027“, „2025/26“ wird „2026/27“, andere Jahreszahlen bleiben), Tag einer Startgruppe als Abstand zum ersten Turniertag. Test `VorjahrTest` (3).
+- Vorlage (`server/vorlage/Turniervorlage`, JSON mit `art` und `format`): Regelwerk, Runde, Ort, Veranstalter, Durchgänge, Startgruppen mit Tag und Uhrzeit, Meisterschaft mit Ebene, Finale, Rekorde mit Ebenen, Mannschaften mit Regel, international, Aushangfrist, Klasseneröffnung, Limitrechner, Texte, Laufgeschwindigkeit des Monitors, je Klasse Finalgröße, Startgruppe, Startgeld, Limitzahl, Plätze, Scheiben und Zulassung.
+- V36: Tabelle `vorlage` (Name eindeutig, Inhalt als JSON, Turnier, aus dem sie stammt) und `turnier.vorjahr_id`.
+- `VorlageService`, API `/api/vorlagen`: Liste (Vorlagen und die letzten 20 Turniere), Vorbelegung für W1 (`/vorbelegung?quelle=turnier:5&datum=`), Speichern aus einem Turnier, Datei herunterladen, Datei einlesen, Löschen. Gibt es den Namen schon, antwortet der Server mit 409 und `ersetzen`, die Seite fragt nach.
+- W1 Schritt 1 fragt zuerst „Soll das Turnier wie ein früheres aussehen?“ mit Vorlagen und früheren Turnieren, dann das Datum. Die Vorschau zeigt neuen Namen, Klassen, Startgruppen und was sich nicht übernehmen ließ. „Einstellungen übernehmen und weiter“ füllt den Entwurf (`vorbelegungUebernehmen`) und springt zu Schritt 2, danach ist alles wie gewohnt änderbar. Die Klassen der Vorlage werden in Schritt 5 gewählt, sobald der Server die Klassen liefert. Beim Anlegen geht die Vorlage mit, der Server übernimmt, was W1 nicht fragt (`VorlageService.anwenden`).
+- Seite `/vorlagen` (Stammdaten, erst bei Bedarf geladen): Vorlagen ansehen, als Datei speichern, löschen, ein Turnier als Vorlage speichern, Datei eines anderen Vereins einlesen.
+- W2: Karte „Diese 34 Schützen waren letztes Jahr dabei. Wer ist wieder gemeldet?“ (`wizard/teilnehmer/vorjahr.ts`, `teilnehmer/VorjahrService`, `/api/turnier/{id}/vorjahr`). Wer mit zwei Bögen dabei war, steht zweimal da. Gemeldet wird mit dem Bogen des Vorjahres, die Klasse ermittelt W2 neu, jede Meldung für sich. Wer nicht passt, steht mit Grund darunter.
+- Server-Test `VorlageTest` (2), Oberfläche `entwurf.spec.ts` (+1) und `vorjahr.spec.ts` (2).
+
+Annahmen:
+- Startgeld, Limitzahl und Plätze je Klasse kommen aus der Vorlage, solange das Büro in W1 Schritt 7 den vorgeschlagenen Wert (den der ersten Klasse) nicht ändert. Ändert es ihn, gilt der neue Wert für alle Klassen.
+- Das folgende Sportjahr wird nicht übernommen, Schritt 4 schlägt es für das neue Datum neu vor.
+- Gesamttitel und Titel der Startgruppen entstehen wie bisher aus dem neuen Namen.
+- Logos gibt es noch nicht (Nächste Schritte Punkt 2), deshalb übernimmt die Vorlage keine.
+- Die Ansicht und Meldung des Monitors gehören zum Turniertag und werden nicht übernommen, nur Laufgeschwindigkeit und Ankündigung.
+- Teilnehmer des Vorjahres gibt es nur bei „wie ein früheres Turnier“ oder einer Vorlage, die aus einem Turnier gespeichert wurde. Eine eingelesene Datei hat kein Vorjahr.
+
+Offen:
+- Das Startbündel ist um rund 36 kB gewachsen (675 kB, Warnung ab 500 kB, Fehler ab 1 MB).
+- Nicht im Browser durchgeklickt.
+
+## G2: Modulares Turnier
+
+Stand 05.12.2026: Entwurf geschrieben, Bau zurückgestellt. Nach 04_Offene_Fragen Nr. 29 wird G2 erst nach Phase H gebaut und vorher mit dem Anwender abgestimmt. Deshalb kein Code in dieser Aufgabe.
+
+- Entwurf in `docs/02_Wizards.md`, Abschnitt „Entwurf: Modulares Turnier“: Bausteine Qualifikation, Mannschaftswertung, Finale Einzel, Finale Mannschaft, Finale Mixed, Zweite Runde und Ligaspieltag mit Abhängigkeiten, Stationen und Fragen in W1. Ablaufleiste aus den Bausteinen mit Beispiel DBSV 3D Wald und Jagd. Datenmodell mit Tabelle `baustein` und Migration der vorhandenen Turniere aus den Schaltern `finale`, `mannschaften` und dem Teamfinale. Vorlagen (G1) steigen dann auf Format 2.
+- Offene Fragen Nr. 48 bis 53 in `docs/04_Offene_Fragen.md`, je mit Vorschlag.
+
+Offen:
+- Nr. 48 bis 53 am 05.12.2026 entschieden (alle wie vorgeschlagen, keine weiteren Turniere mit zwei Runden). Bau nach Phase H.
+
+# Phase I: KI
+
+Entscheidung in `04_Offene_Fragen.md` Nr. 20: KI nur als optionaler Zusatz mit Internet, ohne Netz geht alles von Hand weiter. Phase H wurde auf Wunsch des Anwenders nach Phase I verschoben.
+
+## I1: KI-Dienst als optionaler Zusatz
+
+Stand 05.12.2026: Server und Oberfläche gebaut, Tests grün (Server 12 neue Tests, Oberfläche 2 neue Tests).
+
+- Paket `server/ki`: `KiDienst.lies(Dokument, Zielschema)` und `status()`. `Dokument` erkennt PDF, Foto (JPEG, PNG, GIF, WebP) und Text am Inhalt, Excel wird über `Tabellendatei` zu Text. Grenzen: PDF 20 MB, Foto 5 MB.
+- `ClaudeKiDienst` über `java.net.http.HttpClient` gegen die Anthropic Messages API, keine neue Bibliothek. Modell als Vorschlag `claude-opus-5-5`, `effort` medium, `max_tokens` 32000, Zeitlimit 180 s (`apollon.ki.zeitlimit`). Bei den großen Modellen fängt `fallbacks: "default"` eine Ablehnung aus Sicherheitsgründen mit einem anderen Modell auf. Ein zweiter Versuch bei Überlastung (429, 529, 5xx).
+- Abweichung von 07 I1 Punkt 1: Die Struktur kommt über die strukturierte Ausgabe (`output_config.format` mit JSON-Schema), nicht über Tool Use. Die aktuellen Modelle lehnen ein erzwungenes Werkzeug mit 400 ab.
+- `Schemapruefung` prüft jede Antwort noch einmal gegen das Schema (Typ, Pflichtfelder, Werte, keine fremden Felder). Ablehnung, abgeschnittene Antwort und kein JSON werden zu `KiFehler`.
+- `KiFehler` kommt als 503 mit deutschem `detail`, z. B. „Braucht Internet. Bitte von Hand eingeben.“ oder „Die KI hat nicht geantwortet. Bitte von Hand eingeben.“
+- V37 `ki_einstellung`: Schlüssel, Modell, Proxy in der lokalen Datenbank. `KiEinstellungen` gibt den Schlüssel nie heraus, die Oberfläche sieht nur `schluesselGesetzt`. `toString` von Einstellung und Dokument ohne Inhalt, das Log nennt nur Fehlerart und Modell.
+- Proxy: aus den Einstellungen („Name:Port“), sonst der des Rechners (`java.net.useSystemProxies`, gesetzt in `ApollonApplication`).
+- API (nur am Laptop): `GET /api/ki/status` (fragt `GET /v1/models/{modell}`, höchstens einmal je Minute), `GET/PUT /api/ki/einstellung`.
+- Oberfläche: Seite `/einstellungen` (erst bei Bedarf geladen), Link „Einstellungen“ unter Stammdaten. `api/ki-api.ts`, `shared/ki.ts` mit `kiGesperrt` (Grund für ausgegraute Knöpfe) und `zustimmungsfrage`.
+- Tests: `ClaudeKiDienstTest` (8) gegen `FakeApi`, eine nachgebaute API auf localhost. `KiEinstellungTest` (3) mit geschlossenem Port statt Internet, `SchemapruefungTest` (1), `ki.spec.ts` (2). Kein Test ruft das Internet.
+
+Offen:
+- Mit einem echten Schlüssel noch nicht ausprobiert. Die Form der Anfrage folgt der Dokumentation der API (Stand Dezember 2026).
+- Ein Schlüssel aus der Umgebungsvariable `ANTHROPIC_API_KEY` wird nicht gelesen, nur der aus den Einstellungen.
+
+## I2: Anwendungsfälle
+
+Stand 05.12.2026: erledigt. `mvnw clean verify` grün (Fachkern 236, Server 166, Oberfläche 70 Tests).
+
+Server:
+
+- `ki/KiLesen` mit den vier Fällen aus 07 I2. Die KI liest Zeilen mit festen Feldern (`KiTabelle`), daraus wird eine Tabelle mit Kopfzeile wie aus einer CSV-Datei. Zuordnung und Prüfung laufen über dieselben Wege wie beim Einlesen einer Datei. Die Antwort enthält die Vorschau und die CSV, so wählt die Oberfläche Spalten neu, ohne die KI noch einmal zu fragen (und zu bezahlen).
+- Limitzahlen (E2): `POST /api/turnier/{id}/ki/limitzahlen`, Vorschau aus `LimitzahlService.vorschau(turnier, tabelle, spalten)`. Neu für alle Wege, auch CSV und Excel: Eine Limitzahl über dem höchsten möglichen Ergebnis der Klasse ist ein Fehler der Zeile (`Limitliste.pruefeRinge`, `Rundenvorgabe.hoechstmoeglich` im Fachkern, 07 I1 Punkt 5).
+- Rekorde (F1): `POST /api/ki/rekorde` mit denselben Vorgaben wie `/api/rekorde/vorschau`. Leere Spalten bleiben weg, damit Ebene, Gebiet und Runde des Büros gelten.
+- Meldungen: `POST /api/turnier/{id}/ki/meldung` mit Datei (PDF, Foto, Excel) oder Text (E-Mail). Liefert die Prüfung des Imports aus W2, gespeichert wird erst mit dem Import der CSV. `ImportZeile.stamm` markiert, wer schon im Schützenstamm steht (Vorschlag aus dem Stamm).
+- Ausschreibung (W1): `POST /api/ki/ausschreibung`. Die Anweisung nennt alle Regelwerke mit Runden, Bögen und Altersgruppen, die KI antwortet mit Schlüsseln. Daraus entsteht eine `Turniervorlage`, `VorlageService.vorbelegung(vorlage, ...)` macht die Vorbelegung wie bei einer Vorlage. Klassen, die es in der Runde nicht gibt, fallen mit Hinweis weg. Die Vorlage geht beim Anlegen nicht mit (`vorlage` leer).
+- Zustimmung: Rekorde, Meldungen und Ausschreibungen nur mit `zustimmung=true`, sonst 400. Limitlisten ohne.
+- Hochladen bis 25 MB (`spring.servlet.multipart`), vorher 1 MB.
+- Tests: `KiAnwendungTest` (5) mit Fake-`KiDienst`, der jede Antwort gegen das Schema prüft. `LimitlisteTest` und `RundenvorgabeTest` je ein neuer Test.
+
+Oberfläche:
+
+- W8 Limitzahlen: Knopf „PDF oder Foto mit der KI lesen“ statt des bisher ausgegrauten Platzhalters. Die gelesene CSV bleibt als Datei im Speicher, Spaltenwahl und Übernehmen laufen wie beim Einlesen einer CSV.
+- Stammdaten Rekorde: Knopf „PDF mit der KI einlesen“ öffnet das Einlesen, dort liest die KI mit den gewählten Vorgaben. Vorher die Frage nach der Zustimmung (Namen der Rekordhalter).
+- W2 Import: Aufklapper „Kam die Meldung als PDF, Foto, Excel oder E-Mail?“ mit Datei oder eingefügtem Text. Nach der Zustimmung (Namen und Geburtsdaten) zeigt die gewohnte Prüfung des Imports die Zeilen, wer schon im Schützenstamm steht, ist markiert. Angelegt wird erst mit „Übernehmen“.
+- W1 Schritt 1: Aufklapper „Gibt es eine Ausschreibung als PDF, Foto oder Text?“. Der Vorschlag zeigt Name, Klassen, Startgruppen und die Hinweise, „Vorschlag übernehmen und weiter“ füllt den Entwurf wie eine Vorlage. Fehlt das Datum, fragt die Vorschau danach.
+- Alle KI-Knöpfe sind ohne Schlüssel oder Netz ausgegraut und zeigen den Grund (`shared/ki.ts`).
+
+Offene Punkte:
+
+- Nicht mit einem echten Schlüssel und echten Dokumenten getestet. Wie gut die KI Ausschreibungen und handschriftliche Meldungen liest, zeigt erst der Probelauf.
+- Die Ausschreibung übernimmt keine Mannschaftsregel und keine Rekordebenen, das fragt W1 wie bisher.
+- Die Meldung per KI kennt keine Auflage und keine Höhermeldung, beides setzt das Büro danach in W2.
+
+# Phase K: Auflagen je Scheibenhälfte und Zettel ohne Tablet
+
+Anweisungen in `09_Phase_K_Auflagen_und_Zettel.md`. Entscheidungen 04 Nr. 56 bis 59.
+
+## K1: Belegung der Scheibe mit Auflagen (Fachkern)
+
+Stand 06.12.2026: erledigt.
+
+Vorab geprüft (SpO 2027 als PDF in `../Regelwerke/SpO`, WA Book 2 und 3, DBSV WKO, DFBV): Alle Regelwerke teilen die Scheibe gleich. Die linke Hälfte gehört A und C, die rechte B und D, weil A und B gleichzeitig nebeneinander schießen (SpO 6.3.2.4, 6.4.1.2.1 bis 6.4.1.2.3, WA Book 3 11.1.2, DBSV WKO 4.1.3, DFBV 6.7.2.5). `09` und Nr. 56 nannten „AB links, CD rechts“. Der Anwender hat am 06.12.2026 die Berichtigung bestätigt. Tabelle mit Fundstellen in `05_SpO_Regeln.md` (Abschnitt „Auflagen auf der Scheibe“) und `08_Regelwerke.md`.
+
+- `Wettkampfvorgabe.Platzbedarf` und `Auflage.platzbedarf()`: 122 cm und 80 cm ganze Scheibe, 60 cm eine je Hälfte, alle übrigen eine je Schütze (04 Nr. 59). `Auflage.mitArtikel()` für die Meldungen.
+- `planung/Scheibenbelegung`: `Haelfte` (A, C, E links, B, D, F rechts), `Belag` (Entfernung und Auflage), `pruefe` mit Klartext, `passt`, `bilder` (Auflagenbilder je Hälfte oder für die ganze Scheibe, für K3).
+- `Scheibenplan.erstelle`: Mit Belag und gerader Zahl je Scheibe belegt eine Einheit Hälften. Erst ganze Scheiben der Einheit, ein Rest kommt in die freie rechte Hälfte der vorigen Einheit gleicher Entfernung, sonst auf eine neue Scheibe links. Die Reihenfolge bleibt „Einheit 1, gemeinsame Scheibe, Einheit 2“. Ohne Belag, bei Auflagen für die ganze Scheibe und bei ungerader Zahl je Scheibe wie bisher.
+- `Scheibenplan.ergaenze`: erster freier Platz der niedrigsten Scheibe, auf dem `Scheibenbelegung.passt`.
+- Zwei Schützen je Scheibe: A links, B rechts (WA Book 3 11.1.2). Das ergibt sich aus der Hälftenregel, eine Sonderregel ist nicht nötig.
+- Tests `ScheibenbelegungTest` (13), darunter alle sechs aus `09`. Der Server nutzt die neue Belegung erst mit K2.
+
+Offene Punkte:
+
+- IFAA: Ob Vollscheibe und Spotscheibe auf einer Scheibe hängen dürfen, regelt DFBV 6.6.5.5 nicht. Bis zur Klärung gilt die Hälftenregel (04, Entscheidungen der neunten Runde).
+- Nachtrag aus K2: Teilt eine Einheit keine Scheibe mit einer anderen, werden ihre Scheiben wie bisher gleichmäßig gefüllt (6 Schützen: 3 und 3, nicht 4 und 2).
+
+## K2: Scheibenplan W3 und Nachmeldungen
+
+Stand 06.12.2026: erledigt.
+
+- `ScheibenplanService` gibt jedem Schützen seinen `Belag` (Entfernung und Auflage aus `Auflagen.vorgabe`), Automatik und Nachmeldungen (`NUR_NEUE`) nutzen damit die Hälften aus K1.
+- Umsetzen von Hand prüft vorher die Zielscheibe und bei einem Tausch auch die alte Scheibe mit `Scheibenbelegung.pruefe`. Ein Verstoß ist 400 mit Klartext, z. B. „Auf der linken Hälfte von Scheibe 1 schießt A auf die 40er, C auf den Spot. A und C brauchen dieselbe Auflage.“ Wer eine ungültige Scheibe ohne Tausch verlässt, wird nicht aufgehalten, so lassen sich alte Pläne reparieren.
+- Warnungen im Plan kommen aus derselben Prüfung (statt „unterschiedlicher Entfernung oder Auflage“).
+- Je Scheibe neu: `bilder` (Auflage je Hälfte oder für die ganze Scheibe mit Positionen und Zahl der Auflagen), `figuren` (Schema aus `planung/Auflagenschema`, Kreise in cm) und `hinweis` („Die rechte Hälfte ist frei.“, kein Fehler).
+- `Material.auflagen`: wie viele Auflagen aufgezogen werden. Eine 60er zählt einmal je Hälfte, 122 cm und 80 cm einmal je Scheibe, alle übrigen je Schütze. W3 Schritt 4 zeigt die Spalte „Auflagen“.
+- `planung/Auflagenschema` (Fachkern): Lage der Auflagen nach SpO 6.4.1.2.1 bis 6.4.1.2.3 und 6.5.1.2.1, gemischt wie WA Book 2 7.2.3. Der Baustein `shared/auflagen-schema.ts` zeichnet das als SVG, W3 zeigt es klein je Scheibe. K3 nutzt dasselbe groß und im PDF.
+- Keine Migration, vorhandene Pläne bleiben gültig. Monitor-Vorlauf, Startlisten und Druck lesen nur Scheibe und Position, geprüft, unverändert.
+- Tests: `AuflageUndQrTest.umsetzenPrueftDieHaelften` (Spot auf C neben 40er auf A wird abgewiesen, D rechts neben dem Spot geht, Hinweis auf freie Hälfte). `ScheibenplanControllerTest` erwartet jetzt 400 statt einer Warnung, wenn ein Schüler mit 80er auf die Scheibe der 40er soll. `ScheibenbelegungTest` um Schema und gleichmäßige Verteilung ergänzt. Oberfläche `auflagen-schema.spec.ts` (2).
+
+Abweichung von `09`: Der Test „Spot auf B neben 40er auf A wird abgewiesen“ passt nicht zur berichtigten Nr. 56, A und B stehen in verschiedenen Hälften. Geprüft wird stattdessen C neben A.
+
+Offen: Im Browser noch nicht angesehen, das folgt mit dem Durchklicken nach Phase K.
+
+## K3: Auflagenplan für die Helfer
+
+Stand 06.12.2026: erledigt.
+
+- Fachkern `planung/Auflagenplan`: `bedarf` zählt je Auflage die aufgezogenen Auflagen jeder Startgruppe und den Höchstwert zum Bereitlegen, `umbau` vergleicht aufeinanderfolgende Startgruppen je Scheibe und sagt in Klartext, was getauscht, abgenommen oder aufgezogen wird (z. B. „Scheibe 3: nach der 1. Startgruppe links 2 × 40er gegen 1 × 60-cm-Auflage tauschen“).
+- Server `druck/AuflagenplanService` und `GET /api/turnier/{id}/auflagenplan` (nur Laptop). Je Scheibe Entfernung, Schema (`figuren`), Zeilen wie „links: 2 × 40er (A, C)“ und Umbau. Bei Feld und 3D 400 mit Hinweis, dass die Ziele im Parcours stehen.
+- PDF `AUFLAGENPLAN` (`druck/AuflagenplanPdf`, A4 quer): vorne „Wie viele Auflagen werden gebraucht?“, dann je Startgruppe eine Seite mit vier Karten je Reihe (Scheibe, Entfernung, Schema 48 mm, Auflagen, Umbau danach). `pdf/PdfAuflagenschema` zeichnet das Schema als Vektor mit OpenPDF aus derselben Geometrie wie das SVG.
+- Druckansicht `/druck/:id/AUFLAGENPLAN` mit demselben Aufbau und Knopf „Als PDF-Datei öffnen“ (fragt nicht nach dem Aushang, das tut nur die Ergebnisliste). Erreichbar aus W3, W4 und dem Turniertag, nicht am Tablet.
+- Tests: `AuflageUndQrTest.auflagenplanMitBedarfUndPdf` (Bedarf 40er und Spot, Zeile der rechten Hälfte, Text im PDF), `ScheibenbelegungTest.bedarfZaehltAuflagenJeStartgruppe` und Umbau.
+
+Offen: Das PDF ist nur über den Text geprüft, nicht angesehen (kein PDF-Betrachter in der Kommandozeile). Ansehen beim Durchklicken nach Phase K.
+
+## K4: Zettelkontrolle ohne Tablet am Laptop
+
+Stand 06.12.2026: erledigt.
+
+Fehlerbild nachgestellt (headless Edge über das DevTools-Protokoll, auf einer Kopie der Datenbank, Turnier „Kreismeisterschaft Kreis Krefeld“):
+- Grau ist der **Dialog des Zettels** (`section.dialog.breit` in `zettel-seite.ts`), nicht eine Kachel und nicht die Ablaufleiste. Über ihm liegt der Hintergrund `div.dialog-hintergrund`. `document.elementFromPoint` auf einem Eingabefeld liefert den Hintergrund, jeder Klick schließt den Dialog.
+- Ursache: Seit A2 (Commit 96b8f72) steht in `styles.css` eine zweite Regel `.dialog-hintergrund` mit `z-index: 100` für die Dialoge, die im Hintergrund liegen (Begründung, Aushang). Die älteren Dialoge stehen neben dem Hintergrund und hatten `z-index: 11`. Betroffen waren auch der Teilnehmer-Dialog in W2 und die Dialoge Match und Zettel in W7.
+- Behoben: `.dialog` hat `z-index: 101`. Test `shared/dialog-ebene.spec.ts` prüft, dass jeder Dialog über jedem Hintergrund liegt. Im Browser nachgeprüft: das Feld liegt oben, ein Zettel lässt sich eintippen und speichern.
+- Zweite Ursache wie in `09` beschrieben: Die Übersicht zeigte nur Blätter mit Ergebnis (hier 1 von 174), Speichern ohne Tablet wurde abgewiesen.
+
+Umgesetzt:
+- `ZettelService.uebersicht` baut die Blätter aus dem Scheibenplan, je Startgruppe, Scheibe und Durchgang. Fehlt ein Ergebnis, ist das Blatt `OFFEN`.
+- `ZettelService.speichern` legt ohne Tablet das Ergebnis aus dem Zettel an (`Ergebnis.ausZettel`, Spalte `ergebnis.ohne_tablet`, V38), protokolliert als „Zettel ohne Tablet“. Mit beiden Unterschriften `AMTLICH`, sonst `ZETTEL_ERFASST`. Die Zeile meldet `ohneTablet`, die Seite zeigt „ohne Tablet erfasst“. Eingetippte Pfeile stehen in `zettel_pfeile`, das Ergebnis ist eine Summe.
+- Summen am Laptop über die Eingabe („Nur Summen“) gelten ebenfalls als ohne Tablet.
+- Schickt ein Tablet danach Werte, speichert `EingabeService` sie nur in `tablet_*` (`tabletNachtragen`), das Ergebnis bleibt der Zettel, die Abweichung wird gezählt.
+- Gilt für alle Eingabearten, bei „Treffer nach Pfeil“ ergänzt die Gleichstandsregel die Zähler wie bisher. Mannschaften rechnen aus den Einzelergebnissen, dafür ist nichts weiter nötig.
+- Der Hinweis auf „Nur Summen“ in der Fehlermeldung ist weg.
+- Tests `PapierzettelTest`: `ohneTabletAlleBlaetterAusDemScheibenplan`, `zettelOhneTabletWirdAmtlich`, `zettelOhneTabletOhneUnterschriftKeinStechen`, `spaeteresTabletAendertDenZettelNicht` (287 ändert 285 nicht). `EingabeControllerTest` an das neue Verhalten angepasst.
+
+Offen: Ein Tablet, das nach dem Zettel Pfeil für Pfeil weiter eingeben will, sieht die Summe vom Zettel und keine Pfeile. Es kann nur noch einen Vergleichswert schicken. Das ist gewollt, im Browser am Tablet aber nicht angesehen.
+
+## K5: Zettelerfassung nur mit Tastatur
+
+Stand 06.12.2026: erledigt.
+
+- Der Zettel ist eine Tabelle mit festen Breiten: Position, Name, Klasse, Summe, die Zähler aus `zaehlerFelder`, Unterschrift. Tab und Enter springen ins nächste Feld, Umschalt+Tab zurück.
+- Unterschrift als ein Zeichen (04 Nr. 57): `2` oder `J` beide, `S` nur der Schütze, `R` nur der Schreiber, `0` oder `N` keine, groß oder klein. Daneben steht, was das Zeichen bedeutet, die Legende steht einmal über der Tabelle. Leer bei einer Zeile mit Werten ist ein Fehler der Zeile („Unterschrift fehlt in der Eingabe.“), eine ganz leere Zeile bleibt weg.
+- Die Checkboxen sind weg, auch bei erfassten Zetteln. Dort zeigt das Feld die gespeicherten Unterschriften als Zeichen, eine Änderung wird mit Enter gespeichert.
+- Das Pfeilfeld ist nicht in der Tab-Reihenfolge (`tabindex=-1`). P im Summenfeld oder Alt+P öffnet es, Enter springt zurück in die Zeile.
+- Enter im letzten Feld speichert und öffnet den nächsten offenen Zettel in Scheibenreihenfolge, am Ende wieder von vorn, der Cursor steht im ersten Feld. Ein Knopf „Zettel abtippen“ öffnet den ersten offenen Zettel ohne Maus.
+- Escape schließt. Ist schon etwas eingetippt, fragt der Dialog selbst nach (zweimal Escape), ohne `confirm()`. `confirm()` bleibt nur bei „Zettel neu erfassen“ und „beanstanden“.
+- Plausibilität beim Tippen über `POST /eingabe/pruefen` (Rundenvorgabe des Schützen, keine Regel in Angular). Unplausible Felder werden rot mit dem Text des Servers, der Sprung wird nicht blockiert, Speichern erst wenn alles plausibel ist.
+- Reine Funktionen in `zettel-tastatur.ts`. Tests `zettel-tastatur.spec.ts` (4) und `zettel-seite.spec.ts` (4): „285 Tab 20 Tab 8 Tab 2 Enter“ für vier Zeilen speichert vier Einträge mit beiden Unterschriften, `S` und leeres Feld, Pfeilfeld nicht in der Tab-Reihenfolge, Fokus im ersten Feld des nächsten Zettels, Escape fragt nach.
+- Im Browser mit echten Tastendrücken geprüft (headless Edge, Kopie der Datenbank): Einstieg mit Enter, vier Zeilen abgetippt, Enter speichert und öffnet den nächsten Zettel, P öffnet die Pfeile, Escape fragt nach, Plausibilität färbt rot („Mit 36 Pfeilen sind höchstens 360 Ringe möglich.“).
+- Nebenbei behoben: Die zweite Regel `.dialog` aus A2 begrenzt auf 34rem. Der Zettel-Dialog in W5 und W7 (`dialog breit`) war deshalb zu schmal und lief seitlich über. Beide setzen jetzt `max-width: none`.
+
+## Nach Phase K: Turnier ohne Tablets im Browser durchgeklickt
+
+Stand 06.12.2026.
+
+Headless Edge über das DevTools-Protokoll, eigene leere Datenbank. W1 und W2 über die API (Halle DSB, Recurve Herren 6, Compound Herren 2, Recurve Schüler A 2), ab W3 im Browser, alle Zettel nur mit echten Tastendrücken.
+- W3: 4 je Scheibe, Auslosen. Scheibe 1 vier 40er, Scheibe 2 links 40er (A, C) und rechts Spot (B, D), Scheibe 3 zwei 60er (A links, B rechts). Material: 6 × 40er, 2 × 60er, 2 × Spot.
+- Auflagenplan als Ansicht und als PDF angesehen (das PDF zeigt Edge über das DevTools-Protokoll, mit `--screenshot` blieb es leer). Schema, Buchstaben und Zeilen stimmen mit W3 überein.
+- Zettel: Einstieg mit Enter auf „Zettel abtippen“, drei Zettel abgetippt, Enter springt jeweils zum nächsten. Danach 0 offen, 3 amtlich, Station 5 und 6 grün.
+- Ergebnisliste: Drucken fragt nach dem Aushang, Ja. Die Liste ist vollständig und nicht mehr vorläufig.
+
+Dabei gefunden und behoben:
+- `pdfLink` der Druckansicht kannte AUFLAGENPLAN nicht, der Knopf „Als PDF-Datei öffnen“ fehlte (Nachtrag zu K3).
+- Der Bedarf nannte „Vertikale Dreifachauflage“, die Karten „Spot“. Der Bedarf zeigt jetzt beides, z. B. „Vertikale Dreifachauflage (Spot)“, in Ansicht und PDF.
+- PDF: Die Überschrift der Karte stieß an das Schema, freie Zellen am Ende einer Reihe hatten einen Rahmen.
+
+Offen: Als Überschrift der Startgruppe steht im Auflagenplan ihr Titel, ohne eigenen Titel also der Name des Turniers. Station 4 (Drucken) bleibt grau, solange die Pflichtlisten nicht gedruckt sind, das ist gewollt.
+
+## K6: Entfernungen zur Schießleitung hin sortiert
+
+Stand 06.12.2026. Entscheidung Nr. 60: in der Halle wählbar und vorgeschlagen (weicht vom Vorschlag in 09 ab, dort „Vorschlag aus“).
+
+- Fundstelle: SpO 6.5.2.5 „Empfohlene Anlage des Wettkampffeldes“. Die Skizze zeigt den Stand des Schießleiters (8) am Ende der Schießlinie auf der Seite der 90-m-Scheiben, ohne Text dazu. WA Book 2 7.2.5.8 verlangt nur eine erhöhte Plattform mit freier Sicht, WA Book 3 sagt zum Aufbau des Feldes nichts. Dass die Entfernungen über alle Scheiben sortiert liegen und die Schießleitung links oder rechts stehen kann, ist als Anforderung des Anwenders gekennzeichnet (Javadoc `planung/Schiessleitung`, 04 Nr. 60).
+- Fachkern `planung/Schiessleitung` (LINKS, RECHTS, KEINE): `wahl(runde)` (im Freien links oder rechts, in der Halle auch „nicht sortieren“, bei Feld, Wald und 3D nichts), `vorschlag` LINKS, `sortiere` stabil nach Entfernung, `pruefe` liefert die Warnung mit der ersten Bruchstelle, `neueNummern` für „neu sortieren“. `Scheibenplan.erstelle(..., leitung)` sortiert die Einheiten vor der Vergabe, gleiche Entfernungen behalten Klassenfolge, Hälftenregel und Vereinsregel. 8 Tests (70, 60, 50 und 30 m links und rechts, gleiche Entfernung mit zwei Auflagen weiter 2 Scheiben, zwei Startgruppen je für sich).
+- `turnier.schiessleitung` (V39), null bei Parcours und älteren Turnieren, dann wird nicht sortiert (`Turnier.schiessleitung()` gibt KEINE). W1 fragt in Schritt 3 „Wo steht die Schießleitung?“, die Wahl kommt mit `/typen` (`schiessleitung` je Runde). Geht in Vorlagen mit (`Turniervorlage.schiessleitung`, Vorbelegung).
+- Nachmeldungen (`NUR_NEUE`) kommen wie bisher zuerst auf eine freie Hälfte gleicher Entfernung (`Scheibenbelegung.passt` verlangt eine Entfernung je Scheibe). Muss hinten eine Scheibe angehängt werden und bricht das die Reihe, zeigt W3 die Warnung (`DurchgangPlan.sortierung`) mit dem Knopf „Scheibenplan neu sortieren“. Umsetzen von Hand ebenso, nur Warnung.
+- „Neu sortieren“ (`POST /scheibenplan/startgruppe/{n}/sortieren`) vergibt die vorhandenen Scheibennummern neu, wer zusammen schießt, bleibt zusammen. Jeder geänderte Startplatz steht im Änderungsprotokoll (A2), Startnummern werden neu vergeben. Vorher fragt W3, weil gedruckte Startkarten und Zettel danach nicht mehr stimmen.
+- W3, Auflagenplan (Ansicht und PDF) und Monitor-Vorlauf zeigen „◀ Schießleitung bei Scheibe 1“ links oder „Schießleitung bei der letzten Scheibe ▶“ rechts über der Scheibenreihe.
+- Server-Tests `SchiessleitungTest` (4): Vorschlag und Wahl je Runde, RECHTS mit Auflagenplan, Monitor und Vorlage, Nachmeldung mit 60 m hinten erzeugt die Warnung, „neu sortieren“ stellt 70, 60, 50 her und protokolliert, Halle „nicht sortieren“.
+
+Im Browser durchgeklickt (06.12.2026, headless Edge, eigene leere Datenbank). W1 und W2 über die API: zwei Turniere im Freien mit Recurve Herren (70 m, 6), Recurve Master (60 m, 4), Compound Herren (50 m, 5) und Blankbogen Schüler A (30 m, 3), die Schüler als erste Klasse, damit ohne Sortierung 30 m vorne läge. Ab W3 im Browser.
+- W1 Schritt 3 im Freien: „Wo steht die Schießleitung?“ mit „links bei Scheibe 1“ (vorgewählt) und „rechts bei der letzten Scheibe“.
+- LINKS: W3 Auslosen, 4 je Scheibe ergibt 70, 70, 60, 50, 50, 30 m. Über der Reihe links „◀ Schießleitung bei Scheibe 1, größte Entfernung“. Auflagenplan als Ansicht und als PDF zeigen dieselbe Reihe und den Hinweis.
+- RECHTS: 30, 50, 50, 60, 70, 70 m, der Hinweis steht rechts. Auflagenplan ebenso.
+- Nachmeldung eines Masters (60 m) bei RECHTS: „Automatisch auf freie Plätze verteilen“ hängt Scheibe 7 mit 60 m an. W3 zeigt „Scheibe 7 mit 60 m liegt neben Scheibe 6 mit 70 m …“ mit dem Knopf „Scheibenplan neu sortieren“. Danach 30, 50, 50, 60, 60, 70, 70 m ohne Warnung. Protokolliert wird erst ab dem ersten Ergebnis, das prüft der Server-Test.
+- Monitor-Vorlauf zeigt „Schießleitung bei der letzten Scheibe ▶“ rechts.
+
+Dabei gefunden und behoben: Im Monitor-Vorlauf stand die Spalte Scheibe weiß auf weiß. Die Zelle hat die Klasse `platz`, die seit C1 auch den weißen Platz-Kasten aus W3 bekam. `.monitor-vorlauf td.platz` setzt das jetzt zurück.
+
+Offen: Im Raster von W3 und im Auflagenplan laufen die Scheiben zeilenweise. Bei RECHTS steht die letzte Scheibe deshalb nicht immer ganz rechts, der Hinweis sagt die Richtung in Worten.
+

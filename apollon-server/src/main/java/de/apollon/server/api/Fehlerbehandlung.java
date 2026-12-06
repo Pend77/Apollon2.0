@@ -31,6 +31,14 @@ class Fehlerbehandlung {
         return p;
     }
 
+    /** Die Oberfläche fragt daraufhin, ob die Vorlage ersetzt werden soll (07 G1). */
+    @ExceptionHandler(de.apollon.server.vorlage.VorlageService.NameVergeben.class)
+    ProblemDetail vorlageVorhanden(RuntimeException e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        p.setProperty("ersetzen", true);
+        return p;
+    }
+
     /**
      * Zwei Geräte haben gleichzeitig dasselbe geändert (Optimistic Locking) oder gleichzeitig dasselbe
      * Ergebnis neu angelegt (Eindeutigkeit in der Datenbank).
@@ -51,6 +59,14 @@ class Fehlerbehandlung {
         ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.PRECONDITION_REQUIRED, e.getMessage());
         p.setProperty("begruendung", e.stufe().name());
         p.setProperty("frage", de.apollon.domain.protokoll.Begruendungspflicht.FRAGE);
+        return p;
+    }
+
+    /** Die KI konnte nicht helfen (07 I1 Punkt 4). Die Meldung sagt, dass es von Hand weitergeht. */
+    @ExceptionHandler(de.apollon.server.ki.KiFehler.class)
+    ProblemDetail ki(de.apollon.server.ki.KiFehler e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+        p.setProperty("ki", true);
         return p;
     }
 

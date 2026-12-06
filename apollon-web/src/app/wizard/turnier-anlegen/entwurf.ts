@@ -1,4 +1,5 @@
-import { AnlageAnfrage, Ebene, KlassenVorschlag, Regelwerk, Turniertyp, TypVorschlag } from '../../api/turnier-api';
+import { AnlageAnfrage, Ebene, KlassenVorschlag, Regelwerk, RekordWahl, Schiessleitung, Turniertyp, TypVorschlag } from '../../api/turnier-api';
+import { VorgabeKlasse, Vorbelegung } from '../../api/vorlage-api';
 
 /**
  * Zwischenstand von Wizard 1. Wird bei jeder Eingabe im Browser gemerkt,
@@ -38,8 +39,12 @@ export interface Entwurf {
   meisterschaft: boolean;
   finale: boolean;
   rekorde: boolean;
+  /** Welche Rekorde zählen hier (07 F2). Fehlt in Entwürfen von früher. */
+  rekordebenen?: RekordWahl[];
   /** Schützen starten für verschiedene Länder, Listen zeigen Flaggen (07 C5). */
   international: boolean;
+  /** Wo die Schießleitung steht (09 K6). Fehlt oder null = Vorschlag des Servers. */
+  schiessleitung?: Schiessleitung | null;
   mannschaften: boolean;
   /** Klassen des folgenden Sportjahres (SpO 0.1.5). Wird aus dem Vorschlag gefüllt, bis der Benutzer selbst wählt. */
   folgendesSportjahr: boolean;
@@ -58,6 +63,12 @@ export interface Entwurf {
   bankverbindung: string;
   startkarte: string;
   meisterschaftUebernommen: boolean;
+  /** Vorlage oder Turnier des Vorjahres, aus dem der Entwurf gefüllt wurde (07 G1). Geht beim Anlegen mit. */
+  vorlage?: unknown;
+  vorlageName?: string | null;
+  vorjahr?: number | null;
+  /** Klassen der Vorlage. Werden angewendet, sobald die Klassen vom Server geladen sind. */
+  klassenVorgabe?: VorgabeKlasse[] | null;
 }
 
 export const SPEICHER_SCHLUESSEL = 'apollon.wizard1.entwurf';
@@ -108,7 +119,9 @@ export function neuerEntwurf(heute: Date = new Date()): Entwurf {
     meisterschaft: false,
     finale: false,
     rekorde: false,
+    rekordebenen: [],
     international: false,
+    schiessleitung: null,
     mannschaften: true,
     folgendesSportjahr: false,
     sportjahrGewaehlt: false,
@@ -183,7 +196,15 @@ export function klassenSetzen(e: Entwurf, schluessel: string, vorschlaege: Klass
   return {
     ...e,
     klassenFuer: schluessel,
-    klassen: vorschlaege.map((v) => ({ vorschlag: v, gewaehlt: true, finalgroesse, durchgang: null })),
+    klassen: vorschlaege.map((v) => {
+      // Aus einer Vorlage: nur ihre Klassen gewählt, mit ihrer Finalgröße und Startgruppe (07 G1)
+      const vg = e.klassenVorgabe?.find((k) => k.bogenklasse === (v.bogenklasse ?? v.bogenart)
+        && k.altersgruppe === (v.altersgruppe ?? v.altersklasse) && k.geschlecht === v.geschlecht);
+      if (!e.klassenVorgabe) return { vorschlag: v, gewaehlt: true, finalgroesse, durchgang: null };
+      return { vorschlag: v, gewaehlt: !!vg, finalgroesse: vg && vg.finalgroesse > 0 ? vg.finalgroesse : finalgroesse,
+        durchgang: vg?.durchgang ?? null };
+    }),
+    klassenVorgabe: null,
   };
 }
 
@@ -203,6 +224,9 @@ export function fehlerImSchritt(e: Entwurf): string[] {
   }
   if (e.schritt === 4 && e.meisterschaft && !e.ebene) {
     f.push('Auf welcher Ebene wird die Meisterschaft geschossen?');
+  }
+  if (e.schritt === 4 && e.rekorde && !(e.rekordebenen ?? []).length) {
+    f.push('Welche Rekorde zählen hier?');
   }
   if (e.schritt === 5 && !e.klassen.some((k) => k.gewaehlt)) {
     f.push('Bitte mindestens eine Klasse auswählen.');
@@ -225,7 +249,9 @@ export function anfrage(e: Entwurf): AnlageAnfrage {
     meisterschaft: e.meisterschaft,
     finale: e.finale,
     rekorde: e.rekorde,
+    rekordebenen: e.rekorde ? (e.rekordebenen ?? []).map((r) => ({ ...r, gebiet: r.gebiet?.trim() || null })) : [],
     international: !!e.international,
+    schiessleitung: e.schiessleitung ?? null,
     mannschaften: e.mannschaften,
     folgendesSportjahr: e.meisterschaft && !!e.ebene && !!e.folgendesSportjahr,
     ebene: e.meisterschaft ? (e.ebene ?? null) : null,
@@ -250,6 +276,8 @@ export function anfrage(e: Entwurf): AnlageAnfrage {
           startkarte: e.startkarte,
         }
       : null,
+    vorlage: e.vorlage ?? null,
+    vorjahr: e.vorjahr ?? null,
   };
 }
 
@@ -272,4 +300,64 @@ export function entwurfMerken(e: Entwurf): void {
 
 export function entwurfVerwerfen(): void {
   localStorage.removeItem(SPEICHER_SCHLUESSEL);
+}
+
+/** Eine Rekordebene an- oder abwählen (07 F2). Ob ein Gebiet nötig ist, prüft der Server. */
+export function rekordebeneWaehlen(e: Entwurf, ebene: string, an: boolean): Entwurf {
+  const liste = (e.rekordebenen ?? []).filter((r) => r.ebene !== ebene);
+  if (an) liste.push({ ebene, gebiet: null, gleichstand: false });
+  return { ...e, rekordebenen: liste };
+}
+
+/** Gebiet oder Gleichstand einer gewählten Rekordebene ändern. */
+export function rekordebeneSetzen(e: Entwurf, ebene: string, neu: Partial<RekordWahl>): Entwurf {
+  return { ...e, rekordebenen: (e.rekordebenen ?? []).map((r) => (r.ebene === ebene ? { ...r, ...neu } : r)) };
+}
+
+/**
+ * Füllt den Entwurf aus einer Vorlage oder dem Turnier des Vorjahres (07 G1). Die Klassen werden gewählt, sobald
+ * Schritt 5 sie vom Server lädt. Der Name gilt als selbst gewählt, damit eine andere Runde ihn nicht überschreibt.
+ */
+export function vorbelegungUebernehmen(e: Entwurf, v: Vorbelegung): Entwurf {
+  const datum = v.datum ?? e.datum;
+  return {
+    ...e,
+    schritt: 2,
+    regelwerk: v.regelwerk,
+    runde: v.runde,
+    typ: v.typ,
+    name: v.name || e.name,
+    nameGeaendert: true,
+    datum,
+    ort: v.ort ?? '',
+    veranstalter: v.veranstalter ?? '',
+    durchgaenge: v.durchgaenge,
+    distanzen: v.distanzen,
+    termine: v.termine.map((t) => ({ datum: t.datum, uhrzeit: t.uhrzeit?.slice(0, 5) ?? '' })),
+    meisterschaft: v.meisterschaft,
+    finale: v.finale,
+    rekorde: v.rekorde,
+    rekordebenen: v.rekordebenen ?? [],
+    international: v.international,
+    schiessleitung: v.schiessleitung ?? null,
+    mannschaften: v.mannschaften,
+    folgendesSportjahr: false,
+    sportjahrGewaehlt: false,
+    ebene: v.ebene,
+    klassenFuer: null,
+    klassen: [],
+    klassenVorgabe: v.klassen,
+    mannschaftsregel: v.mannschaftsregel,
+    vereinsmannschaften: v.vereinsmannschaften,
+    startgeld: v.startgeld,
+    qualiRinge: v.qualiRinge,
+    qualiAnzahl: v.qualiAnzahl,
+    einladung: v.einladung ?? '',
+    bankverbindung: v.bankverbindung ?? '',
+    startkarte: v.startkarte ?? '',
+    meisterschaftUebernommen: true,
+    vorlage: v.vorlage,
+    vorlageName: v.quelleName,
+    vorjahr: v.vorjahr,
+  };
 }

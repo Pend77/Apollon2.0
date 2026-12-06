@@ -13,6 +13,16 @@ import de.apollon.domain.model.Turniertyp;
  */
 public record Wettkampfvorgabe(int entfernungMeter, Auflage auflage, int pfeileGesamt, boolean empfehlung) {
 
+    /** Platzbedarf einer Auflage auf der Scheibe, siehe {@link Auflage#platzbedarf()}. */
+    public enum Platzbedarf {
+        /** Eine Auflage für alle Schützen der Scheibe. */
+        GANZE_SCHEIBE,
+        /** Eine Auflage für beide Schützen einer Hälfte. */
+        HAELFTE_GETEILT,
+        /** Jeder Schütze der Hälfte hat eine eigene Auflage. */
+        HAELFTE_EINZELN
+    }
+
     public enum Auflage {
         CM80("80-cm-Auflage"),
         CM60("60-cm-Auflage"),
@@ -40,6 +50,39 @@ public record Wettkampfvorgabe(int entfernungMeter, Auflage auflage, int pfeileG
         Auflage(String bezeichnung) { this.bezeichnung = bezeichnung; }
 
         public String bezeichnung() { return bezeichnung; }
+
+        /**
+         * Wie viel Platz die Auflage auf einer Scheibe braucht (04 Nr. 56 und 59). Die linke Hälfte gehört A und C, die
+         * rechte B und D (SpO 6.4.1.2.1 bis 6.4.1.2.3, WA Book 3 11.1.2).
+         * <ul>
+         *   <li>122 cm und 80 cm: eine Auflage für alle (SpO 6.5.1.2.2, SpO 6.6 „je eine pro Scheibe“).</li>
+         *   <li>60 cm: zwei nebeneinander, A und C links, B und D rechts (SpO 6.4.1.2.3).</li>
+         *   <li>40 cm, Las Vegas, vertikale Dreifachauflage, 60er Spot, 80 cm 6-Ring und 80er Spots: jeder Schütze hat
+         *   eine eigene Auflage, vier im Quadrat oder in Spalten (SpO 6.4.1.2.1 bis 6.4.1.2.3, 6.5.1.2.1).</li>
+         *   <li>IFAA Halle: vier Auflagen je Scheibe (DFBV 6.6.5.5).</li>
+         *   <li>Feldauflagen der IFAA hängen an Zielen im Parcours, dort gibt es keine Hälften. Sie zählen als ganze
+         *   Scheibe.</li>
+         * </ul>
+         */
+        public Platzbedarf platzbedarf() {
+            return switch (this) {
+                case CM122, CM80, IFAA_FELD, IFAA_FELD_SCHUELER, IFAA_SPOT_35 -> Platzbedarf.GANZE_SCHEIBE;
+                case CM60 -> Platzbedarf.HAELFTE_GETEILT;
+                case CM40, DREIFACH_VERTIKAL, LAS_VEGAS, CM60_SPOT, CM80_6RING, CM80_SPOTS, IFAA_VOLL, IFAA_SPOT ->
+                        Platzbedarf.HAELFTE_EINZELN;
+            };
+        }
+
+        /** Mit Artikel für Sätze wie „A schießt auf die 40er“. */
+        public String mitArtikel() {
+            return switch (this) {
+                case CM40 -> "die 40er";
+                case DREIFACH_VERTIKAL -> "den Spot";
+                case CM60_SPOT -> "den 60-cm-Spot";
+                case LAS_VEGAS -> "die Las-Vegas-Auflage";
+                default -> "die " + bezeichnung;
+            };
+        }
 
         /** Kurzname wie auf dem Platz: "40er" und "Spot". */
         public String kurz() {

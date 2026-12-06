@@ -435,6 +435,19 @@ public final class IfaaRegelwerk implements Regelwerksdefinition {
         return new Rekordregel(1, false, false, true);
     }
 
+    /**
+     * DFBV 8.3: Rekorde nur bei Regional- und Deutschen Meisterschaften in der Halle sowie Feld und Jagd. Annahme: Die
+     * Regionalmeisterschaft ist die Ebene Land, „Halle“ meint alle Hallenrunden (auch Flint).
+     */
+    @Override
+    public boolean rekordMoeglich(Runde runde, Ebene turnierEbene, boolean meisterschaft, boolean international,
+                                  de.apollon.domain.rekord.Rekordebene rekordebene) {
+        boolean ebene = meisterschaft && (turnierEbene == Ebene.LAND || turnierEbene == Ebene.DEUTSCH);
+        boolean rundeZaehlt = runde.disziplin() == Disziplin.SCHEIBE_HALLE || FELD.equals(runde.schluessel())
+                || JAGD.equals(runde.schluessel());
+        return ebene && rundeZaehlt;
+    }
+
     /** Das Alter zählt am ersten Wettkampftag, ein folgendes Sportjahr gibt es nicht (DFBV 4). */
     @Override
     public boolean folgendesSportjahrErlaubt(Runde runde, Ebene ebene, LocalDate datum) {

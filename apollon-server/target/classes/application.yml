@@ -20,3 +20,8 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
+  servlet:
+    multipart:
+      # PDF und Fotos für die KI (07 I1, höchstens 20 MB je PDF)
+      max-file-size: 25MB
+      max-request-size: 30MB

@@ -67,6 +67,11 @@ public final class Tabellendatei {
         }
     }
 
+    /** Text in UTF-8 oder im Windows-Zeichensatz, z. B. für die KI (07 I1). */
+    public static String alsText(byte[] daten) {
+        return text(daten);
+    }
+
     private static String text(byte[] daten) {
         int start = daten.length >= 3 && (daten[0] & 0xFF) == 0xEF && (daten[1] & 0xFF) == 0xBB && (daten[2] & 0xFF) == 0xBF ? 3 : 0;
         try {

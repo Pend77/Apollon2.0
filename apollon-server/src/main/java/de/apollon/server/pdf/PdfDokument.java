@@ -146,6 +146,12 @@ public final class PdfDokument {
         hinzu(tabelle.element());
     }
 
+    /** Schema einer Scheibe mit ihren Auflagen als Bild, z. B. für eine Tabellenzelle (07 K3). Kante in Millimetern. */
+    public org.openpdf.text.Image auflagenschema(java.util.List<de.apollon.server.planung.ScheibenplanService.Figur> figuren,
+                                                 float kanteMm) {
+        return PdfAuflagenschema.bild(writer.getDirectContent(), figuren, kanteMm * 72f / 25.4f);
+    }
+
     /** QR-Code im Textfluss, Kantenlänge in Millimetern. */
     public void qr(String text, float kanteMm) {
         hinzu(PdfQr.bild(writer.getDirectContent(), text, kanteMm * 72f / 25.4f));

@@ -179,10 +179,12 @@ class EingabeControllerTest {
         mvc.perform(put(basis + "/eingabe/1/1").contentType(MediaType.APPLICATION_JSON).content(
                 "{\"distanz\":1,\"eintraege\":[{\"teilnehmerId\":" + a + ",\"pfeile\":[" + a30 + "]},"
                         + "{\"teilnehmerId\":" + b + ",\"pfeile\":[" + b30 + "]}]}")).andExpect(status().isOk());
+        // Alle Blätter kommen aus dem Scheibenplan, auch die ohne Tablet-Eingabe (09 K4). Scheibe 1 steht vorne.
         mvc.perform(get(basis + "/zettel"))
-                .andExpect(jsonPath("$.blaetter.length()").value(1))
+                .andExpect(jsonPath("$.blaetter.length()").value(3))
+                .andExpect(jsonPath("$.blaetter[0].scheibe").value(1))
                 .andExpect(jsonPath("$.blaetter[0].status").value("OFFEN"))
-                .andExpect(jsonPath("$.offen").value(1));
+                .andExpect(jsonPath("$.offen").value(3));
         mvc.perform(get(basis + "/ablauf")).andExpect(jsonPath("$.stationen[4].ampel").value("GELB"));
         // Vor dem Erfassen sieht das Büro die Tablet-Werte nicht
         mvc.perform(get(basis + "/zettel/1/1/1")).andExpect(jsonPath("$.zeilen[0].tablet").isEmpty());
@@ -237,11 +239,13 @@ class EingabeControllerTest {
         mvc.perform(get(basis + "/eingabe/1/1"))
                 .andExpect(jsonPath("$.schuetzen[0].ergebnisse[0].ringe").value(271))
                 .andExpect(jsonPath("$.schuetzen[0].ergebnisse[0].pfeile").isEmpty());
-        // ohne Tablet-Eingabe kein Zettelvergleich
+        // Ohne Tablet-Eingabe legt der Zettel das Ergebnis an, ohne Vergleich (09 K4)
         mvc.perform(put(basis + "/zettel/1/1/1").contentType(MediaType.APPLICATION_JSON).content(
                         "{\"eintraege\":[{\"teilnehmerId\":" + b + ",\"ringe\":250,\"zaehler1\":2,\"zaehler2\":10}]}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail", containsString("Am Tablet ist noch nichts erfasst")));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.zeilen[1].ohneTablet").value(true))
+                .andExpect(jsonPath("$.zeilen[1].status").value("ZETTEL_ERFASST"));
+        mvc.perform(get(basis + "/eingabe/1/1")).andExpect(jsonPath("$.schuetzen[1].ergebnisse[0].ringe").value(250));
     }
 
     @Test

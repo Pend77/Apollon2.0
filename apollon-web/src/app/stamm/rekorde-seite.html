@@ -1,0 +1,351 @@
+<div class="seite breit rekorde">
+  <a routerLink="/" class="zurueck-link">Zur Turnierliste</a>
+  <h1>Rekorde
+    <app-info text="Rekorde gehören zu keinem Turnier und bleiben erhalten, auch wenn ein Turnier gelöscht wird. Ein neuer Rekord löst den bisherigen derselben Ebene, Runde und Klasse ab. Der alte bleibt sichtbar." />
+  </h1>
+
+  @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
+  @if (meldung(); as m) { <div class="hinweis erfolg" role="status"><p>{{ m }}</p></div> }
+
+  @if (auswahl(); as a) {
+    <div class="karte">
+      <h2>Welche Rekorde sollen angezeigt werden?</h2>
+      <div class="zeile filter">
+        <label class="feld">
+          <span>Ebene</span>
+          <select (change)="filtern({ ebene: text($event) })">
+            <option value="">alle</option>
+            @for (e of a.ebenen; track e.schluessel) {
+              <option [value]="e.schluessel" [selected]="filter().ebene === e.schluessel">{{ e.name }}</option>
+            }
+          </select>
+        </label>
+        <label class="feld">
+          <span>Gebiet</span>
+          <select (change)="filtern({ gebiet: text($event) })">
+            <option value="">alle</option>
+            @for (g of a.gebiete; track g) { <option [value]="g" [selected]="filter().gebiet === g">{{ g }}</option> }
+          </select>
+        </label>
+        <label class="feld">
+          <span>Regelwerk</span>
+          <select (change)="filtern({ regelwerk: text($event) })">
+            <option value="">alle</option>
+            @for (r of a.regelwerke; track r.schluessel) {
+              <option [value]="r.schluessel" [selected]="filter().regelwerk === r.schluessel">{{ r.name }}</option>
+            }
+          </select>
+        </label>
+        @if (filterRegelwerk(); as rw) {
+          <label class="feld">
+            <span>Runde</span>
+            <select (change)="filtern({ runde: text($event) })">
+              <option value="">alle</option>
+              @for (r of rw.runden; track r.schluessel) {
+                <option [value]="r.schluessel" [selected]="filter().runde === r.schluessel">{{ r.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="feld">
+            <span>Bogen</span>
+            <select (change)="filtern({ bogenklasse: text($event) })">
+              <option value="">alle</option>
+              @for (b of rw.bogenklassen; track b.schluessel) {
+                <option [value]="b.schluessel" [selected]="filter().bogenklasse === b.schluessel">{{ b.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="feld">
+            <span>Altersklasse</span>
+            <select (change)="filtern({ altersgruppe: text($event) })">
+              <option value="">alle</option>
+              @for (x of rw.altersgruppen; track x.schluessel) {
+                <option [value]="x.schluessel" [selected]="filter().altersgruppe === x.schluessel">{{ x.nameM }} / {{ x.nameW }}</option>
+              }
+            </select>
+          </label>
+          <label class="feld">
+            <span>Geschlecht</span>
+            <select (change)="filtern({ geschlecht: text($event) })">
+              <option value="">alle</option>
+              <option value="MAENNLICH" [selected]="filter().geschlecht === 'MAENNLICH'">männlich</option>
+              <option value="WEIBLICH" [selected]="filter().geschlecht === 'WEIBLICH'">weiblich</option>
+              <option value="GEMISCHT" [selected]="filter().geschlecht === 'GEMISCHT'">gemischt</option>
+            </select>
+          </label>
+        }
+      </div>
+      <label class="haken">
+        <input type="checkbox" [checked]="filter().abgeloeste" (change)="filtern({ abgeloeste: $any($event.target).checked })" />
+        Auch abgelöste Rekorde zeigen?
+      </label>
+    </div>
+
+    <div class="knopfreihe">
+      <button type="button" class="knopf haupt" (click)="neu()">Rekord eintragen</button>
+      <span class="knopfreihe">
+        <button type="button" class="knopf zweitrangig" (click)="einlesenOeffnen()">Aus Datei einlesen (CSV oder Excel)</button>
+        <button type="button" class="knopf zweitrangig" [disabled]="!!kiGesperrt()" [attr.title]="kiGesperrt()"
+                (click)="einlesenOeffnen()">PDF mit der KI einlesen</button>
+      </span>
+    </div>
+
+    @if (bearbeitung(); as b) {
+      <div class="karte innen">
+        <h2>{{ b.id === null ? 'Neuer Rekord' : 'Rekord ändern' }}</h2>
+        <div class="zeile">
+          <label class="feld">
+            <span>Nach welchem Regelwerk?</span>
+            <select (change)="setze({ regelwerk: text($event) })">
+              @for (r of a.regelwerke; track r.schluessel) {
+                <option [value]="r.schluessel" [selected]="b.e.regelwerk === r.schluessel">{{ r.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="feld">
+            <span>Welche Runde?</span>
+            <select (change)="setze({ runde: text($event) })">
+              @for (r of formRegelwerk()?.runden ?? []; track r.schluessel) {
+                <option [value]="r.schluessel" [selected]="b.e.runde === r.schluessel">{{ r.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="feld">
+            <span>Wie viele Durchgänge? <app-info text="Leer lassen, wenn der Rekord für jede Zahl von Durchgängen gilt." /></span>
+            <input type="number" min="1" class="schmal" [value]="b.e.distanzen ?? ''" (change)="setze({ distanzen: zahl($event) })" />
+          </label>
+        </div>
+        <div class="zeile">
+          <label class="feld">
+            <span>Mit welchem Bogen?</span>
+            <select (change)="setze({ bogenklasse: text($event) })">
+              @for (x of formRegelwerk()?.bogenklassen ?? []; track x.schluessel) {
+                <option [value]="x.schluessel" [selected]="b.e.bogenklasse === x.schluessel">{{ x.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="feld">
+            <span>Welche Altersklasse?</span>
+            <select (change)="setze({ altersgruppe: text($event) })">
+              @for (x of formRegelwerk()?.altersgruppen ?? []; track x.schluessel) {
+                <option [value]="x.schluessel" [selected]="b.e.altersgruppe === x.schluessel">{{ x.nameM }} / {{ x.nameW }}</option>
+              }
+            </select>
+          </label>
+          <label class="feld">
+            <span>Welches Geschlecht?</span>
+            <select (change)="setze({ geschlecht: $any(text($event)) })">
+              @for (g of formGeschlechter(); track g.wert) {
+                <option [value]="g.wert" [selected]="b.e.geschlecht === g.wert">{{ g.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="feld">
+            <span>Einzel oder Mannschaft?</span>
+            <select (change)="setze({ mannschaft: text($event) === 'ja' })">
+              <option value="nein" [selected]="!b.e.mannschaft">Einzel</option>
+              <option value="ja" [selected]="b.e.mannschaft">Mannschaft</option>
+            </select>
+          </label>
+        </div>
+        <div class="zeile">
+          <label class="feld">
+            <span>Welche Ebene?</span>
+            <select (change)="setze({ ebene: text($event) })">
+              @for (e of a.ebenen; track e.schluessel) {
+                <option [value]="e.schluessel" [selected]="b.e.ebene === e.schluessel">{{ e.name }} ({{ e.kuerzel }})</option>
+              }
+            </select>
+          </label>
+          @if (formMitGebiet() || b.e.ebene === 'VEREIN') {
+            <label class="feld">
+              <span>{{ b.e.ebene === 'VEREIN' ? 'Welcher Verein?' : 'Für welches Gebiet?' }}</span>
+              <input type="text" list="rekord-gebiete" [value]="b.e.gebiet ?? ''" placeholder="z. B. Kreis Musterstadt"
+                     (change)="setze({ gebiet: text($event) })" />
+              <datalist id="rekord-gebiete">
+                @for (g of a.gebiete; track g) { <option [value]="g"></option> }
+              </datalist>
+            </label>
+          }
+          <label class="feld">
+            <span>Wie viele Ringe?</span>
+            <input type="number" min="0" class="schmal" [value]="b.e.ringe ?? ''" (change)="setze({ ringe: zahl($event) })" />
+          </label>
+        </div>
+        <div class="zeile">
+          <label class="feld">
+            <span>{{ b.e.mannschaft ? 'Welche Mannschaft hält den Rekord?' : 'Wer hält den Rekord?' }}</span>
+            <input type="text" [value]="b.e.inhaber" (change)="setze({ inhaber: text($event) })" />
+          </label>
+          <label class="feld">
+            <span>Aus welchem Verein?</span>
+            <input type="text" [value]="b.e.inhaberVerein ?? ''" (change)="setze({ inhaberVerein: text($event) })" />
+          </label>
+          <label class="feld">
+            <span>Wo wurde er geschossen?</span>
+            <input type="text" [value]="b.e.ort ?? ''" (change)="setze({ ort: text($event) })" />
+          </label>
+          <label class="feld">
+            <span>An welchem Tag?</span>
+            <input type="date" [value]="b.e.datum ?? ''" (change)="setze({ datum: text($event) || null })" />
+          </label>
+          <label class="feld">
+            <span>Gilt ab <app-info text="Nur ausfüllen, wenn der Rekord erst später anerkannt wurde. Sonst gilt er ab dem Wettkampftag." /></span>
+            <input type="date" [value]="b.e.gueltigAb ?? ''" (change)="setze({ gueltigAb: text($event) || null })" />
+          </label>
+        </div>
+        <div class="knopfreihe">
+          <button type="button" class="knopf link" (click)="bearbeitung.set(null)">Abbrechen</button>
+          <button type="button" class="knopf haupt" (click)="speichern()">Rekord speichern</button>
+        </div>
+      </div>
+    }
+
+    @if (einlesen()) {
+      <div class="karte innen">
+        <h2>Rekordliste einlesen</h2>
+        <p class="leise">Was nicht in der Datei steht, gilt für alle Zeilen. Eine Spalte der Datei geht vor. Gespeichert wird erst nach der Vorschau.</p>
+        <div class="zeile">
+          <label class="feld">
+            <span>Nach welchem Regelwerk?</span>
+            <select (change)="vorgabeSetzen({ regelwerk: text($event) })">
+              @for (r of a.regelwerke; track r.schluessel) {
+                <option [value]="r.schluessel" [selected]="vorgabe().regelwerk === r.schluessel">{{ r.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="feld">
+            <span>Welche Ebene?</span>
+            <select (change)="vorgabeSetzen({ ebene: text($event) })">
+              <option value="" [selected]="!vorgabe().ebene">steht in der Datei</option>
+              @for (e of a.ebenen; track e.schluessel) {
+                <option [value]="e.schluessel" [selected]="vorgabe().ebene === e.schluessel">{{ e.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="feld">
+            <span>Für welches Gebiet?</span>
+            <input type="text" list="rekord-gebiete-import" [value]="vorgabe().gebiet" placeholder="z. B. Westfalen"
+                   (change)="vorgabeSetzen({ gebiet: text($event) })" />
+            <datalist id="rekord-gebiete-import">
+              @for (g of a.gebiete; track g) { <option [value]="g"></option> }
+            </datalist>
+          </label>
+          <label class="feld">
+            <span>Welche Runde?</span>
+            <select (change)="vorgabeSetzen({ runde: text($event) })">
+              <option value="" [selected]="!vorgabe().runde">steht in der Datei</option>
+              @for (r of vorgabeRegelwerk()?.runden ?? []; track r.schluessel) {
+                <option [value]="r.schluessel" [selected]="vorgabe().runde === r.schluessel">{{ r.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="feld">
+            <span>Wie viele Durchgänge?</span>
+            <input type="number" min="1" class="schmal" [value]="vorgabe().distanzen ?? ''" (change)="vorgabeSetzen({ distanzen: zahl($event) })" />
+          </label>
+        </div>
+        <div class="knopfreihe">
+          <button type="button" class="knopf link" (click)="einlesen.set(false); vorschau.set(null)">Abbrechen</button>
+          <label class="knopf haupt">
+            Datei wählen
+            <input type="file" accept=".csv,.txt,.xlsx,.xls" hidden (change)="dateiGewaehlt($event)" />
+          </label>
+          <label class="knopf zweitrangig datei" [class.aus]="kiGesperrt()" [attr.title]="kiGesperrt()">
+            PDF mit der KI lesen
+            <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" hidden [disabled]="!!kiGesperrt() || liest()" (change)="kiGewaehlt($event)" />
+          </label>
+        </div>
+        @if (kiGesperrt(); as g) { <p class="leise">PDF: {{ g }}</p> }
+        @if (liest()) { <p class="hinweis" role="status">Die KI liest die Rekordliste. Das kann einige Minuten dauern.</p> }
+
+        @if (vorschau(); as v) {
+          <h3>Stimmt die Vorschau?</h3>
+          <p>{{ v.lesbar }} Rekorde gelesen@if (v.vorhanden) {, {{ v.vorhanden }} stehen schon im Stamm}@if (v.fehler) {, {{ v.fehler }} Zeilen lassen sich nicht lesen}.</p>
+          <div class="zeile spaltenwahl">
+            @for (s of v.spaltenNamen; track s.schluessel) {
+              <label class="feld">
+                <span>{{ s.name }}</span>
+                <select (change)="spalteWaehlen(s.schluessel, text($event))">
+                  <option value="" [selected]="v.spalten[s.schluessel] === undefined">keine</option>
+                  @for (k of v.kopf; track $index) {
+                    <option [value]="$index" [selected]="v.spalten[s.schluessel] === $index">{{ k || ('Spalte ' + ($index + 1)) }}</option>
+                  }
+                </select>
+              </label>
+            }
+          </div>
+          <div class="tabelle-rahmen">
+            <table class="tabelle">
+              <thead>
+                <tr><th>Übernehmen?</th><th>Zeile</th><th>Rekord</th><th class="zahl">Ringe</th><th>Inhaber</th><th>Bisher im Stamm</th></tr>
+              </thead>
+              <tbody>
+                @for (z of v.zeilen; track z.zeile; let i = $index) {
+                  <tr [class.zeile-fehler]="!!z.fehler">
+                    <td>
+                      <input type="checkbox" [checked]="gewaehlt()[i]" [disabled]="!z.eintrag || z.vorhanden"
+                             [attr.aria-label]="'Zeile ' + z.zeile + ' übernehmen'" (change)="waehlen(i, $any($event.target).checked)" />
+                    </td>
+                    <td>{{ z.zeile }}</td>
+                    @if (z.anzeige; as r) {
+                      <td>
+                        <strong>{{ r.kuerzel }}</strong> {{ r.klasseName }}@if (r.mannschaft) { Mannschaft }
+                        <br /><small class="leise">{{ r.rundeName }}@if (r.gebiet) {, {{ r.gebiet }}}</small>
+                        @if (z.vorhanden) { <br /><small class="leise">steht schon im Stamm</small> }
+                      </td>
+                      <td class="zahl">{{ r.ringe }}</td>
+                      <td>{{ r.inhaber }}@if (r.inhaberVerein) { <br /><small class="leise">{{ r.inhaberVerein }}</small> }
+                        @if (r.datum) { <br /><small class="leise">{{ tag(r.datum) }}</small> }</td>
+                      <td>@if (z.bisher; as alt) { {{ alt.ringe }} von {{ alt.inhaber }} <small class="leise">{{ tag(alt.datum) }}</small> }</td>
+                    } @else {
+                      <td colspan="4">{{ z.text }}<br /><small class="fehler">{{ z.fehler }}</small></td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="knopfreihe">
+            <button type="button" class="knopf link" (click)="vorschau.set(null)">Verwerfen</button>
+            <button type="button" class="knopf haupt" [disabled]="!anzahlGewaehlt()" (click)="uebernehmen()">{{ anzahlGewaehlt() }} Rekorde übernehmen</button>
+          </div>
+        }
+      </div>
+    }
+
+    @if (rekorde(); as liste) {
+      @if (liste.length) {
+        <div class="tabelle-rahmen">
+          <table class="tabelle rekordliste">
+            <thead>
+              <tr><th>Ebene</th><th>Runde</th><th>Klasse</th><th class="zahl">Ringe</th><th>Inhaber</th><th>Ort und Tag</th><th></th></tr>
+            </thead>
+            <tbody>
+              @for (r of liste; track r.id) {
+                <tr [class.abgeloest]="r.abgeloestDurch !== null">
+                  <td><strong>{{ r.kuerzel }}</strong> {{ r.gebiet ?? '' }}</td>
+                  <td>{{ r.rundeName }}@if (r.distanzen) { <small class="leise">, {{ r.distanzen }} Durchgänge</small> }
+                    <br /><small class="leise">{{ r.regelwerkName }}</small></td>
+                  <td>{{ r.klasseName }}@if (r.mannschaft) { <br /><small class="leise">Mannschaft</small> }</td>
+                  <td class="zahl">{{ r.ringe }}</td>
+                  <td>{{ r.inhaber }}@if (r.inhaberVerein) { <br /><small class="leise">{{ r.inhaberVerein }}</small> }</td>
+                  <td>{{ r.ort ?? '' }}@if (r.datum) { <br /><small class="leise">{{ tag(r.datum) }}</small> }
+                    @if (r.abgeloestText; as t) { <br /><small class="leise">{{ t }}</small> }</td>
+                  <td class="knoepfe">
+                    <button type="button" class="knopf link" (click)="aendern(r)">Ändern</button>
+                    <button type="button" class="knopf link" (click)="loeschen(r)">Löschen</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="leise">Es gibt noch keine passenden Rekorde. Sie lassen sich von Hand eintragen oder aus einer Datei des Verbands einlesen.</p>
+      }
+    }
+  } @else if (!fehler()) {
+    <p class="leise">Wird geladen ...</p>
+  }
+</div>

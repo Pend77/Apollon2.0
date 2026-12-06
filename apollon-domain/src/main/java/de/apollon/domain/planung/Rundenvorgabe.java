@@ -135,6 +135,19 @@ public record Rundenvorgabe(int pfeileProDistanz, int distanzen, int pfeileProPa
         return werte.stream().mapToInt(de.apollon.domain.wertung.Pfeilwertung::ringe).max().orElse(0);
     }
 
+    /**
+     * Höchstes mögliches Ergebnis über alle Distanzen: höchster Wert je Pfeil (bei „Treffer nach Pfeil“ je Ziel) mal
+     * Zahl der Pfeile. Grenze für die Prüfung von Limitzahlen (07 I1 Punkt 5, „Ringe im erlaubten Bereich“).
+     */
+    public int hoechstmoeglich() {
+        if (!jeDistanz.isEmpty()) {
+            int s = 0;
+            for (int d = 1; d <= distanzen; d++) s += distanz(d).maxProPfeil() * distanz(d).pfeileProDistanz;
+            return s;
+        }
+        return maxProPfeil() * pfeileGesamt();
+    }
+
     /** Pfeile für das ganze Turnier. */
     public int pfeileGesamt() {
         if (!jeDistanz.isEmpty()) {

@@ -54,11 +54,15 @@ public class ErgebnislistePdf {
             for (ErgebnisService.KlassenListe k : e.klassen()) {
                 // Dritter Zähler nur, wenn das Regelwerk ihn hat (07 B3). Dann wird der Name etwas schmaler.
                 boolean drei = e.zaehler3() != null;
-                List<PdfTabelle.Spalte> spalten = new ArrayList<>(List.of(zahl("Platz", 5), text("Name", drei ? 19 : 22),
-                        text("Verein", drei ? 19 : 22), zahl("Durchgänge", 14), zahl("Ringe", 7),
+                // Spalte Rekord nur in Klassen mit neuem Rekord (07 F2), dann werden Name und Verein schmaler
+                boolean rekord = k.zeilen().stream().anyMatch(z -> z.rekord() != null);
+                int breit = (drei ? 19 : 22) - (rekord ? 5 : 0);
+                List<PdfTabelle.Spalte> spalten = new ArrayList<>(List.of(zahl("Platz", 5), text("Name", breit),
+                        text("Verein", breit), zahl("Durchgänge", 14), zahl("Ringe", 7),
                         zahl(e.zaehler1(), 6), zahl(e.zaehler2(), 6)));
                 if (drei) spalten.add(zahl(e.zaehler3(), 6));
                 spalten.add(text("", 3));
+                if (rekord) spalten.add(text("Rekord", 10));
                 // Land mit Flagge nur bei internationalen Turnieren (07 C5)
                 if (t.isInternational()) spalten.add(2, text("Land", 8));
                 PdfTabelle tab = new PdfTabelle(k.name(), spalten.toArray(PdfTabelle.Spalte[]::new));
@@ -70,19 +74,28 @@ public class ErgebnislistePdf {
                             z.vollstaendig() ? z.zaehler2() : null));
                     if (drei) werte.add(z.vollstaendig() ? z.zaehler3() : null);
                     werte.add(z.ausFinale() ? "F" : z.kennzeichen());
+                    if (rekord) werte.add(z.rekord());
                     if (t.isInternational()) werte.add(2, z.nation() == null ? null : new de.apollon.server.pdf.PdfFlagge.Land(z.nation()));
                     tab.zeile(werte.toArray());
                 }
                 pdf.tabelle(tab);
             }
             for (ErgebnisService.MannschaftListe m : e.mannschaften()) {
-                PdfTabelle tab = new PdfTabelle("Mannschaft " + m.titel(),
+                boolean rekord = m.zeilen().stream().anyMatch(z -> z.rekord() != null);
+                PdfTabelle tab = rekord
+                        ? new PdfTabelle("Mannschaft " + m.titel(), zahl("Platz", 5), text("Mannschaft", 20),
+                        text("Schützen", 40), zahl("Ringe", 12), text("Rekord", 10))
+                        : new PdfTabelle("Mannschaft " + m.titel(),
                         zahl("Platz", 5), text("Mannschaft", 20), text("Schützen", 50), zahl("Ringe", 12));
                 for (ErgebnisService.MannschaftZeile z : m.zeilen()) {
-                    tab.zeile(z.platz(), z.name(), mitglieder(z), z.geplatzt() ? "nicht gewertet" : z.ringe());
+                    Object ringe = z.geplatzt() ? "nicht gewertet" : z.ringe();
+                    if (rekord) tab.zeile(z.platz(), z.name(), mitglieder(z), ringe, z.rekord());
+                    else tab.zeile(z.platz(), z.name(), mitglieder(z), ringe);
                 }
                 pdf.tabelle(tab);
             }
+            String legende = e.rekordlegende();
+            if (legende != null) pdf.hinweis(legende);
             if (!e.gesamtfinale().isEmpty()) {
                 PdfTabelle tab = new PdfTabelle("Finale aller Bogenklassen",
                         zahl("Platz", 5), text("Name", 35), text("Verein", 35), text("Klasse", 25));

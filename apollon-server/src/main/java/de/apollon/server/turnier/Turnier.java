@@ -74,6 +74,10 @@ public class Turnier {
     /** Schützen starten für verschiedene Länder, dann zeigen Listen und Monitor die Flaggen (07 C5). */
     private boolean international;
 
+    /** Wo die Schießleitung steht, die Entfernungen liegen zu ihr hin sortiert (09 K6). null = nicht sortieren. */
+    @Enumerated(EnumType.STRING)
+    private de.apollon.domain.planung.Schiessleitung schiessleitung;
+
     /** Einspruchsfrist vor Stechen und Finale in Minuten (04_Offene_Fragen Nr. 39). null = Vorgabe des Regelwerks. */
     private Integer aushangfrist;
     private boolean mannschaften;
@@ -132,6 +136,10 @@ public class Turnier {
     /** Laufleiste zeigt die nächste Startgruppe (07 C4). */
     @Column(name = "monitor_naechste", nullable = false)
     private boolean monitorNaechste;
+
+    /** Aus welchem Turnier dieses angelegt wurde (07 G1), für die Teilnehmer des Vorjahres. */
+    @Column(name = "vorjahr_id")
+    private Long vorjahrId;
 
     @Column(name = "wizard_schritt")
     private int wizardSchritt = 1;
@@ -199,6 +207,9 @@ public class Turnier {
                 eroeffnungMindestensJugend != null ? eroeffnungMindestensJugend : v.mindestensJugend(), v.mannschaften());
     }
 
+    public Integer getEroeffnungMindestens() { return eroeffnungMindestens; }
+    public Integer getEroeffnungMindestensJugend() { return eroeffnungMindestensJugend; }
+
     public Integer getLimitScheiben() { return limitScheiben; }
     public Integer getLimitJeScheibe() { return limitJeScheibe; }
 
@@ -257,6 +268,12 @@ public class Turnier {
     public void setEbene(Ebene ebene) { this.ebene = ebene; }
     public boolean isInternational() { return international; }
     public void setInternational(boolean international) { this.international = international; }
+    public de.apollon.domain.planung.Schiessleitung getSchiessleitung() { return schiessleitung; }
+    public void setSchiessleitung(de.apollon.domain.planung.Schiessleitung s) { this.schiessleitung = s; }
+    /** Wie sortiert wird, {@code KEINE} auch bei älteren Turnieren und Parcours (09 K6). */
+    public de.apollon.domain.planung.Schiessleitung schiessleitung() {
+        return schiessleitung == null ? de.apollon.domain.planung.Schiessleitung.KEINE : schiessleitung;
+    }
 
     /** Frist des Turniers, sonst die des Regelwerks (07 D1). */
     public java.time.Duration aushangfrist() {
@@ -432,6 +449,9 @@ public class Turnier {
     public java.time.LocalDateTime getAbgeschlossenAm() { return abgeschlossenAm; }
     public java.time.LocalDateTime getGeaendertNachAbschluss() { return geaendertNachAbschluss; }
     public void geaendertNachAbschluss(java.time.LocalDateTime wann) { this.geaendertNachAbschluss = wann; }
+
+    public Long getVorjahrId() { return vorjahrId; }
+    public void setVorjahrId(Long vorjahrId) { this.vorjahrId = vorjahrId; }
 
     public void setWizardSchritt(int schritt) { this.wizardSchritt = Math.max(this.wizardSchritt, schritt); }
 }

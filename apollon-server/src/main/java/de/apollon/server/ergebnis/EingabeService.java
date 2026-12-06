@@ -235,9 +235,14 @@ public class EingabeService {
             Rundenvorgabe r = Auflagen.rundenvorgabe(teilnehmerRepo.getReferenceById(e.teilnehmerId()));
             var wert = mitPfeilen ? Pfeilwertung.werte(r, distanz, liste).ergebnis() : wert(e, nurRinge, distanz, r);
             Ergebnis alt = vorhanden.get(e.teilnehmerId());
+            if (alt != null && alt.isAusZettel() && alt.zettel() != null && !vomZettel) {
+                // Zettel ohne Tablet erfasst, das Tablet kommt später: der Zettel gilt weiter, das Tablet steht nur zum Vergleich (09 K4)
+                alt.tabletNachtragen(wert);
+                continue;
+            }
             if (alt == null) {
                 Teilnehmer x = teilnehmerRepo.getReferenceById(e.teilnehmerId());
-                Ergebnis neu = new Ergebnis(x, distanz, wert, geraet);
+                Ergebnis neu = vomZettel ? Ergebnis.ausZettel(x, distanz, wert, geraet) : new Ergebnis(x, distanz, wert, geraet);
                 if (mitPfeilen) neu.setzePfeile(liste, wert, geraet);
                 if (vomZettel) zettelUebernehmen(neu, wert, e, geraet);
                 ergebnisse.save(neu);

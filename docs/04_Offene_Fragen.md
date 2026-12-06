@@ -123,3 +123,34 @@ Nr. 34 nennt noch „Zettel mit „Tablet gilt““. Seit D1 gibt es „Tablet 
 | 45 | E1 | Was passiert mit Gemeldeten unter dem errechneten Limit? | Sie werden abgemeldet und als „unter dem Limit“ gemerkt. Sinkt das Limit später, meldet Apollon sie wieder an. Wer keine Vorleistung hat, bleibt angemeldet und erscheint als Hinweis (Annahme). |
 | 46 | E1 | Wo steht der Limitrechner? | In W3 Schritt 1 neben der Klasseneröffnung, vor dem Scheibenplan. |
 | 47 | Build | Wer baut und testet? | Der Anwender startet `mvnw clean verify` in VS Code mit Claude Code. |
+
+## Entscheidungen der achten Runde (05.12.2026)
+
+Modulares Turnier (G2): Entwurf in `02_Wizards.md`, Abschnitt „Entwurf: Modulares Turnier“. Gebaut wird nach Phase H (Nr. 29). Nr. 48 bis 53 sind alle wie vorgeschlagen entschieden.
+
+| Nr. | Aufgabe | Frage | Entscheidung |
+|---|---|---|---|
+| 48 | G2 | Feste Reihenfolge der Bausteine oder frei ordnen? | Fest: Qualifikation, Zweite Runde, Finale. |
+| 49 | G2 | Zweite Runde: gemeinsame Rangliste aus beiden Runden, je Runde eine eigene oder beides? | Beides, gemeinsame Liste als Endergebnis. |
+| 50 | G2 | Zweite Runde: Startet jeder in beiden Runden oder Meldung je Runde? | Jeder startet in beiden. |
+| 51 | G2 | Mannschaften in der Zweiten Runde getrennt oder gemeinsam gewertet? | Gemeinsam über beide Runden. |
+| 52 | G2 | Welche Turniere außer DBSV 3D Wald und Jagd und Feld an zwei Tagen brauchen zwei Runden? | Keine weiteren. |
+| 53 | G2 | Bausteine nachträglich hinzufügen, auch nach dem ersten Ergebnis? | Nur bis zum ersten Ergebnis, danach nur Finale nach Rückfrage. |
+| 54 | D3 | Gelten die Annahmen aus D3 (`fortschritt.md`, Abschnitt D3, Punkte 1 bis 6)? | Ja, alle bestätigt. |
+| 55 | H3 | Welche Art von Liga zuerst? | Zurückgestellt, bis die Ligaordnungen vorliegen (Nr. 30). |
+
+## Entscheidungen der neunten Runde (05.12.2026)
+
+Auflagen je Scheibenhälfte und Zettelkontrolle ohne Tablet (Phase K, `09_Phase_K_Auflagen_und_Zettel.md`).
+
+| Nr. | Aufgabe | Frage | Entscheidung |
+|---|---|---|---|
+| 56 | K1 | Dürfen auf einer Scheibe verschiedene Auflagen hängen? | Je Scheibenhälfte eine Auflage. Die Hälften dürfen sich unterscheiden, die Schützen einer Hälfte nicht untereinander. Berichtigt am 06.12.2026 nach SpO und WA: Die linke Hälfte gehört A und C, die rechte B und D (SpO 6.4.1.2.1 bis 6.4.1.2.3, WA Book 3 11.1.2, DBSV WKO 4.1.3, DFBV 6.7.2.5). A und B schießen gleichzeitig nebeneinander. Die Beschreibung „AB links, CD rechts“ in `09` war ein Versehen. |
+| 57 | K5 | Wie werden die Unterschriften bei der Zettelerfassung eingegeben? | Eigenes Tastaturfeld je Zeile, keine Haken oder Schalter. |
+| 58 | K4 | Was wird vom Zettel ohne Tablet abgetippt? | Summe und die Zähler des Regelwerks (z. B. 10er und X). Pfeil für Pfeil nur bei Bedarf. |
+| 59 | K1 | Wie werden Grenzfälle eingeordnet? | 60er Spot und 80er Spots: jeder Schütze eine eigene Auflage (SpO 6.4.1.2.3, vier im Quadrat). 80 cm in der Halle und im Freien: ganze Scheibe (SpO 6.6 „je eine pro Scheibe“). Eine Scheibe hat genau eine Entfernung. IFAA wie DSB je Hälfte eine Auflage. |
+| 60 | K6 | Gilt die Sortierung der Entfernungen zur Schießleitung hin auch in der Halle? | Ja, in der Halle wählbar und vorgeschlagen (06.12.2026). W1 fragt in der Halle „links bei Scheibe 1“, „rechts bei der letzten Scheibe“ oder „nicht sortieren“, Vorschlag links. Im Freien nur links oder rechts, Vorschlag links. Bei Feld, Wald und 3D wird nicht gefragt. |
+
+Fundstelle zu K6: SpO 6.5.2.5 „Empfohlene Anlage des Wettkampffeldes“ zeigt in der Skizze den Stand des Schießleiters (8) am Ende der Schießlinie auf der Seite der 90-m-Scheiben. Text gibt es dazu nicht. WA Book 2 7.2.5.8 verlangt nur eine erhöhte Plattform mit freier Sicht, WA Book 3 sagt zum Aufbau des Feldes nichts. Dass die Entfernungen über alle Scheiben sortiert liegen und die Schießleitung links oder rechts stehen kann, ist eine Anforderung des Anwenders.
+
+Offen: Ob bei der IFAA Vollscheibe und Spotscheibe auf einer Scheibe hängen dürfen (DFBV 6.6.5.5 nennt nur 4 Auflagen je Scheibe), ist nicht geregelt. Bis zur Klärung gilt die Hälftenregel wie beim DSB.

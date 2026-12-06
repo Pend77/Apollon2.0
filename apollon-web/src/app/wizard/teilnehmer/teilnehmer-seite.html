@@ -14,6 +14,9 @@
       }
     </div>
 
+    <!-- 07 G1: Teilnehmer des Vorjahres -->
+    <app-vorjahr [turnier]="turnier()" [anzahl]="l.teilnehmer.length" (angelegt)="laden()" />
+
     <!-- Drei Einstiege -->
     <div class="reiter" role="tablist">
       <button type="button" role="tab" [attr.aria-selected]="einstieg() === 'neu'" [class.an]="einstieg() === 'neu'"
