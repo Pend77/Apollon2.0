@@ -2,6 +2,7 @@
 
 Ablösung der Access-Anwendung Apollon 11.4 (Auswertung von Bogenturnieren) durch eine
 Offline-Anwendung mit Spring Boot und Angular. Bedienung über Wizards, auch für Anfänger.
+Jeder Interessierte Mensch ist eingeladen an diesem Projekt gerne weiter zu Arbeiten und es zu Verbessern.
 
 ## Inhalt
 
