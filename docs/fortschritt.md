@@ -735,3 +735,14 @@ Stand 06.12.2026. Entscheidung Nr. 60: in der Halle wählbar und vorgeschlagen (
 - W3, Auflagenplan (Ansicht und PDF) und Monitor-Vorlauf zeigen „◀ Schießleitung bei Scheibe 1“ links oder „Schießleitung bei der letzten Scheibe ▶“ rechts über der Scheibenreihe.
 - Server-Tests `SchiessleitungTest` (4): Vorschlag und Wahl je Runde, RECHTS mit Auflagenplan, Monitor und Vorlage, Nachmeldung mit 60 m hinten erzeugt die Warnung, „neu sortieren“ stellt 70, 60, 50 her und protokolliert, Halle „nicht sortieren“.
 
+Im Browser durchgeklickt (06.12.2026, headless Edge, eigene leere Datenbank). W1 und W2 über die API: zwei Turniere im Freien mit Recurve Herren (70 m, 6), Recurve Master (60 m, 4), Compound Herren (50 m, 5) und Blankbogen Schüler A (30 m, 3), die Schüler als erste Klasse, damit ohne Sortierung 30 m vorne läge. Ab W3 im Browser.
+- W1 Schritt 3 im Freien: „Wo steht die Schießleitung?“ mit „links bei Scheibe 1“ (vorgewählt) und „rechts bei der letzten Scheibe“.
+- LINKS: W3 Auslosen, 4 je Scheibe ergibt 70, 70, 60, 50, 50, 30 m. Über der Reihe links „◀ Schießleitung bei Scheibe 1, größte Entfernung“. Auflagenplan als Ansicht und als PDF zeigen dieselbe Reihe und den Hinweis.
+- RECHTS: 30, 50, 50, 60, 70, 70 m, der Hinweis steht rechts. Auflagenplan ebenso.
+- Nachmeldung eines Masters (60 m) bei RECHTS: „Automatisch auf freie Plätze verteilen“ hängt Scheibe 7 mit 60 m an. W3 zeigt „Scheibe 7 mit 60 m liegt neben Scheibe 6 mit 70 m …“ mit dem Knopf „Scheibenplan neu sortieren“. Danach 30, 50, 50, 60, 60, 70, 70 m ohne Warnung. Protokolliert wird erst ab dem ersten Ergebnis, das prüft der Server-Test.
+- Monitor-Vorlauf zeigt „Schießleitung bei der letzten Scheibe ▶“ rechts.
+
+Dabei gefunden und behoben: Im Monitor-Vorlauf stand die Spalte Scheibe weiß auf weiß. Die Zelle hat die Klasse `platz`, die seit C1 auch den weißen Platz-Kasten aus W3 bekam. `.monitor-vorlauf td.platz` setzt das jetzt zurück.
+
+Offen: Im Raster von W3 und im Auflagenplan laufen die Scheiben zeilenweise. Bei RECHTS steht die letzte Scheibe deshalb nicht immer ganz rechts, der Hinweis sagt die Richtung in Worten.
+

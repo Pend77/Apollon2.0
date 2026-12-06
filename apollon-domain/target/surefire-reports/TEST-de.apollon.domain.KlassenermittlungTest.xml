@@ -15,7 +15,7 @@
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
     <property name="user.country" value="DE"/>
     <property name="sun.boot.library.path" value="C:\Program Files\Java\jdk-21.0.12\bin"/>
-    <property name="sun.java.command" value="C:\Users\torst\AppData\Local\Temp\surefire6517852344989707782\surefirebooter-20261206122124803_3.jar C:\Users\torst\AppData\Local\Temp\surefire6517852344989707782 2026-12-06T12-21-24_661-jvmRun1 surefire-20261206122124803_1tmp surefire_0-20261206122124803_2tmp"/>
+    <property name="sun.java.command" value="C:\Users\torst\AppData\Local\Temp\surefire7103367017632356729\surefirebooter-20261206122915508_3.jar C:\Users\torst\AppData\Local\Temp\surefire7103367017632356729 2026-12-06T12-29-15_320-jvmRun1 surefire-20261206122915508_1tmp surefire_0-20261206122915508_2tmp"/>
     <property name="jdk.debug" value="release"/>
     <property name="surefire.test.class.path" value="C:\Arbeit\AI\Apollon\ApollonNeu\apollon-domain\target\test-classes;C:\Arbeit\AI\Apollon\ApollonNeu\apollon-domain\target\classes;C:\Users\torst\.m2\repository\org\junit\jupiter\junit-jupiter\5.10.5\junit-jupiter-5.10.5.jar;C:\Users\torst\.m2\repository\org\junit\jupiter\junit-jupiter-api\5.10.5\junit-jupiter-api-5.10.5.jar;C:\Users\torst\.m2\repository\org\opentest4j\opentest4j\1.3.0\opentest4j-1.3.0.jar;C:\Users\torst\.m2\repository\org\junit\platform\junit-platform-commons\1.10.5\junit-platform-commons-1.10.5.jar;C:\Users\torst\.m2\repository\org\apiguardian\apiguardian-api\1.1.2\apiguardian-api-1.1.2.jar;C:\Users\torst\.m2\repository\org\junit\jupiter\junit-jupiter-params\5.10.5\junit-jupiter-params-5.10.5.jar;C:\Users\torst\.m2\repository\org\junit\jupiter\junit-jupiter-engine\5.10.5\junit-jupiter-engine-5.10.5.jar;C:\Users\torst\.m2\repository\org\junit\platform\junit-platform-engine\1.10.5\junit-platform-engine-1.10.5.jar;"/>
     <property name="sun.cpu.endian" value="little"/>
@@ -30,7 +30,7 @@
     <property name="line.separator" value="&#10;"/>
     <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
     <property name="java.specification.name" value="Java Platform API Specification"/>
-    <property name="surefire.real.class.path" value="C:\Users\torst\AppData\Local\Temp\surefire6517852344989707782\surefirebooter-20261206122124803_3.jar"/>
+    <property name="surefire.real.class.path" value="C:\Users\torst\AppData\Local\Temp\surefire7103367017632356729\surefirebooter-20261206122915508_3.jar"/>
     <property name="user.script" value=""/>
     <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
     <property name="java.runtime.version" value="21.0.12+7-LTS-205"/>
@@ -58,15 +58,15 @@
     <property name="sun.io.unicode.encoding" value="UnicodeLittle"/>
     <property name="java.class.version" value="65.0"/>
   </properties>
-  <testcase name="verboteneHoehermeldungenNachDerGrafik" classname="de.apollon.domain.KlassenermittlungTest" time="0.002"/>
-  <testcase name="hoehermeldungJuniorZuHerrenNurIn2027" classname="de.apollon.domain.KlassenermittlungTest" time="0.002"/>
-  <testcase name="mitKlassenDesFolgendenSportjahresSchonJugend" classname="de.apollon.domain.KlassenermittlungTest" time="0.0"/>
-  <testcase name="schuelerBSindGemischt" classname="de.apollon.domain.KlassenermittlungTest" time="0.001"/>
-  <testcase name="imNovemberGiltDasLaufendeSportjahr" classname="de.apollon.domain.KlassenermittlungTest" time="0.0"/>
-  <testcase name="folgendesSportjahrNurUnterhalbDerLandesmeisterschaftAbOktober" classname="de.apollon.domain.KlassenermittlungTest" time="0.002"/>
+  <testcase name="verboteneHoehermeldungenNachDerGrafik" classname="de.apollon.domain.KlassenermittlungTest" time="0.004"/>
+  <testcase name="hoehermeldungJuniorZuHerrenNurIn2027" classname="de.apollon.domain.KlassenermittlungTest" time="0.001"/>
+  <testcase name="mitKlassenDesFolgendenSportjahresSchonJugend" classname="de.apollon.domain.KlassenermittlungTest" time="0.002"/>
+  <testcase name="schuelerBSindGemischt" classname="de.apollon.domain.KlassenermittlungTest" time="0.0"/>
+  <testcase name="imNovemberGiltDasLaufendeSportjahr" classname="de.apollon.domain.KlassenermittlungTest" time="0.001"/>
+  <testcase name="folgendesSportjahrNurUnterhalbDerLandesmeisterschaftAbOktober" classname="de.apollon.domain.KlassenermittlungTest" time="0.0"/>
   <testcase name="sportjahrIstDasKalenderjahr" classname="de.apollon.domain.KlassenermittlungTest" time="0.0"/>
-  <testcase name="katalogEnthaeltJeBogen14Klassen" classname="de.apollon.domain.KlassenermittlungTest" time="0.001"/>
-  <testcase name="masterDarfInHerrenStartenAberNichtUmgekehrt" classname="de.apollon.domain.KlassenermittlungTest" time="0.002"/>
-  <testcase name="erlaubteHoehermeldungenNachDerGrafik" classname="de.apollon.domain.KlassenermittlungTest" time="0.0"/>
+  <testcase name="katalogEnthaeltJeBogen14Klassen" classname="de.apollon.domain.KlassenermittlungTest" time="0.003"/>
+  <testcase name="masterDarfInHerrenStartenAberNichtUmgekehrt" classname="de.apollon.domain.KlassenermittlungTest" time="0.0"/>
+  <testcase name="erlaubteHoehermeldungenNachDerGrafik" classname="de.apollon.domain.KlassenermittlungTest" time="0.001"/>
   <testcase name="spoZifferRecurveDamenHalle" classname="de.apollon.domain.KlassenermittlungTest" time="0.0"/>
 </testsuite>
