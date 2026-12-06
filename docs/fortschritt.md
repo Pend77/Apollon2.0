@@ -639,4 +639,21 @@ Vorab geprüft (SpO 2027 als PDF in `../Regelwerke/SpO`, WA Book 2 und 3, DBSV W
 Offene Punkte:
 
 - IFAA: Ob Vollscheibe und Spotscheibe auf einer Scheibe hängen dürfen, regelt DFBV 6.6.5.5 nicht. Bis zur Klärung gilt die Hälftenregel (04, Entscheidungen der neunten Runde).
-- Bei 6 Schützen 40er gibt es jetzt 4 und 2 statt 3 und 3 auf zwei Scheiben, damit die freie Hälfte einer anderen Einheit gleicher Entfernung nutzen kann.
+- Nachtrag aus K2: Teilt eine Einheit keine Scheibe mit einer anderen, werden ihre Scheiben wie bisher gleichmäßig gefüllt (6 Schützen: 3 und 3, nicht 4 und 2).
+
+## K2: Scheibenplan W3 und Nachmeldungen
+
+Stand 06.12.2026: erledigt.
+
+- `ScheibenplanService` gibt jedem Schützen seinen `Belag` (Entfernung und Auflage aus `Auflagen.vorgabe`), Automatik und Nachmeldungen (`NUR_NEUE`) nutzen damit die Hälften aus K1.
+- Umsetzen von Hand prüft vorher die Zielscheibe und bei einem Tausch auch die alte Scheibe mit `Scheibenbelegung.pruefe`. Ein Verstoß ist 400 mit Klartext, z. B. „Auf der linken Hälfte von Scheibe 1 schießt A auf die 40er, C auf den Spot. A und C brauchen dieselbe Auflage.“ Wer eine ungültige Scheibe ohne Tausch verlässt, wird nicht aufgehalten, so lassen sich alte Pläne reparieren.
+- Warnungen im Plan kommen aus derselben Prüfung (statt „unterschiedlicher Entfernung oder Auflage“).
+- Je Scheibe neu: `bilder` (Auflage je Hälfte oder für die ganze Scheibe mit Positionen und Zahl der Auflagen), `figuren` (Schema aus `planung/Auflagenschema`, Kreise in cm) und `hinweis` („Die rechte Hälfte ist frei.“, kein Fehler).
+- `Material.auflagen`: wie viele Auflagen aufgezogen werden. Eine 60er zählt einmal je Hälfte, 122 cm und 80 cm einmal je Scheibe, alle übrigen je Schütze. W3 Schritt 4 zeigt die Spalte „Auflagen“.
+- `planung/Auflagenschema` (Fachkern): Lage der Auflagen nach SpO 6.4.1.2.1 bis 6.4.1.2.3 und 6.5.1.2.1, gemischt wie WA Book 2 7.2.3. Der Baustein `shared/auflagen-schema.ts` zeichnet das als SVG, W3 zeigt es klein je Scheibe. K3 nutzt dasselbe groß und im PDF.
+- Keine Migration, vorhandene Pläne bleiben gültig. Monitor-Vorlauf, Startlisten und Druck lesen nur Scheibe und Position, geprüft, unverändert.
+- Tests: `AuflageUndQrTest.umsetzenPrueftDieHaelften` (Spot auf C neben 40er auf A wird abgewiesen, D rechts neben dem Spot geht, Hinweis auf freie Hälfte). `ScheibenplanControllerTest` erwartet jetzt 400 statt einer Warnung, wenn ein Schüler mit 80er auf die Scheibe der 40er soll. `ScheibenbelegungTest` um Schema und gleichmäßige Verteilung ergänzt. Oberfläche `auflagen-schema.spec.ts` (2).
+
+Abweichung von `09`: Der Test „Spot auf B neben 40er auf A wird abgewiesen“ passt nicht zur berichtigten Nr. 56, A und B stehen in verschiedenen Hälften. Geprüft wird stattdessen C neben A.
+
+Offen: Im Browser noch nicht angesehen, das folgt mit dem Durchklicken nach Phase K.

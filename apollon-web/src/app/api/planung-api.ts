@@ -15,18 +15,51 @@ export interface Platz {
   auflage: string | null;
 }
 
+/** Ein Wertungsbereich, Maße in cm auf der Scheibe 130 × 130. */
+export interface Kreis {
+  x: number;
+  y: number;
+  durchmesser: number;
+}
+
+/** Eine aufgezogene Auflage mit den Schützen darauf (07 K2, K3). Die Lage kommt aus dem Fachkern. */
+export interface Figur {
+  auflage: string;
+  kurz: string;
+  /** null = eine Auflage für die ganze Scheibe. */
+  haelfte: 'LINKS' | 'RECHTS' | null;
+  /** „A“, „A C“ oder „A B C D“. */
+  buchstaben: string;
+  kreise: Kreis[];
+}
+
+/** Auflage einer Hälfte (LINKS für A und C, RECHTS für B und D) oder der ganzen Scheibe (haelfte null). */
+export interface Bild {
+  haelfte: 'LINKS' | 'RECHTS' | null;
+  auflage: string;
+  kurz: string;
+  platzbedarf: 'GANZE_SCHEIBE' | 'HAELFTE_GETEILT' | 'HAELFTE_EINZELN';
+  positionen: string[];
+  anzahl: number;
+}
+
 export interface Scheibe {
   nummer: number;
   auflage: string | null;
   entfernung: number | null;
   plaetze: Platz[];
+  bilder?: Bild[];
+  figuren?: Figur[];
+  /** z. B. „Die rechte Hälfte ist frei.“ */
+  hinweis?: string | null;
 }
 
 export interface DurchgangPlan {
   nummer: number;
   scheiben: Scheibe[];
   ohnePlatz: Platz[];
-  material: { auflage: string; schuetzen: number; scheiben: number }[];
+  /** auflagen: wie viele aufgezogen werden, bei 60ern eine je Hälfte, bei 122 cm eine je Scheibe. */
+  material: { auflage: string; schuetzen: number; scheiben: number; auflagen?: number }[];
   warnungen: string[];
   /** Beginn der Startgruppe ohne Zeitzone, null = noch offen (07 C1). */
   startzeit?: string | null;

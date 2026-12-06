@@ -232,6 +232,7 @@ de\apollon\server\api\TurnierWizardController$AnlageAnfrage.class
 de\apollon\server\gleichstand\Auslosung.class
 de\apollon\server\api\TeilnehmerController$MannschaftZeile.class
 de\apollon\server\api\LimitController$Bestaetigung.class
+de\apollon\server\planung\ScheibenplanService$Figur.class
 de\apollon\server\abschluss\ErgebnisService$Meldezeile.class
 de\apollon\server\abschluss\ErgebnislistePdf.class
 de\apollon\server\api\ScheibenplanController$StartzeitAnfrage.class
@@ -239,6 +240,7 @@ de\apollon\server\api\TurnierWizardController.class
 de\apollon\server\web\Zugriffsschutz$Freigabe.class
 de\apollon\server\web\Zugriffsschutz.class
 de\apollon\server\pdf\PdfDokument$Lauf.class
+de\apollon\server\planung\ScheibenplanService$Bild.class
 de\apollon\server\ki\KiFehler.class
 de\apollon\server\monitor\MonitorService$Verlauf.class
 de\apollon\server\protokoll\Aushang.class

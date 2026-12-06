@@ -114,6 +114,44 @@ class ScheibenbelegungTest {
         }
     }
 
+    /** Schema für K3: links eine 60er für A und C, rechts zwei Dreifachspots, B in Spalte 3, D in Spalte 4. */
+    @Test
+    void schemaSechzigerUndSpots() {
+        var f = de.apollon.domain.planung.Auflagenschema.figuren(Scheibenbelegung.bilder(
+                List.of(b('A', SECHZIG), b('C', SECHZIG), b('B', SPOT), b('D', SPOT))));
+        assertEquals(3, f.size());
+        assertEquals("A C", f.get(0).buchstaben());
+        assertEquals(1, f.get(0).kreise().size());
+        assertEquals(60, f.get(0).kreise().get(0).durchmesser());
+        assertEquals("B", f.get(1).buchstaben());
+        assertEquals(3, f.get(1).kreise().size());
+        assertEquals("D", f.get(2).buchstaben());
+        assertTrue(f.get(0).kreise().get(0).x() < 65);
+        assertTrue(f.get(1).kreise().get(0).x() > 65 && f.get(1).kreise().get(0).x() < f.get(2).kreise().get(0).x());
+    }
+
+    /** SpO 6.4.1.2.1: A links oben, B rechts oben, C links unten, D rechts unten. */
+    @Test
+    void schemaVierzigerImQuadrat() {
+        var f = de.apollon.domain.planung.Auflagenschema.figuren(Scheibenbelegung.bilder(
+                List.of(b('A', VIERZIG), b('B', VIERZIG), b('C', VIERZIG), b('D', VIERZIG))));
+        assertEquals(4, f.size());
+        var a = f.get(0).kreise().get(0);
+        var c = f.get(1).kreise().get(0);
+        assertEquals("C", f.get(1).buchstaben());
+        assertEquals(a.x(), c.x());
+        assertTrue(a.y() < c.y());
+    }
+
+    @Test
+    void ohnePartnerBleibtDieVerteilungGleichmaessig() {
+        List<Schuetze> s = new ArrayList<>();
+        for (int i = 0; i < 6; i++) s.add(new Schuetze("v" + i, "V", "18m|CM40", VIERZIG));
+        var plan = Scheibenplan.erstelle(s, 4, 1, Scheibenplan.Verteilung.MELDEREIHENFOLGE, new Random(1));
+        assertEquals(2, plan.letzteScheibe());
+        assertEquals(3, plan.plaetze().values().stream().filter(p -> p.scheibe() == 1).count());
+    }
+
     @Test
     void ohneBelagBleibtJedeEinheitAufEigenerScheibe() {
         List<Schuetze> s = new ArrayList<>();

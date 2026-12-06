@@ -145,6 +145,12 @@
                   <strong>{{ s.nummer }}</strong>
                   @if (s.auflage) { <span class="leise">{{ s.entfernung }} {{ plan()?.entfernungEinheit ?? 'm' }}, {{ s.auflage }}</span> }
                 </div>
+                @if (s.figuren?.length) {
+                  <div class="scheibe-schema">
+                    <app-auflagen-schema [figuren]="s.figuren!" [kompakt]="true" />
+                    @if (s.hinweis) { <span class="leise">{{ s.hinweis }}</span> }
+                  </div>
+                }
                 @for (pos of positionen(); track pos) {
                   @if (belegt(d, s.nummer, pos); as b) {
                     <button type="button" class="platz" [class.gewaehlt]="auswahl()?.teilnehmerId === b.teilnehmerId"
@@ -189,14 +195,14 @@
             <p>{{ d.scheiben.length }} {{ p.scheibenwort }}n belegt.</p>
             @if (d.material.length) {
               <table class="tabelle">
-                <thead><tr><th>Auflage</th><th class="zahl">Schützen</th><th class="zahl">{{ p.scheibenwort }}n</th></tr></thead>
+                <thead><tr><th>Auflage</th><th class="zahl">Schützen</th><th class="zahl">{{ p.scheibenwort }}n</th><th class="zahl">Auflagen</th></tr></thead>
                 <tbody>
                   @for (m of d.material; track m.auflage) {
-                    <tr><td>{{ m.auflage }}</td><td class="zahl">{{ m.schuetzen }}</td><td class="zahl">{{ m.scheiben }}</td></tr>
+                    <tr><td>{{ m.auflage }}</td><td class="zahl">{{ m.schuetzen }}</td><td class="zahl">{{ m.scheiben }}</td><td class="zahl">{{ m.auflagen ?? m.schuetzen }}</td></tr>
                   }
                 </tbody>
               </table>
-              <p class="leise">Je Schütze wird eine Auflage gebraucht, dazu Ersatz.</p>
+              <p class="leise">Auf einer 60er schießen zwei Schützen, auf der 122er und der 80er alle der Scheibe. Bitte Ersatz bereitlegen.</p>
               <a class="knopf zweitrangig" target="_blank" rel="noopener" [href]="'/druck/' + turnier() + '/AUFLAGENPLAN'">Auflagenplan für die Helfer drucken</a>
             } @else {
               <p class="leise">Bei {{ p.typ === 'FELD' ? 'Feld' : '3D' }} gibt es keine Auflagen je Gruppe. Die Ziele stehen im Parcours.</p>

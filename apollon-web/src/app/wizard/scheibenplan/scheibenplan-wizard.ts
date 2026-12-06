@@ -6,6 +6,7 @@ import { fehlertext } from '../../api/turnier-api';
 import { Info } from '../shared/info';
 import { WizardRahmen } from '../shared/wizard-rahmen';
 import { LimitrechnerKarte } from './limitrechner';
+import { AuflagenSchema } from '../../shared/auflagen-schema';
 
 type Art = Verteilung | 'HAND';
 
@@ -18,7 +19,7 @@ interface Auswahl {
 /** Wizard 3 "Scheibenplan" (docs/02_Wizards.md W3). */
 @Component({
   selector: 'app-scheibenplan-wizard',
-  imports: [WizardRahmen, Info, LimitrechnerKarte],
+  imports: [WizardRahmen, Info, LimitrechnerKarte, AuflagenSchema],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './scheibenplan-wizard.html',
 })

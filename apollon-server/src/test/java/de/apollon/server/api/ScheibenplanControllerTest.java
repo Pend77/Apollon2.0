@@ -71,19 +71,27 @@ class ScheibenplanControllerTest {
     }
 
     @Test
-    void setzenVonHandTauschtUndWarntBeiGemischterScheibe() throws Exception {
+    void setzenVonHandTauschtUndWeistGemischteScheibeAb() throws Exception {
         mvc.perform(post(basis + "/scheibenplan/erstellen").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"proScheibe\":4,\"verteilung\":\"MELDEREIHENFOLGE\"}"));
         String plan = mvc.perform(get(basis + "/scheibenplan")).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         int herr = JsonPath.read(plan, "$.durchgaenge[0].scheiben[0].plaetze[0].teilnehmerId");
         int schueler = JsonPath.read(plan, "$.durchgaenge[0].scheiben[2].plaetze[0].teilnehmerId");
 
+        // 07 K2: Die 80er der Schüler braucht die ganze Scheibe, daneben passen keine 40er
         mvc.perform(post(basis + "/scheibenplan/setzen").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"teilnehmerId\":" + schueler + ",\"scheibe\":1,\"position\":\"A\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail", containsString("für alle Schützen")));
+
+        // Tausch zweier Herren auf verschiedenen Scheiben geht
+        int herr2 = JsonPath.read(plan, "$.durchgaenge[0].scheiben[1].plaetze[0].teilnehmerId");
+        mvc.perform(post(basis + "/scheibenplan/setzen").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"teilnehmerId\":" + herr + ",\"scheibe\":2,\"position\":\"A\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.durchgaenge[0].scheiben[0].plaetze[0].teilnehmerId").value(schueler))
-                .andExpect(jsonPath("$.durchgaenge[0].scheiben[2].plaetze[0].teilnehmerId").value(herr))
-                .andExpect(jsonPath("$.durchgaenge[0].warnungen[0]", containsString("unterschiedlicher Entfernung")));
+                .andExpect(jsonPath("$.durchgaenge[0].scheiben[0].plaetze[0].teilnehmerId").value(herr2))
+                .andExpect(jsonPath("$.durchgaenge[0].scheiben[1].plaetze[0].teilnehmerId").value(herr))
+                .andExpect(jsonPath("$.durchgaenge[0].warnungen.length()").value(0));
 
         mvc.perform(post(basis + "/scheibenplan/setzen").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"teilnehmerId\":" + schueler + ",\"scheibe\":1,\"position\":\"E\"}"))

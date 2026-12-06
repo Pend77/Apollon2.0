@@ -40,8 +40,8 @@ public final class Scheibenplan {
     private record Ziel(int scheibe, List<Character> positionen) {
     }
 
-    /** Scheibe, deren rechte Hälfte noch frei ist. */
-    private record Offen(int scheibe, int entfernung) {
+    /** Scheibe, deren rechte Hälfte noch frei ist, und die Einheit auf der linken. */
+    private record Offen(int scheibe, int entfernung, int einheit) {
     }
 
     public record Plan(Map<String, Startplatz> plaetze, int letzteScheibe) {
@@ -61,11 +61,13 @@ public final class Scheibenplan {
         Map<String, List<Schuetze>> einheiten = new LinkedHashMap<>();
         for (Schuetze s : schuetzen) einheiten.computeIfAbsent(s.einheit(), k -> new ArrayList<>()).add(s);
 
-        Map<String, Startplatz> plaetze = new HashMap<>();
+        List<List<Schuetze>> gruppen = new ArrayList<>(einheiten.values());
+        List<List<Ziel>> zieleJe = new ArrayList<>();
+        boolean[] teilt = new boolean[gruppen.size()];
         int scheibe = startScheibe;
-        int letzte = startScheibe - 1;
         Offen offen = null;
-        for (List<Schuetze> mitglieder : einheiten.values()) {
+        for (int u = 0; u < gruppen.size(); u++) {
+            List<Schuetze> mitglieder = gruppen.get(u);
             Scheibenbelegung.Belag belag = mitglieder.get(0).belag();
             boolean haelften = belag != null && m % 2 == 0
                     && belag.auflage().platzbedarf() != Wettkampfvorgabe.Platzbedarf.GANZE_SCHEIBE;
@@ -85,6 +87,8 @@ public final class Scheibenplan {
                 // Der Rest kommt in die freie rechte Hälfte einer früheren Einheit gleicher Entfernung
                 if (rest && offen != null && offen.entfernung() == belag.entfernung()) {
                     ziele.add(new Ziel(offen.scheibe(), rechts.subList(0, groessen[i++])));
+                    teilt[u] = true;
+                    teilt[offen.einheit()] = true;
                     offen = null;
                     rest = false;
                 }
@@ -96,13 +100,25 @@ public final class Scheibenplan {
                 }
                 if (rest) {
                     ziele.add(new Ziel(scheibe, links.subList(0, groessen[i])));
-                    offen = new Offen(scheibe++, belag.entfernung());
+                    offen = new Offen(scheibe++, belag.entfernung(), u);
                 }
             }
-            verteile(mitglieder, ziele, verteilung, zufall, plaetze);
-            letzte = scheibe - 1;
+            zieleJe.add(ziele);
         }
-        return new Plan(plaetze, letzte);
+        Map<String, Startplatz> plaetze = new HashMap<>();
+        for (int u = 0; u < gruppen.size(); u++) {
+            // Teilt eine Einheit keine Scheibe, werden ihre Scheiben gleichmäßig gefüllt wie bisher
+            List<Ziel> ziele = teilt[u] ? zieleJe.get(u) : gleichmaessigAuf(zieleJe.get(u), gruppen.get(u).size(), m);
+            verteile(gruppen.get(u), ziele, verteilung, zufall, plaetze);
+        }
+        return new Plan(plaetze, scheibe - 1);
+    }
+
+    private static List<Ziel> gleichmaessigAuf(List<Ziel> ziele, int n, int m) {
+        int[] g = gleichmaessig(n, ziele.size());
+        List<Ziel> out = new ArrayList<>();
+        for (int i = 0; i < ziele.size(); i++) out.add(new Ziel(ziele.get(i).scheibe(), alle(m).subList(0, g[i])));
+        return out;
     }
 
     /** {@code n} Schützen auf {@code anzahl} Gruppen, die größeren zuerst. */
