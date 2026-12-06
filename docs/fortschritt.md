@@ -691,3 +691,18 @@ Umgesetzt:
 
 Offen: Ein Tablet, das nach dem Zettel Pfeil für Pfeil weiter eingeben will, sieht die Summe vom Zettel und keine Pfeile. Es kann nur noch einen Vergleichswert schicken. Das ist gewollt, im Browser am Tablet aber nicht angesehen.
 
+## K5: Zettelerfassung nur mit Tastatur
+
+Stand 06.12.2026: erledigt.
+
+- Der Zettel ist eine Tabelle mit festen Breiten: Position, Name, Klasse, Summe, die Zähler aus `zaehlerFelder`, Unterschrift. Tab und Enter springen ins nächste Feld, Umschalt+Tab zurück.
+- Unterschrift als ein Zeichen (04 Nr. 57): `2` oder `J` beide, `S` nur der Schütze, `R` nur der Schreiber, `0` oder `N` keine, groß oder klein. Daneben steht, was das Zeichen bedeutet, die Legende steht einmal über der Tabelle. Leer bei einer Zeile mit Werten ist ein Fehler der Zeile („Unterschrift fehlt in der Eingabe.“), eine ganz leere Zeile bleibt weg.
+- Die Checkboxen sind weg, auch bei erfassten Zetteln. Dort zeigt das Feld die gespeicherten Unterschriften als Zeichen, eine Änderung wird mit Enter gespeichert.
+- Das Pfeilfeld ist nicht in der Tab-Reihenfolge (`tabindex=-1`). P im Summenfeld oder Alt+P öffnet es, Enter springt zurück in die Zeile.
+- Enter im letzten Feld speichert und öffnet den nächsten offenen Zettel in Scheibenreihenfolge, am Ende wieder von vorn, der Cursor steht im ersten Feld. Ein Knopf „Zettel abtippen“ öffnet den ersten offenen Zettel ohne Maus.
+- Escape schließt. Ist schon etwas eingetippt, fragt der Dialog selbst nach (zweimal Escape), ohne `confirm()`. `confirm()` bleibt nur bei „Zettel neu erfassen“ und „beanstanden“.
+- Plausibilität beim Tippen über `POST /eingabe/pruefen` (Rundenvorgabe des Schützen, keine Regel in Angular). Unplausible Felder werden rot mit dem Text des Servers, der Sprung wird nicht blockiert, Speichern erst wenn alles plausibel ist.
+- Reine Funktionen in `zettel-tastatur.ts`. Tests `zettel-tastatur.spec.ts` (4) und `zettel-seite.spec.ts` (4): „285 Tab 20 Tab 8 Tab 2 Enter“ für vier Zeilen speichert vier Einträge mit beiden Unterschriften, `S` und leeres Feld, Pfeilfeld nicht in der Tab-Reihenfolge, Fokus im ersten Feld des nächsten Zettels, Escape fragt nach.
+- Im Browser mit echten Tastendrücken geprüft (headless Edge, Kopie der Datenbank): Einstieg mit Enter, vier Zeilen abgetippt, Enter speichert und öffnet den nächsten Zettel, P öffnet die Pfeile, Escape fragt nach, Plausibilität färbt rot („Mit 36 Pfeilen sind höchstens 360 Ringe möglich.“).
+- Nebenbei behoben: Die zweite Regel `.dialog` aus A2 begrenzt auf 34rem. Der Zettel-Dialog in W5 und W7 (`dialog breit`) war deshalb zu schmal und lief seitlich über. Beide setzen jetzt `max-width: none`.
+

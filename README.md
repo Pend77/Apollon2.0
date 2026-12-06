@@ -16,7 +16,7 @@ Offline-Anwendung mit Spring Boot und Angular. Bedienung über Wizards, auch fü
 | `docs/07_Neue_Anforderungen.md` | Neue Anforderungen vom 04.12.2026 als Aufgaben in den Phasen A bis J | A1, A2 und Phase B erledigt, A3 Entwurf wartet auf Freigabe, Phasen C und D erledigt, Phase E gebaut (Tests auf dem Rechner noch offen) |
 | `docs/08_Regelwerke.md` | Regeln von World Archery, DBSV und IFAA (DFBV) mit Fundstellen | Referenz |
 | `apollon-domain/` | Fachkern ohne Framework: Klassen, Plausibilität, Rangliste nach SpO-Gleichstandsregeln, Stechen, Los per Zufall für die Setzliste, Mannschaften, Finalmatches und Finaltabelle nach SpO-Anhang, Entfernung und Auflage je Klasse, Scheibenplan, Umgruppieren Feld, CSV-Export nach Vorlage, QR-Kodierer, Begründungspflicht und Prüfkette des Änderungsprotokolls, Regelwerke DSB, WA, DBSV und IFAA, Ansicht des Monitors, Status und Aushangfrist der Papierzettel, Aufbau der Finalzettel, Auflagen je Scheibenhälfte und ihr Schema, Bedarf und Umbau der Auflagen | kompiliert, 253 Tests grün |
-| `apollon-server/` | Spring Boot: H2-Datei-DB, Flyway V1 bis V38, alle Wizard-APIs, Zettelkontrolle mit Papierzettel als führendem Ergebnis, Monitor, CSV-Export, Vollsicherung, Löschen, QR-Codes, Einzel-, Mannschafts- und Mixed-Finale, Ergebnisliste, Änderungsprotokoll und Finalzettel als PDF mit OpenPDF, Änderungshistorie mit Prüfsummen, Monitor mit Server-Sent Events, Weitermeldung, Rekorde, Vorlagen, KI-Dienst, Auflagenplan als PDF, Zettelkontrolle ohne Tablet | kompiliert, 173 Tests grün |
+| `apollon-server/` | Spring Boot: H2-Datei-DB, Flyway V1 bis V38, alle Wizard-APIs, Zettelkontrolle mit Papierzettel als führendem Ergebnis, Monitor, CSV-Export, Vollsicherung, Löschen, QR-Codes, Einzel-, Mannschafts- und Mixed-Finale, Ergebnisliste, Änderungsprotokoll und Finalzettel als PDF mit OpenPDF, Änderungshistorie mit Prüfsummen, Monitor mit Server-Sent Events, Weitermeldung, Rekorde, Vorlagen, KI-Dienst, Auflagenplan als PDF, Zettelkontrolle ohne Tablet | kompiliert, 181 Tests grün |
 | `apollon-web/` | Angular: Startseite, Ablaufleiste, Wizards W1 bis W8, Helfer-Eingabe, Monitor, Druckansichten, Änderungsprotokoll, Begründungsdialog, Monitor mit Vorlauf, Countdown, Positionswechsel, ruhigem Laufen und Laufleiste, Landesflaggen, Zugriff nur am Laptop, Rekorde, Vorlagen, Einstellungen, Schema der Auflagen | 72 Tests grün |
 
 ## Starten
@@ -68,7 +68,7 @@ Deshalb `target/` nicht in die `.gitignore` aufnehmen.
 - Erledigt K2: W3 und Nachmeldungen mit der neuen Belegung. Umsetzen von Hand wird geprüft, W3 zeigt je Scheibe ein kleines Schema.
 - Erledigt K3: Auflagenplan für die Helfer als Ansicht und PDF, mit Schema je Scheibe, Bedarf je Startgruppe und Umbau.
 - Erledigt K4: Zettelkontrolle ohne Tablet am Laptop. Der Zettel-Dialog war vom Hintergrund verdeckt (grau), behoben.
-- Offen K5: Zettelerfassung nur mit der Tastatur.
+- Erledigt K5: Zettelerfassung nur mit der Tastatur.
 
 ### Korrektheit nach SpO
 

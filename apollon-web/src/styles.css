@@ -576,7 +576,7 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
 .zettelkachel.status-unterschrift { background: #fff4d6; border-color: var(--ampel-gelb); }
 .zettelkachel.status-beanstandet { background: var(--farbe-fehler-hell); border-color: var(--farbe-fehler); }
 .zettelkachel.gewaehlt { box-shadow: 0 0 0 3px var(--farbe-haupt); }
-.dialog.breit { width: min(760px, calc(100vw - 2rem)); }
+.dialog.breit { width: min(760px, calc(100vw - 2rem)); max-width: none; }
 .vergleich { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: center; }
 .vergleich .stimmt { color: var(--ampel-gruen); font-weight: 700; }
 .unterschriften { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; margin-top: 0.4rem; }
@@ -753,3 +753,26 @@ small.fehler { color: var(--farbe-fehler, #b42318); }
 .rekordebene .feld input { max-width: 240px; }
 /* Rekord in Listen und auf dem Monitor */
 .rekord-kuerzel { font-weight: 700; color: var(--farbe-haupt); white-space: nowrap; }
+
+/* Zettelerfassung nur mit Tastatur (09 K5): eine Zeile wie eine Tabelle, feste Breiten, damit die Felder untereinander stehen */
+.dialog.zettel-dialog { width: min(980px, calc(100vw - 2rem)); max-width: none; }
+.zettel-legende { font-size: 0.9rem; }
+.zettel-tabelle { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.zettel-tabelle th { text-align: left; font-size: 0.85rem; font-weight: 600; padding: 0.25rem 0.4rem; }
+.zettel-tabelle td { padding: 0.3rem 0.4rem; vertical-align: middle; }
+.zettel-tabelle tr.zettel-zeile td { border-top: 1px solid var(--farbe-rand); }
+.zettel-tabelle tr.zettel-zeile.fehlerhaft td { background: var(--farbe-fehler-hell); }
+.zettel-tabelle .sp-pos { width: 2.5rem; }
+.zettel-tabelle .sp-name { width: auto; }
+.zettel-tabelle .sp-klasse { width: 11rem; font-size: 0.9rem; }
+.zettel-tabelle .sp-zahl { width: 5.5rem; }
+.zettel-tabelle .sp-unterschrift { width: 10rem; }
+.zettel-tabelle .sp-name .zettel-status { margin-left: 0.4rem; }
+.zettel-tabelle input.zettelfeld { width: 100%; min-height: 40px; font-size: 1.1rem; text-align: right; padding: 0.2rem 0.4rem; }
+.zettel-tabelle input.unterschrift-feld { width: 2.6rem; text-align: center; text-transform: uppercase; }
+.zettel-tabelle .unterschrift-text { margin-left: 0.4rem; font-size: 0.8rem; }
+.zettel-tabelle input.unplausibel { border-color: var(--farbe-fehler); background: var(--farbe-fehler-hell); outline-color: var(--farbe-fehler); }
+.zettel-tabelle tr.zettel-zusatz td { padding-top: 0; font-size: 0.9rem; }
+.zettel-tabelle .zettelpfeile { display: flex; flex-direction: column; gap: 0.25rem; margin: 0.25rem 0; }
+.zettel-tabelle .zettelpfeile input { width: 100%; }
+.zettel-tabelle .eingabe-meldung { margin: 0.1rem 0; }
