@@ -143,6 +143,33 @@ class ScheibenbelegungTest {
         assertTrue(a.y() < c.y());
     }
 
+    /** 07 K3: 2 Scheiben mit 4 × 40er und 2 × Spot, Höchstwert über die Startgruppen. */
+    @Test
+    void bedarfZaehltAuflagenJeStartgruppe() {
+        var s1 = new de.apollon.domain.planung.Auflagenplan.Scheibe(1, Scheibenbelegung.bilder(
+                List.of(b('A', VIERZIG), b('C', VIERZIG), b('B', SPOT), b('D', SPOT))));
+        var s2 = new de.apollon.domain.planung.Auflagenplan.Scheibe(2, Scheibenbelegung.bilder(
+                List.of(b('A', VIERZIG), b('C', VIERZIG))));
+        var s7 = new de.apollon.domain.planung.Auflagenplan.Scheibe(1, Scheibenbelegung.bilder(
+                List.of(b('A', SECHZIG), b('C', SECHZIG), b('B', VIERZIG), b('D', VIERZIG))));
+        var g1 = new de.apollon.domain.planung.Auflagenplan.Startgruppe(1, List.of(s1, s2));
+        var g2 = new de.apollon.domain.planung.Auflagenplan.Startgruppe(2, List.of(s7));
+        var bedarf = de.apollon.domain.planung.Auflagenplan.bedarf(List.of(g1, g2));
+        var vierzig = bedarf.stream().filter(x -> x.auflage() == Auflage.CM40).findFirst().orElseThrow();
+        assertEquals(List.of(4, 2), vierzig.jeStartgruppe());
+        assertEquals(4, vierzig.hoechstens());
+        var spot = bedarf.stream().filter(x -> x.auflage() == Auflage.DREIFACH_VERTIKAL).findFirst().orElseThrow();
+        assertEquals(List.of(2, 0), spot.jeStartgruppe());
+        var sechzig = bedarf.stream().filter(x -> x.auflage() == Auflage.CM60).findFirst().orElseThrow();
+        assertEquals(1, sechzig.hoechstens());
+
+        var umbau = de.apollon.domain.planung.Auflagenplan.umbau(List.of(g1, g2));
+        assertEquals(List.of(
+                "Scheibe 1: nach der 1. Startgruppe links 2 × 40er gegen 1 × 60-cm-Auflage tauschen, rechts 2 × Spot gegen 2 × 40er tauschen",
+                "Scheibe 2: nach der 1. Startgruppe links 2 × 40er abnehmen"),
+                umbau.stream().map(de.apollon.domain.planung.Auflagenplan.Umbau::text).toList());
+    }
+
     @Test
     void ohnePartnerBleibtDieVerteilungGleichmaessig() {
         List<Schuetze> s = new ArrayList<>();

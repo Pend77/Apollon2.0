@@ -15,7 +15,7 @@
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
     <property name="user.country" value="DE"/>
     <property name="sun.boot.library.path" value="C:\Program Files\Java\jdk-21.0.12\bin"/>
-    <property name="sun.java.command" value="C:\Users\torst\AppData\Local\Temp\surefire12634968839743456969\surefirebooter-20261206095336293_3.jar C:\Users\torst\AppData\Local\Temp\surefire12634968839743456969 2026-12-06T09-53-36_155-jvmRun1 surefire-20261206095336293_1tmp surefire_0-20261206095336293_2tmp"/>
+    <property name="sun.java.command" value="C:\Users\torst\AppData\Local\Temp\surefire8138371864959233682\surefirebooter-20261206100508705_3.jar C:\Users\torst\AppData\Local\Temp\surefire8138371864959233682 2026-12-06T10-05-08_566-jvmRun1 surefire-20261206100508705_1tmp surefire_0-20261206100508705_2tmp"/>
     <property name="jdk.debug" value="release"/>
     <property name="surefire.test.class.path" value="C:\Arbeit\AI\Apollon\ApollonNeu\apollon-domain\target\test-classes;C:\Arbeit\AI\Apollon\ApollonNeu\apollon-domain\target\classes;C:\Users\torst\.m2\repository\org\junit\jupiter\junit-jupiter\5.10.5\junit-jupiter-5.10.5.jar;C:\Users\torst\.m2\repository\org\junit\jupiter\junit-jupiter-api\5.10.5\junit-jupiter-api-5.10.5.jar;C:\Users\torst\.m2\repository\org\opentest4j\opentest4j\1.3.0\opentest4j-1.3.0.jar;C:\Users\torst\.m2\repository\org\junit\platform\junit-platform-commons\1.10.5\junit-platform-commons-1.10.5.jar;C:\Users\torst\.m2\repository\org\apiguardian\apiguardian-api\1.1.2\apiguardian-api-1.1.2.jar;C:\Users\torst\.m2\repository\org\junit\jupiter\junit-jupiter-params\5.10.5\junit-jupiter-params-5.10.5.jar;C:\Users\torst\.m2\repository\org\junit\jupiter\junit-jupiter-engine\5.10.5\junit-jupiter-engine-5.10.5.jar;C:\Users\torst\.m2\repository\org\junit\platform\junit-platform-engine\1.10.5\junit-platform-engine-1.10.5.jar;"/>
     <property name="sun.cpu.endian" value="little"/>
@@ -30,7 +30,7 @@
     <property name="line.separator" value="&#10;"/>
     <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
     <property name="java.specification.name" value="Java Platform API Specification"/>
-    <property name="surefire.real.class.path" value="C:\Users\torst\AppData\Local\Temp\surefire12634968839743456969\surefirebooter-20261206095336293_3.jar"/>
+    <property name="surefire.real.class.path" value="C:\Users\torst\AppData\Local\Temp\surefire8138371864959233682\surefirebooter-20261206100508705_3.jar"/>
     <property name="user.script" value=""/>
     <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
     <property name="java.runtime.version" value="21.0.12+7-LTS-205"/>
@@ -59,9 +59,9 @@
     <property name="java.class.version" value="65.0"/>
   </properties>
   <testcase name="plausibilitaetFeldUnd3D" classname="de.apollon.domain.RundenvorgabeTest" time="0.001"/>
-  <testcase name="hoechstmoeglich" classname="de.apollon.domain.RundenvorgabeTest" time="0.0"/>
-  <testcase name="zuVielePfeile" classname="de.apollon.domain.RundenvorgabeTest" time="0.004"/>
-  <testcase name="schuelerCEineDistanz" classname="de.apollon.domain.RundenvorgabeTest" time="0.0"/>
+  <testcase name="hoechstmoeglich" classname="de.apollon.domain.RundenvorgabeTest" time="0.001"/>
+  <testcase name="zuVielePfeile" classname="de.apollon.domain.RundenvorgabeTest" time="0.002"/>
+  <testcase name="schuelerCEineDistanz" classname="de.apollon.domain.RundenvorgabeTest" time="0.002"/>
   <testcase name="jeTypNachSpo" classname="de.apollon.domain.RundenvorgabeTest" time="0.0"/>
-  <testcase name="werteJeAuflage" classname="de.apollon.domain.RundenvorgabeTest" time="0.001"/>
+  <testcase name="werteJeAuflage" classname="de.apollon.domain.RundenvorgabeTest" time="0.0"/>
 </testsuite>

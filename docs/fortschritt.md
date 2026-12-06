@@ -657,3 +657,16 @@ Stand 06.12.2026: erledigt.
 Abweichung von `09`: Der Test „Spot auf B neben 40er auf A wird abgewiesen“ passt nicht zur berichtigten Nr. 56, A und B stehen in verschiedenen Hälften. Geprüft wird stattdessen C neben A.
 
 Offen: Im Browser noch nicht angesehen, das folgt mit dem Durchklicken nach Phase K.
+
+## K3: Auflagenplan für die Helfer
+
+Stand 06.12.2026: erledigt.
+
+- Fachkern `planung/Auflagenplan`: `bedarf` zählt je Auflage die aufgezogenen Auflagen jeder Startgruppe und den Höchstwert zum Bereitlegen, `umbau` vergleicht aufeinanderfolgende Startgruppen je Scheibe und sagt in Klartext, was getauscht, abgenommen oder aufgezogen wird (z. B. „Scheibe 3: nach der 1. Startgruppe links 2 × 40er gegen 1 × 60-cm-Auflage tauschen“).
+- Server `druck/AuflagenplanService` und `GET /api/turnier/{id}/auflagenplan` (nur Laptop). Je Scheibe Entfernung, Schema (`figuren`), Zeilen wie „links: 2 × 40er (A, C)“ und Umbau. Bei Feld und 3D 400 mit Hinweis, dass die Ziele im Parcours stehen.
+- PDF `AUFLAGENPLAN` (`druck/AuflagenplanPdf`, A4 quer): vorne „Wie viele Auflagen werden gebraucht?“, dann je Startgruppe eine Seite mit vier Karten je Reihe (Scheibe, Entfernung, Schema 48 mm, Auflagen, Umbau danach). `pdf/PdfAuflagenschema` zeichnet das Schema als Vektor mit OpenPDF aus derselben Geometrie wie das SVG.
+- Druckansicht `/druck/:id/AUFLAGENPLAN` mit demselben Aufbau und Knopf „Als PDF-Datei öffnen“ (fragt nicht nach dem Aushang, das tut nur die Ergebnisliste). Erreichbar aus W3, W4 und dem Turniertag, nicht am Tablet.
+- Tests: `AuflageUndQrTest.auflagenplanMitBedarfUndPdf` (Bedarf 40er und Spot, Zeile der rechten Hälfte, Text im PDF), `ScheibenbelegungTest.bedarfZaehltAuflagenJeStartgruppe` und Umbau.
+
+Offen: Das PDF ist nur über den Text geprüft, nicht angesehen (kein PDF-Betrachter in der Kommandozeile). Ansehen beim Durchklicken nach Phase K.
+

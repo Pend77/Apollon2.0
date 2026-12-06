@@ -123,6 +123,41 @@ class AuflageUndQrTest {
                 .andExpect(jsonPath("$.durchgaenge[0].scheiben[1].hinweis").value("Die rechte Hälfte ist frei."));
     }
 
+    /** 07 K3: Auflagenplan mit Bedarf, Schema und als PDF für eine Startgruppe mit gemischter Belegung. */
+    @Test
+    void auflagenplanMitBedarfUndPdf() throws Exception {
+        for (String n : List.of("P", "Q", "R", "T")) melden(n, "RECURVE", null);
+        melden("S", "RECURVE", "DREIFACH_VERTIKAL");
+        melden("U", "RECURVE", "DREIFACH_VERTIKAL");
+        mvc.perform(post(basis + "/scheibenplan/erstellen").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"proScheibe\":4,\"verteilung\":\"MELDEREIHENFOLGE\"}"))
+                .andExpect(jsonPath("$.durchgaenge[0].scheiben.length()").value(2));
+
+        mvc.perform(get(basis + "/auflagenplan"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bedarf.length()").value(2))
+                .andExpect(jsonPath("$.bedarf[0].kurz").value("40er"))
+                .andExpect(jsonPath("$.bedarf[0].jeStartgruppe[0]").value(4))
+                .andExpect(jsonPath("$.bedarf[0].hoechstens").value(4))
+                .andExpect(jsonPath("$.bedarf[1].kurz").value("Spot"))
+                .andExpect(jsonPath("$.bedarf[1].hoechstens").value(2))
+                // ohne Partner gleichmäßig: A links, B rechts (WA Book 3 11.1.2)
+                .andExpect(jsonPath("$.startgruppen[0].scheiben[1].auflagen[1]").value("rechts: 1 × Spot (B)"))
+                .andExpect(jsonPath("$.startgruppen[0].scheiben[1].figuren.length()").value(2))
+                .andExpect(jsonPath("$.startgruppen[0].scheiben[0].entfernung").value(18));
+
+        byte[] pdf = mvc.perform(get(basis + "/pdf/AUFLAGENPLAN"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andReturn().getResponse().getContentAsByteArray();
+        var reader = new org.openpdf.text.pdf.PdfReader(pdf);
+        String text = new org.openpdf.text.pdf.parser.PdfTextExtractor(reader).getTextFromPage(1);
+        org.junit.jupiter.api.Assertions.assertTrue(text.contains("Auflagenplan für die Helfer"), text);
+        org.junit.jupiter.api.Assertions.assertTrue(text.contains("Wie viele Auflagen werden gebraucht?"), text);
+        org.junit.jupiter.api.Assertions.assertTrue(text.contains("Scheibe 2, 18 m"), text);
+        org.junit.jupiter.api.Assertions.assertTrue(text.contains("rechts: 1 × Spot (B)"), text);
+    }
+
     @Test
     void blankbogenHatKeinenSpot() throws Exception {
         mvc.perform(post(basis + "/teilnehmer").contentType(MediaType.APPLICATION_JSON).content(

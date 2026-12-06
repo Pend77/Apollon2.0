@@ -508,6 +508,17 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
 /* Schießzettel im Querformat: eigene Seitenvorlage für die ganze Druckseite, die übrigen Listen bleiben hochkant */
 @page quer { size: A4 landscape; margin: 8mm; }
 .dok-schiesszettel { max-width: 297mm; page: quer; }
+/* Auflagenplan quer, vier Scheiben je Zeile, aus einem Meter lesbar (07 K3) */
+.dok-auflagenplan { max-width: 297mm; page: quer; }
+.auflagen-raster { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; }
+.auflagen-karte { border: 1px solid #888; border-radius: 2mm; padding: 3mm; display: flex; flex-direction: column; gap: 1mm;
+  break-inside: avoid; font-size: 11pt; }
+.auflagen-karte .gross { font-size: 16pt; }
+.auflagen-karte .auflagen-schema { max-width: 48mm; align-self: center; }
+.auflagen-karte.umbau { border-width: 2px; border-color: #000; }
+.auflagen-karte .umbau-text { font-weight: 700; }
+.umbau-liste { font-size: 12pt; }
+.drucktabelle.bedarf caption { text-align: left; font-weight: 700; font-size: 12pt; padding-bottom: 2mm; }
 .dok-schiesszettel .zettelblatt { gap: 2mm; padding: 3mm 4mm; }
 .dok-schiesszettel .zettelblatt .zetteltabelle th,
 .dok-schiesszettel .zettelblatt .zetteltabelle td { height: calc(92mm / var(--zeilen)); }

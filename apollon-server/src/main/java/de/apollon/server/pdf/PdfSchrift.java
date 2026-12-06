@@ -42,6 +42,10 @@ public final class PdfSchrift {
         return NORMAL;
     }
 
+    static BaseFont fettBasis() {
+        return FETT;
+    }
+
     private static BaseFont lade(String datei) {
         try (InputStream in = PdfSchrift.class.getResourceAsStream("/liberation/" + datei)) {
             if (in == null) throw new IllegalStateException("Schrift " + datei + " fehlt im Programm.");

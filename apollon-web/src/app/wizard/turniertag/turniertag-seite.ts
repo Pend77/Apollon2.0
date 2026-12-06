@@ -61,6 +61,14 @@ import { MonitorEinstellungKarte } from './monitor-einstellung';
           </section>
         }
 
+        @if (u.typ !== 'FELD' && u.typ !== 'DREI_D') {
+          <section class="karte">
+            <h2>Welche Auflage hängt wo?</h2>
+            <p>Der Auflagenplan zeigt je {{ u.scheibenwort }} das Schema mit den Buchstaben der Schützen und was zwischen den Startgruppen umgebaut wird.</p>
+            <a class="knopf zweitrangig" target="_blank" rel="noopener" [href]="'/druck/' + turnier() + '/AUFLAGENPLAN'">Auflagenplan für die Helfer</a>
+          </section>
+        }
+
         <section class="karte">
           <h2>Wie kommen Handys und Tablets dazu?
             <app-info text="Die Geräte müssen im selben WLAN sein wie dieser Laptop. Dann im Browser diese Adresse öffnen." />

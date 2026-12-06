@@ -134,6 +134,39 @@ public class ScheibenplanService {
     }
 
     /**
+     * Auflagen je Startgruppe und Scheibe als Werte des Fachkerns, für den Auflagenplan (07 K3). Leer bei Feld und 3D.
+     */
+    @Transactional(readOnly = true)
+    public List<de.apollon.domain.planung.Auflagenplan.Startgruppe> belegung(long turnierId) {
+        Turnier t = turnier(turnierId);
+        List<Teilnehmer> alle = aktive(turnierId).stream().filter(x -> x.startplatz() != null).toList();
+        List<de.apollon.domain.planung.Auflagenplan.Startgruppe> out = new ArrayList<>();
+        for (int d = 1; d <= t.getDurchgaenge(); d++) {
+            int dg = d;
+            Map<Integer, List<Teilnehmer>> jeScheibe = new TreeMap<>();
+            alle.stream().filter(x -> x.getDurchgang() == dg)
+                    .forEach(x -> jeScheibe.computeIfAbsent(x.getScheibe(), k -> new ArrayList<>()).add(x));
+            List<de.apollon.domain.planung.Auflagenplan.Scheibe> scheiben = new ArrayList<>();
+            jeScheibe.forEach((nr, belegt) -> scheiben.add(new de.apollon.domain.planung.Auflagenplan.Scheibe(nr,
+                    Scheibenbelegung.bilder(belegung(belegt)))));
+            out.add(new de.apollon.domain.planung.Auflagenplan.Startgruppe(d, scheiben));
+        }
+        return out;
+    }
+
+    /** Entfernung einer belegten Scheibe, null bei Feld und 3D oder wenn sie leer ist. */
+    @Transactional(readOnly = true)
+    public Map<Integer, Map<Integer, Integer>> entfernungen(long turnierId) {
+        Map<Integer, Map<Integer, Integer>> out = new TreeMap<>();
+        for (Teilnehmer x : aktive(turnierId)) {
+            if (x.startplatz() == null) continue;
+            Auflagen.vorgabe(x).ifPresent(v -> out.computeIfAbsent(x.getDurchgang(), k -> new TreeMap<>())
+                    .putIfAbsent(x.getScheibe(), v.entfernungMeter()));
+        }
+        return out;
+    }
+
+    /**
      * Verteilt die Schützen neu. Vorhandene Startplätze des Durchgangs werden überschrieben.
      *
      * @param durchgang null = alle Durchgänge

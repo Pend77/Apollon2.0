@@ -42,6 +42,8 @@ C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\a
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\api\ZettelController.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\ApollonApplication.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\datei\Tabellendatei.java
+C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\druck\AuflagenplanPdf.java
+C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\druck\AuflagenplanService.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\druck\DruckService.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\ergebnis\Auswertung.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\ergebnis\EingabeService.java
@@ -77,6 +79,7 @@ C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\k
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\monitor\MonitorService.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\monitor\MonitorStrom.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\monitor\Zeitplan.java
+C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\pdf\PdfAuflagenschema.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\pdf\PdfDokument.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\pdf\PdfFlagge.java
 C:\Arbeit\AI\Apollon\ApollonNeu\apollon-server\src\main\java\de\apollon\server\pdf\PdfQr.java

@@ -26,8 +26,11 @@ class AbschlussController {
     private final DruckService druck;
     private final ErgebnisService ergebnisse;
     private final de.apollon.server.abschluss.TurnierLoeschService loeschen;
+    private final de.apollon.server.druck.AuflagenplanService auflagenplan;
 
-    AbschlussController(DruckService druck, ErgebnisService ergebnisse, de.apollon.server.abschluss.TurnierLoeschService loeschen) {
+    AbschlussController(DruckService druck, ErgebnisService ergebnisse, de.apollon.server.abschluss.TurnierLoeschService loeschen,
+                        de.apollon.server.druck.AuflagenplanService auflagenplan) {
+        this.auflagenplan = auflagenplan;
         this.druck = druck;
         this.ergebnisse = ergebnisse;
         this.loeschen = loeschen;
@@ -55,6 +58,12 @@ class AbschlussController {
     @GetMapping("/druck")
     DruckService.Druckdaten druck(@PathVariable long turnierId) {
         return druck.daten(turnierId);
+    }
+
+    /** Auflagenplan für die Helfer mit Schema je Scheibe, Bedarf und Umbau (07 K3). */
+    @GetMapping("/auflagenplan")
+    de.apollon.server.druck.AuflagenplanService.Daten auflagenplan(@PathVariable long turnierId) {
+        return auflagenplan.daten(turnierId);
     }
 
     @PostMapping("/druck/{dokument}")

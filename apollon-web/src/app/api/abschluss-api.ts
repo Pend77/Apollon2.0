@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { Figur } from './planung-api';
 
 export interface DruckPerson {
   id: number;
@@ -169,8 +170,33 @@ export interface LimitUebernahme {
   vonHand: boolean;
 }
 
+/** Auflagenplan für die Helfer (07 K3). Schema und Texte kommen fertig vom Server. */
+export interface AuflagenplanScheibe {
+  nummer: number;
+  entfernung: number | null;
+  figuren: Figur[];
+  /** z. B. „links: 2 × 40er (A, C)“ */
+  auflagen: string[];
+  /** Was nach dieser Startgruppe umzubauen ist, sonst null. */
+  umbau: string | null;
+}
+
+export interface Auflagenplan {
+  turnier: string;
+  untertitel: string;
+  scheibenwort: string;
+  entfernungEinheit: string;
+  /** jeStartgruppe in der Reihenfolge von startgruppen, hoechstens zum Bereitlegen. */
+  bedarf: { auflage: string; kurz: string; jeStartgruppe: number[]; hoechstens: number }[];
+  startgruppen: { nummer: number; titel: string | null; startzeit: string | null; scheiben: AuflagenplanScheibe[]; umbauDanach: string[] }[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class AbschlussApi {
+  auflagenplan(turnier: number): Observable<Auflagenplan> {
+    return this.http.get<Auflagenplan>(`/api/turnier/${turnier}/auflagenplan`);
+  }
+
   private readonly http = inject(HttpClient);
 
   druck(turnier: number): Observable<Druckdaten> {
