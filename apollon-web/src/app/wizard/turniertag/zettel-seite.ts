@@ -46,7 +46,7 @@ const LEER: Eingabe = { ringe: '', zaehler1: '', zaehler2: '', zaehler3: '', pfe
           @if (u.abweichungen) { <span class="zaehler"><strong>{{ u.abweichungen }}</strong> Zettel weichen vom Tablet ab</span> }
         </div>
         @if (!u.blaetter.length) {
-          <p class="hinweis">Noch keine Ergebnisse. Sobald an den Tablets oder am Laptop Ergebnisse eingegeben werden, erscheinen hier die Zettel.</p>
+          <p class="hinweis">Noch niemand hat einen Platz auf einer {{ u.scheibenwort }}. Die Zettel erscheinen hier, sobald der Scheibenplan steht.</p>
         }
         @for (sg of startgruppen(); track sg) {
           @if (u.startgruppen > 1) { <h2 class="unterueberschrift">{{ sg }}. Startgruppe</h2> }
@@ -84,7 +84,9 @@ const LEER: Eingabe = { ringe: '', zaehler1: '', zaehler2: '', zaehler3: '', pfe
                     @if (z.zettelSumme !== null && z.zettelSumme !== z.zettel.ringe) {
                       <span>Auf dem Zettel steht {{ z.zettelSumme }}. Nach den Pfeilwerten gilt {{ z.zettel.ringe }}.</span>
                     }
-                    @if (z.gleich) {
+                    @if (z.ohneTablet) {
+                      <span class="leise">ohne Tablet erfasst</span>
+                    } @else if (z.gleich) {
                       <span class="stimmt">stimmt mit dem Tablet</span>
                     } @else {
                       <span>Tablet: <strong>{{ z.tablet?.ringe }}</strong> ({{ zaehlerText(z.tablet) }}). Es gilt der Zettel.</span>
@@ -163,7 +165,7 @@ export class ZettelSeite {
   };
 
   protected readonly startgruppen = computed(() => [...new Set((this.u()?.blaetter ?? []).map((b) => b.startgruppe))]);
-  /** Zeilen, die noch abgetippt werden müssen: mit Ergebnis, ohne Zettel, nicht beanstandet. */
+  /** Zeilen, die noch abgetippt werden müssen: ohne Zettel und nicht beanstandet, mit oder ohne Tablet (09 K4). */
   protected readonly offeneZeilen = computed(() =>
     (this.blatt()?.zeilen ?? []).filter((z) => this.abzutippen(z)).length);
 
@@ -175,7 +177,7 @@ export class ZettelSeite {
   }
 
   private abzutippen(z: ZettelZeile): boolean {
-    return z.status === 'VORLAEUFIG';
+    return z.status === 'VORLAEUFIG' || z.status === null;
   }
 
   private async laden(): Promise<void> {

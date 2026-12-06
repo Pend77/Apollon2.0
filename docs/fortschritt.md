@@ -670,3 +670,24 @@ Stand 06.12.2026: erledigt.
 
 Offen: Das PDF ist nur über den Text geprüft, nicht angesehen (kein PDF-Betrachter in der Kommandozeile). Ansehen beim Durchklicken nach Phase K.
 
+## K4: Zettelkontrolle ohne Tablet am Laptop
+
+Stand 06.12.2026: erledigt.
+
+Fehlerbild nachgestellt (headless Edge über das DevTools-Protokoll, auf einer Kopie der Datenbank, Turnier „Kreismeisterschaft Kreis Krefeld“):
+- Grau ist der **Dialog des Zettels** (`section.dialog.breit` in `zettel-seite.ts`), nicht eine Kachel und nicht die Ablaufleiste. Über ihm liegt der Hintergrund `div.dialog-hintergrund`. `document.elementFromPoint` auf einem Eingabefeld liefert den Hintergrund, jeder Klick schließt den Dialog.
+- Ursache: Seit A2 (Commit 96b8f72) steht in `styles.css` eine zweite Regel `.dialog-hintergrund` mit `z-index: 100` für die Dialoge, die im Hintergrund liegen (Begründung, Aushang). Die älteren Dialoge stehen neben dem Hintergrund und hatten `z-index: 11`. Betroffen waren auch der Teilnehmer-Dialog in W2 und die Dialoge Match und Zettel in W7.
+- Behoben: `.dialog` hat `z-index: 101`. Test `shared/dialog-ebene.spec.ts` prüft, dass jeder Dialog über jedem Hintergrund liegt. Im Browser nachgeprüft: das Feld liegt oben, ein Zettel lässt sich eintippen und speichern.
+- Zweite Ursache wie in `09` beschrieben: Die Übersicht zeigte nur Blätter mit Ergebnis (hier 1 von 174), Speichern ohne Tablet wurde abgewiesen.
+
+Umgesetzt:
+- `ZettelService.uebersicht` baut die Blätter aus dem Scheibenplan, je Startgruppe, Scheibe und Durchgang. Fehlt ein Ergebnis, ist das Blatt `OFFEN`.
+- `ZettelService.speichern` legt ohne Tablet das Ergebnis aus dem Zettel an (`Ergebnis.ausZettel`, Spalte `ergebnis.ohne_tablet`, V38), protokolliert als „Zettel ohne Tablet“. Mit beiden Unterschriften `AMTLICH`, sonst `ZETTEL_ERFASST`. Die Zeile meldet `ohneTablet`, die Seite zeigt „ohne Tablet erfasst“. Eingetippte Pfeile stehen in `zettel_pfeile`, das Ergebnis ist eine Summe.
+- Summen am Laptop über die Eingabe („Nur Summen“) gelten ebenfalls als ohne Tablet.
+- Schickt ein Tablet danach Werte, speichert `EingabeService` sie nur in `tablet_*` (`tabletNachtragen`), das Ergebnis bleibt der Zettel, die Abweichung wird gezählt.
+- Gilt für alle Eingabearten, bei „Treffer nach Pfeil“ ergänzt die Gleichstandsregel die Zähler wie bisher. Mannschaften rechnen aus den Einzelergebnissen, dafür ist nichts weiter nötig.
+- Der Hinweis auf „Nur Summen“ in der Fehlermeldung ist weg.
+- Tests `PapierzettelTest`: `ohneTabletAlleBlaetterAusDemScheibenplan`, `zettelOhneTabletWirdAmtlich`, `zettelOhneTabletOhneUnterschriftKeinStechen`, `spaeteresTabletAendertDenZettelNicht` (287 ändert 285 nicht). `EingabeControllerTest` an das neue Verhalten angepasst.
+
+Offen: Ein Tablet, das nach dem Zettel Pfeil für Pfeil weiter eingeben will, sieht die Summe vom Zettel und keine Pfeile. Es kann nur noch einen Vergleichswert schicken. Das ist gewollt, im Browser am Tablet aber nicht angesehen.
+

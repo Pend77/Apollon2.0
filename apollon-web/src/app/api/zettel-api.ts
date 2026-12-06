@@ -61,6 +61,8 @@ export interface ZettelZeile {
   statusText: string | null;
   /** Was das Büro jetzt tun soll, z. B. „Zettel zur Unterschrift zurückgeben.“ */
   meldung: string | null;
+  /** Das Ergebnis kommt nur vom Zettel, kein Tablet zum Vergleich (09 K4). */
+  ohneTablet: boolean;
 }
 
 export interface BlattDaten {

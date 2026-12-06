@@ -239,9 +239,11 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
 .mannschaftsliste { list-style: none; padding: 0; }
 .mannschaftsliste li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.6rem 0; border-bottom: 1px solid var(--farbe-grund); }
 
-.dialog-hintergrund { position: fixed; inset: 0; background: rgba(20, 28, 40, 0.45); z-index: 10; }
+/* Der Dialog liegt immer über dem Hintergrund. Steht er neben dem Hintergrund (Zettel, W2, W7), braucht er einen höheren
+   z-index als der Hintergrund weiter unten (100). Sonst deckt der Hintergrund ihn grau ab und nimmt jeden Klick (09 K4). */
+.dialog-hintergrund { position: fixed; inset: 0; background: rgba(20, 28, 40, 0.45); z-index: 100; }
 .dialog {
-  position: fixed; z-index: 11; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  position: fixed; z-index: 101; left: 50%; top: 50%; transform: translate(-50%, -50%);
   width: min(560px, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow-y: auto;
   background: var(--farbe-flaeche); border-radius: var(--radius); padding: 1.5rem; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
 }

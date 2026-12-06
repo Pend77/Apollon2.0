@@ -336,6 +336,7 @@ de\apollon\server\api\TurnierWizardController$MeisterschaftsVorschlag.class
 de\apollon\server\druck\DruckService$DokumentDaten.class
 de\apollon\server\api\KiLeseController.class
 de\apollon\server\abschluss\LimitzahlService$Klassenzahl.class
+de\apollon\server\ergebnis\ZettelService$1Platz.class
 de\apollon\server\ergebnis\Freigabe$Lage.class
 de\apollon\server\ki\KiLesen.class
 de\apollon\server\api\ScheibenplanController$ErstellAnfrage.class

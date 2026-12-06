@@ -55,11 +55,12 @@ public class ZettelService {
      * @param zettelSumme Summe, wie sie auf dem Zettel steht
      * @param gleich      true, wenn Zettel und Tablet übereinstimmen, null ohne Zettel
      * @param meldung     was das Büro jetzt tun soll, z. B. „Zettel zur Unterschrift zurückgeben“
+     * @param ohneTablet  das Ergebnis kommt nur vom Zettel, es gibt keinen Vergleich (09 K4)
      */
     public record Zeile(long teilnehmerId, char position, String name, String klasse, boolean tabletFertig,
                         Werte zettel, Werte tablet, Boolean gleich, Integer zettelSumme, List<String> zettelPfeile,
                         boolean unterschriftSchuetze, boolean unterschriftSchreiber, Ergebnisstatus status,
-                        String statusText, String meldung) {
+                        String statusText, String meldung, boolean ohneTablet) {
     }
 
     public record Werte(int ringe, int zaehler1, int zaehler2, int zaehler3) {
@@ -106,23 +107,37 @@ public class ZettelService {
         this.protokoll = protokoll;
     }
 
-    /** Alle Blätter (Scheibe und Durchgang), für die ein Ergebnis vorliegt. */
+    /**
+     * Alle Blätter aus dem Scheibenplan (09 K4): je Startgruppe, Scheibe und Durchgang jeder Teilnehmer mit Scheibe und
+     * ohne Abmeldung, auch wenn noch kein Ergebnis da ist. Ohne Tablets ist der Zettel die einzige Quelle (07 D1 Punkt 8).
+     */
     @Transactional(readOnly = true)
     public Uebersicht uebersicht(long turnierId) {
         Turnier t = turnier(turnierId);
-        Map<String, List<Ergebnis>> jeBlatt = new TreeMap<>();
+        Map<String, Ergebnis> vorhanden = new HashMap<>();
         long abweichungen = 0;
         for (Ergebnis e : ergebnisse.imTurnier(turnierId)) {
-            Teilnehmer x = e.getTeilnehmer();
+            vorhanden.put(e.getTeilnehmer().getId() + "|" + e.getDistanz(), e);
+            if (e.zettel() != null && e.tablet() != null && !e.tablet().equals(e.wert())) abweichungen++;
+        }
+        record Platz(Teilnehmer teilnehmer, int durchgang) {
+        }
+        Map<String, List<Platz>> jeBlatt = new TreeMap<>();
+        for (Teilnehmer x : teilnehmerRepo.alleImTurnier(turnierId)) {
             if (x.getScheibe() == null || x.isAbmeldungEinzel()) continue;
-            jeBlatt.computeIfAbsent(schluessel(x.getDurchgang(), x.getScheibe(), e.getDistanz()), k -> new ArrayList<>()).add(e);
-            if (e.zettel() != null && !e.tablet().equals(e.wert())) abweichungen++;
+            for (int d = 1; d <= Auswertung.distanzen(x); d++) {
+                jeBlatt.computeIfAbsent(schluessel(x.getDurchgang(), x.getScheibe(), d), k -> new ArrayList<>()).add(new Platz(x, d));
+            }
         }
         List<Blatt> blaetter = new ArrayList<>();
-        for (var eintrag : jeBlatt.entrySet()) {
-            Ergebnis erstes = eintrag.getValue().get(0);
-            blaetter.add(new Blatt(erstes.getTeilnehmer().getDurchgang(), erstes.getTeilnehmer().getScheibe(),
-                    erstes.getDistanz(), status(eintrag.getValue()), eintrag.getValue().size()));
+        for (List<Platz> plaetze : jeBlatt.values()) {
+            Platz erster = plaetze.get(0);
+            List<Ergebnis> da = plaetze.stream().map(p -> vorhanden.get(p.teilnehmer().getId() + "|" + p.durchgang()))
+                    .filter(Objects::nonNull).toList();
+            // Fehlt ein Ergebnis, fehlt auch der Zettel
+            Status s = da.size() < plaetze.size() ? Status.OFFEN : status(da);
+            blaetter.add(new Blatt(erster.teilnehmer().getDurchgang(), erster.teilnehmer().getScheibe(), erster.durchgang(),
+                    s, plaetze.size()));
         }
         return new Uebersicht(wort(t), t.gleichstand().bezeichnung(1), t.gleichstand().bezeichnung(2),
                 t.gleichstand().bezeichnung(3), EingabeService.ZaehlerFeld.von(t.gleichstand()), t.getDurchgaenge(),
@@ -152,7 +167,7 @@ public class ZettelService {
     private static Zeile zeile(Teilnehmer x, Ergebnis e, int durchgang) {
         boolean erfasst = e != null && e.zettel() != null;
         Werte zettel = erfasst ? Werte.von(e.zettel()) : null;
-        Werte tablet = erfasst ? Werte.von(e.tablet()) : null;
+        Werte tablet = erfasst && e.tablet() != null ? Werte.von(e.tablet()) : null;
         Ergebnisstatus status = e == null ? null : e.status();
         String meldung = e == null ? null
                 : e.getZettelHinweis() != null ? e.getZettelHinweis()
@@ -160,9 +175,10 @@ public class ZettelService {
                 : null;
         return new Zeile(x.getId(), x.getPosition(), x.anzeigename(), x.getKlasse().getName(),
                 e != null && e.fertig(Auflagen.rundenvorgabe(x).distanz(durchgang).pfeileProDistanz()),
-                zettel, tablet, zettel == null ? null : zettel.equals(tablet), erfasst ? e.getZettelSumme() : null,
+                zettel, tablet, zettel == null || tablet == null ? null : zettel.equals(tablet), erfasst ? e.getZettelSumme() : null,
                 erfasst ? e.zettelPfeile() : null, e != null && e.isUnterschriftSchuetze(),
-                e != null && e.isUnterschriftSchreiber(), status, status == null ? null : status.bezeichnung(), meldung);
+                e != null && e.isUnterschriftSchreiber(), status, status == null ? null : status.bezeichnung(), meldung,
+                e != null && e.isOhneTablet());
     }
 
     /**
@@ -183,9 +199,8 @@ public class ZettelService {
             if (x.getDurchgang() != startgruppe || !Objects.equals(x.getScheibe(), scheibe)) {
                 throw new IllegalArgumentException(x.anzeigename() + " steht nicht auf diesem Zettel.");
             }
-            if (e == null) {
-                fehler.add(x.anzeigename() + ": Am Tablet ist noch nichts erfasst. Ohne Tablet den Zettel über die Eingabe mit \"Nur Summen\" erfassen.");
-                continue;
+            if (Auswertung.distanzen(x) < durchgang) {
+                throw new IllegalArgumentException(x.anzeigename() + " schießt keinen " + durchgang + ". Durchgang.");
             }
             var r = Auflagen.rundenvorgabe(x).distanz(durchgang);
             List<String> m;
@@ -215,8 +230,17 @@ public class ZettelService {
             var wert = gueltig.get(z.teilnehmerId());
             if (wert == null) continue;
             Ergebnis e = nachTeilnehmer.get(z.teilnehmerId());
-            Teilnehmer x = e.getTeilnehmer();
             List<String> pfeile = z.pfeilListe();
+            if (e == null) {
+                // Ohne Tablet ist der Zettel die einzige Quelle (09 K4, 07 D1 Punkt 8)
+                Teilnehmer neu = teilnehmerRepo.findByIdAndTurnierId(z.teilnehmerId(), turnierId).orElseThrow();
+                // Die Pfeile des Zettels stehen in zettel_pfeile, das Ergebnis ist eine Summe und damit vollständig
+                e = Ergebnis.ausZettel(neu, durchgang, wert, von);
+                ergebnisse.save(e);
+                aenderungen.protokolliere(t, Aenderungsart.ERGEBNIS, e.getId(), EingabeService.betrifft(neu), neu.getDurchgang(),
+                        durchgang + ". Durchgang, Zettel ohne Tablet", null, EingabeService.text(wert, pfeile));
+            }
+            Teilnehmer x = e.getTeilnehmer();
             if (!wert.equals(e.wert())) {
                 // Der Zettel gilt (WA Book 3, 12.1.1, DBSV WKO 1.6.7, DSB SpO 6.3.6.1.6)
                 aenderungen.protokolliere(t, Aenderungsart.ERGEBNIS, e.getId(), EingabeService.betrifft(x), x.getDurchgang(),
