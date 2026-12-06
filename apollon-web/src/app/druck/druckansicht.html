@@ -166,7 +166,7 @@
                 <thead><tr><th>Auflage</th>@for (g of a.startgruppen; track g.nummer) { <th class="zahl">{{ g.nummer }}. Startgruppe</th> }<th class="zahl">Höchstens</th></tr></thead>
                 <tbody>
                   @for (b of a.bedarf; track b.auflage) {
-                    <tr><td>{{ b.auflage }}</td>@for (n of b.jeStartgruppe; track $index) { <td class="zahl">{{ n }}</td> }<td class="zahl"><strong>{{ b.hoechstens }}</strong></td></tr>
+                    <tr><td>{{ b.auflage }}@if (b.kurz !== b.auflage) { ({{ b.kurz }}) }</td>@for (n of b.jeStartgruppe; track $index) { <td class="zahl">{{ n }}</td> }<td class="zahl"><strong>{{ b.hoechstens }}</strong></td></tr>
                   }
                 </tbody>
               </table>

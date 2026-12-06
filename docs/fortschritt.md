@@ -706,3 +706,19 @@ Stand 06.12.2026: erledigt.
 - Im Browser mit echten Tastendrücken geprüft (headless Edge, Kopie der Datenbank): Einstieg mit Enter, vier Zeilen abgetippt, Enter speichert und öffnet den nächsten Zettel, P öffnet die Pfeile, Escape fragt nach, Plausibilität färbt rot („Mit 36 Pfeilen sind höchstens 360 Ringe möglich.“).
 - Nebenbei behoben: Die zweite Regel `.dialog` aus A2 begrenzt auf 34rem. Der Zettel-Dialog in W5 und W7 (`dialog breit`) war deshalb zu schmal und lief seitlich über. Beide setzen jetzt `max-width: none`.
 
+## Nach Phase K: Turnier ohne Tablets im Browser durchgeklickt
+
+Stand 06.12.2026.
+
+Headless Edge über das DevTools-Protokoll, eigene leere Datenbank. W1 und W2 über die API (Halle DSB, Recurve Herren 6, Compound Herren 2, Recurve Schüler A 2), ab W3 im Browser, alle Zettel nur mit echten Tastendrücken.
+- W3: 4 je Scheibe, Auslosen. Scheibe 1 vier 40er, Scheibe 2 links 40er (A, C) und rechts Spot (B, D), Scheibe 3 zwei 60er (A links, B rechts). Material: 6 × 40er, 2 × 60er, 2 × Spot.
+- Auflagenplan als Ansicht und als PDF angesehen (das PDF zeigt Edge über das DevTools-Protokoll, mit `--screenshot` blieb es leer). Schema, Buchstaben und Zeilen stimmen mit W3 überein.
+- Zettel: Einstieg mit Enter auf „Zettel abtippen“, drei Zettel abgetippt, Enter springt jeweils zum nächsten. Danach 0 offen, 3 amtlich, Station 5 und 6 grün.
+- Ergebnisliste: Drucken fragt nach dem Aushang, Ja. Die Liste ist vollständig und nicht mehr vorläufig.
+
+Dabei gefunden und behoben:
+- `pdfLink` der Druckansicht kannte AUFLAGENPLAN nicht, der Knopf „Als PDF-Datei öffnen“ fehlte (Nachtrag zu K3).
+- Der Bedarf nannte „Vertikale Dreifachauflage“, die Karten „Spot“. Der Bedarf zeigt jetzt beides, z. B. „Vertikale Dreifachauflage (Spot)“, in Ansicht und PDF.
+- PDF: Die Überschrift der Karte stieß an das Schema, freie Zellen am Ende einer Reihe hatten einen Rahmen.
+
+Offen: Als Überschrift der Startgruppe steht im Auflagenplan ihr Titel, ohne eigenen Titel also der Name des Turniers. Station 4 (Drucken) bleibt grau, solange die Pflichtlisten nicht gedruckt sind, das ist gewollt.

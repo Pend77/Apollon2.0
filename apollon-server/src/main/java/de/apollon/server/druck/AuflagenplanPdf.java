@@ -74,7 +74,7 @@ public class AuflagenplanPdf {
         PdfTabelle t = new PdfTabelle("Wie viele Auflagen werden gebraucht?", spalten.toArray(PdfTabelle.Spalte[]::new));
         for (AuflagenplanService.Bedarf b : d.bedarf()) {
             Object[] zeile = new Object[n + 2];
-            zeile[0] = b.auflage();
+            zeile[0] = b.kurz().equals(b.auflage()) ? b.auflage() : b.auflage() + " (" + b.kurz() + ")";
             for (int i = 0; i < n; i++) zeile[i + 1] = b.jeStartgruppe().get(i);
             zeile[n + 1] = b.hoechstens();
             t.zeile(zeile);
@@ -91,13 +91,17 @@ public class AuflagenplanPdf {
         PdfPTable tab = new PdfPTable(JE_ZEILE);
         tab.setWidthPercentage(100);
         tab.setSpacingBefore(4);
+        // Freie Zellen am Ende der Reihe ohne Rahmen
+        tab.getDefaultCell().setBorder(Rectangle.NO_BORDER);
         for (AuflagenplanService.Scheibe s : g.scheiben()) {
             PdfPCell c = new PdfPCell();
             c.setBorder(Rectangle.BOX);
             c.setBorderWidth(0.6f);
             c.setPadding(6);
             String kopf = d.scheibenwort() + " " + s.nummer() + (s.entfernung() == null ? "" : ", " + s.entfernung() + " " + d.entfernungEinheit());
-            c.addElement(new Paragraph(kopf, PdfSchrift.fett(16)));
+            Paragraph titel = new Paragraph(kopf, PdfSchrift.fett(16));
+            titel.setSpacingAfter(6);
+            c.addElement(titel);
             var bild = pdf.auflagenschema(s.figuren(), 48);
             bild.setAlignment(Element.ALIGN_CENTER);
             c.addElement(bild);

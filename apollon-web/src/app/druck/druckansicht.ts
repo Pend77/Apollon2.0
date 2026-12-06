@@ -89,6 +89,7 @@ export class Druckansicht {
   protected readonly bisPlatz = computed(() => Math.max(1, Number(this.bis()) || 3));
   /** PDF-Datei aus dem Server, bisher nur für die Ergebnisliste. */
   protected readonly pdfLink = computed(() => {
+    if (this.dokument() === 'AUFLAGENPLAN') return `/api/turnier/${this.id()}/pdf/AUFLAGENPLAN`;
     if (this.dokument() !== 'ERGEBNISLISTE') return null;
     const dg = Number(this.durchgang()) || null;
     return `/api/turnier/${this.id()}/pdf/ERGEBNISLISTE${dg ? '?durchgang=' + dg : ''}`;

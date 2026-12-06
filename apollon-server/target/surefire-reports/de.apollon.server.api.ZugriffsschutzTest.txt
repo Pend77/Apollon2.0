@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: de.apollon.server.api.ZugriffsschutzTest
 -------------------------------------------------------------------------------
-Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.734 s -- in de.apollon.server.api.ZugriffsschutzTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.723 s -- in de.apollon.server.api.ZugriffsschutzTest
