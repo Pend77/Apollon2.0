@@ -1,2 +1,5 @@
 # Installationspaket: wird mit installer\installer-bauen.cmd gebaut, zu groß für GitHub (über 100 MB)
 installer/ausgabe/
+
+# Build-Ausgaben von Maven (Jars, Testberichte, Testdaten)
+target/
