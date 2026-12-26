@@ -92,6 +92,17 @@ public class Turnier {
     @Column(name = "eroeffnung_mindestens_jugend")
     private Integer eroeffnungMindestensJugend;
 
+    /** Scheiben für das ganze Turnier und Schützen je Scheibe aus Wizard 1 (11 L1, 04 Nr. 61), null = nicht angegeben. */
+    private Integer scheiben;
+    @Column(name = "schuetzen_je_scheibe")
+    private Integer schuetzenJeScheibe;
+    /** Plätze auf die Klassen verteilen (11 L1, 04 Nr. 63). */
+    @Column(name = "plaetze_je_klasse")
+    private boolean plaetzeJeKlasse;
+    /** So viele Schützen braucht eine Klasse, damit sie angeboten wird, null = keine Prüfung (04 Nr. 63). */
+    @Column(name = "mindestzahl_klasse")
+    private Integer mindestzahlKlasse;
+
     /** Limitrechner (04_Offene_Fragen Nr. 42): Scheiben für die Meldungen und Schützen je Scheibe, null = nicht eingegeben. */
     @Column(name = "limit_scheiben")
     private Integer limitScheiben;
@@ -209,6 +220,55 @@ public class Turnier {
 
     public Integer getEroeffnungMindestens() { return eroeffnungMindestens; }
     public Integer getEroeffnungMindestensJugend() { return eroeffnungMindestensJugend; }
+
+    public Integer getScheiben() { return scheiben; }
+    public Integer getSchuetzenJeScheibe() { return schuetzenJeScheibe; }
+    public boolean isPlaetzeJeKlasse() { return plaetzeJeKlasse; }
+    public Integer getMindestzahlKlasse() { return mindestzahlKlasse; }
+
+    /**
+     * Scheiben und Plätze aus Wizard 1 (11 L1). Die Scheibenzahl gilt für jede Startgruppe (04 Nr. 61), höchstens
+     * {@code Runde.maxScheiben}.
+     */
+    public void setPlatzplanung(Integer scheiben, Integer jeScheibe, boolean plaetzeJeKlasse, Integer mindestzahl) {
+        String wort = scheibenwort();
+        if (scheiben != null && scheiben < 1) throw new IllegalArgumentException("Wie viele " + wort + " stehen zur Verfügung?");
+        if (scheiben != null && scheiben > runde().maxScheiben()) {
+            throw new IllegalArgumentException("Bei " + runde().name() + " sind höchstens " + runde().maxScheiben() + " " + wort + " möglich.");
+        }
+        if (jeScheibe != null && (jeScheibe < 1 || jeScheibe > 6)) {
+            throw new IllegalArgumentException("Wie viele Schützen schießen auf " + (wort.equals("Ziele") ? "ein Ziel" : "eine Scheibe")
+                    + "? Möglich sind 1 bis 6.");
+        }
+        if (mindestzahl != null && (mindestzahl < 1 || mindestzahl > 20)) {
+            throw new IllegalArgumentException("Wie viele Schützen braucht eine Klasse mindestens? Möglich sind 1 bis 20.");
+        }
+        this.scheiben = scheiben;
+        this.schuetzenJeScheibe = scheiben == null ? null : jeScheibe;
+        this.plaetzeJeKlasse = scheiben != null && plaetzeJeKlasse;
+        this.mindestzahlKlasse = mindestzahl;
+    }
+
+    /** „Scheiben“ oder bei Feld und 3D „Ziele“ (11 L1 Punkt 3). */
+    public String scheibenwort() {
+        return scheibenwort(runde());
+    }
+
+    public static String scheibenwort(de.apollon.domain.regelwerk.Runde r) {
+        return r.grundform() == Turniertyp.FELD || r.grundform() == Turniertyp.DREI_D ? "Ziele" : "Scheiben";
+    }
+
+    /** Plätze je Startgruppe, leer ohne Angabe in Wizard 1. */
+    public java.util.List<Integer> plaetzeJeStartgruppe() {
+        if (scheiben == null || schuetzenJeScheibe == null) return java.util.List.of();
+        return de.apollon.domain.meldung.Platzverteilung.plaetzeJeStartgruppe(scheiben, durchgaenge, schuetzenJeScheibe);
+    }
+
+    /** Plätze im ganzen Turnier, null ohne Angabe in Wizard 1. */
+    public Integer plaetzeGesamt() {
+        var l = plaetzeJeStartgruppe();
+        return l.isEmpty() ? null : de.apollon.domain.meldung.Platzverteilung.summe(l);
+    }
 
     public Integer getLimitScheiben() { return limitScheiben; }
     public Integer getLimitJeScheibe() { return limitJeScheibe; }

@@ -103,6 +103,9 @@ public class Klasse {
     @Column(name = "zulassung_ringe")
     private Integer zulassungRinge;
 
+    /** Plätze der Klasse aus Wizard 1 (11 L1), null = keine Angabe. Nicht das Limit in Ringen. */
+    private Integer plaetze;
+
     protected Klasse() {
     }
 
@@ -187,6 +190,12 @@ public class Klasse {
         if (startgeld != null && startgeld.signum() < 0) throw new IllegalArgumentException("Das Startgeld darf nicht negativ sein.");
         this.startgeld = startgeld;
     }
+    public Integer getPlaetze() { return plaetze; }
+    public void setPlaetze(Integer plaetze) {
+        if (plaetze != null && plaetze < 0) throw new IllegalArgumentException("Die Zahl der Plätze darf nicht negativ sein.");
+        this.plaetze = plaetze;
+    }
+
     public Integer getZulassungRinge() { return zulassungRinge; }
     public void setZulassungRinge(Integer zulassungRinge) { this.zulassungRinge = zulassungRinge; }
 }
