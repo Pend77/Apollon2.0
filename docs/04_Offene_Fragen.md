@@ -1,6 +1,6 @@
-# Offene Fragen und AnnahmenundefinedFür das ganze Turnier, eine Zahl für alle Startgruppen (26.12.2026) |undefinedWie vorgeschlagen (26.12.2026) |undefinedAuch Vereinsturniere teilen die Plätze auf die Klassen auf. Hat eine Klasse zu wenige Schützen (weniger als 3 oder 5), wird sie nicht angeboten und man meldet sich in die nächsthöhere Klasse. Die Mindestzahl wird einstellbar, Vorschlag 3 (26.12.2026) |undefinedW2 warnt, sperrt aber nicht (26.12.2026) |undefinedTextdatei (.txt) und Word (.docx) (26.12.2026) |
+# Offene Fragen und Annahmen
 
-Stand: elfte Runde (26.12.2026). Nr. 1 bis 60 sind entschieden, Nr. 61 bis 70 (Phase L und M) werden zu Beginn ihrer Aufgabe gefragt. Die Entscheidungen zu `07_Neue_Anforderungen.md` sind am 04.12.2026 mit dem Anwender durchgegangen.
+Stand: elfte Runde (26.12.2026). Nr. 1 bis 66 sind entschieden, Nr. 67 bis 70 (Phase M) werden zu Beginn ihrer Aufgabe gefragt. Die Entscheidungen zu `07_Neue_Anforderungen.md` sind am 04.12.2026 mit dem Anwender durchgegangen.
 
 ## Entschieden
 
@@ -161,11 +161,11 @@ Aus `11_Phase_L_Scheiben_Finale_Ausschreibung_KI.md`. Werden zu Beginn der jewei
 
 | Nr. | Aufgabe | Frage | Vorschlag | Antwort |
 |---|---|---|---|---|
-| 61 | L1 | Gilt die Scheibenzahl je Startgruppe oder für das ganze Turnier? | Je Startgruppe, weil dieselben Scheiben mehrfach benutzt werden. Je Startgruppe änderbar | offen |
-| 62 | L1 | Wonach werden die Plätze verteilt, solange es keine Meldungen gibt? | Nach den Meldungen des Vorjahres, wenn das Turnier daraus angelegt wurde. Sonst trägt das Büro die Plätze je Klasse ein. Später nach den echten Meldungen | offen |
-| 63 | L1 | Sollen auch Vereinsturniere Plätze je Klasse haben? | Nur Gesamtplätze. Aufteilung auf Klassen einschaltbar, bei Meisterschaften vorgewählt | offen |
-| 64 | L1 | Was passiert, wenn eine Klasse voll ist? | W2 warnt, sperrt aber nicht | offen |
-| 65 | L3 | Welche Formate für die Ausschreibung? | Textdatei (.txt) und Word (.docx). Word geht mit dem freigegebenen Apache POI | offen |
+| 61 | L1 | Gilt die Scheibenzahl je Startgruppe oder für das ganze Turnier? | Je Startgruppe, weil dieselben Scheiben mehrfach benutzt werden. Je Startgruppe änderbar | Für das ganze Turnier, eine Zahl für alle Startgruppen (26.12.2026) |
+| 62 | L1 | Wonach werden die Plätze verteilt, solange es keine Meldungen gibt? | Nach den Meldungen des Vorjahres, wenn das Turnier daraus angelegt wurde. Sonst trägt das Büro die Plätze je Klasse ein. Später nach den echten Meldungen | Wie vorgeschlagen (26.12.2026) |
+| 63 | L1 | Sollen auch Vereinsturniere Plätze je Klasse haben? | Nur Gesamtplätze. Aufteilung auf Klassen einschaltbar, bei Meisterschaften vorgewählt | Auch Vereinsturniere teilen die Plätze auf die Klassen auf. Hat eine Klasse zu wenige Schützen (weniger als 3 oder 5), wird sie nicht angeboten und man meldet sich in die nächsthöhere Klasse. Die Mindestzahl wird einstellbar, Vorschlag 3 (26.12.2026) |
+| 64 | L1 | Was passiert, wenn eine Klasse voll ist? | W2 warnt, sperrt aber nicht | W2 warnt, sperrt aber nicht (26.12.2026) |
+| 65 | L3 | Welche Formate für die Ausschreibung? | Textdatei (.txt) und Word (.docx). Word geht mit dem freigegebenen Apache POI | Textdatei (.txt) und Word (.docx) (26.12.2026) |
 
 ## Offene Fragen der elften Runde (Phase M, 26.12.2026)
 
