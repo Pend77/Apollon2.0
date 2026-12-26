@@ -25,6 +25,9 @@ Die Originale liegen eine Ebene höher: `../Apollon_11_4.mdb`, `../Benutzeranlei
 | `docs/07_Neue_Anforderungen.md` | Neue Anforderungen vom 04.12.2026 als Aufgaben in Phasen A bis J, mit offenen Entscheidungen |
 | `docs/08_Regelwerke.md` | Regeln von World Archery, DBSV und IFAA (DFBV) mit Fundstellen, Grundlage für Phase B |
 | `docs/09_Phase_K_Auflagen_und_Zettel.md` | Phase K: Auflagen je Scheibenhälfte, Auflagenplan, Zettelkontrolle ohne Tablet, Erfassung nur mit Tastatur |
+| `docs/11_Phase_L_Scheiben_Finale_Ausschreibung_KI.md` | Phase L: Scheibenzahl und Plätze je Klasse, Vorauswahl der Finalklassen, Ausschreibung herunterladen, KI-Verbindung und mehrere KI-Anbieter |
+| `docs/12_KI_Anbindung.md` | KI-Anbindung für Anwender und Entwickler, wird nach L4 und L5 abgeglichen |
+| `docs/13_Offene_Punkte.md` | Was noch nicht umgesetzt ist, mit empfohlener Reihenfolge (ersetzt die Reihenfolge in `10_Offene_Aufgaben.md`) |
 
 ## Befehle
 
