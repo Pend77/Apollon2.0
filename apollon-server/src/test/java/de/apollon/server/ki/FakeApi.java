@@ -24,10 +24,18 @@ final class FakeApi implements AutoCloseable {
     volatile String letzteAnfrage;
     final Map<String, String> letzteHeader = new ConcurrentHashMap<>();
     volatile int anfragen;
+    /** Code für /v1/models und /v1/models/{id} bei richtigem Schlüssel */
+    volatile int modellCode = 200;
+    volatile String modellAntwort = "{\"id\":\"claude-opus-5-5\"}";
+    volatile int modellAnfragen;
+    /** Verbindung ohne Antwort schließen */
+    volatile boolean abbrechen;
+    /** so viele Millisekunden warten, bevor die Nachricht beantwortet wird */
+    volatile long verzoegerung;
 
     FakeApi() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        server.createContext("/v1/models/", this::modell);
+        server.createContext("/v1/models", this::modell);
         server.createContext("/v1/messages", this::nachricht);
         server.start();
     }
@@ -47,8 +55,13 @@ final class FakeApi implements AutoCloseable {
     }
 
     private void modell(HttpExchange x) throws IOException {
+        modellAnfragen++;
         boolean ok = SCHLUESSEL.equals(x.getRequestHeaders().getFirst("x-api-key"));
-        schreibe(x, ok ? 200 : 401, ok ? "{\"id\":\"claude-opus-5-5\"}" : "{\"type\":\"error\",\"error\":{\"type\":\"authentication_error\"}}");
+        if (!ok) {
+            schreibe(x, 401, "{\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"invalid x-api-key\"}}");
+        } else {
+            schreibe(x, modellCode, modellAntwort);
+        }
     }
 
     private void nachricht(HttpExchange x) throws IOException {
@@ -56,6 +69,17 @@ final class FakeApi implements AutoCloseable {
         letzteAnfrage = new String(x.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
         letzteHeader.clear();
         x.getRequestHeaders().forEach((k, v) -> letzteHeader.put(k.toLowerCase(), String.join(",", v)));
+        if (abbrechen) {
+            x.close();
+            return;
+        }
+        if (verzoegerung > 0) {
+            try {
+                Thread.sleep(verzoegerung);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
         schreibe(x, code, antwort);
     }
 

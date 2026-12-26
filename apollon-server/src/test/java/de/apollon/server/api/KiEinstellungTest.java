@@ -10,6 +10,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -46,7 +47,7 @@ class KiEinstellungTest {
         mvc.perform(get("/api/ki/status"))
                 .andExpect(jsonPath("$.eingerichtet").value(true))
                 .andExpect(jsonPath("$.erreichbar").value(false))
-                .andExpect(jsonPath("$.hinweis").value("Braucht Internet. Bitte von Hand eingeben."));
+                .andExpect(jsonPath("$.hinweis").value(de.apollon.server.ki.KiFehler.KEIN_NETZ));
 
         // Ohne Schlüssel in der Anfrage bleibt er, leer löscht ihn
         mvc.perform(put("/api/ki/einstellung").contentType(MediaType.APPLICATION_JSON).content("{\"modell\":\"claude-opus-5-5\",\"proxy\":\"proxy.verein.de:8080\"}"))
@@ -69,6 +70,10 @@ class KiEinstellungTest {
     @Test
     void nurAmLaptop() throws Exception {
         mvc.perform(get("/api/ki/einstellung").with(r -> {
+            r.setRemoteAddr("192.0.2.31");
+            return r;
+        })).andExpect(status().isForbidden());
+        mvc.perform(post("/api/ki/test").with(r -> {
             r.setRemoteAddr("192.0.2.31");
             return r;
         })).andExpect(status().isForbidden());

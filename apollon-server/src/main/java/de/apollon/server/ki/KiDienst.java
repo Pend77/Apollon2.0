@@ -18,4 +18,18 @@ public interface KiDienst {
     JsonNode lies(Dokument dokument, Zielschema ziel);
 
     KiStatus status();
+
+    /** Wie {@link #status()}, mit {@code neu} wird die KI sofort gefragt statt den gemerkten Status zu nehmen. */
+    default KiStatus status(boolean neu) {
+        return status();
+    }
+
+    /**
+     * Prüft die Verbindung Schritt für Schritt und umgeht dabei den gemerkten Status (11 Aufgabe L4 Punkt 5). Der
+     * letzte Schritt stellt eine kleine Testfrage und kostet beim Anbieter einen sehr kleinen Betrag.
+     */
+    default Verbindungstest verbindungTesten() {
+        return new Verbindungstest(false, java.util.List.of(new Verbindungstest.Schritt(
+                "Kann Apollon die Verbindung testen?", Verbindungstest.Ergebnis.NEIN, "Diese KI bietet keinen Test an.")));
+    }
 }

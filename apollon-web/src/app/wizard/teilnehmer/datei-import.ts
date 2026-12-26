@@ -3,7 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { KiApi, KiStatus } from '../../api/ki-api';
 import { fehlertext } from '../../api/turnier-api';
 import { ImportZeile, TeilnehmerApi } from '../../api/teilnehmer-api';
-import { kiGesperrt, zustimmungsfrage } from '../../shared/ki';
+import { KI_STATUS_FEHLT, kiGesperrt, zustimmungsfrage } from '../../shared/ki';
 import { Info } from '../shared/info';
 
 /** Liest die Datei als UTF-8, sonst als Windows-Zeichensatz (Excel speichert CSV meist so). */
@@ -105,7 +105,7 @@ export class DateiImport implements OnInit {
     try {
       this.kiStatus.set(await firstValueFrom(this.ki.status()));
     } catch {
-      // ohne Status bleiben die KI-Knöpfe aus
+      this.kiStatus.set(KI_STATUS_FEHLT);
     }
   }
 

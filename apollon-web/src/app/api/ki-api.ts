@@ -15,6 +15,18 @@ export interface KiStatus {
   hinweis: string | null;
 }
 
+/** Ein Schritt von „Verbindung testen“ (11 L4 Punkt 5). Bei NEIN nennt text Code und Meldung des Anbieters. */
+export interface TestSchritt {
+  frage: string;
+  ergebnis: 'JA' | 'NEIN' | 'AUSGELASSEN';
+  text: string | null;
+}
+
+export interface Verbindungstest {
+  bereit: boolean;
+  schritte: TestSchritt[];
+}
+
 /** Einstellungen der KI. Den Schlüssel selbst gibt der Server nie heraus. */
 export interface KiEinstellung {
   schluesselGesetzt: boolean;
@@ -40,8 +52,14 @@ export interface KiGelesen<T> {
 export class KiApi {
   private readonly http = inject(HttpClient);
 
-  status(): Observable<KiStatus> {
-    return this.http.get<KiStatus>('/api/ki/status');
+  /** neu: die KI sofort fragen statt den gemerkten Status zu nehmen */
+  status(neu = false): Observable<KiStatus> {
+    return this.http.get<KiStatus>('/api/ki/status', neu ? { params: { neu: 'true' } } : {});
+  }
+
+  /** Prüft Adresse, Schlüssel, Modell und eine kleine Testfrage. Kostet beim Anbieter einen sehr kleinen Betrag. */
+  verbindungTesten(): Observable<Verbindungstest> {
+    return this.http.post<Verbindungstest>('/api/ki/test', null);
   }
 
   einstellung(): Observable<KiEinstellung> {

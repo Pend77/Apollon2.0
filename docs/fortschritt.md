@@ -746,3 +746,31 @@ Dabei gefunden und behoben: Im Monitor-Vorlauf stand die Spalte Scheibe weiß au
 
 Offen: Im Raster von W3 und im Auflagenplan laufen die Scheiben zeilenweise. Bei RECHTS steht die letzte Scheibe deshalb nicht immer ganz rechts, der Hinweis sagt die Richtung in Worten.
 
+
+# Phase L: Scheibenzahl, Finalvorauswahl, Ausschreibung und KI-Anbieter
+
+Aufgaben und Reihenfolge in `11_Phase_L_Scheiben_Finale_Ausschreibung_KI.md`. Ausgangspunkt am 26.12.2026 auf dem Branch `phase-l`: 261 Tests im Fachkern, 82 in der Oberfläche, 176 im Server.
+
+## L4: KI-Verbindung prüfen und reparieren (Teil 1: Diagnose)
+
+Stand 26.12.2026. Die Ursache des Fehlers beim Anwender ist **noch nicht belegt**. Den Fehlertext hat der Anwender nicht. Deshalb wurde nach 11 L4 zuerst die Diagnose gebaut (Punkte 2, 3 und 5, dazu Mangel 6).
+
+Nachgestellt ohne Schlüssel (am Laptop des Anwenders, im selben Netz wie beim Fehler):
+- `curl.exe -i https://api.anthropic.com/v1/models` gibt `401 Unauthorized`.
+- Java 21.0.12 aus dem PATH (wie `start.cmd`) und das Java des Installationspakets geben mit demselben `HttpClient` wie Apollon `HTTP 401`, „x-api-key header is required“.
+- Damit sind Internet, Namensauflösung und Zertifikate für Java in diesem Netz in Ordnung. Ein Proxy ist nicht eingetragen.
+
+Verbleibende Ursachen nach der Dokumentation von Anthropic (gelesen am 26.12.2026, platform.claude.com/docs/en/api/errors und .../structured-outputs/schema-rules):
+- Schlüssel, fehlendes Guthaben (402, bisher als „hat nicht geantwortet“ gemeldet) oder ein selbst gesetztes Ausgabenlimit (400, bisher „kann dieses Dokument nicht lesen“).
+- Mangel 8: Die Doku verlangt für ein Feld mit `enum` und `null` ausdrücklich `anyOf` mit einem eigenen Zweig `{"type": "null"}`. Apollon schickt `type: ["string","null"]` mit `enum`. Betroffen sind Meldung (Geschlecht), Ausschreibung (Regelwerk, Ebene) und jede `KiTabelle` mit Auswahlwerten. Ob die API das mit 400 ablehnt, ist nicht belegt.
+- Der Status (`/v1/models/{modell}`) prüft die eigentliche Anfrage nicht. „Die KI ist bereit“ konnte also erscheinen, obwohl jede Auswertung scheitert.
+
+Gebaut:
+- `ki/KiFehlerart` trennt kein Netz, Name nicht gefunden, Proxy, Zertifikat, Zeitlimit, Schlüssel (401), Berechtigung (403), Guthaben (402), Ausgabengrenze (429 mit `enforced_spend_limit_reached`, ohne zweiten Versuch), abgelehnt (400), Modell (404), zu groß (413) und überlastet (429, 5xx, 529). Netzfehler werden über die ganze Kette der Ursachen zugeordnet (`SSLException` und `GeneralSecurityException` sind Zertifikat). `KiFehler.art()` trägt die Ursache.
+- Log (Punkt 3): `KI-Fehler <Art> beim <Lesen|Status|Verbindungstest>: HTTP <Code> <Typ> (<Fehlercode>): <Meldung des Anbieters>`, bei Netzfehlern der Weg (direkt, Proxy der Einstellungen oder des Rechners) und die Kette der Ausnahmen. Alles, was wie ein Schlüssel aussieht (`sk-…`), wird entfernt. Dokumentinhalt kommt nie ins Log.
+- „Verbindung testen“ (Punkt 5, `POST /api/ki/test`, nur Laptop): Adresse erreichbar (ohne Schlüssel, jede Antwort der API reicht), Schlüssel gültig (`/v1/models`), Modell vorhanden, kleine Testfrage. Die Testfrage ist dieselbe Anfrage wie eine echte Auswertung (`anfrage`, `output_config.format`, Ausweichen) mit einem Schema aus `KiTabelle` samt Auswahlfeld mit `null`, also genau der Form aus Mangel 8. Bei einem Fehler zeigt der Schritt Code und Meldung des Anbieters. Nach dem ersten Fehler sind die übrigen Schritte ausgelassen. Der Test umgeht den gemerkten Status und setzt ihn zurück.
+- Mangel 6: „Speichern und prüfen“ fragt `/api/ki/status?neu=true`.
+- Oberfläche: Knopf „Verbindung testen“ in den Einstellungen mit Ergebnis je Schritt und dem Hinweis auf die Kosten (weniger als ein Cent). An ausgegrauten KI-Knöpfen stand bisher „Braucht Internet“ auch dann, wenn der Status noch lud oder die Abfrage selbst scheiterte. Jetzt „Die KI wird noch geprüft“, „Apollon kann den Zustand der KI gerade nicht abfragen“ oder der Grund vom Server.
+- Tests `KiVerbindungTest` (8): je eigene Meldung für 400, 401, 402, 403, 404, 413, 429, Ausgabengrenze und 529, Abbruch und Zeitlimit, Zuordnung der Ausnahmen, HTTPS-Server mit eigenem Zertifikat (mit keytool erzeugt) ergibt die Zertifikatsmeldung, Log ohne Schlüssel und Dokument, Verbindungstest bestanden und mit Fehler je Schritt, Test und `neu` umgehen den gemerkten Status. Tablet bekommt 403 auf `/api/ki/test`.
+
+Offen in L4: Ursache mit dem Verbindungstest beim Anwender belegen. Danach Punkt 4 (Windows-Zertifikatsspeicher zusätzlich) und Punkt 6 (`anyOf` statt Typliste bei `enum`, `Schemapruefung` mit `anyOf`).

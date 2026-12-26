@@ -10,7 +10,7 @@ import {
 } from '../../api/abschluss-api';
 import { KiApi, KiStatus } from '../../api/ki-api';
 import { fehlertext } from '../../api/turnier-api';
-import { kiGesperrt } from '../../shared/ki';
+import { KI_STATUS_FEHLT, kiGesperrt } from '../../shared/ki';
 import { Info } from '../shared/info';
 
 /** Wahl je Vorschauzeile: Klassennummer, 0 = gehört nicht dazu, null = offen. */
@@ -140,7 +140,7 @@ export class Limitzahlen {
       const t = this.turnier();
       void this.laden(t);
     });
-    void firstValueFrom(this.ki.status()).then((s) => this.kiStatus.set(s), () => undefined);
+    void firstValueFrom(this.ki.status()).then((s) => this.kiStatus.set(s), () => this.kiStatus.set(KI_STATUS_FEHLT));
   }
 
   /**

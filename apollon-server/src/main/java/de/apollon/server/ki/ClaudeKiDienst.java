@@ -18,7 +18,7 @@ import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.net.http.HttpTimeoutException;
+
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
@@ -123,7 +123,7 @@ public class ClaudeKiDienst implements KiDienst {
         return modell.startsWith("claude-opus-5") || modell.startsWith("claude-sonnet-5-5") || modell.startsWith("claude-fable-5");
     }
 
-    private HttpResponse<String> senden(KiEinstellungen.Einstellung e, String anfrage) {
+    private HttpRequest nachricht(KiEinstellungen.Einstellung e, String anfrage) {
         HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(adresse + "/v1/messages"))
                 .timeout(zeitlimit)
                 .header("content-type", "application/json")
@@ -131,35 +131,116 @@ public class ClaudeKiDienst implements KiDienst {
                 .header("anthropic-version", API_VERSION)
                 .POST(HttpRequest.BodyPublishers.ofString(anfrage, StandardCharsets.UTF_8));
         if (mitAusweichen(e.modell())) b.header("anthropic-beta", BETA_AUSWEICHEN);
-        HttpRequest req = b.build();
+        return b.build();
+    }
+
+    private HttpResponse<String> senden(KiEinstellungen.Einstellung e, String anfrage) {
+        HttpRequest req = nachricht(e, anfrage);
         HttpClient client = client(e);
         for (int versuch = 1; ; versuch++) {
-            HttpResponse<String> antwort = ausfuehren(client, req);
+            HttpResponse<String> antwort = ausfuehren(client, req, e);
             int code = antwort.statusCode();
             if (code == 200) return antwort;
-            boolean nochmal = code == 429 || code == 500 || code == 502 || code == 503 || code == 529;
+            Antwortfehler f = Antwortfehler.aus(json, code, antwort.body());
+            boolean nochmal = f.art() == KiFehlerart.UEBERLASTET;
             if (nochmal && versuch < 2) {
                 LOG.info("KI antwortet mit {}, zweiter Versuch", code);
                 warte(antwort);
                 continue;
             }
-            LOG.warn("KI antwortet mit {}: {}", code, fehlerart(antwort.body()));
-            throw new KiFehler(meldung(code, e.modell()));
+            f.protokolliere("Lesen");
+            throw new KiFehler(f.art(), text(f.art(), e.modell()) + KiFehler.VON_HAND);
         }
     }
 
-    private HttpResponse<String> ausfuehren(HttpClient client, HttpRequest req) {
+    private HttpResponse<String> ausfuehren(HttpClient client, HttpRequest req, KiEinstellungen.Einstellung e) {
         try {
             return client.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-        } catch (HttpTimeoutException ex) {
-            throw new KiFehler(KiFehler.KEINE_ANTWORT);
         } catch (IOException ex) {
-            LOG.info("KI nicht erreichbar: {}", ex.getClass().getSimpleName());
-            throw new KiFehler(KiFehler.KEIN_NETZ);
+            KiFehlerart art = KiFehlerart.ausAusnahme(ex, mitProxy(e));
+            LOG.warn("KI-Fehler {} beim Verbindungsaufbau ({}): {}", art, wegZurKi(e), ursachen(ex));
+            throw new KiFehler(art);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             throw new KiFehler(KiFehler.KEINE_ANTWORT);
         }
+    }
+
+    /** Satz zur Fehlerart, beim Modell mit seinem Namen. */
+    static String text(KiFehlerart art, String modell) {
+        if (art == KiFehlerart.MODELL) {
+            return "Das Modell „" + modell + "“ kennt die KI nicht. Bitte unter Einstellungen ein anderes wählen.";
+        }
+        return art.meldung();
+    }
+
+    /**
+     * Fehlerantwort der API (11 Aufgabe L4 Punkt 3): Code, Typ, {@code error.details.error_code} und Meldung des
+     * Anbieters fürs Log und den Verbindungstest. Die Meldung wird von allem befreit, was wie ein Schlüssel aussieht.
+     */
+    record Antwortfehler(int code, String typ, String fehlercode, String nachricht) {
+
+        static Antwortfehler aus(ObjectMapper json, int code, String body) {
+            try {
+                JsonNode f = json.readTree(body == null ? "" : body).path("error");
+                String fc = f.path("details").path("error_code").asText(null);
+                return new Antwortfehler(code, f.path("type").asText(null), fc, ohneSchluessel(f.path("message").asText(null)));
+            } catch (IOException | RuntimeException ex) {
+                return new Antwortfehler(code, null, null, null);
+            }
+        }
+
+        KiFehlerart art() {
+            return KiFehlerart.ausAntwort(code, fehlercode);
+        }
+
+        /** Für die Oberfläche: „HTTP 402 billing_error: …“. */
+        String technisch() {
+            StringBuilder s = new StringBuilder("HTTP ").append(code);
+            if (typ != null) s.append(' ').append(typ);
+            if (fehlercode != null) s.append(" (").append(fehlercode).append(')');
+            if (nachricht != null && !nachricht.isBlank()) s.append(": ").append(nachricht);
+            return s.toString();
+        }
+
+        void protokolliere(String wobei) {
+            LOG.warn("KI-Fehler {} beim {}: {}", art(), wobei, technisch());
+        }
+    }
+
+    /** Schlüssel von Anthropic beginnen mit „sk-“. Sicherheitshalber nie in Log oder Oberfläche. */
+    static String ohneSchluessel(String text) {
+        return text == null ? null : text.replaceAll("sk-[A-Za-z0-9_\\-]{4,}", "sk-…");
+    }
+
+    /** Klasse und Meldung jeder Ursache in der Kette, fürs Log. Enthält Rechnernamen, nie Schlüssel. */
+    static String ursachen(Throwable ex) {
+        StringBuilder s = new StringBuilder();
+        for (Throwable t = ex; t != null; t = t.getCause()) {
+            if (!s.isEmpty()) s.append(" <- ");
+            s.append(t.getClass().getSimpleName());
+            if (t.getMessage() != null) s.append(' ').append(ohneSchluessel(t.getMessage()));
+        }
+        return s.toString();
+    }
+
+    private static boolean mitProxy(KiEinstellungen.Einstellung e) {
+        return e.proxy() != null && !e.proxy().isBlank();
+    }
+
+    /** Wie die Anfrage zur KI geht, für Log und Verbindungstest. */
+    private String wegZurKi(KiEinstellungen.Einstellung e) {
+        if (mitProxy(e)) return adresse + " über den Proxy " + e.proxy();
+        try {
+            List<java.net.Proxy> p = ProxySelector.getDefault() == null ? List.of()
+                    : ProxySelector.getDefault().select(URI.create(adresse));
+            if (!p.isEmpty() && p.get(0).type() != java.net.Proxy.Type.DIRECT) {
+                return adresse + " über den Proxy des Rechners " + p.get(0).address();
+            }
+        } catch (RuntimeException ex) {
+            // ohne Angabe zum Proxy weiter
+        }
+        return adresse + " direkt";
     }
 
     /** Wartet die von der API genannte Zeit, höchstens 10 Sekunden. */
@@ -175,27 +256,6 @@ public class ClaudeKiDienst implements KiDienst {
             Thread.sleep(Math.min(10, Math.max(1, sekunden)) * 1000);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-        }
-    }
-
-    static String meldung(int code, String modell) {
-        return switch (code) {
-            case 401, 403 -> "Die KI nimmt den Schlüssel nicht an. Bitte unter Einstellungen prüfen und bis dahin von Hand eingeben.";
-            case 404 -> "Das Modell „" + modell + "“ kennt die KI nicht. Bitte unter Einstellungen ein anderes wählen.";
-            case 413 -> "Das Dokument ist zu groß für die KI. Bitte nur die nötigen Seiten einlesen oder von Hand eingeben.";
-            case 429, 529 -> "Die KI ist gerade überlastet. Bitte später noch einmal versuchen oder von Hand eingeben.";
-            case 400 -> "Die KI kann dieses Dokument nicht lesen. Bitte von Hand eingeben.";
-            default -> KiFehler.KEINE_ANTWORT;
-        };
-    }
-
-    /** Nur Typ und Code des Fehlers fürs Log, nie die Anfrage. */
-    private String fehlerart(String body) {
-        try {
-            JsonNode f = json.readTree(body).path("error");
-            return f.path("type").asText("?") + " " + f.path("message").asText("");
-        } catch (IOException | RuntimeException ex) {
-            return "ohne Fehlertext";
         }
     }
 
@@ -254,25 +314,138 @@ public class ClaudeKiDienst implements KiDienst {
         return s;
     }
 
+    /** Mit {@code neu} gilt der gemerkte Status nicht, z. B. nach „Speichern und prüfen“ (11 L4, Mangel 6). */
+    @Override
+    public KiStatus status(boolean neu) {
+        if (neu) status = null;
+        return status();
+    }
+
     private KiStatus pruefen(KiEinstellungen.Einstellung e) {
         if (!e.eingerichtet()) {
             return new KiStatus(false, false, e.modell(), "Für die KI fehlt der Schlüssel. Er wird unter Einstellungen eingetragen.");
         }
-        HttpRequest req = HttpRequest.newBuilder(URI.create(adresse + "/v1/models/"
+        Abfrage a = frage(e, modellAbfrage(e, true), "Status");
+        if (a.antwort() == null) return new KiStatus(true, false, e.modell(), a.art().meldung() + KiFehler.VON_HAND);
+        if (a.antwort().statusCode() == 200) return new KiStatus(true, true, e.modell(), null);
+        Antwortfehler f = Antwortfehler.aus(json, a.antwort().statusCode(), a.antwort().body());
+        f.protokolliere("Status");
+        return new KiStatus(true, false, e.modell(), text(f.art(), e.modell()) + KiFehler.VON_HAND);
+    }
+
+    // ------------------------------------------------------------------ Verbindungstest
+
+    static final String FRAGE_ADRESSE = "Ist die Adresse der KI erreichbar?";
+    static final String FRAGE_SCHLUESSEL = "Nimmt die KI den Schlüssel an?";
+    static final String FRAGE_MODELL = "Kennt die KI das eingestellte Modell?";
+    static final String FRAGE_TEST = "Beantwortet die KI eine kleine Testfrage?";
+
+    /** Kleine Testfrage mit demselben Aufbau wie die Limitliste, auch mit einer Auswahl, die null sein darf. */
+    static final String TEST_TEXT = "Limitzahlen 2027: Recurve Herren 560 Ringe, Compound Damen 600 Ringe.";
+    static final List<KiTabelle.Feld> TEST_FELDER = List.of(
+            KiTabelle.Feld.text("klasse", "Klasse", "Name der Klasse"),
+            KiTabelle.Feld.zahl("ringe", "Ringe", "Limitzahl in Ringen"),
+            new KiTabelle.Feld("bogen", "Bogen", "Bogenart", false, List.of("Recurve", "Compound", "Blankbogen")));
+
+    /**
+     * Vier Schritte mit eigenem Ergebnis (11 Aufgabe L4 Punkt 5). Fragt immer neu und setzt danach den gemerkten
+     * Status zurück. Der vierte Schritt schickt dieselbe Anfrage wie eine echte Auswertung, nur mit einem kurzen Text.
+     */
+    @Override
+    public Verbindungstest verbindungTesten() {
+        KiEinstellungen.Einstellung e = einstellungen.lesen();
+        List<Verbindungstest.Schritt> s = new java.util.ArrayList<>();
+        try {
+            // 1. Adresse erreichbar: ohne Schlüssel, jede Antwort der API heißt, dass Netz, Proxy und Zertifikat gehen
+            Abfrage a = frage(e, HttpRequest.newBuilder(URI.create(adresse + "/v1/models"))
+                    .timeout(Duration.ofSeconds(15)).header("anthropic-version", API_VERSION).GET().build(), "Test Adresse");
+            if (a.antwort() == null) return ende(s, FRAGE_ADRESSE, a.art().meldung() + " (" + a.technisch() + ", " + wegZurKi(e) + ")");
+            if (a.antwort().statusCode() == 407) return ende(s, FRAGE_ADRESSE, KiFehlerart.PROXY.meldung() + " (HTTP 407)");
+            s.add(ja(FRAGE_ADRESSE, "Ja, " + wegZurKi(e) + "."));
+
+            // 2. Schlüssel gültig
+            if (!e.eingerichtet()) return ende(s, FRAGE_SCHLUESSEL, "Es ist noch kein Schlüssel gespeichert.");
+            a = frage(e, HttpRequest.newBuilder(URI.create(adresse + "/v1/models?limit=1"))
+                    .timeout(Duration.ofSeconds(15)).header("x-api-key", e.schluessel())
+                    .header("anthropic-version", API_VERSION).GET().build(), "Test Schlüssel");
+            if (!ok(a)) return ende(s, FRAGE_SCHLUESSEL, fehlertext(a, e));
+            s.add(ja(FRAGE_SCHLUESSEL, "Ja."));
+
+            // 3. Modell vorhanden
+            a = frage(e, modellAbfrage(e, true), "Test Modell");
+            if (!ok(a)) return ende(s, FRAGE_MODELL, fehlertext(a, e));
+            s.add(ja(FRAGE_MODELL, "Ja, " + e.modell() + "."));
+
+            // 4. Testfrage, genau wie beim Lesen eines Dokuments
+            Zielschema ziel = new Zielschema("Lies die Limitzahlen aus dem Text.", KiTabelle.schema(json, TEST_FELDER));
+            a = frage(e, nachricht(e, anfrage(e.modell(), Dokument.text(TEST_TEXT, "Testfrage"), ziel)), "Test Frage");
+            if (!ok(a)) return ende(s, FRAGE_TEST, fehlertext(a, e));
+            try {
+                auswerten(a.antwort().body(), ziel);
+            } catch (KiFehler ex) {
+                return ende(s, FRAGE_TEST, ex.getMessage());
+            }
+            s.add(ja(FRAGE_TEST, "Ja, die Antwort passt zum erwarteten Aufbau."));
+            LOG.info("KI-Verbindungstest bestanden ({}, {})", e.modell(), wegZurKi(e));
+            return new Verbindungstest(true, s);
+        } finally {
+            status = null;
+        }
+    }
+
+    private static boolean ok(Abfrage a) {
+        return a.antwort() != null && a.antwort().statusCode() == 200;
+    }
+
+    private String fehlertext(Abfrage a, KiEinstellungen.Einstellung e) {
+        if (a.antwort() == null) return a.art().meldung() + " (" + a.technisch() + ")";
+        Antwortfehler f = Antwortfehler.aus(json, a.antwort().statusCode(), a.antwort().body());
+        f.protokolliere("Verbindungstest");
+        return text(f.art(), e.modell()) + " (" + f.technisch() + ")";
+    }
+
+    private static Verbindungstest.Schritt ja(String frage, String text) {
+        return new Verbindungstest.Schritt(frage, Verbindungstest.Ergebnis.JA, text);
+    }
+
+    /** Hängt den fehlgeschlagenen Schritt an und lässt die übrigen aus. */
+    private static Verbindungstest ende(List<Verbindungstest.Schritt> s, String frage, String text) {
+        s.add(new Verbindungstest.Schritt(frage, Verbindungstest.Ergebnis.NEIN, text));
+        for (String f : List.of(FRAGE_ADRESSE, FRAGE_SCHLUESSEL, FRAGE_MODELL, FRAGE_TEST)) {
+            if (s.stream().noneMatch(x -> x.frage().equals(f))) {
+                s.add(new Verbindungstest.Schritt(f, Verbindungstest.Ergebnis.AUSGELASSEN, null));
+            }
+        }
+        return new Verbindungstest(false, s);
+    }
+
+    // ------------------------------------------------------------------ Netz
+
+    /** Antwort der API, oder ohne Antwort die Fehlerart mit technischer Angabe. */
+    private record Abfrage(HttpResponse<String> antwort, KiFehlerart art, String technisch) {
+    }
+
+    private HttpRequest modellAbfrage(KiEinstellungen.Einstellung e, boolean mitSchluessel) {
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(adresse + "/v1/models/"
                         + URLEncoder.encode(e.modell(), StandardCharsets.UTF_8)))
                 .timeout(Duration.ofSeconds(8))
-                .header("x-api-key", e.schluessel())
-                .header("anthropic-version", API_VERSION)
-                .GET().build();
+                .header("anthropic-version", API_VERSION);
+        if (mitSchluessel) b.header("x-api-key", e.schluessel());
+        return b.GET().build();
+    }
+
+    /** Eine Anfrage ohne Wiederholung. Fehler beim Verbindungsaufbau landen mit Ursache im Log (11 L4 Punkt 3). */
+    private Abfrage frage(KiEinstellungen.Einstellung e, HttpRequest req, String wobei) {
         try {
-            HttpResponse<String> a = client(e).send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            if (a.statusCode() == 200) return new KiStatus(true, true, e.modell(), null);
-            return new KiStatus(true, false, e.modell(), meldung(a.statusCode(), e.modell()));
+            return new Abfrage(client(e).send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)), null, null);
         } catch (IOException ex) {
-            return new KiStatus(true, false, e.modell(), KiFehler.KEIN_NETZ);
+            KiFehlerart art = KiFehlerart.ausAusnahme(ex, mitProxy(e));
+            String technisch = ursachen(ex);
+            LOG.warn("KI-Fehler {} beim {} ({}): {}", art, wobei, wegZurKi(e), technisch);
+            return new Abfrage(null, art, technisch);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            return new KiStatus(true, false, e.modell(), KiFehler.KEIN_NETZ);
+            return new Abfrage(null, KiFehlerart.UNBEKANNT, "unterbrochen");
         }
     }
 

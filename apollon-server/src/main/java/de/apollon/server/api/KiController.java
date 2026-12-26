@@ -3,10 +3,13 @@ package de.apollon.server.api;
 import de.apollon.server.ki.KiDienst;
 import de.apollon.server.ki.KiEinstellungen;
 import de.apollon.server.ki.KiStatus;
+import de.apollon.server.ki.Verbindungstest;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -31,9 +34,16 @@ class KiController {
     record Aenderung(String schluessel, String modell, String proxy) {
     }
 
+    /** @param neu true = die KI sofort fragen, nicht den gemerkten Status nehmen (nach „Speichern und prüfen“) */
     @GetMapping("/status")
-    KiStatus status() {
-        return ki.status();
+    KiStatus status(@RequestParam(defaultValue = "false") boolean neu) {
+        return ki.status(neu);
+    }
+
+    /** „Verbindung testen“ in den Einstellungen (11 Aufgabe L4 Punkt 5). Kostet beim Anbieter einen sehr kleinen Betrag. */
+    @PostMapping("/test")
+    Verbindungstest testen() {
+        return ki.verbindungTesten();
     }
 
     @GetMapping("/einstellung")

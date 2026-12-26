@@ -214,7 +214,7 @@ class KiAnwendungTest {
         ki.fehler = new KiFehler(KiFehler.KEIN_NETZ);
         mvc.perform(multipart(t.basis + "/ki/limitzahlen").file(new MockMultipartFile("datei", "limits.pdf", null, PDF)))
                 .andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.detail").value("Braucht Internet. Bitte von Hand eingeben."));
+                .andExpect(jsonPath("$.detail").value(KiFehler.KEIN_NETZ));
         mvc.perform(post("/api/ki/ausschreibung")).andExpect(status().isBadRequest());
     }
 }

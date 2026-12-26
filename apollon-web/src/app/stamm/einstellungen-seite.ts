@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { KiApi, KiEinstellung, KiStatus } from '../api/ki-api';
+import { KiApi, KiEinstellung, KiStatus, Verbindungstest } from '../api/ki-api';
 import { fehlertext } from '../api/turnier-api';
 import { Info } from '../wizard/shared/info';
 
@@ -57,6 +57,26 @@ import { Info } from '../wizard/shared/info';
             </p>
           </div>
         }
+
+        <h3>Funktioniert die Verbindung zur KI?</h3>
+        <p class="leise">Der Test prüft Schritt für Schritt Internet, Schlüssel und Modell und stellt der KI eine kleine Testfrage. Die Testfrage kostet beim Anbieter weniger als einen Cent.</p>
+        <p class="knopfreihe">
+          <button type="button" class="knopf" [disabled]="testLaeuft()" (click)="testen()">
+            {{ testLaeuft() ? 'Die Verbindung wird getestet …' : 'Verbindung testen' }}
+          </button>
+        </p>
+        @if (test(); as t) {
+          <ul class="verbindungstest">
+            @for (s of t.schritte; track s.frage) {
+              <li [class]="'schritt-' + s.ergebnis.toLowerCase()">
+                <strong>{{ zeichen(s.ergebnis) }} {{ s.frage }}</strong>
+                @if (s.text) { <br /><span>{{ s.text }}</span> }
+                @if (s.ergebnis === 'AUSGELASSEN') { <br /><span class="leise">Nicht geprüft, weil ein Schritt davor nicht ging.</span> }
+              </li>
+            }
+          </ul>
+          @if (t.bereit) { <p class="hinweis erfolg">Die KI ist bereit.</p> }
+        }
       </section>
     </div>
   `,
@@ -68,6 +88,8 @@ export class EinstellungenSeite implements OnInit {
   protected readonly status = signal<KiStatus | null>(null);
   protected readonly fehler = signal<string | null>(null);
   protected readonly meldung = signal<string | null>(null);
+  protected readonly test = signal<Verbindungstest | null>(null);
+  protected readonly testLaeuft = signal(false);
 
   async ngOnInit(): Promise<void> {
     try {
@@ -78,8 +100,27 @@ export class EinstellungenSeite implements OnInit {
     }
   }
 
-  private async pruefen(): Promise<void> {
-    this.status.set(await firstValueFrom(this.api.status()));
+  private async pruefen(neu = false): Promise<void> {
+    this.status.set(await firstValueFrom(this.api.status(neu)));
+  }
+
+  /** „Verbindung testen“ fragt immer neu, auch wenn der Status eben erst geprüft wurde (11 L4 Punkt 5). */
+  protected async testen(): Promise<void> {
+    this.fehler.set(null);
+    this.test.set(null);
+    this.testLaeuft.set(true);
+    try {
+      this.test.set(await firstValueFrom(this.api.verbindungTesten()));
+      await this.pruefen();
+    } catch (err) {
+      this.fehler.set(fehlertext(err));
+    } finally {
+      this.testLaeuft.set(false);
+    }
+  }
+
+  protected zeichen(ergebnis: string): string {
+    return ergebnis === 'JA' ? '✓' : ergebnis === 'NEIN' ? '✗' : '·';
   }
 
   /** Ein leeres Schlüsselfeld lässt den gespeicherten Schlüssel stehen. Das Feld wird danach geleert. */
@@ -101,7 +142,8 @@ export class EinstellungenSeite implements OnInit {
     try {
       this.e.set(await firstValueFrom(this.api.speichern(a)));
       this.meldung.set(text);
-      await this.pruefen();
+      this.test.set(null);
+      await this.pruefen(true);
     } catch (err) {
       this.fehler.set(fehlertext(err));
     }

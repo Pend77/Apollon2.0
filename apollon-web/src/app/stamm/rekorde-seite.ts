@@ -13,7 +13,7 @@ import {
 } from '../api/rekord-api';
 import { fehlertext } from '../api/turnier-api';
 import { KiApi, KiStatus } from '../api/ki-api';
-import { kiGesperrt, zustimmungsfrage } from '../shared/ki';
+import { KI_STATUS_FEHLT, kiGesperrt, zustimmungsfrage } from '../shared/ki';
 import { Info } from '../wizard/shared/info';
 import { alsEintrag, filterParameter, geschlechter, LEERER_FILTER, neuerEintrag, regelwerkWechseln, tag } from './rekorde-logik';
 
@@ -71,7 +71,7 @@ export class RekordeSeite {
 
   constructor() {
     void this.start();
-    void firstValueFrom(this.ki.status()).then((s) => this.kiStatus.set(s), () => undefined);
+    void firstValueFrom(this.ki.status()).then((s) => this.kiStatus.set(s), () => this.kiStatus.set(KI_STATUS_FEHLT));
   }
 
   private regelwerk(schluessel: string): RekordRegelwerk | undefined {

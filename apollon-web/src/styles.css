@@ -780,3 +780,10 @@ small.fehler { color: var(--farbe-fehler, #b42318); }
 .zettel-tabelle .zettelpfeile { display: flex; flex-direction: column; gap: 0.25rem; margin: 0.25rem 0; }
 .zettel-tabelle .zettelpfeile input { width: 100%; }
 .zettel-tabelle .eingabe-meldung { margin: 0.1rem 0; }
+
+/* Verbindung testen in den Einstellungen (11 L4): ein Eintrag je Schritt */
+.verbindungstest { list-style: none; padding: 0; margin: 0.5rem 0; }
+.verbindungstest li { padding: 0.4rem 0.6rem; margin-bottom: 0.3rem; border-radius: 4px; overflow-wrap: anywhere; }
+.verbindungstest .schritt-ja { background: #e3f3e6; color: #1d5e2b; }
+.verbindungstest .schritt-nein { background: var(--farbe-fehler-hell); color: var(--farbe-fehler); }
+.verbindungstest .schritt-ausgelassen { color: #555; }

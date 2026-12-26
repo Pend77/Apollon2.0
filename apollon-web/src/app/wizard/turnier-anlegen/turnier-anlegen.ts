@@ -9,7 +9,7 @@ import { RekordApi, RekordAuswahl } from '../../api/rekord-api';
 import { Vorbelegung, VorlageApi, VorlageQuellen } from '../../api/vorlage-api';
 import { WizardRahmen } from '../shared/wizard-rahmen';
 import { KiApi, KiStatus } from '../../api/ki-api';
-import { kiGesperrt, zustimmungsfrage } from '../../shared/ki';
+import { KI_STATUS_FEHLT, kiGesperrt, zustimmungsfrage } from '../../shared/ki';
 import {
   anfrage,
   datumSetzen,
@@ -128,7 +128,7 @@ export class TurnierAnlegen implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    void firstValueFrom(this.ki.status()).then((st) => this.kiStatus.set(st), () => undefined);
+    void firstValueFrom(this.ki.status()).then((st) => this.kiStatus.set(st), () => this.kiStatus.set(KI_STATUS_FEHLT));
     try {
       this.regelwerke.set(await firstValueFrom(this.api.regelwerke()));
       await this.rundenLaden();
