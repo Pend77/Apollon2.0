@@ -799,3 +799,18 @@ Offen in L4: Ursache mit „Verbindung testen“ beim Anwender belegen.
 - Fragen Nr. 66 bis 70 als offen in `04_Offene_Fragen.md`.
 - Veraltete Einträge nachgezogen: in `04` Nr. 15 (Mannschafts- und Mixed-Finale) und Nr. 27 (Apache POI) erledigt, Nr. 3, 4, 6, 10, 13 und 16 mit Verweis auf die Aufgabe aus Phase M. In der README Stand der Dokumente, Flyway V40, 188 Server-Tests, Phase E erledigt, Hinweis auf eingecheckte `target/`-Ordner berichtigt (seit 2cea615 ignoriert).
 - Kein Code geändert.
+
+## M1: Sicherung zurückspielen (26.12.2026)
+
+Ablauf mit dem Anwender abgestimmt, Neustart nach seiner Antwort im selben Programm statt Beenden.
+
+- Seite `/sicherung` (Startseite, Stammdaten), auch ohne Turnier. Herunterladen (`GET /api/sicherung`), Datei wählen, prüfen (`POST /api/sicherung/pruefen`), Inhalt zeigen (Stand, Turniere mit Datum, Teilnehmern und Stand, Zahl der Schützen), ausdrücklich bestätigen (`POST /api/sicherung/zurueckspielen`). Die Seite sagt deutlich, dass immer alles ersetzt wird. Der Knopf in Station 8 bleibt.
+- Prüfen (`sicherung/ZurueckspielService`): Auspacken in `<daten>/zurueckspielen/<Kennung>` (`Sicherungsdatei.auspacken`), angenommen wird nur genau ein Eintrag `apollon.mv.db`, Namen mit Pfadteilen werden abgelehnt, nicht bereinigt, höchstens 2 GB. Öffnen als eigene Datenbank, Trigger und eigene Funktionen werden abgelehnt (Apollon legt beides nie an), Flyway hebt an, eine Migration aus der Zukunft lehnt ab („Bitte zuerst Apollon aktualisieren“). Fehler löschen den Prüfordner, die laufende Datenbank bleibt unberührt.
+- Zurückspielen: Enthält die Sicherung keinen Schlüssel für die KI, wird der des Laptops in die geprüfte Kopie übernommen (Punkt 6). Dann `sicherungen/apollon-vor-zurueckspielen-<Zeit>.zip`, dann Vormerkung (`Tausch.vormerken`, vorläufig schreiben und umbenennen), dann Neustart.
+- Tausch (`sicherung/Tausch`, `TauschBeimStart`): läuft bei jedem Start nach dem Lesen der Einstellungen und vor dem Öffnen der Datenbank. Alte Datei zu `apollon.mv.db.alt-<Zeit>`, geprüfte an ihren Platz, erst dann fällt die Vormerkung weg. Ein halber Tausch wird beim nächsten Start fertig gemacht, nie entsteht eine leere Datenbank. Startet Apollon mit der getauschten Datei nicht, kommt der vorige Stand zurück (`Tausch.rueckgaengig`).
+- Neustart (`ApollonApplication.neuStarten`): Kern schließen, mit denselben Argumenten neu starten, ohne den Browser noch einmal zu öffnen. Fenster, Konsole und Port bleiben. In Tests (Start nicht über `main`) bleibt es bei der Vormerkung. Die Seite fragt `/api/sicherung/status`, bis der Tausch gemeldet ist.
+- Grenze für Uploads auf 500 MB (die Datenbank hat heute 5 MB, gezippt mit zwei kleinen Turnieren 21 MB unkomprimiert). Die KI prüft ihre Dokumente weiter selbst.
+- Tests: `TauschTest` (7, auch Stromausfall nach der ersten Umbenennung und vor dem Löschen der Vormerkung), `SicherungTest` (6: sichern, ändern, zurückspielen mit Tausch an einer Kopie, fremdes, beschädigtes und abgeschnittenes ZIP, `../` und Unterordner im ZIP, altes Schema V30 angehoben, V999 abgelehnt, Tablet 403), `sicherung-logik.spec.ts` (5).
+- Durchlauf am gebauten JAR (26.12.2026), mit dem Java aus dem PATH und dem des Installationspakets: Laptop A mit zwei Turnieren gesichert, auf Laptop B mit leerem Datenordner zurückgespielt. B startet selbst neu, danach sind beide Turniere mit ihren Teilnehmern da, `apollon.mv.db.alt-…` und `sicherungen/apollon-vor-zurueckspielen-….zip` liegen im Datenordner.
+- Nicht im Browser durchgeklickt (kein steuerbarer Browser in dieser Sitzung). Die Seite nutzt nur die geprüften Endpunkte.
+- Offen: Die Liste der automatischen Sicherungen mit „zurückspielen“ kommt mit M2.

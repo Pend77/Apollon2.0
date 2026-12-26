@@ -22,6 +22,6 @@ spring:
     enabled: true
   servlet:
     multipart:
-      # PDF und Fotos für die KI (07 I1, höchstens 20 MB je PDF)
-      max-file-size: 25MB
-      max-request-size: 30MB
+      # Sicherungen zum Zurückspielen (14 M1). PDF und Fotos für die KI prüft Dokument selbst (höchstens 20 MB je PDF)
+      max-file-size: 500MB
+      max-request-size: 510MB

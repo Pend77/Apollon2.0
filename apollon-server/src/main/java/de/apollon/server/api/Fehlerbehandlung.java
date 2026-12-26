@@ -92,6 +92,13 @@ class Fehlerbehandlung {
                 "Den Wert \"" + e.getValue() + "\" kennt Apollon hier nicht.");
     }
 
+    /** Hochgeladene Datei über der Grenze aus {@code spring.servlet.multipart}. */
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    ProblemDetail zuGross(org.springframework.web.multipart.MaxUploadSizeExceededException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.PAYLOAD_TOO_LARGE,
+                "Die Datei ist zu groß. Bitte eine kleinere Datei wählen.");
+    }
+
     /** Die Anfrage ist kein lesbares JSON oder enthält einen unbekannten Wert. */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ProblemDetail unlesbar(HttpMessageNotReadableException e) {

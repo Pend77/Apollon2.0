@@ -41,6 +41,8 @@ export const routes: Routes = [
   { path: 'vorlagen', loadComponent: () => import('./stamm/vorlagen-seite').then((m) => m.VorlagenSeite), canActivate: [nurLaptop], title: 'Vorlagen' },
   /** Einstellungen am Laptop, bisher nur die KI (07 I1) */
   { path: 'einstellungen', loadComponent: () => import('./stamm/einstellungen-seite').then((m) => m.EinstellungenSeite), canActivate: [nurLaptop], title: 'Einstellungen' },
+  /** Sicherung herunterladen und zurückspielen (14 M1), auch ohne Turnier */
+  { path: 'sicherung', loadComponent: () => import('./stamm/sicherung-seite').then((m) => m.SicherungSeite), canActivate: [nurLaptop], title: 'Sicherung' },
   { path: 'eingabe', component: EingabeStart, title: 'Ergebnisse eingeben' },
   { path: 'eingabe/:id', component: EingabeScheiben, title: 'Ergebnisse eingeben' },
   /** Finalmatch auf dem Tablet (07 D3). Vor der Scheibe, sonst hielte der Router „finale“ für eine Startgruppe. */

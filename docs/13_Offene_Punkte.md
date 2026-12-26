@@ -9,7 +9,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 
 | Nr. | Punkt | Befund |
 |---|---|---|
-| A1 | Sicherung zurückspielen | Es gibt nur das Herunterladen. Kein Weg in der Oberfläche oder API, eine Sicherung einzulesen |
+| A1 | Sicherung zurückspielen | erledigt mit M1 (Seite `/sicherung`, Tausch beim Neustart) |
 | A2 | Automatische Sicherung | `03_Architektur.md` verspricht sie beim Beenden und alle 10 Minuten. Im Code gibt es sie nicht |
 | A3 | Turnier nach dem Anlegen ändern | Kein Endpunkt zum Ändern. Ein Tippfehler im Namen oder eine vergessene Klasse heißt neu anlegen |
 | A4 | Schützen und Vereine pflegen | Schützen lassen sich nur als Teilnehmer eines Turniers in W2 ändern. Es gibt keine Seite zum Pflegen, Zusammenführen oder Löschen, und der Landesverband eines Vereins lässt sich nirgends eintragen |
@@ -61,7 +61,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 - Eine Vorleistung lässt sich ändern, aber nicht leeren.
 - Startbündel der Oberfläche 675 kB, Warnung ab 500 kB (Stand G1).
 - Erledigt mit M0: README und `04_Offene_Fragen.md` führten Erledigtes noch als offen (z. B. Nr. 15 und Nr. 27).
-- Der Ordner `.claude/` ist nicht eingecheckt und nicht ignoriert.
+- Der Ordner `.claude/` ist nicht eingecheckt und nicht ignoriert. So gewollt (Anwender am 26.12.2026, M0).
 
 ## F. Nur du kannst das erledigen
 
