@@ -1,6 +1,6 @@
 # Offene Fragen und Annahmen
 
-Stand: fünfte Runde, Entscheidungen zu `07_Neue_Anforderungen.md` am 04.12.2026 mit dem Anwender durchgegangen.
+Stand: elfte Runde (26.12.2026). Nr. 1 bis 60 sind entschieden, Nr. 61 bis 70 (Phase L und M) werden zu Beginn ihrer Aufgabe gefragt. Die Entscheidungen zu `07_Neue_Anforderungen.md` sind am 04.12.2026 mit dem Anwender durchgegangen.
 
 ## Entschieden
 
@@ -53,18 +53,18 @@ Ohne Änderung bestätigt: 5, 7, 9, 17. Die übrigen stehen in der Tabelle.
 | Nr. | Aufgabe | Stand |
 |---|---|---|
 | 8 | Langbogen Halle: Auflage wählbar 40, 60, 80 cm | erledigt |
-| 10 | Feld und 3D: Gruppen nach Pflock, Vereine mischen | offen. Vereine trennen kann W3 schon. Es fehlt die Tabelle, welche Klasse von welchem Pflock schießt (SpO Teil Feld und 3D), sie steht noch nicht in 05_SpO_Regeln.md |
+| 10 | Feld und 3D: Gruppen nach Pflock, Vereine mischen | offen. Vereine trennen kann W3 schon. Die Tabelle des DSB ist am 26.12.2026 in der SpO abgelesen (`14_Phase_M_Offene_Punkte_Anweisungen.md`, M6), umgesetzt wird sie in M6. WA, DBSV und IFAA haben ihre Pflöcke seit Phase B |
 | 11 | Kleines Finalfeld: Büro fragen | erledigt (W6 fragt bei 2 oder 3 Schützen) |
 | 12 | Finalgröße nach Teilnehmerzahl vorschlagen | erledigt (W1 legt die Obergrenze fest, W6 zeigt und ändert die Größe) |
 | 14 | Endplätze nach dem Finale nach Quali auflösen | erledigt |
 | 18 | Compound Halle immer Spot | erledigt |
 | 19 | Freiluft-Zettel und Tablet: Summe je Reihe | erledigt (Σ und Ges. je Reihe) |
-| 3 | Import und Export für die Meldekette Kreis, Bezirk, Land, DSB mit Qualifikationsringzahl je Klasse | offen, größerer Baustein |
-| 6 | Import der .mdb mit allen Turnieren (Jackcess) | offen, größerer Baustein |
-| 4 | Urkunden und Startkarten nach den Berichten der .mdb | offen |
-| 13 | Vereinsmannschaften: Klassen zusammenfassen einstellbar | offen |
-| 15 | Mannschafts- und Mixed-Finale | offen |
-| 16 | Drucksachen als PDF mit OpenPDF | teilweise. Bausteine und Ergebnisliste erledigt (07 Aufgabe A1). Für die eingebettete Schrift ist zusätzlich `openpdf-fonts-extra` am 04.12.2026 freigegeben. Weitere Drucksachen folgen in den Aufgaben von 07 |
+| 3 | Import und Export für die Meldekette Kreis, Bezirk, Land, DSB mit Qualifikationsringzahl je Klasse | teilweise. Meldedatei, Import mit Vorleistung und Limitrechner seit Phase E. Die Ansicht zum Zusammenführen folgt in M9 |
+| 6 | Import der .mdb mit allen Turnieren (Jackcess) | offen, Aufgabe M15, braucht die Freigabe für Jackcess |
+| 4 | Urkunden und Startkarten nach den Berichten der .mdb | offen, Aufgaben M14 (Urkunden) und M10 (Startkarten) |
+| 13 | Vereinsmannschaften: Klassen zusammenfassen einstellbar | offen, Aufgabe M11 |
+| 15 | Mannschafts- und Mixed-Finale | erledigt (`finale.Teamfinale`, `ergebnis/Teamauswertung`, Wettbewerb MANNSCHAFT und MIXED in W6 und W7). Mixed-Teams von Hand folgen in M7 |
+| 16 | Drucksachen als PDF mit OpenPDF | teilweise. Bausteine und Ergebnisliste erledigt (07 Aufgabe A1). Für die eingebettete Schrift ist zusätzlich `openpdf-fonts-extra` am 04.12.2026 freigegeben. Seitdem auch Änderungsprotokoll (A2), Finalzettel (D2), Gemeldetenliste (E3), Rekordliste (F3) und Auflagenplan (K3). Die übrigen folgen in M10 |
 | 1 | bogenfax.de: Format und Art der Anbindung klären | offen, wartet auf Klärung |
 | 2 | Detlev Ahlers anfragen | offen, Aufgabe des Anwenders |
 
@@ -97,7 +97,7 @@ Grundlage ist `07_Neue_Anforderungen.md`. Die Spalte Aufgabe verweist auf die Au
 | Nr. | Aufgabe | Stand |
 |---|---|---|
 | 26 | Lizenzhinweis für `flag-icons` auf der Seite „Über Apollon“ (J1) | offen |
-| 27 | Apache POI in `apollon-server/pom.xml` aufnehmen, wenn E2 gebaut wird | offen |
+| 27 | Apache POI in `apollon-server/pom.xml` aufnehmen, wenn E2 gebaut wird | erledigt mit E2 (`poi-ooxml` 5.5.1, `datei/Tabellendatei`) |
 | 30 | Ligaordnung des DSB und des Landesverbands beschaffen | offen, Aufgabe des Anwenders |
 | 32 | DBSV fragen, von welchem Pflock U10 im Feld schießt | offen, Aufgabe des Anwenders |
 
@@ -166,3 +166,15 @@ Aus `11_Phase_L_Scheiben_Finale_Ausschreibung_KI.md`. Werden zu Beginn der jewei
 | 63 | L1 | Sollen auch Vereinsturniere Plätze je Klasse haben? | Nur Gesamtplätze. Aufteilung auf Klassen einschaltbar, bei Meisterschaften vorgewählt | offen |
 | 64 | L1 | Was passiert, wenn eine Klasse voll ist? | W2 warnt, sperrt aber nicht | offen |
 | 65 | L3 | Welche Formate für die Ausschreibung? | Textdatei (.txt) und Word (.docx). Word geht mit dem freigegebenen Apache POI | offen |
+
+## Offene Fragen der elften Runde (Phase M, 26.12.2026)
+
+Aus `14_Phase_M_Offene_Punkte_Anweisungen.md`. Werden zu Beginn der jeweiligen Aufgabe gefragt und hier mit der Antwort eingetragen.
+
+| Nr. | Aufgabe | Frage | Vorschlag | Antwort |
+|---|---|---|---|---|
+| 66 | M2 | Wie oft und wohin wird automatisch gesichert? | Alle 10 Minuten, wenn sich etwas geändert hat, und beim Beenden. Unterordner `sicherungen`. Die letzten 20 und je Tag eine für 30 Tage. Zusätzlicher Ordner wählbar, z. B. USB-Stick | offen |
+| 67 | M4 | Dürfen Schützen ganz gelöscht werden? | Nur ohne Start in einem Turnier. Sonst ausblenden | offen |
+| 68 | M6 | Von welchem Pflock schießen Klassen, die in der Tabelle der SpO fehlen? | Schüler A Blank und Compound sowie Schüler B und C gelb, als Annahme markiert | offen |
+| 69 | M8 | Braucht ein Mannschaftsturnier Ersatzschützen und Wechsel zwischen Durchgängen? | Nein, 3 bis 4 feste Schützen | offen |
+| 70 | M16 | Wird der Upload der Ergebnisse noch gebraucht? | Nein, die HTML-Datei reicht. Entfällt dann | offen |

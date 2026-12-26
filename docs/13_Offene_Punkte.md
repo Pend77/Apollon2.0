@@ -1,7 +1,7 @@
 # Was noch nicht umgesetzt ist
 
 Stand 26.12.2026, abgeglichen mit dem Code bei Commit 07c10f9. Ersetzt die Reihenfolge in `10_Offene_Aufgaben.md` (dort ist K6 noch offen, ist aber erledigt).
-Phase L (`11`) ist hier nicht aufgeführt. Geprüft wurde durch Lesen von Code und Dokumenten, Tests wurden nicht ausgeführt.
+Phase L (`11`) ist hier nicht aufgeführt. Die Anweisungen zu allen Punkten stehen in `14_Phase_M_Offene_Punkte_Anweisungen.md`. Geprüft wurde durch Lesen von Code und Dokumenten, Tests wurden nicht ausgeführt.
 
 ## A. Fehlt für den sicheren Betrieb
 
@@ -39,7 +39,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 | C2 | H2 Reine Mannschaftsturniere | nichts |
 | C3 | Vereinsmannschaften mit wählbaren Klassen, Start in der Mannschaft einer höheren Klasse | deine Entscheidung |
 | C4 | G2 Modulares Turnier | C1, C2 |
-| C5 | DSB Feld und 3D: Pflock je Klasse | SpO liegt vor. Bei WA, DBSV und IFAA schon vorhanden |
+| C5 | DSB Feld und 3D: Pflock je Klasse | nichts mehr. Tabelle am 26.12.2026 in der SpO abgelesen, steht in `14`. Bei WA, DBSV und IFAA schon vorhanden |
 | C6 | IFAA Mixed Mannschaft und Meistertitel | nur im Fachkern, nicht in Server und Oberfläche |
 | C7 | WA Mannschaft im Feld (je ein Schütze jeder Bogenart) | fehlt |
 | C8 | J1 Hilfe im Programm, Seite „Über Apollon“ mit Lizenzen | am besten nach dem Design |
@@ -60,7 +60,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 - Änderungen an Limitzahlen, am Schützenstamm und an Rekorden außerhalb eines Turniers werden nicht protokolliert.
 - Eine Vorleistung lässt sich ändern, aber nicht leeren.
 - Startbündel der Oberfläche 675 kB, Warnung ab 500 kB (Stand G1).
-- README und `04_Offene_Fragen.md` führen Erledigtes noch als offen, z. B. Nr. 15 und Nr. 27.
+- Erledigt mit M0: README und `04_Offene_Fragen.md` führten Erledigtes noch als offen (z. B. Nr. 15 und Nr. 27).
 - Der Ordner `.claude/` ist nicht eingecheckt und nicht ignoriert.
 
 ## F. Nur du kannst das erledigen

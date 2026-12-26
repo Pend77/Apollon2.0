@@ -790,3 +790,12 @@ Gebaut:
 - Tests: `KiVerbindungTest` jetzt 11 (zweiter Speicher macht die Verbindung möglich, über 127.0.0.1 statt localhost wird trotzdem abgelehnt, nur Java lehnt ab, Workspace-Header mit und ohne Eintrag, fehlender Workspace mit eigener Meldung und als Hinweis), `SchemapruefungTest` 2 (Auswahl oder null, Form der Meldung), `KiEinstellungTest` mit Workspace speichern, leeren und ablehnen.
 
 Offen in L4: Ursache mit „Verbindung testen“ beim Anwender belegen.
+
+# Phase M (`docs/14_Phase_M_Offene_Punkte_Anweisungen.md`)
+
+## M0: Vorbereitung und Aufräumen (26.12.2026)
+
+- `14` steht in der Pflichtlektüre in `CLAUDE.md`, die Arbeitsregeln (nach jeder Aufgabe bauen, durchklicken, committen, nachziehen, nie an der echten Datenbank testen) unter „Regeln für die Arbeit“.
+- Fragen Nr. 66 bis 70 als offen in `04_Offene_Fragen.md`.
+- Veraltete Einträge nachgezogen: in `04` Nr. 15 (Mannschafts- und Mixed-Finale) und Nr. 27 (Apache POI) erledigt, Nr. 3, 4, 6, 10, 13 und 16 mit Verweis auf die Aufgabe aus Phase M. In der README Stand der Dokumente, Flyway V40, 188 Server-Tests, Phase E erledigt, Hinweis auf eingecheckte `target/`-Ordner berichtigt (seit 2cea615 ignoriert).
+- Kein Code geändert.

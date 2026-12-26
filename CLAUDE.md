@@ -28,6 +28,7 @@ Die Originale liegen eine Ebene höher: `../Apollon_11_4.mdb`, `../Benutzeranlei
 | `docs/11_Phase_L_Scheiben_Finale_Ausschreibung_KI.md` | Phase L: Scheibenzahl und Plätze je Klasse, Vorauswahl der Finalklassen, Ausschreibung herunterladen, KI-Verbindung und mehrere KI-Anbieter |
 | `docs/12_KI_Anbindung.md` | KI-Anbindung für Anwender und Entwickler, wird nach L4 und L5 abgeglichen |
 | `docs/13_Offene_Punkte.md` | Was noch nicht umgesetzt ist, mit empfohlener Reihenfolge (ersetzt die Reihenfolge in `10_Offene_Aufgaben.md`) |
+| `docs/14_Phase_M_Offene_Punkte_Anweisungen.md` | Phase M: Anweisungen zu allen offenen Punkten aus `13` (M0 bis M23), Entscheidungen Nr. 66 bis 70, Befehle je Aufgabe |
 
 ## Befehle
 
@@ -147,6 +148,8 @@ Fachliche Eckpunkte aus Rückmeldungen des Anwenders:
 - Keine Gedankenstriche und keine Semikolons in Oberflächentexten und Doku.
 - Alle Schriften, Icons und Bibliotheken lokal einbinden, nichts aus dem Internet laden.
 - Nichts ohne Rückfrage löschen. Ergebniskorrekturen werden protokolliert.
+- Nach jeder Aufgabe: `mvnw clean verify`, im Browser durchklicken, committen, `docs/fortschritt.md`, `CLAUDE.md` und `docs/13_Offene_Punkte.md` nachziehen.
+- Nie an der echten Datenbank testen, immer mit eigenem `apollon.datenverzeichnis` (z. B. `--apollon.datenverzeichnis=<leerer Ordner>`).
 
 ## Nächste Schritte
 
