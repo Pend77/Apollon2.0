@@ -76,6 +76,31 @@
                     </execution>
                 </executions>
             </plugin>
+            <plugin>
+                <!-- Anleitung zur KI (docs/12) offline in der Oberfläche, Seite /anleitung/ki (11 L6). Eine Quelle, keine Kopie im Repo. -->
+                <artifactId>maven-resources-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>anleitungen-kopieren</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.outputDirectory}/static/anleitung</outputDirectory>
+                            <encoding>UTF-8</encoding>
+                            <resources>
+                                <resource>
+                                    <directory>${project.basedir}/../docs</directory>
+                                    <includes>
+                                        <include>12_KI_Anbindung.md</include>
+                                    </includes>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
 </project>

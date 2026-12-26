@@ -33,6 +33,7 @@ import { Info } from '../wizard/shared/info';
         <h2>Soll die KI beim Einlesen von Dokumenten helfen?
           <app-info text="Die KI liest PDF-Dateien, Fotos und E-Mails, zum Beispiel Limitlisten, Rekordlisten, Meldungen und Ausschreibungen. Sie schlägt nur vor, gespeichert wird erst nach Ihrer Bestätigung. Sie braucht Internet und einen Schlüssel des Anbieters, nur ein Modell auf diesem Rechner geht ohne. Ohne KI geht alles von Hand." />
         </h2>
+        <p class="leise">Wie richte ich die KI ein, und was tue ich, wenn sie nicht geht? <a routerLink="/anleitung/ki">Anleitung öffnen</a></p>
 
         @if (status(); as s) {
           @if (s.erreichbar) {

@@ -113,6 +113,15 @@ class KiEinstellungTest {
         mvc.perform(put("/api/ki/einstellung").contentType(MediaType.APPLICATION_JSON).content("{\"anbieter\":\"ANTHROPIC\"}"));
     }
 
+    /** Die Anleitung (docs/12) liegt offline im Programm, verlinkt von den Einstellungen (11 L6). */
+    @Test
+    void anleitungLiegtImProgramm() throws Exception {
+        String md = mvc.perform(get("/anleitung/12_KI_Anbindung.md")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(UTF_8);
+        assertThat(md).contains("# Teil 1: Für Anwender").contains("Verbindung testen");
+        mvc.perform(get("/anleitung/ki")).andExpect(status().isOk());
+    }
+
     @Test
     void falscheAngaben() throws Exception {
         mvc.perform(put("/api/ki/einstellung").contentType(MediaType.APPLICATION_JSON).content("{\"proxy\":\"http://x\"}"))

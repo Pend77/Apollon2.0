@@ -829,6 +829,13 @@ Schritt 4, „Andere“ mit eigener Adresse (27.12.2026):
 - Am gebauten JAR geprüft: „Andere“ mit `http://localhost:11999/v1` ohne laufendes Modell, Verbindungstest und Status nennen Ollama und LM Studio, nicht das Internet.
 - Nicht geprüft: ein echtes Modell unter Ollama, LM Studio oder Mistral (keins auf diesem Rechner).
 
+## L6: Beschreibung der KI abgeglichen (27.12.2026)
+
+- `docs/12_KI_Anbindung.md` auf den gebauten Stand gebracht: alle vier Anbieter, Kacheln, Felder und Knöpfe mit ihren genauen Namen, Verbindungstest mit den vier Fragen, alle Meldungen aus `KiFehlerart` und den Anbietern mit Abhilfe, Grenzen je Anbieter, Zustimmungsfrage, Schlüssel in `ki-schluessel.properties` statt in Datenbank und Sicherung. Keine Kennzeichnung „geplant“ mehr. Teil 2 mit Klassen, Endpunkten, Einstellungen und Vergleich der Anbieter.
+- Offline in der Oberfläche: Das Web-Modul kopiert die Datei beim Bau nach `static/anleitung` (maven-resources-plugin, keine neue Bibliothek), die Seite `/anleitung/ki` zeigt Teil 1 mit einer eigenen kleinen Markdown-Darstellung (`shared/markdown.ts`). Link „Anleitung öffnen“ auf der Seite Einstellungen.
+- Tests: `markdown.spec.ts` (3), `KiEinstellungTest.anleitungLiegtImProgramm`.
+- Nicht im Browser durchgeklickt (kein steuerbarer Browser in dieser Sitzung).
+
 # Phase M (`docs/14_Phase_M_Offene_Punkte_Anweisungen.md`)
 
 ## M0: Vorbereitung und Aufräumen (26.12.2026)
