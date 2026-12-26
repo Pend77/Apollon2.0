@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { fehlertext, TurnierApi, TurnierDaten } from '../api/turnier-api';
 import { AbschlussApi } from '../api/abschluss-api';
+import { SicherungHinweis } from '../shared/sicherung-hinweis';
 import { entwurfLaden } from '../wizard/turnier-anlegen/entwurf';
 
 type Zustand = { turniere: TurnierDaten[] | null; fehler: string | null };
@@ -10,11 +11,12 @@ type Zustand = { turniere: TurnierDaten[] | null; fehler: string | null };
 /** Startseite des Programms: offene Turniere und der Weg zu einem neuen. */
 @Component({
   selector: 'app-turnier-liste',
-  imports: [RouterLink],
+  imports: [SicherungHinweis, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
       <h1>Welches Turnier soll es sein?</h1>
+      <app-sicherung-hinweis />
 
       @if (entwurf; as e) {
         <div class="hinweis">

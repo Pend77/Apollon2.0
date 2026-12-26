@@ -814,3 +814,19 @@ Ablauf mit dem Anwender abgestimmt, Neustart nach seiner Antwort im selben Progr
 - Durchlauf am gebauten JAR (26.12.2026), mit dem Java aus dem PATH und dem des Installationspakets: Laptop A mit zwei Turnieren gesichert, auf Laptop B mit leerem Datenordner zurückgespielt. B startet selbst neu, danach sind beide Turniere mit ihren Teilnehmern da, `apollon.mv.db.alt-…` und `sicherungen/apollon-vor-zurueckspielen-….zip` liegen im Datenordner.
 - Nicht im Browser durchgeklickt (kein steuerbarer Browser in dieser Sitzung). Die Seite nutzt nur die geprüften Endpunkte.
 - Offen: Die Liste der automatischen Sicherungen mit „zurückspielen“ kommt mit M2.
+
+## M2: Automatische Sicherung (26.12.2026)
+
+Nr. 66 beantwortet: alle 5 Minuten, wenn sich etwas geändert hat, sonst wie der Vorschlag.
+
+- `sicherung/AutoSicherung` mit `@Scheduled` (`apollon.sicherung.abstand-ms`, Vorgabe 300000), gleicher Weg wie die Sicherung von Hand (`Sicherungsdatei.schreibe`: erst `.teil`, dann umbenennen). Dateien `sicherungen/apollon-auto-<Zeit>.zip`. Beim Beenden (`ContextClosedEvent`) wird gesichert, wenn sich etwas geändert hat. Verlass ist auf die regelmäßige.
+- Geändert heißt: seit der letzten Sicherung kam mindestens eine erfolgreiche Anfrage mit POST, PUT, PATCH oder DELETE unter `/api/` (`Aenderungszaehler`, ohne `/api/sicherung`). Lesen zählt nicht.
+- Aufbewahrung (`Aufbewahrung`): die letzten 20 und je Tag die letzte für 30 Tage, die neueste bleibt immer. Gilt nur für `apollon-auto-*`, nicht für `apollon-vor-zurueckspielen-*`.
+- Zweiter Ordner (`sicherung_einstellung`, V41) auf der Seite `/sicherung`. Er muss ein absoluter Pfad außerhalb des Datenordners sein. Kopie erst als `.teil`, dann umbenennen, Aufbewahrung dort ebenso. Fehlt er (Stick abgezogen), klappt die Hauptsicherung trotzdem, und es gibt einen Hinweis.
+- Hinweis bei Fehlern auf der Startseite und in Station 5 (`shared/sicherung-hinweis.ts`, `GET /api/sicherung/hinweis`). Die Eingabe läuft weiter.
+- Seite `/sicherung`: Liste der automatischen Sicherungen mit Stand und Größe, „Diese zurückspielen“ prüft sie wie eine hochgeladene (`POST /api/sicherung/automatisch/{name}/pruefen`, nur Namen nach Muster, nie Pfade).
+- Mit Datenbank im Speicher (die meisten Server-Tests) ist die automatische Sicherung aus, damit kein Test in den echten Datenordner schreibt.
+- Messung (Punkt 7, `SicherungMessungTest`, nur mit `-Dmessung=true`): 200 Teilnehmer, 2 Durchgänge zu 36 Pfeilen mit Tablet- und Zettelpfeilen. Datenbank 36 MB, Sicherung 2,5 MB, Dauer je Sicherung 0,41 bis 0,48 s. Schreiben eines Ergebnisses ohne Sicherung Median 0,2 ms, höchstens 5,2 ms, während laufender Sicherungen Median 0,2 ms, höchstens 0,4 ms. Die Eingabe wartet also nicht spürbar.
+- Tests: `AufbewahrungTest` (3), `AutoSicherungTest` (2: ohne Änderung keine Datei, fehlender zweiter Ordner gibt Hinweis und die Hauptsicherung klappt, Kopie auf dem wieder eingesteckten Stick, Liste und Prüfen aus der Liste, ungültige Ordner).
+- Am gebauten JAR geprüft (Abstand 5 s, eigener Datenordner): ohne Änderung keine Datei, nach dem Anlegen eines Turniers eine Sicherung, Liste mit Größe.
+- Nicht im Browser durchgeklickt (kein steuerbarer Browser in dieser Sitzung). Nicht geprüft: Sicherung beim Schließen des Fensters (das harte Beenden im Test löst sie nicht aus).

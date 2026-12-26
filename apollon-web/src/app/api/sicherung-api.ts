@@ -38,6 +38,23 @@ export interface SicherungStatus {
   datenordner: string;
 }
 
+/** Eine automatische Sicherung (14 M2). */
+export interface AutoSicherungEintrag {
+  name: string;
+  zeit: string;
+  /** in Bytes */
+  groesse: number;
+}
+
+export interface AutoSicherungStand {
+  letzte: string | null;
+  fehler: string | null;
+  fehlerZweitordner: string | null;
+  zweitordner: string | null;
+  ordner: string;
+  sicherungen: AutoSicherungEintrag[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class SicherungApi {
   private readonly http = inject(HttpClient);
@@ -57,5 +74,23 @@ export class SicherungApi {
 
   status(): Observable<SicherungStatus> {
     return this.http.get<SicherungStatus>('/api/sicherung/status');
+  }
+
+  automatisch(): Observable<AutoSicherungStand> {
+    return this.http.get<AutoSicherungStand>('/api/sicherung/automatisch');
+  }
+
+  /** Leer schaltet den zweiten Ordner ab. */
+  zweitordner(zweitordner: string): Observable<AutoSicherungStand> {
+    return this.http.put<AutoSicherungStand>('/api/sicherung/automatisch', { zweitordner });
+  }
+
+  pruefenVorhandene(name: string): Observable<SicherungPruefung> {
+    return this.http.post<SicherungPruefung>(`/api/sicherung/automatisch/${encodeURIComponent(name)}/pruefen`, null);
+  }
+
+  /** Hinweis, wenn eine Sicherung scheiterte, sonst text null. */
+  hinweis(): Observable<{ text: string | null }> {
+    return this.http.get<{ text: string | null }>('/api/sicherung/hinweis');
   }
 }

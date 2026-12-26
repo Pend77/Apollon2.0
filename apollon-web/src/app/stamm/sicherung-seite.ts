@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { SicherungApi, SicherungPruefung } from '../api/sicherung-api';
+import { AutoSicherungStand, SicherungApi, SicherungPruefung } from '../api/sicherung-api';
 import { fehlertext } from '../api/turnier-api';
 import { Info } from '../wizard/shared/info';
 import { neustartErgebnis, zeitText, zusammenfassung } from './sicherung-logik';
@@ -33,6 +33,23 @@ const ABFRAGE_MS = 2_000;
       </section>
 
       <section class="karte">
+        <h2>Wohin sichert Apollon von selbst?
+          <app-info text="Alle 5 Minuten, wenn sich etwas geändert hat, und beim Beenden. Aufbewahrt werden die letzten 20 und je Tag eine für 30 Tage." />
+        </h2>
+        @if (auto(); as a) {
+          <p>Im Datenordner unter <code>{{ a.ordner }}</code>. Letzte Sicherung: <strong>{{ a.letzte ? zeit(a.letzte) : 'noch keine seit dem Start' }}</strong>.</p>
+          @if (a.fehler) { <p class="hinweis warnung">{{ a.fehler }}</p> }
+          @if (a.fehlerZweitordner) { <p class="hinweis warnung">{{ a.fehlerZweitordner }}</p> }
+          <div class="vorlage-wahl">
+            <label>Soll zusätzlich in einen zweiten Ordner gesichert werden, zum Beispiel auf einen USB-Stick? (leer lassen, wenn nicht)
+              <input #zweit type="text" placeholder="E:\\Sicherungen" [value]="a.zweitordner ?? ''" />
+            </label>
+            <p class="knopfreihe"><button type="button" class="knopf" (click)="zweitordnerSpeichern(zweit.value)">Speichern</button></p>
+          </div>
+        }
+      </section>
+
+      <section class="karte">
         <h2>Soll eine Sicherung zurückgespielt werden?
           <app-info text="Zum Beispiel, wenn der Laptop ausgefallen ist und das Turnier auf einem anderen weiterläuft. Vorher sichert Apollon den heutigen Stand, er geht also nicht verloren." />
         </h2>
@@ -46,6 +63,22 @@ const ABFRAGE_MS = 2_000;
             </label>
           </p>
           <p class="leise">Gemeint ist die ZIP-Datei, die Apollon beim Sichern erzeugt, zum Beispiel apollon-sicherung-2027-01-16.zip.</p>
+          @if (auto()?.sicherungen?.length) {
+            <h3>Oder eine automatische Sicherung von diesem Laptop?</h3>
+            <div class="tabelle-rahmen">
+              <table class="tabelle">
+                <thead><tr><th>Stand</th><th>Größe</th><th></th></tr></thead>
+                <tbody>
+                  @for (s of auto()!.sicherungen; track s.name) {
+                    <tr>
+                      <td>{{ zeit(s.zeit) }}</td><td>{{ groesse(s.groesse) }}</td>
+                      <td><button type="button" class="knopf link" [disabled]="prueft()" (click)="vorhandeneWaehlen(s.name)">Diese zurückspielen</button></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
         }
 
         @if (pruefung(); as p) {
@@ -96,10 +129,12 @@ export class SicherungSeite implements OnInit, OnDestroy {
   protected readonly spielt = signal(false);
   protected readonly bestaetigt = signal(false);
   protected readonly neustart = signal(false);
+  protected readonly auto = signal<AutoSicherungStand | null>(null);
 
   private abfrage: ReturnType<typeof setTimeout> | null = null;
 
   async ngOnInit(): Promise<void> {
+    void this.autoLaden();
     // Nach einem Neustart ohne diese Seite (oder einem Neuladen) trotzdem melden, was passiert ist
     try {
       const s = await firstValueFrom(this.api.status());
@@ -132,6 +167,42 @@ export class SicherungSeite implements OnInit, OnDestroy {
     this.prueft.set(true);
     try {
       this.pruefung.set(await firstValueFrom(this.api.pruefen(datei)));
+      this.bestaetigt.set(false);
+    } catch (e) {
+      this.fehler.set(fehlertext(e));
+    } finally {
+      this.prueft.set(false);
+    }
+  }
+
+  private async autoLaden(): Promise<void> {
+    try {
+      this.auto.set(await firstValueFrom(this.api.automatisch()));
+    } catch (e) {
+      this.fehler.set(fehlertext(e));
+    }
+  }
+
+  protected groesse(bytes: number): string {
+    return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+
+  protected async zweitordnerSpeichern(pfad: string): Promise<void> {
+    this.fehler.set(null);
+    try {
+      this.auto.set(await firstValueFrom(this.api.zweitordner(pfad)));
+      this.meldung.set(pfad.trim() ? 'Der zweite Ordner ist gespeichert. Ab der nächsten Sicherung liegt dort eine Kopie.' : 'Es wird nur noch im Datenordner gesichert.');
+    } catch (e) {
+      this.fehler.set(fehlertext(e));
+    }
+  }
+
+  protected async vorhandeneWaehlen(name: string): Promise<void> {
+    this.fehler.set(null);
+    this.meldung.set(null);
+    this.prueft.set(true);
+    try {
+      this.pruefung.set(await firstValueFrom(this.api.pruefenVorhandene(name)));
       this.bestaetigt.set(false);
     } catch (e) {
       this.fehler.set(fehlertext(e));

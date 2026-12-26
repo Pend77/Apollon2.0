@@ -1,5 +1,6 @@
 package de.apollon.server.api;
 
+import de.apollon.server.sicherung.AutoSicherung;
 import de.apollon.server.sicherung.Tausch;
 import de.apollon.server.sicherung.ZurueckspielService;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,7 +11,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -19,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -32,10 +36,13 @@ import java.time.LocalDate;
 class SicherungController {
 
     private final ZurueckspielService dienst;
+    private final AutoSicherung automatisch;
     private final Path daten;
 
-    SicherungController(ZurueckspielService dienst, @Value("${apollon.datenverzeichnis}") String datenverzeichnis) {
+    SicherungController(ZurueckspielService dienst, AutoSicherung automatisch,
+                        @Value("${apollon.datenverzeichnis}") String datenverzeichnis) {
         this.dienst = dienst;
+        this.automatisch = automatisch;
         this.daten = Path.of(datenverzeichnis).toAbsolutePath();
     }
 
@@ -83,5 +90,37 @@ class SicherungController {
                 e == null || e.alteDatei() == null ? null : e.alteDatei().getFileName().toString(),
                 e == null ? null : e.fehler(),
                 daten.toString());
+    }
+
+    /** Automatische Sicherungen (14 M2): Liste mit Datum und Größe, zweiter Ordner, letzter Fehler. */
+    @GetMapping("/automatisch")
+    AutoSicherung.Stand automatisch() throws IOException {
+        return automatisch.stand();
+    }
+
+    record Zweitordner(String zweitordner) {
+    }
+
+    @PutMapping("/automatisch")
+    AutoSicherung.Stand zweitordner(@RequestBody Zweitordner z) throws IOException {
+        automatisch.zweitordnerSetzen(z.zweitordner());
+        return automatisch.stand();
+    }
+
+    /** Eine automatische Sicherung aus der Liste prüfen, danach weiter wie beim Hochladen (M1). */
+    @PostMapping("/automatisch/{name}/pruefen")
+    ZurueckspielService.Pruefung pruefenVorhandene(@PathVariable String name) throws IOException {
+        try (InputStream ein = Files.newInputStream(automatisch.datei(name))) {
+            return dienst.pruefen(ein);
+        }
+    }
+
+    record Hinweis(String text) {
+    }
+
+    /** Für Startseite und Station 5: Hinweis, wenn eine Sicherung scheiterte, sonst text null. */
+    @GetMapping("/hinweis")
+    Hinweis hinweis() {
+        return new Hinweis(automatisch.hinweis());
     }
 }

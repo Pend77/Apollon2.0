@@ -5,17 +5,19 @@ import { EingabeApi, EingabeUebersicht } from '../../api/eingabe-api';
 import { ZettelApi, ZettelUebersicht } from '../../api/zettel-api';
 import { fehlertext } from '../../api/turnier-api';
 import { Info } from '../shared/info';
+import { SicherungHinweis } from '../../shared/sicherung-hinweis';
 import { MonitorEinstellungKarte } from './monitor-einstellung';
 
 /** Station 5 für den Vorbereiter: Fortschritt, Adresse für Tablets, Monitor, Testdaten verwerfen, Feld umgruppieren. */
 @Component({
   selector: 'app-turniertag-seite',
-  imports: [RouterLink, Info, MonitorEinstellungKarte],
+  imports: [SicherungHinweis, RouterLink, Info, MonitorEinstellungKarte],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
       <a [routerLink]="['/turnier', turnier()]" class="zurueck-link">Zurück zur Übersicht</a>
       <h1>Wie weit ist die Eingabe?</h1>
+      <app-sicherung-hinweis />
       @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
       @if (meldung(); as m) { <p class="hinweis erfolg" role="status">{{ m }}</p> }
 
