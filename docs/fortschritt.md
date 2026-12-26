@@ -836,6 +836,16 @@ Schritt 4, „Andere“ mit eigener Adresse (27.12.2026):
 - Tests: `markdown.spec.ts` (3), `KiEinstellungTest.anleitungLiegtImProgramm`.
 - Nicht im Browser durchgeklickt (kein steuerbarer Browser in dieser Sitzung).
 
+## L2: Vorauswahl der Finalklassen (27.12.2026)
+
+- Regel (Vorgabe des Anwenders, keine Regel einer Sportordnung, so im Javadoc): Mit Finale haben nur Recurve und Compound der Erwachsenen ein Finale, Herren höchstens 16, Damen höchstens 8. Alle anderen Klassen stehen auf „kein Finale“ und lassen sich je Klasse einschalten.
+- Fachkern: `Regelwerksdefinition.finalgroesseVorschlag(Runde, Klassenkennung)`, welche Klassen dazugehören, sagt `finalVorauswahl` je Regelwerk (DSB `HERREN`, WA und DBSV `ALLGEMEIN`, Bögen `RECURVE`/`COMPOUND` bzw. `RC`/`CU`). IFAA hat kein Finale. Passt die Größe nicht (WA Feld und 3D nur 16 und 24), gilt die kleinste erlaubte, also 16 auch für die Damen. DBSV Parcours (Finale über alle Bogenklassen) bleibt beim Vorschlag der Runde.
+- Server: `KlassenVorschlag.finalgroesse` je Klasse in `/klassenauswahl`, `Turnier.finalVorschlag(kennung)` beim Anlegen ohne Klassen oder ohne Größe, `KiLesen.ausschreibung` setzt die Größe je Klasse.
+- Oberfläche: `klassenSetzen` nimmt die Größe je Klasse vom Server. Fehler behoben (Punkt 6): Eine Vorlagenklasse mit 0 bekam bisher den Standard. Jetzt bleibt die 0, wenn die Vorlage ein Finale hatte (`vorgabeMitFinale`). Hatte sie keines, gilt die Vorauswahl. Schritt 5 zeigt oben, welche Klassen ein Finale haben, mit „Vorauswahl wiederherstellen“ und „Alle Klassen mit Finale“. Die Beschriftung „höchstens n“ bleibt, die Größe ist weiter eine Obergrenze (`Finaltabelle.effektiv`).
+- Mannschafts- und Mixed-Finale hängen nicht am Einzelfinale: `TeamfinaleControllerTest` legt beide Klassen mit Größe 0 an und schießt das Mannschaftsfinale trotzdem (Punkt 8).
+- Tests: Der Test zu Punkt 6 schlug vor der Änderung fehl (16 statt 0). `FinalVorauswahlTest` (5: DSB Halle und Freiluft, WA und DBSV Scheibe genau vier Klassen, WA Feld 16, DBSV Parcours unverändert, ohne Finale 0), `TurnierWizardControllerTest` (Vorauswahl in der Auswahl, Anlegen ohne Klassen, Schüler A von Hand auf 8), `KiAnwendungTest.ausschreibungMitFinaleNimmtDieVorauswahl`, `entwurf.spec.ts` (4). `WaTurnierTest` gibt 104 jetzt selbst an, `legtMeisterschaftMitAllenSchrittenAn` erwartet für Compound Damen ohne Angabe 8.
+- Am gebauten JAR mit eigenem Datenordner geprüft (`/klassenauswahl`): DSB Halle und Freiluft, WA 72 m je vier Klassen mit 16 und 8, WA Feld vier Klassen mit 16, DBSV Feld alle 128 Klassen mit dem Vorschlag der Runde. Nicht im Browser durchgeklickt (kein steuerbarer Browser in dieser Sitzung), die Knöpfe stehen im gebauten Bundle.
+
 # Phase M (`docs/14_Phase_M_Offene_Punkte_Anweisungen.md`)
 
 ## M0: Vorbereitung und Aufräumen (26.12.2026)

@@ -69,6 +69,8 @@ export interface Entwurf {
   vorjahr?: number | null;
   /** Klassen der Vorlage. Werden angewendet, sobald die Klassen vom Server geladen sind. */
   klassenVorgabe?: VorgabeKlasse[] | null;
+  /** Hatte die Vorlage ein Finale? Nur dann gilt ihre Finalgröße 0 als „kein Finale“ (11 L2 Punkt 6). */
+  vorgabeMitFinale?: boolean | null;
 }
 
 export const SPEICHER_SCHLUESSEL = 'apollon.wizard1.entwurf';
@@ -192,20 +194,38 @@ export function datumSetzen(e: Entwurf, datum: string): Entwurf {
   return { ...e, datum, termine };
 }
 
+/**
+ * Setzt die Klassen aus dem Katalog des Servers. Die Finalgröße je Klasse ist die Vorauswahl des Servers
+ * (11 L2), ohne sie gilt finalgroesse für alle.
+ */
 export function klassenSetzen(e: Entwurf, schluessel: string, vorschlaege: KlassenVorschlag[], finalgroesse: number): Entwurf {
   return {
     ...e,
     klassenFuer: schluessel,
     klassen: vorschlaege.map((v) => {
+      const vorauswahl = v.finalgroesse ?? finalgroesse;
       // Aus einer Vorlage: nur ihre Klassen gewählt, mit ihrer Finalgröße und Startgruppe (07 G1)
       const vg = e.klassenVorgabe?.find((k) => k.bogenklasse === (v.bogenklasse ?? v.bogenart)
         && k.altersgruppe === (v.altersgruppe ?? v.altersklasse) && k.geschlecht === v.geschlecht);
-      if (!e.klassenVorgabe) return { vorschlag: v, gewaehlt: true, finalgroesse, durchgang: null };
-      return { vorschlag: v, gewaehlt: !!vg, finalgroesse: vg && vg.finalgroesse > 0 ? vg.finalgroesse : finalgroesse,
+      if (!e.klassenVorgabe) return { vorschlag: v, gewaehlt: true, finalgroesse: vorauswahl, durchgang: null };
+      // Hatte die Vorlage ein Finale, gilt ihre Größe auch als 0. Sonst gilt die Vorauswahl (11 L2 Punkt 6).
+      const ausVorlage = !!vg && (!!e.vorgabeMitFinale || vg.finalgroesse > 0);
+      return { vorschlag: v, gewaehlt: !!vg, finalgroesse: ausVorlage ? vg.finalgroesse : vorauswahl,
         durchgang: vg?.durchgang ?? null };
     }),
     klassenVorgabe: null,
+    vorgabeMitFinale: null,
   };
+}
+
+/** Finalgröße je Klasse wieder auf die Vorauswahl des Servers setzen (11 L2 Punkt 9). */
+export function finalVorauswahl(e: Entwurf, finalgroesse: number): Entwurf {
+  return { ...e, klassen: e.klassen.map((k) => ({ ...k, finalgroesse: k.vorschlag.finalgroesse ?? finalgroesse })) };
+}
+
+/** Allen Klassen ein Finale geben, Klassen ohne Finale bekommen die übliche Größe (11 L2 Punkt 9). */
+export function alleMitFinale(e: Entwurf, finalgroesse: number): Entwurf {
+  return { ...e, klassen: e.klassen.map((k) => (k.finalgroesse > 0 ? k : { ...k, finalgroesse })) };
 }
 
 export function klassenSchluessel(e: Entwurf): string {
@@ -347,6 +367,7 @@ export function vorbelegungUebernehmen(e: Entwurf, v: Vorbelegung): Entwurf {
     klassenFuer: null,
     klassen: [],
     klassenVorgabe: v.klassen,
+    vorgabeMitFinale: v.finale,
     mannschaftsregel: v.mannschaftsregel,
     vereinsmannschaften: v.vereinsmannschaften,
     startgeld: v.startgeld,

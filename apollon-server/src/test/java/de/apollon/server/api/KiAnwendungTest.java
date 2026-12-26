@@ -217,6 +217,22 @@ class KiAnwendungTest {
         assertThat(ki.ziel.anweisung()).contains("Regelwerk IFAA").contains("RECURVE = Recurve");
     }
 
+    /** 11 L2: Mit Finale bekommt nur die Vorauswahl eine Finalgröße, die anderen Klassen kein Finale. */
+    @Test
+    void ausschreibungMitFinaleNimmtDieVorauswahl() throws Exception {
+        ki.antwort = """
+                {"name":"Vereinsturnier","datum":"2027-06-12","ort":null,"veranstalter":null,"regelwerk":"DSB","runde":"FREILUFT",
+                 "meisterschaft":false,"ebene":null,"finale":true,"mannschaften":false,"startgeld":null,"startgruppen":[],
+                 "klassen":[{"bogenklasse":"RECURVE","altersgruppe":"HERREN","geschlecht":"WEIBLICH"},
+                            {"bogenklasse":"RECURVE","altersgruppe":"SCHUELER_A","geschlecht":"MAENNLICH"}]}""";
+        mvc.perform(multipart("/api/ki/ausschreibung").file(new MockMultipartFile("datei", "ausschreibung.pdf", null, PDF))
+                        .param("zustimmung", "true").param("anbieter", "ANTHROPIC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.finale").value(true))
+                .andExpect(jsonPath("$.klassen[0].finalgroesse").value(8))
+                .andExpect(jsonPath("$.klassen[1].finalgroesse").value(0));
+    }
+
     /** Ohne Netz kommt ein verständlicher Fehler, es geht von Hand weiter. */
     @Test
     void ohneNetz() throws Exception {

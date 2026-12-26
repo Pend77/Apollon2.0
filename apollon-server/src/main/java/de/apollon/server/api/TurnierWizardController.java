@@ -83,10 +83,11 @@ class TurnierWizardController {
      *
      * @param altersgruppeBezeichnung Name der Altersgruppe für beide Geschlechter, z. B. "Damen und Herren"
      * @param hinweis                 Hinweis des Regelwerks zu dieser Bogenklasse in der Runde oder null
+     * @param finalgroesse            Vorauswahl der Finalgröße, 0 heißt kein Finale (11 L2)
      */
     record KlassenVorschlag(String bogenklasse, String altersgruppe, String bogenart, String bogenartBezeichnung,
                             String altersklasse, Geschlecht geschlecht, String bezeichnung, String spoZiffer,
-                            String altersgruppeBezeichnung, String hinweis) {
+                            String altersgruppeBezeichnung, String hinweis, int finalgroesse) {
     }
 
     /** @param hinweise Hinweise des Regelwerks zu Bogenklassen der Runde, z. B. WA Langbogen im Feld nur Freizeitrunde */
@@ -284,7 +285,7 @@ class TurnierWizardController {
                 .collect(Collectors.toMap(Wettkampfklasse::kennung, w -> w));
         if (a.klassen() == null) {
             regeln.katalog(t.runde(), a.meisterschaft() ? t.getEbene() : null)
-                    .forEach(k -> t.klasseHinzufuegen(k, a.finale() ? t.finalVorschlag() : 0));
+                    .forEach(k -> t.klasseHinzufuegen(k, a.finale() ? t.finalVorschlag(k.kennung()) : 0));
         } else {
             if (a.klassen().isEmpty()) throw new IllegalArgumentException("Bitte mindestens eine Klasse auswählen.");
             for (KlassenAngabe ka : a.klassen()) {
@@ -293,7 +294,7 @@ class TurnierWizardController {
                     throw new IllegalArgumentException("Die Klasse " + bezeichnung(regeln, ka.kennung()) + " gibt es bei "
                             + t.runde().name() + " nicht.");
                 }
-                t.klasseHinzufuegen(k, ka.finalgroesse() == null ? t.finalVorschlag() : ka.finalgroesse(), ka.durchgang());
+                t.klasseHinzufuegen(k, ka.finalgroesse() == null ? t.finalVorschlag(k.kennung()) : ka.finalgroesse(), ka.durchgang());
             }
         }
 
@@ -324,7 +325,7 @@ class TurnierWizardController {
         String alter = a.nameM().equals(a.nameW()) ? a.nameM() : a.nameW() + " und " + a.nameM();
         return new KlassenVorschlag(k.bogenklasse(), k.altersgruppe(), k.bogenklasse(),
                 regeln.bogenklasse(k.bogenklasse()).name(), k.altersgruppe(), k.geschlecht(), w.name(), w.nummer(),
-                alter, regeln.hinweis(runde, k.bogenklasse()));
+                alter, regeln.hinweis(runde, k.bogenklasse()), regeln.finalgroesseVorschlag(runde, k));
     }
 
     /** Erste Runde des Regelwerks mit dieser Turnierart als Grundform, beim DSB die passende. */

@@ -73,7 +73,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 
 ## Empfohlene Reihenfolge
 
-1. Phase L aus `11`
+1. Phase L aus `11` (L4, L5, L6 und L2 erledigt, offen L1, L3 und L7)
 2. A1 und A2, dann A3 und A4
 3. B1, C1, C2, C5
 4. Meisterschaft: B7, B8, B9, C3

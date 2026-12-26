@@ -205,6 +205,31 @@ public interface Regelwerksdefinition {
     /** Finale dieser Runde für Einzel, Mannschaft oder Mixed, leer wenn es keines gibt. */
     Optional<Finalregel> finale(Runde runde, Wettbewerb wettbewerb);
 
+    /**
+     * Gehört die Klasse zur Vorauswahl der Finalklassen? Vorgabe des Anwenders, keine Regel einer Sportordnung
+     * (11 L2): nur Recurve und Compound der Erwachsenen.
+     */
+    default boolean finalVorauswahl(Klassenkennung k) {
+        return false;
+    }
+
+    /**
+     * Vorgeschlagene Obergrenze des Einzelfinales dieser Klasse in Wizard 1, 0 heißt kein Finale. Vorgabe des
+     * Anwenders, keine Regel einer Sportordnung (11 L2): Recurve und Compound Herren 16, Damen 8, alle anderen
+     * Klassen ohne Finale. Passt die Größe nicht zu den erlaubten (WA Feld und 3D nur 16 und 24), gilt die
+     * kleinste erlaubte. Läuft das Finale über alle Bogenklassen (DBSV Parcours), bleibt der Vorschlag der Runde.
+     */
+    default int finalgroesseVorschlag(Runde runde, Klassenkennung k) {
+        Optional<Finalregel> regel = finale(runde, Wettbewerb.EINZEL);
+        if (regel.isEmpty()) return 0;
+        Finalregel f = regel.get();
+        if (f.art() == Finalregel.Art.DBSV_PARCOURS) return f.vorschlag();
+        if (!finalVorauswahl(k)) return 0;
+        int wunsch = k.geschlecht() == de.apollon.domain.model.Geschlecht.WEIBLICH ? 8 : 16;
+        if (f.groessen().contains(wunsch)) return wunsch;
+        return f.groessen().stream().mapToInt(Integer::intValue).min().orElse(wunsch);
+    }
+
     /** Format der Matches einer Bogenklasse. */
     Matchformat matchformat(Runde runde, String bogenklasse, Wettbewerb wettbewerb);
 

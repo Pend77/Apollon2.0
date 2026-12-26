@@ -4,14 +4,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import de.apollon.domain.finale.Finaltabelle;
-import de.apollon.domain.finale.Wettbewerb;
 import de.apollon.domain.meldung.Limitliste;
 import de.apollon.domain.model.Ebene;
 import de.apollon.domain.model.Geschlecht;
 import de.apollon.domain.regelwerk.Altersgruppe;
 import de.apollon.domain.regelwerk.Bogenklasse;
-import de.apollon.domain.regelwerk.Finalregel;
+import de.apollon.domain.regelwerk.Klassenkennung;
 import de.apollon.domain.regelwerk.Regelwerk;
 import de.apollon.domain.regelwerk.Regelwerksdefinition;
 import de.apollon.domain.regelwerk.Runde;
@@ -201,14 +199,17 @@ public class KiLesen {
         if (datum == null) hinweise.add("Das Datum steht nicht in der Ausschreibung.");
 
         boolean finale = a.path("finale").asBoolean(false);
-        int finalgroesse = finale ? regeln.finale(runde, Wettbewerb.EINZEL).map(Finalregel::vorschlag)
-                .orElse(Finaltabelle.GROESSE_VORSCHLAG) : 0;
         BigDecimal startgeld = a.path("startgeld").isNumber() ? a.path("startgeld").decimalValue() : null;
         List<Turniervorlage.KlasseVorlage> klassen = new ArrayList<>();
         for (JsonNode k : a.path("klassen")) {
             Geschlecht g = enumWert(Geschlecht.class, k.path("geschlecht").asText(null));
             if (g == null) continue;
-            klassen.add(new Turniervorlage.KlasseVorlage(k.path("bogenklasse").asText(""), k.path("altersgruppe").asText(""),
+            String bogen = k.path("bogenklasse").asText("");
+            String alter = k.path("altersgruppe").asText("");
+            // Vorauswahl der Finalklassen je Klasse (11 L2)
+            int finalgroesse = finale && !bogen.isBlank() && !alter.isBlank()
+                    ? regeln.finalgroesseVorschlag(runde, new Klassenkennung(bogen, alter, g)) : 0;
+            klassen.add(new Turniervorlage.KlasseVorlage(bogen, alter,
                     g, finalgroesse, null, startgeld, null, null, null, null));
         }
         if (klassen.isEmpty()) hinweise.add("In der Ausschreibung stehen keine Klassen, bitte in Schritt 6 wählen.");

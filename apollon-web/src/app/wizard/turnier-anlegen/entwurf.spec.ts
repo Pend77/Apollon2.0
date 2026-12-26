@@ -6,6 +6,8 @@ import {
   durchgaengeSetzen,
   fehlerImSchritt,
   klassenSchluessel,
+  alleMitFinale,
+  finalVorauswahl,
   klassenSetzen,
   naechsterSamstag,
   naechsterSchritt,
@@ -179,5 +181,52 @@ describe('Wizard 1 Entwurf', () => {
     expect(anfrage({ ...e, schiessleitung: 'RECHTS' }).schiessleitung).toBe('RECHTS');
     const v = { termine: [], klassen: [], rekordebenen: [], hinweise: [], schiessleitung: 'KEINE' } as unknown as Vorbelegung;
     expect(vorbelegungUebernehmen(e, v).schiessleitung).toBe('KEINE');
+  });
+  it('behält „kein Finale“ aus einer Vorlage mit Finale (11 L2 Punkt 6)', () => {
+    const v = {
+      regelwerk: 'DSB', runde: 'HALLE', typ: 'HALLE', name: 'Vereinsturnier', datum: '2027-01-16', durchgaenge: 1,
+      distanzen: 2, termine: [], meisterschaft: false, finale: true, rekorde: false, mannschaften: false,
+      klassen: [
+        { bogenklasse: 'RECURVE', altersgruppe: 'HERREN', geschlecht: 'MAENNLICH', finalgroesse: 0, durchgang: null },
+        { bogenklasse: 'RECURVE', altersgruppe: 'HERREN', geschlecht: 'WEIBLICH', finalgroesse: 8, durchgang: null },
+      ],
+      rekordebenen: [], hinweise: [],
+    } as unknown as Vorbelegung;
+    const damen: KlassenVorschlag = { ...RECURVE_HERREN, geschlecht: 'WEIBLICH', bezeichnung: 'Recurve Damen' };
+    let e = vorbelegungUebernehmen(neuerEntwurf(HEUTE), v);
+    e = klassenSetzen(e, klassenSchluessel(e), [{ ...RECURVE_HERREN, finalgroesse: 16 }, { ...damen, finalgroesse: 8 }], 16);
+    expect(e.klassen.map((k) => [k.gewaehlt, k.finalgroesse])).toEqual([[true, 0], [true, 8]]);
+    expect(anfrage(e).klassen.map((k) => k.finalgroesse)).toEqual([0, 8]);
+  });
+
+  it('nimmt die Vorauswahl je Klasse, wenn die Vorlage kein Finale hatte (11 L2 Punkt 6)', () => {
+    const v = {
+      regelwerk: 'DSB', runde: 'HALLE', typ: 'HALLE', name: 'Vereinsturnier', datum: '2027-01-16', durchgaenge: 1,
+      distanzen: 2, termine: [], meisterschaft: false, finale: false, rekorde: false, mannschaften: false,
+      klassen: [{ bogenklasse: 'RECURVE', altersgruppe: 'HERREN', geschlecht: 'MAENNLICH', finalgroesse: 0, durchgang: null }],
+      rekordebenen: [], hinweise: [],
+    } as unknown as Vorbelegung;
+    let e = { ...vorbelegungUebernehmen(neuerEntwurf(HEUTE), v), finale: true };
+    e = klassenSetzen(e, klassenSchluessel(e), [{ ...RECURVE_HERREN, finalgroesse: 16 }], 32);
+    expect(e.klassen.map((k) => k.finalgroesse)).toEqual([16]);
+  });
+
+  it('übernimmt die Vorauswahl des Servers je Klasse (11 L2)', () => {
+    const schueler: KlassenVorschlag = { ...RECURVE_HERREN, altersklasse: 'SCHUELER_A', bezeichnung: 'Recurve Schüler A', finalgroesse: 0 };
+    let e = { ...neuerEntwurf(HEUTE), finale: true };
+    e = klassenSetzen(e, klassenSchluessel(e), [{ ...RECURVE_HERREN, finalgroesse: 16 }, schueler], 32);
+    expect(e.klassen.map((k) => k.finalgroesse)).toEqual([16, 0]);
+    // Schüler A von Hand auf 8
+    e = { ...e, klassen: e.klassen.map((k, i) => (i === 1 ? { ...k, finalgroesse: 8 } : k)) };
+    expect(anfrage(e).klassen.map((k) => k.finalgroesse)).toEqual([16, 8]);
+  });
+
+  it("stellt die Vorauswahl wieder her und gibt allen Klassen ein Finale (11 L2 Punkt 9)", () => {
+    const schueler: KlassenVorschlag = { ...RECURVE_HERREN, altersklasse: "SCHUELER_A", bezeichnung: "Recurve Schüler A", finalgroesse: 0 };
+    let e = klassenSetzen({ ...neuerEntwurf(HEUTE), finale: true }, "x", [{ ...RECURVE_HERREN, finalgroesse: 16 }, schueler], 32);
+    e = alleMitFinale(e, 32);
+    expect(e.klassen.map((k) => k.finalgroesse)).toEqual([16, 32]);
+    e = finalVorauswahl(e, 32);
+    expect(e.klassen.map((k) => k.finalgroesse)).toEqual([16, 0]);
   });
 });

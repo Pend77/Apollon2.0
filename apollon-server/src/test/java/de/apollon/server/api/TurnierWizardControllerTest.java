@@ -94,7 +94,8 @@ class TurnierWizardControllerTest {
                 .andExpect(jsonPath("$.durchgangsplan[1].startzeit").value("2027-01-17T14:00:00"))
                 .andExpect(jsonPath("$.klassen[0].name").value("Recurve Herren"))
                 .andExpect(jsonPath("$.klassen[0].finalgroesse").value(16))
-                .andExpect(jsonPath("$.klassen[1].finalgroesse").value(32))
+                // Ohne Angabe gilt die Vorauswahl, Compound Damen 8 (11 L2)
+                .andExpect(jsonPath("$.klassen[1].finalgroesse").value(8))
                 .andExpect(jsonPath("$.klassen[1].qualiRinge").value(500))
                 .andReturn().getResponse().getContentAsString();
 
@@ -197,5 +198,43 @@ class TurnierWizardControllerTest {
                                 + "\"ebene\":\"KREIS\",\"folgendesSportjahr\":true}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.sportjahr").value(2027));
+    }
+    /** 11 L2: Vorauswahl der Finalklassen kommt je Klasse vom Server. Vorgabe des Anwenders, keine Regel der SpO. */
+    @Test
+    void klassenauswahlBringtDieVorauswahlDerFinalklassen() throws Exception {
+        for (String runde : new String[]{"HALLE", "FREILUFT"}) {
+            mvc.perform(get(URL + "/klassenauswahl/" + runde + "?regelwerk=DSB&runde=" + runde))
+                    .andExpect(jsonPath("$.klassen[?(@.finalgroesse > 0)].bezeichnung",
+                            org.hamcrest.Matchers.containsInAnyOrder("Recurve Herren", "Recurve Damen", "Compound Herren", "Compound Damen")))
+                    .andExpect(jsonPath("$.klassen[?(@.bezeichnung == 'Recurve Herren')].finalgroesse", hasItem(16)))
+                    .andExpect(jsonPath("$.klassen[?(@.bezeichnung == 'Compound Damen')].finalgroesse", hasItem(8)))
+                    .andExpect(jsonPath("$.klassen[?(@.altersklasse == 'MASTER' && @.finalgroesse > 0)]").isEmpty());
+        }
+        // DBSV Parcours: Finale über alle Bogenklassen, unverändert der Vorschlag der Runde
+        mvc.perform(get(URL + "/klassenauswahl/FELD?regelwerk=DBSV&runde=FELD"))
+                .andExpect(jsonPath("$.klassen[?(@.finalgroesse == 0)]").isEmpty());
+    }
+
+    /** 11 L2: Ohne Klassen gilt die Vorauswahl, eine von Hand gesetzte Größe bleibt. */
+    @Test
+    void anlegenMitVorauswahlUndEigenerGroesse() throws Exception {
+        mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Finaltest","typ":"FREILUFT","datum":"2027-06-12","finale":true}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.klassen[?(@.finalgroesse > 0)].name",
+                        org.hamcrest.Matchers.containsInAnyOrder("Recurve Herren", "Recurve Damen", "Compound Herren", "Compound Damen")))
+                .andExpect(jsonPath("$.klassen[?(@.name == 'Recurve Herren')].finalgroesse", hasItem(16)))
+                .andExpect(jsonPath("$.klassen[?(@.name == 'Recurve Damen')].finalgroesse", hasItem(8)));
+        mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Schülerfinale","typ":"FREILUFT","datum":"2027-06-12","finale":true,
+                                 "klassen":[{"bogenart":"RECURVE","altersklasse":"SCHUELER_A","geschlecht":"MAENNLICH","finalgroesse":8},
+                                            {"bogenart":"RECURVE","altersklasse":"HERREN","geschlecht":"MAENNLICH","finalgroesse":0}]}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.klassen[0].finalgroesse").value(8))
+                .andExpect(jsonPath("$.klassen[1].finalgroesse").value(0));
     }
 }

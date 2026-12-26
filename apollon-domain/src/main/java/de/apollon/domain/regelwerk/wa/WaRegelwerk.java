@@ -404,6 +404,12 @@ public final class WaRegelwerk implements Regelwerksdefinition {
         return Gleichstandsregel.aus(schema(runde));
     }
 
+    /** Vorauswahl der Finalklassen: Recurve und Compound Men und Women. Vorgabe des Anwenders, keine Regel der Sportordnung (11 L2). */
+    @Override
+    public boolean finalVorauswahl(Klassenkennung k) {
+        return ALLGEMEIN.equals(k.altersgruppe()) && (RECURVE.equals(k.bogenklasse()) || COMPOUND.equals(k.bogenklasse()));
+    }
+
     /**
      * Book 2, 4.5.1.2: Scheibe Einzel mit 8 bis 104 Plätzen und Freilosen. 4.5.2.5 und 4.5.2.6: Feld und 3D die
      * besten 24, dann Halbfinale und Medaillen über 4 Ziele. 1440 Runde ohne Finale.

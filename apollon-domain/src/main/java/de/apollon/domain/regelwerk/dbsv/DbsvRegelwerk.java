@@ -479,6 +479,12 @@ public final class DbsvRegelwerk implements Regelwerksdefinition {
         };
     }
 
+    /** Vorauswahl der Finalklassen: Rc und Cu Herren und Damen. Vorgabe des Anwenders, keine Regel der Sportordnung (11 L2). */
+    @Override
+    public boolean finalVorauswahl(Klassenkennung k) {
+        return ALLGEMEIN.equals(k.altersgruppe()) && (RC.equals(k.bogenklasse()) || CU.equals(k.bogenklasse()));
+    }
+
     /**
      * Scheibe und Halle (WKO 3.8, 4.8, 5.8, 6.8): Finale je Klasse wie beim DSB, Mannschaft ab 4 Mannschaften.
      * Parcours (7.5, 8.6, 9.5, 10.8): ein Finale der besten 16 über alle Bogenklassen ab U18 mit Bogenfaktor.

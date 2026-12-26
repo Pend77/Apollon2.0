@@ -205,6 +205,13 @@ public final class DsbRegelwerk implements Regelwerksdefinition {
         return Gleichstandsregel.aus(typ(runde).schema());
     }
 
+    /** Vorauswahl der Finalklassen: Recurve und Compound Herren und Damen. Vorgabe des Anwenders, keine Regel der Sportordnung (11 L2). */
+    @Override
+    public boolean finalVorauswahl(Klassenkennung k) {
+        return Altersklasse.HERREN.name().equals(k.altersgruppe())
+                && (Bogenart.RECURVE.name().equals(k.bogenklasse()) || Bogenart.COMPOUND.name().equals(k.bogenklasse()));
+    }
+
     /** Einzel nur Halle und im Freien (SpO 6.4.3.2, 6.5.3.2). Mannschaft und Mixed nur im Freien (6.5.3.3). */
     @Override
     public Optional<Finalregel> finale(Runde runde, Wettbewerb wettbewerb) {

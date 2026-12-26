@@ -20,6 +20,8 @@ import {
   entwurfVerwerfen,
   fehlerImSchritt,
   klassenSchluessel,
+  alleMitFinale,
+  finalVorauswahl,
   klassenSetzen,
   KlassenWahl,
   namensvorschlag,
@@ -75,6 +77,11 @@ export class TurnierAnlegen implements OnInit {
   /** Hinweise zu Bogenklassen, die die Runde nicht anbietet (Schritt 5). */
   protected readonly klassenHinweise = signal<string[]>([]);
   protected readonly finalgroessen = signal<number[]>([4, 8, 16, 32]);
+  /** Übliche Finalgröße der Runde, für „Alle Klassen mit Finale“ (11 L2). */
+  private readonly finalgroesseRunde = signal(32);
+  /** Gewählte Klassen mit Finale, für den Überblick in Schritt 5 (11 L2 Punkt 9). */
+  protected readonly klassenMitFinale = computed(() =>
+    this.e().klassen.filter((k) => k.gewaehlt && k.finalgroesse > 0).map((k) => k.vorschlag.bezeichnung));
   protected readonly regeln = signal<RegelVorschlag[]>([]);
   protected readonly ladefehler = signal<string | null>(null);
   protected readonly fehler = signal<string[]>([]);
@@ -383,6 +390,14 @@ export class TurnierAnlegen implements OnInit {
     return iso ? new Date(iso + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'long' }) : '';
   }
 
+  protected finalVorauswahlWiederherstellen(): void {
+    this.e.update((x) => finalVorauswahl(x, this.finalgroesseRunde()));
+  }
+
+  protected alleKlassenMitFinale(): void {
+    this.e.update((x) => alleMitFinale(x, this.finalgroesseRunde()));
+  }
+
   protected klasseAendern(index: number, aenderung: Partial<KlassenWahl>): void {
     this.e.update((e) => ({
       ...e,
@@ -441,6 +456,7 @@ export class TurnierAnlegen implements OnInit {
       if (e.schritt >= 5 && e.klassenFuer !== klassenSchluessel(e)) {
         const auswahl = await firstValueFrom(this.api.klassenauswahl(e.typ, e.meisterschaft, e.regelwerk, e.runde));
         this.finalgroessen.set(auswahl.finalgroessen);
+        this.finalgroesseRunde.set(auswahl.finalgroesseVorschlag);
         this.klassenHinweise.set(auswahl.hinweise ?? []);
         this.e.update((x) => klassenSetzen(x, klassenSchluessel(x), auswahl.klassen, auswahl.finalgroesseVorschlag));
       }

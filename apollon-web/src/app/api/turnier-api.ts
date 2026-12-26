@@ -57,6 +57,8 @@ export interface KlassenVorschlag {
   /** Name der Altersgruppe für beide Geschlechter, z. B. "Damen und Herren". */
   altersgruppeBezeichnung?: string;
   hinweis?: string | null;
+  /** Vorauswahl der Finalgröße für diese Klasse, 0 heißt kein Finale (11 L2). */
+  finalgroesse?: number;
 }
 
 export interface KlassenAuswahl {

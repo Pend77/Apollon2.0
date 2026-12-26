@@ -248,6 +248,11 @@ public class Turnier {
                 .map(de.apollon.domain.regelwerk.Finalregel::vorschlag).orElse(Finaltabelle.GROESSE_VORSCHLAG);
     }
 
+    /** Vorauswahl der Finalgröße einer Klasse, 0 heißt kein Finale (11 L2, Vorgabe des Anwenders). */
+    public int finalVorschlag(de.apollon.domain.regelwerk.Klassenkennung k) {
+        return regeln().finalgroesseVorschlag(runde(), k);
+    }
+
     /** 0 heißt kein Finale. Beim DSB mit der Meldung nach SpO 6.1. */
     public void pruefeFinalgroesse(int groesse) {
         if (regelwerk == Regelwerk.DSB) Finaltabelle.pruefeGroesse(groesse);

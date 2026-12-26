@@ -335,6 +335,20 @@
           Gewählt: <strong>{{ gewaehlteKlassen().length }}</strong> von {{ e().klassen.length }}.
         </p>
         @for (h of klassenHinweise(); track h) { <p class="hinweis">{{ h }}</p> }
+        @if (e().finale) {
+          <div class="hinweis finalklassen">
+            <p>
+              <strong>Welche Klassen schießen ein Finale?</strong>
+              @if (klassenMitFinale().length) { {{ klassenMitFinale().join(', ') }}. }
+              @else { Bisher keine. }
+              Vorausgewählt sind Recurve und Compound der Damen und Herren. Jede andere Klasse lässt sich unten einschalten.
+            </p>
+            <p class="knopfreihe">
+              <button type="button" (click)="finalVorauswahlWiederherstellen()">Vorauswahl wiederherstellen</button>
+              <button type="button" (click)="alleKlassenMitFinale()">Alle Klassen mit Finale</button>
+            </p>
+          </div>
+        }
         @if (e().durchgaenge > 1) {
           <p class="hinweis">
             Bei mehreren Startgruppen lässt sich festlegen, wann jede Klasse schießt. Teilnehmer kommen dann automatisch
