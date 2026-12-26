@@ -29,7 +29,7 @@ public record Turniervorlage(String art, int format, String name, String turnier
                              String einladung, String bankverbindung, String startkarte, Integer monitorTempo,
                              Boolean monitorNaechste, List<KlasseVorlage> klassen,
                              List<RekordpruefungService.Angabe> rekordebenen,
-                             de.apollon.domain.planung.Schiessleitung schiessleitung) {
+                             de.apollon.domain.planung.Schiessleitung schiessleitung, Platzplanung plaetze) {
 
     public static final String ART = "apollon-turniervorlage";
     public static final int FORMAT = 1;
@@ -40,7 +40,16 @@ public record Turniervorlage(String art, int format, String name, String turnier
                 startgruppen, meisterschaft, finale, rekorde, mannschaften, ebene, international, aushangfrist,
                 mannschaftsregel, vereinsmannschaften, eroeffnungMindestens, eroeffnungMindestensJugend, limitScheiben,
                 limitJeScheibe, einladung, bankverbindung, startkarte, monitorTempo, monitorNaechste, klassen, rekordebenen,
-                schiessleitung);
+                schiessleitung, plaetze);
+    }
+
+    /**
+     * Scheiben und Plätze aus W1 (11 L1). Fehlt in Vorlagen von früher.
+     *
+     * @param scheiben           Scheiben für das ganze Turnier
+     * @param mindestzahlKlasse  so viele Schützen braucht eine Klasse (04 Nr. 63)
+     */
+    public record Platzplanung(Integer scheiben, Integer schuetzenJeScheibe, Boolean plaetzeJeKlasse, Integer mindestzahlKlasse) {
     }
 
     /**
@@ -55,9 +64,11 @@ public record Turniervorlage(String art, int format, String name, String turnier
      * Eine Klasse mit allem, was W1 bis W8 je Klasse einstellen.
      *
      * @param startgruppe in welcher Startgruppe die Klasse schießt, null = frei
+     * @param plaetze     Plätze der Klasse (11 L1)
+     * @param meldungen   so viele hatten gemeldet, Anteil für die Platzverteilung im nächsten Jahr (04 Nr. 62)
      */
     public record KlasseVorlage(String bogenklasse, String altersgruppe, Geschlecht geschlecht, int finalgroesse,
                                 Integer startgruppe, BigDecimal startgeld, Integer qualiRinge, Integer qualiAnzahl,
-                                Integer limitScheiben, Integer zulassungRinge) {
+                                Integer limitScheiben, Integer zulassungRinge, Integer plaetze, Integer meldungen) {
     }
 }

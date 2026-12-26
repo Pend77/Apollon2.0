@@ -237,4 +237,57 @@ class TurnierWizardControllerTest {
                 .andExpect(jsonPath("$.klassen[0].finalgroesse").value(8))
                 .andExpect(jsonPath("$.klassen[1].finalgroesse").value(0));
     }
+    /** 11 L1: Plätze aus Scheiben und Startgruppen, Vorschlag nach Anteil, Stand mit Warnung. */
+    @Test
+    void plaetzeAusScheibenUndStartgruppen() throws Exception {
+        mvc.perform(post(URL + "/plaetze").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"scheiben":20,"schuetzenJeScheibe":4,"durchgaenge":2,
+                                 "klassen":[{"schluessel":"a","gewicht":10,"plaetze":100},{"schluessel":"b","gewicht":90,"plaetze":61}]}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.gesamt").value(160))
+                .andExpect(jsonPath("$.jeStartgruppe[1]").value(80))
+                .andExpect(jsonPath("$.vorschlag.a").value(16))
+                .andExpect(jsonPath("$.vorschlag.b").value(144))
+                .andExpect(jsonPath("$.verteilt").value(161))
+                .andExpect(jsonPath("$.zuViel").value(true));
+        // Ohne Scheiben und ohne Gewicht: nichts zu rechnen, keine Warnung
+        mvc.perform(post(URL + "/plaetze").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"klassen\":[{\"schluessel\":\"a\",\"plaetze\":5}]}"))
+                .andExpect(jsonPath("$.gesamt").isEmpty())
+                .andExpect(jsonPath("$.zuViel").value(false))
+                .andExpect(jsonPath("$.vorschlag").isEmpty());
+    }
+
+    /** 11 L1: Mehr Scheiben, als die Runde erlaubt, gibt eine Frage. Altes Turnier ohne Angaben bleibt ohne Plätze. */
+    @Test
+    void scheibenHoechstensWieDieRundeErlaubt() throws Exception {
+        mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Zu viele","typ":"HALLE","datum":"2027-01-16","scheiben":500}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail", containsString("höchstens")));
+        mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Feld","typ":"FELD","datum":"2027-06-12","scheiben":24,"schuetzenJeScheibe":4}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.scheibenwort").value("Ziele"))
+                .andExpect(jsonPath("$.plaetzeGesamt").value(96))
+                .andExpect(jsonPath("$.plaetzeJeKlasse").value(false));
+        mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Wie bisher","typ":"HALLE","datum":"2027-01-16"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.scheiben").isEmpty())
+                .andExpect(jsonPath("$.plaetzeGesamt").isEmpty())
+                .andExpect(jsonPath("$.mindestzahlKlasse").isEmpty())
+                .andExpect(jsonPath("$.klassen[0].plaetze").isEmpty());
+        mvc.perform(get(URL + "/typen?regelwerk=DSB"))
+                .andExpect(jsonPath("$[?(@.runde == 'FELD')].scheibenwort", hasItem("Ziele")))
+                .andExpect(jsonPath("$[?(@.runde == 'HALLE')].scheibenwort", hasItem("Scheiben")));
+    }
 }

@@ -9,6 +9,9 @@ import {
   alleMitFinale,
   finalVorauswahl,
   klassenSetzen,
+  meldungenBekannt,
+  platzAnfrage,
+  plaetzeSetzen,
   naechsterSamstag,
   naechsterSchritt,
   neuerEntwurf,
@@ -108,7 +111,7 @@ describe('Wizard 1 Entwurf', () => {
     e = { ...e, mannschaften: false, mannschaftsregel: 'APOLLON', startgeld: 10 };
     const a = anfrage(e);
     expect(a.termine).toEqual([{ datum: '2026-12-05', uhrzeit: '09:00' }]);
-    expect(a.klassen).toEqual([{ bogenart: 'RECURVE', altersklasse: 'HERREN', geschlecht: 'MAENNLICH', finalgroesse: 0, durchgang: null }]);
+    expect(a.klassen).toEqual([{ bogenart: 'RECURVE', altersklasse: 'HERREN', geschlecht: 'MAENNLICH', finalgroesse: 0, durchgang: null, plaetze: null }]);
     expect(a.mannschaftsregel).toBeNull();
     expect(a.meisterschaftsdaten).toBeNull();
 
@@ -228,5 +231,44 @@ describe('Wizard 1 Entwurf', () => {
     expect(e.klassen.map((k) => k.finalgroesse)).toEqual([16, 32]);
     e = finalVorauswahl(e, 32);
     expect(e.klassen.map((k) => k.finalgroesse)).toEqual([16, 0]);
+  });
+
+  it("schickt Scheiben und Plätze nur mit Scheibenzahl und Verteilung (11 L1)", () => {
+    const damen: KlassenVorschlag = { ...RECURVE_HERREN, geschlecht: "WEIBLICH", bezeichnung: "Recurve Damen" };
+    let e = klassenSetzen({ ...neuerEntwurf(HEUTE), durchgaenge: 2 }, "x", [RECURVE_HERREN, damen], 32);
+    expect(e.plaetzeJeKlasse).toBe(true);
+    expect(e.mindestzahl).toBe(3);
+    expect(anfrage(e).scheiben).toBeNull();
+    expect(anfrage(e).plaetzeJeKlasse).toBe(false);
+    e = { ...e, scheiben: 20, klassen: e.klassen.map((k, i) => ({ ...k, durchgang: i === 0 ? 1 : null })) };
+    const p = platzAnfrage(e, "gleich");
+    expect(p).toEqual({ scheiben: 20, schuetzenJeScheibe: 4, durchgaenge: 2, klassen: [
+      { schluessel: "0", gewicht: 1, startgruppe: 1, plaetze: null }, { schluessel: "1", gewicht: 1, startgruppe: null, plaetze: null }] });
+    e = plaetzeSetzen(e, { "0": 80, "1": 80 });
+    const a = anfrage(e);
+    expect(a.scheiben).toBe(20);
+    expect(a.plaetzeJeKlasse).toBe(true);
+    expect(a.mindestzahlKlasse).toBe(3);
+    expect(a.klassen.map((k) => k.plaetze)).toEqual([80, 80]);
+    expect(anfrage({ ...e, plaetzeJeKlasse: false }).klassen.map((k) => k.plaetze)).toEqual([null, null]);
+  });
+
+  it("übernimmt Scheiben, Plätze und Meldungen aus der Vorlage, alte Vorlagen mit Vorschlag (11 L1)", () => {
+    const basis = { regelwerk: "DSB", runde: "HALLE", typ: "HALLE", name: "X", datum: "2027-01-16", durchgaenge: 1,
+      distanzen: 2, termine: [], meisterschaft: true, finale: false, rekorde: false, mannschaften: false, rekordebenen: [], hinweise: [] };
+    const neu = { ...basis, plaetze: { scheiben: 20, schuetzenJeScheibe: 3, plaetzeJeKlasse: false, mindestzahlKlasse: null },
+      klassen: [{ bogenklasse: "RECURVE", altersgruppe: "HERREN", geschlecht: "MAENNLICH", finalgroesse: 0, durchgang: null, plaetze: 12, meldungen: 9 }],
+    } as unknown as Vorbelegung;
+    let e = vorbelegungUebernehmen(neuerEntwurf(HEUTE), neu);
+    expect([e.scheiben, e.schuetzenJeScheibe, e.plaetzeJeKlasse, e.mindestzahl]).toEqual([20, 3, false, null]);
+    e = klassenSetzen(e, "x", [RECURVE_HERREN], 32);
+    expect([e.klassen[0].plaetze, e.klassen[0].meldungen]).toEqual([12, 9]);
+    expect(meldungenBekannt(e)).toBe(true);
+    const alt = { ...basis, klassen: [{ bogenklasse: "RECURVE", altersgruppe: "HERREN", geschlecht: "MAENNLICH", finalgroesse: 0, durchgang: null }] } as unknown as Vorbelegung;
+    e = vorbelegungUebernehmen(neuerEntwurf(HEUTE), alt);
+    expect([e.scheiben, e.schuetzenJeScheibe, e.plaetzeJeKlasse, e.mindestzahl]).toEqual([null, 4, true, 3]);
+    e = klassenSetzen(e, "x", [RECURVE_HERREN], 32);
+    expect([e.klassen[0].plaetze, e.klassen[0].meldungen]).toEqual([null, null]);
+    expect(meldungenBekannt(e)).toBe(false);
   });
 });

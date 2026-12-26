@@ -209,8 +209,10 @@ public class KiLesen {
             // Vorauswahl der Finalklassen je Klasse (11 L2)
             int finalgroesse = finale && !bogen.isBlank() && !alter.isBlank()
                     ? regeln.finalgroesseVorschlag(runde, new Klassenkennung(bogen, alter, g)) : 0;
+            // Plätze je Klasse, wenn die Ausschreibung sie nennt (11 L1 Punkt 9)
+            Integer plaetze = k.path("plaetze").isIntegralNumber() && k.path("plaetze").asInt() > 0 ? k.path("plaetze").asInt() : null;
             klassen.add(new Turniervorlage.KlasseVorlage(bogen, alter,
-                    g, finalgroesse, null, startgeld, null, null, null, null));
+                    g, finalgroesse, null, startgeld, null, null, null, null, plaetze, null));
         }
         if (klassen.isEmpty()) hinweise.add("In der Ausschreibung stehen keine Klassen, bitte in Schritt 6 wählen.");
 
@@ -221,9 +223,17 @@ public class KiLesen {
                 runde.schluessel(), a.path("ort").asText(null), a.path("veranstalter").asText(null),
                 runde.standardDistanzen(), gruppen, meisterschaft, finale, false, a.path("mannschaften").asBoolean(false),
                 meisterschaft ? ebene : null, false, null, null, false, null, null, null, null, null, null, null, null,
-                null, klassen, List.of(), null);
+                null, klassen, List.of(), null, platzplanung(a, klassen));
         return vorlagen.vorbelegung(v, "ki:ausschreibung", d.name() == null ? "Ausschreibung" : d.name(), null, datum,
                 false, hinweise);
+    }
+
+    /** Scheiben und Plätze, wenn die Ausschreibung sie nennt (11 L1 Punkt 9), sonst null. */
+    private static Turniervorlage.Platzplanung platzplanung(JsonNode a, List<Turniervorlage.KlasseVorlage> klassen) {
+        Integer scheiben = a.path("scheiben").isIntegralNumber() && a.path("scheiben").asInt() > 0 ? a.path("scheiben").asInt() : null;
+        boolean jeKlasse = klassen.stream().anyMatch(k -> k.plaetze() != null);
+        if (scheiben == null && !jeKlasse) return null;
+        return new Turniervorlage.Platzplanung(scheiben, null, scheiben != null && jeKlasse, null);
     }
 
     /** Liste aller Regelwerke mit Runden, Bögen und Altersgruppen, damit die KI Schlüssel statt Texte liefert. */
@@ -235,6 +245,8 @@ public class KiLesen {
                 (Geschlecht WEIBLICH oder MAENNLICH, gemischte Klassen GEMISCHT). Startgruppen sind die Starts mit
                 eigenem Datum und eigener Uhrzeit (Einlass oder Beginn des Schießens). datum ist der erste Turniertag.
                 Uhrzeiten als HH:MM. startgeld ist das Startgeld für Erwachsene in Euro.
+                scheiben ist die Zahl der Scheiben oder Ziele, plaetze die Zahl der Startplätze einer Klasse, nur wenn
+                sie in der Ausschreibung stehen.
 
                 """);
         for (Regelwerk r : Regelwerk.values()) {
@@ -273,6 +285,8 @@ public class KiLesen {
         ((ArrayNode) s.get("required")).add("mannschaften");
         p.putObject("startgeld").putArray("type").add("number").add("null");
         ((ArrayNode) s.get("required")).add("startgeld");
+        // Freiwillig, damit ältere Antworten gültig bleiben (11 L1 Punkt 9)
+        p.putObject("scheiben").putArray("type").add("integer").add("null");
 
         ObjectNode gruppe = objekt();
         feld(gruppe, "datum", "string", "Tag als JJJJ-MM-TT");
@@ -288,6 +302,7 @@ public class KiLesen {
         kp.putObject("altersgruppe").put("type", "string");
         ArrayNode ge = kp.putObject("geschlecht").put("type", "string").putArray("enum");
         Arrays.stream(Geschlecht.values()).forEach(g -> ge.add(g.name()));
+        kp.putObject("plaetze").putArray("type").add("integer").add("null");
         ((ArrayNode) klasse.get("required")).add("bogenklasse").add("altersgruppe").add("geschlecht");
         ObjectNode klassen = p.putObject("klassen");
         klassen.put("type", "array");

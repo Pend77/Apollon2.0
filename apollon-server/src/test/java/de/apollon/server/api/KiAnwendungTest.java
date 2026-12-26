@@ -223,14 +223,20 @@ class KiAnwendungTest {
         ki.antwort = """
                 {"name":"Vereinsturnier","datum":"2027-06-12","ort":null,"veranstalter":null,"regelwerk":"DSB","runde":"FREILUFT",
                  "meisterschaft":false,"ebene":null,"finale":true,"mannschaften":false,"startgeld":null,"startgruppen":[],
-                 "klassen":[{"bogenklasse":"RECURVE","altersgruppe":"HERREN","geschlecht":"WEIBLICH"},
+                 "scheiben":18,
+                 "klassen":[{"bogenklasse":"RECURVE","altersgruppe":"HERREN","geschlecht":"WEIBLICH","plaetze":24},
                             {"bogenklasse":"RECURVE","altersgruppe":"SCHUELER_A","geschlecht":"MAENNLICH"}]}""";
         mvc.perform(multipart("/api/ki/ausschreibung").file(new MockMultipartFile("datei", "ausschreibung.pdf", null, PDF))
                         .param("zustimmung", "true").param("anbieter", "ANTHROPIC"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.finale").value(true))
                 .andExpect(jsonPath("$.klassen[0].finalgroesse").value(8))
-                .andExpect(jsonPath("$.klassen[1].finalgroesse").value(0));
+                .andExpect(jsonPath("$.klassen[1].finalgroesse").value(0))
+                // 11 L1 Punkt 9: Scheiben und Plätze, wenn die Ausschreibung sie nennt
+                .andExpect(jsonPath("$.plaetze.scheiben").value(18))
+                .andExpect(jsonPath("$.plaetze.plaetzeJeKlasse").value(true))
+                .andExpect(jsonPath("$.klassen[0].plaetze").value(24))
+                .andExpect(jsonPath("$.klassen[1].plaetze").isEmpty());
     }
 
     /** Ohne Netz kommt ein verständlicher Fehler, es geht von Hand weiter. */

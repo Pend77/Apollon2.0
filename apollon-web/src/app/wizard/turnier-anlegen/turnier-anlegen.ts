@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, s
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
-  Ebene, EbeneWahl, fehlertext, RegelVorschlag, Regelwerk, RegelwerkWahl, RekordWahl, SportjahrVorschlag, TurnierApi, TypVorschlag,
+  Ebene, EbeneWahl, fehlertext, RegelVorschlag, Regelwerk, RegelwerkWahl, RekordWahl, SportjahrVorschlag, TurnierApi, TypVorschlag, PlatzAntwort,
 } from '../../api/turnier-api';
 import { Info } from '../shared/info';
 import { RekordApi, RekordAuswahl } from '../../api/rekord-api';
@@ -24,6 +24,9 @@ import {
   finalVorauswahl,
   klassenSetzen,
   KlassenWahl,
+  meldungenBekannt,
+  platzAnfrage,
+  plaetzeSetzen,
   namensvorschlag,
   naechsterSchritt,
   neuerEntwurf,
@@ -77,6 +80,17 @@ export class TurnierAnlegen implements OnInit {
   /** Hinweise zu Bogenklassen, die die Runde nicht anbietet (Schritt 5). */
   protected readonly klassenHinweise = signal<string[]>([]);
   protected readonly finalgroessen = signal<number[]>([4, 8, 16, 32]);
+  /** Plätze aus Scheiben und Startgruppen und Stand der Verteilung, vom Server gerechnet (11 L1). */
+  protected readonly platz = signal<PlatzAntwort | null>(null);
+  private platzAnfrageNummer = 0;
+  /** Was die Platzrechnung braucht. Ändert es sich, rechnet der Server neu. */
+  private readonly platzSchluessel = computed(() => {
+    const e = this.e();
+    return e.schritt === 3 || e.schritt === 5 ? JSON.stringify(platzAnfrage(e)) : '';
+  });
+  protected readonly meldungenBekannt = computed(() => meldungenBekannt(this.e()));
+  /** „Scheiben“ oder bei Feld und 3D „Ziele“, das Wort kommt vom Server (11 L1 Punkt 3). */
+  protected readonly scheibenwort = computed(() => this.typ()?.scheibenwort ?? 'Scheiben');
   /** Übliche Finalgröße der Runde, für „Alle Klassen mit Finale“ (11 L2). */
   private readonly finalgroesseRunde = signal(32);
   /** Gewählte Klassen mit Finale, für den Überblick in Schritt 5 (11 L2 Punkt 9). */
@@ -126,6 +140,10 @@ export class TurnierAnlegen implements OnInit {
 
   constructor() {
     effect(() => entwurfMerken(this.e()));
+    effect(() => {
+      const schluessel = this.platzSchluessel();
+      if (schluessel) void this.platzRechnen();
+    });
     // Vorschlag neu holen, wenn sich Datum, Meisterschaft oder Ebene ändern
     effect(() => {
       const [datum, ebene, regelwerk, runde] = this.sportjahrFrage().split('|');
@@ -331,6 +349,48 @@ export class TurnierAnlegen implements OnInit {
     this.fehler.set([]);
   }
 
+  /** Fragt den Server nach Plätzen und Stand. Nur die letzte Antwort zählt. */
+  private async platzRechnen(): Promise<void> {
+    const e = this.e();
+    if (!e.scheiben) {
+      this.platz.set(null);
+      return;
+    }
+    const nummer = ++this.platzAnfrageNummer;
+    try {
+      const antwort = await firstValueFrom(this.api.plaetze(platzAnfrage(e)));
+      if (nummer === this.platzAnfrageNummer) this.platz.set(antwort);
+    } catch {
+      if (nummer === this.platzAnfrageNummer) this.platz.set(null);
+    }
+  }
+
+  /** Plätze nach den Meldungen der Vorlage oder gleichmäßig verteilen (11 L1, 04 Nr. 62). */
+  protected async plaetzeVerteilen(art: 'meldungen' | 'gleich'): Promise<void> {
+    try {
+      const antwort = await firstValueFrom(this.api.plaetze(platzAnfrage(this.e(), art)));
+      this.e.update((x) => plaetzeSetzen(x, antwort.vorschlag));
+    } catch {
+      this.fehler.set(['Die Plätze ließen sich nicht verteilen. Bitte je Klasse eintragen.']);
+    }
+  }
+
+  protected scheibenAendern(ev: Event): void {
+    const n = Math.floor(Number(this.text(ev)));
+    this.setze('scheiben', this.text(ev).trim() && n > 0 ? n : null);
+  }
+
+  protected mindestzahlAendern(ev: Event): void {
+    const n = Math.floor(Number(this.text(ev)));
+    this.setze('mindestzahl', this.text(ev).trim() && n > 0 ? n : null);
+  }
+
+  protected plaetzeAendern(index: number, ev: Event): void {
+    const t = this.text(ev).trim();
+    const n = Math.floor(Number(t));
+    this.klasseAendern(index, { plaetze: t && n >= 0 ? n : null });
+  }
+
   protected durchgaengeAendern(ev: Event): void {
     this.e.update((e) => durchgaengeSetzen(e, Number(this.text(ev))));
   }
@@ -459,6 +519,11 @@ export class TurnierAnlegen implements OnInit {
         this.finalgroesseRunde.set(auswahl.finalgroesseVorschlag);
         this.klassenHinweise.set(auswahl.hinweise ?? []);
         this.e.update((x) => klassenSetzen(x, klassenSchluessel(x), auswahl.klassen, auswahl.finalgroesseVorschlag));
+        // Plätze nach den Meldungen des Vorjahres, wenn die Vorlage keine eigenen hat (04 Nr. 62)
+        const x = this.e();
+        if (x.scheiben && x.plaetzeJeKlasse && meldungenBekannt(x) && !x.klassen.some((k) => k.plaetze != null)) {
+          await this.plaetzeVerteilen('meldungen');
+        }
       }
       if (e.schritt >= 6 && e.mannschaften) {
         const regeln = await firstValueFrom(this.api.mannschaftsregeln(e.meisterschaft, e.regelwerk, e.runde));

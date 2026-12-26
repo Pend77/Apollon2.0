@@ -1,4 +1,4 @@
-import { AnlageAnfrage, Ebene, KlassenVorschlag, Regelwerk, RekordWahl, Schiessleitung, Turniertyp, TypVorschlag } from '../../api/turnier-api';
+import { AnlageAnfrage, Ebene, KlassenVorschlag, Regelwerk, RekordWahl, Schiessleitung, Turniertyp, TypVorschlag, PlatzAnfrage } from '../../api/turnier-api';
 import { VorgabeKlasse, Vorbelegung } from '../../api/vorlage-api';
 
 /**
@@ -12,6 +12,10 @@ export interface KlassenWahl {
   finalgroesse: number;
   /** In welchem Durchgang die Klasse schießt. null = frei, jeder Schütze wird einzeln zugeordnet. */
   durchgang: number | null;
+  /** Plätze der Klasse (11 L1), null = noch nicht eingetragen. */
+  plaetze?: number | null;
+  /** Meldungen im Turnier der Vorlage, Anteil für den Vorschlag (04 Nr. 62). */
+  meldungen?: number | null;
 }
 
 /** Tag und Uhrzeit eines Durchgangs. Meisterschaften laufen oft über mehrere Tage. */
@@ -69,6 +73,14 @@ export interface Entwurf {
   vorjahr?: number | null;
   /** Klassen der Vorlage. Werden angewendet, sobald die Klassen vom Server geladen sind. */
   klassenVorgabe?: VorgabeKlasse[] | null;
+  /** Scheiben für das ganze Turnier, null = keine Angabe (11 L1, 04 Nr. 61). */
+  scheiben?: number | null;
+  /** Schützen je Scheibe, Vorschlag 4. */
+  schuetzenJeScheibe?: number;
+  /** Plätze auf die Klassen verteilen, auch bei Vereinsturnieren vorgewählt (04 Nr. 63). */
+  plaetzeJeKlasse?: boolean;
+  /** So viele Schützen braucht eine Klasse, Vorschlag 3 (04 Nr. 63). null = keine Prüfung. */
+  mindestzahl?: number | null;
   /** Hatte die Vorlage ein Finale? Nur dann gilt ihre Finalgröße 0 als „kein Finale“ (11 L2 Punkt 6). */
   vorgabeMitFinale?: boolean | null;
 }
@@ -139,7 +151,40 @@ export function neuerEntwurf(heute: Date = new Date()): Entwurf {
     bankverbindung: '',
     startkarte: '',
     meisterschaftUebernommen: false,
+    scheiben: null,
+    schuetzenJeScheibe: SCHUETZEN_JE_SCHEIBE,
+    plaetzeJeKlasse: true,
+    mindestzahl: MINDESTZAHL,
   };
+}
+
+/** Vorschläge aus 04 Nr. 63 und 11 L1, die Rechnung macht der Server. */
+export const SCHUETZEN_JE_SCHEIBE = 4;
+export const MINDESTZAHL = 3;
+
+/** Anfrage für die Platzrechnung. Schlüssel ist die Stelle der Klasse in der Liste. */
+export function platzAnfrage(e: Entwurf, gewichte: 'meldungen' | 'gleich' | null = null): PlatzAnfrage {
+  return {
+    scheiben: e.scheiben ?? null,
+    schuetzenJeScheibe: e.schuetzenJeScheibe ?? SCHUETZEN_JE_SCHEIBE,
+    durchgaenge: e.durchgaenge,
+    klassen: e.klassen.map((k, i) => ({ k, i })).filter((x) => x.k.gewaehlt).map(({ k, i }) => ({
+      schluessel: String(i),
+      gewicht: gewichte === 'gleich' ? 1 : gewichte === 'meldungen' ? (k.meldungen ?? 0) : null,
+      startgruppe: e.durchgaenge > 1 ? k.durchgang : null,
+      plaetze: k.plaetze ?? null,
+    })),
+  };
+}
+
+/** Übernimmt einen Vorschlag des Servers, Schlüssel ist die Stelle der Klasse. */
+export function plaetzeSetzen(e: Entwurf, vorschlag: Record<string, number>): Entwurf {
+  return { ...e, klassen: e.klassen.map((k, i) => (String(i) in vorschlag ? { ...k, plaetze: vorschlag[String(i)] } : k)) };
+}
+
+/** Gibt es Meldungen aus der Vorlage, nach denen sich die Plätze verteilen lassen (04 Nr. 62)? */
+export function meldungenBekannt(e: Entwurf): boolean {
+  return e.klassen.some((k) => k.gewaehlt && (k.meldungen ?? 0) > 0);
 }
 
 /** Schritt 6 nur mit Mannschaften, Schritt 7 nur bei Meisterschaften. */
@@ -207,11 +252,11 @@ export function klassenSetzen(e: Entwurf, schluessel: string, vorschlaege: Klass
       // Aus einer Vorlage: nur ihre Klassen gewählt, mit ihrer Finalgröße und Startgruppe (07 G1)
       const vg = e.klassenVorgabe?.find((k) => k.bogenklasse === (v.bogenklasse ?? v.bogenart)
         && k.altersgruppe === (v.altersgruppe ?? v.altersklasse) && k.geschlecht === v.geschlecht);
-      if (!e.klassenVorgabe) return { vorschlag: v, gewaehlt: true, finalgroesse: vorauswahl, durchgang: null };
+      if (!e.klassenVorgabe) return { vorschlag: v, gewaehlt: true, finalgroesse: vorauswahl, durchgang: null, plaetze: null, meldungen: null };
       // Hatte die Vorlage ein Finale, gilt ihre Größe auch als 0. Sonst gilt die Vorauswahl (11 L2 Punkt 6).
       const ausVorlage = !!vg && (!!e.vorgabeMitFinale || vg.finalgroesse > 0);
       return { vorschlag: v, gewaehlt: !!vg, finalgroesse: ausVorlage ? vg.finalgroesse : vorauswahl,
-        durchgang: vg?.durchgang ?? null };
+        durchgang: vg?.durchgang ?? null, plaetze: vg?.plaetze ?? null, meldungen: vg?.meldungen ?? null };
     }),
     klassenVorgabe: null,
     vorgabeMitFinale: null,
@@ -283,7 +328,12 @@ export function anfrage(e: Entwurf): AnlageAnfrage {
         geschlecht: k.vorschlag.geschlecht,
         finalgroesse: e.finale ? k.finalgroesse : 0,
         durchgang: e.durchgaenge > 1 ? k.durchgang : null,
+        plaetze: e.scheiben && e.plaetzeJeKlasse ? (k.plaetze ?? null) : null,
       })),
+    scheiben: e.scheiben ?? null,
+    schuetzenJeScheibe: e.schuetzenJeScheibe ?? SCHUETZEN_JE_SCHEIBE,
+    plaetzeJeKlasse: !!e.scheiben && !!e.plaetzeJeKlasse,
+    mindestzahlKlasse: e.mindestzahl ?? null,
     mannschaftsregel: e.mannschaften ? e.mannschaftsregel : null,
     vereinsmannschaften: e.mannschaften && e.vereinsmannschaften,
     meisterschaftsdaten: e.meisterschaft
@@ -368,6 +418,10 @@ export function vorbelegungUebernehmen(e: Entwurf, v: Vorbelegung): Entwurf {
     klassen: [],
     klassenVorgabe: v.klassen,
     vorgabeMitFinale: v.finale,
+    scheiben: v.plaetze?.scheiben ?? null,
+    schuetzenJeScheibe: v.plaetze?.schuetzenJeScheibe ?? SCHUETZEN_JE_SCHEIBE,
+    plaetzeJeKlasse: v.plaetze?.plaetzeJeKlasse ?? true,
+    mindestzahl: v.plaetze ? (v.plaetze.mindestzahlKlasse ?? null) : MINDESTZAHL,
     mannschaftsregel: v.mannschaftsregel,
     vereinsmannschaften: v.vereinsmannschaften,
     startgeld: v.startgeld,

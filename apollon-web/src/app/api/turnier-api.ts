@@ -34,6 +34,8 @@ export interface TypVorschlag {
   parcours?: boolean;
   /** „Wo steht die Schießleitung?“ (09 K6). Leer, wenn W1 nicht fragt (Feld, Wald, 3D). */
   schiessleitung?: SchiessleitungWahl[];
+  /** „Scheiben“ oder bei Feld und 3D „Ziele“ (11 L1). */
+  scheibenwort?: string;
 }
 
 /** LINKS bei Scheibe 1, RECHTS bei der letzten Scheibe, KEINE nur in der Halle (04 Nr. 60). */
@@ -95,6 +97,34 @@ export interface KlassenAngabe {
   geschlecht: string;
   finalgroesse: number;
   durchgang: number | null;
+  /** Plätze der Klasse (11 L1), nur wenn die Plätze auf die Klassen verteilt werden. */
+  plaetze?: number | null;
+}
+
+/** Eine Klasse für die Platzrechnung (11 L1). schluessel ist frei gewählt und kommt zurück. */
+export interface PlatzKlasse {
+  schluessel: string;
+  gewicht: number | null;
+  startgruppe: number | null;
+  plaetze: number | null;
+}
+
+export interface PlatzAnfrage {
+  scheiben: number | null;
+  schuetzenJeScheibe: number;
+  durchgaenge: number;
+  klassen: PlatzKlasse[];
+}
+
+export interface PlatzAntwort {
+  /** Plätze im Turnier, null ohne Scheiben */
+  gesamt: number | null;
+  jeStartgruppe: number[];
+  verteilt: number;
+  /** mehr verteilt als vorhanden, nur eine Warnung */
+  zuViel: boolean;
+  /** Plätze je Klasse nach Anteil, leer ohne Anteile */
+  vorschlag: Record<string, number>;
 }
 
 export interface AnlageAnfrage {
@@ -124,6 +154,11 @@ export interface AnlageAnfrage {
   /** Vorlage oder Turnier des Vorjahres, aus dem W1 gefüllt wurde (07 G1). Der Server übernimmt daraus, was W1 nicht fragt. */
   vorlage?: unknown;
   vorjahr?: number | null;
+  /** Scheiben für das ganze Turnier und Plätze je Klasse (11 L1, 04 Nr. 61 und 63). */
+  scheiben?: number | null;
+  schuetzenJeScheibe?: number;
+  plaetzeJeKlasse?: boolean;
+  mindestzahlKlasse?: number | null;
   klassen: KlassenAngabe[];
   mannschaftsregel: string | null;
   vereinsmannschaften: boolean;
@@ -236,6 +271,11 @@ export class TurnierApi {
 
   meisterschaftsvorschlag(): Observable<MeisterschaftsVorschlag> {
     return this.http.get<MeisterschaftsVorschlag>(`${WIZARD}/vorschlag/meisterschaft`);
+  }
+
+  /** Plätze aus Scheiben und Startgruppen und ihr Vorschlag je Klasse (11 L1). */
+  plaetze(a: PlatzAnfrage): Observable<PlatzAntwort> {
+    return this.http.post<PlatzAntwort>(`${WIZARD}/plaetze`, a);
   }
 
   anlegen(a: AnlageAnfrage): Observable<TurnierDaten> {

@@ -164,6 +164,27 @@
       @case (3) {
         <div class="formular">
           <label class="feld">
+            <span>Wie viele {{ scheibenwort() }} stehen zur Verfügung?
+              <app-info text="Die Zahl gilt für jede Startgruppe, weil dieselben Scheiben mehrfach benutzt werden. Daraus folgen die Plätze im Turnier. Leer lassen, wenn es noch nicht feststeht." />
+            </span>
+            <input type="number" min="1" [max]="typ()?.maxScheiben ?? 200" [value]="e().scheiben ?? ''"
+                   (input)="scheibenAendern($event)" placeholder="noch offen" />
+          </label>
+          <label class="feld">
+            <span>Wie viele Schützen schießen auf {{ scheibenwort() === 'Ziele' ? 'ein Ziel' : 'eine Scheibe' }}?</span>
+            <select (change)="setze('schuetzenJeScheibe', +text($event))">
+              @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+                <option [value]="n" [selected]="(e().schuetzenJeScheibe ?? 4) === n">{{ n }}</option>
+              }
+            </select>
+          </label>
+          @if (e().scheiben && platz()?.gesamt) {
+            <p class="hinweis">
+              Das sind <strong>{{ platz()!.gesamt }} Plätze</strong>
+              @if (e().durchgaenge > 1) { ({{ platz()!.jeStartgruppe.length }} Startgruppen mit je {{ platz()!.jeStartgruppe[0] }}) }.
+            </p>
+          }
+          <label class="feld">
             <span>Wie viele Startgruppen?
               <app-info text="In einer Startgruppe schießen die gemeldeten Schützen gleichzeitig. Bei vielen Teilnehmern oder Meisterschaften gibt es mehrere Startgruppen nacheinander, oft an verschiedenen Tagen." />
             </span>
@@ -200,7 +221,7 @@
               </div>
             }
           </fieldset>
-          <p class="hinweis">Je Startgruppe sind bis zu {{ typ()?.maxScheiben }} Scheiben möglich.</p>
+          <p class="hinweis">Je Startgruppe sind bis zu {{ typ()?.maxScheiben }} {{ scheibenwort() }} möglich.</p>
           @if (typ()?.schiessleitung?.length) {
             <div class="janein">
               <span>Wo steht die Schießleitung?
@@ -335,6 +356,37 @@
           Gewählt: <strong>{{ gewaehlteKlassen().length }}</strong> von {{ e().klassen.length }}.
         </p>
         @for (h of klassenHinweise(); track h) { <p class="hinweis">{{ h }}</p> }
+        @if (e().scheiben && platz()?.gesamt) {
+          <div class="hinweis plaetze">
+            <div class="janein">
+              <span>Sollen die {{ platz()!.gesamt }} Plätze auf die Klassen verteilt werden?
+                <app-info text="Dann steht je Klasse fest, wie viele Schützen starten können. Ist eine Klasse voll, warnt Station 2, gemeldet werden kann trotzdem." />
+              </span>
+              <div class="umschalter">
+                <button type="button" [class.an]="!e().plaetzeJeKlasse" (click)="setze('plaetzeJeKlasse', false)">Nein</button>
+                <button type="button" [class.an]="e().plaetzeJeKlasse" (click)="setze('plaetzeJeKlasse', true)">Ja</button>
+              </div>
+            </div>
+            @if (e().plaetzeJeKlasse) {
+              <p>
+                Verteilt <strong>{{ platz()!.verteilt }}</strong> von {{ platz()!.gesamt }} Plätzen.
+                @if (platz()!.zuViel) { <strong class="warnung">Das sind mehr Plätze, als es gibt.</strong> }
+              </p>
+              <p class="knopfreihe">
+                @if (meldungenBekannt()) {
+                  <button type="button" (click)="plaetzeVerteilen('meldungen')">Vorschlag nach dem Vorjahr wiederherstellen</button>
+                }
+                <button type="button" (click)="plaetzeVerteilen('gleich')">Gleichmäßig verteilen</button>
+              </p>
+            }
+          </div>
+        }
+        <label class="feld mindestzahl">
+          <span>Wie viele Schützen braucht eine Klasse mindestens?
+            <app-info text="Hat eine Klasse weniger Meldungen, wird sie nicht angeboten und ihre Schützen melden sich in die nächsthöhere Klasse. Leer lassen, wenn jede Klasse angeboten wird." />
+          </span>
+          <input type="number" min="1" max="20" [value]="e().mindestzahl ?? ''" (input)="mindestzahlAendern($event)" placeholder="keine Grenze" />
+        </label>
         @if (e().finale) {
           <div class="hinweis finalklassen">
             <p>
@@ -413,6 +465,13 @@
                         <option [value]="n + 1" [selected]="x.k.durchgang === n + 1">{{ n + 1 }}.</option>
                       }
                     </select>
+                  </label>
+                }
+                @if (e().scheiben && e().plaetzeJeKlasse && x.k.gewaehlt) {
+                  <label class="finalgroesse">
+                    <span>Plätze</span>
+                    <input type="number" min="0" class="plaetze-feld" [value]="x.k.plaetze ?? ''" (input)="plaetzeAendern(x.index, $event)"
+                           [attr.aria-label]="'Plätze ' + x.k.vorschlag.bezeichnung" />
                   </label>
                 }
                 @if (e().finale && x.k.gewaehlt) {
@@ -519,6 +578,9 @@
           <dt>Meisterschaft</dt>
           <dd>{{ e().meisterschaft ? (ebeneText() ?? 'ja') : 'nein' }}@if (e().meisterschaft && e().folgendesSportjahr && sportjahr(); as sj) {, Klassen von {{ sj.folgendes }}}</dd>
           @if (typ()?.finaleMoeglich) { <dt>Finale</dt><dd>{{ e().finale ? 'ja' : 'nein' }}</dd> }
+          @if (e().scheiben) {
+            <dt>{{ scheibenwort() }}</dt><dd>{{ e().scheiben }} mit je {{ e().schuetzenJeScheibe ?? 4 }} Schützen@if (platz()?.gesamt) {, {{ platz()!.gesamt }} Plätze}@if (e().plaetzeJeKlasse) {, je Klasse verteilt}</dd>
+          }
           <dt>Rekorde prüfen</dt><dd>{{ e().rekorde ? (rekordText() || 'ja') : 'nein' }}</dd>
           <dt>Länder</dt><dd>{{ e().international ? 'mit Flaggen' : 'nein' }}</dd>
           @if (typ()?.schiessleitung?.length) { <dt>Schießleitung</dt><dd>{{ schiessleitungText() }}</dd> }
@@ -538,7 +600,7 @@
               <summary>anzeigen</summary>
               <ul class="klassenliste">
                 @for (k of gewaehlteKlassen(); track k.vorschlag.bezeichnung) {
-                  <li>{{ k.vorschlag.bezeichnung }}@if (e().durchgaenge > 1 && k.durchgang) {, {{ k.durchgang }}. Startgruppe}@if (e().finale && k.finalgroesse) {, Finale mit {{ k.finalgroesse === 32 ? 'so vielen wie passen' : 'höchstens ' + k.finalgroesse }}}</li>
+                  <li>{{ k.vorschlag.bezeichnung }}@if (e().durchgaenge > 1 && k.durchgang) {, {{ k.durchgang }}. Startgruppe}@if (e().finale && k.finalgroesse) {, Finale mit {{ k.finalgroesse === 32 ? 'so vielen wie passen' : 'höchstens ' + k.finalgroesse }}}@if (e().scheiben && e().plaetzeJeKlasse && k.plaetze != null) {, {{ k.plaetze }} Plätze}</li>
                 }
               </ul>
             </details>

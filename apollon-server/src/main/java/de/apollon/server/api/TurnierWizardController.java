@@ -2,6 +2,7 @@ package de.apollon.server.api;
 
 import de.apollon.domain.finale.Finaltabelle;
 import de.apollon.domain.mannschaft.Mannschaftsregel;
+import de.apollon.domain.meldung.Platzverteilung;
 import de.apollon.domain.model.Ebene;
 import de.apollon.domain.model.Geschlecht;
 import de.apollon.domain.model.Turniertyp;
@@ -60,7 +61,7 @@ class TurnierWizardController {
                         int pfeileProDistanz, int maxScheiben, String zaehler1, String zaehler2,
                         boolean finaleMoeglich, int maxDurchgaenge, Regelwerk regelwerk, String runde,
                         String hinweis, String entfernungEinheit, boolean parcours,
-                        List<SchiessleitungWahl> schiessleitung) {
+                        List<SchiessleitungWahl> schiessleitung, String scheibenwort) {
     }
 
     /** „Wo steht die Schießleitung?“ (09 K6). Leer, wenn W1 nicht fragt (Feld, Wald, 3D). */
@@ -108,7 +109,7 @@ class TurnierWizardController {
 
     /** Eine gewählte Klasse über die Schlüssel des Katalogs. Ältere Aufrufer schicken bogenart und altersklasse. */
     record KlassenAngabe(String bogenklasse, String altersgruppe, String bogenart, String altersklasse,
-                         @NotNull Geschlecht geschlecht, Integer finalgroesse, Integer durchgang) {
+                         @NotNull Geschlecht geschlecht, Integer finalgroesse, Integer durchgang, Integer plaetze) {
         Klassenkennung kennung() {
             String b = bogenklasse != null ? bogenklasse : bogenart;
             String a = altersgruppe != null ? altersgruppe : altersklasse;
@@ -137,7 +138,8 @@ class TurnierWizardController {
                          Meisterschaftsdaten meisterschaftsdaten, Boolean folgendesSportjahr,
                          Ebene ebene, Boolean international, de.apollon.domain.planung.Schiessleitung schiessleitung,
                          List<de.apollon.server.rekord.RekordpruefungService.Angabe> rekordebenen,
-                         de.apollon.server.vorlage.Turniervorlage vorlage, Long vorjahr) {
+                         de.apollon.server.vorlage.Turniervorlage vorlage, Long vorjahr,
+                         Integer scheiben, Integer schuetzenJeScheibe, Boolean plaetzeJeKlasse, Integer mindestzahlKlasse) {
     }
 
     /** @param begruendung warum das folgende Sportjahr hier erlaubt ist, für Schritt 4 */
@@ -159,7 +161,8 @@ class TurnierWizardController {
         return regeln.runden().stream().map(r -> new TypVorschlag(r.grundform(), r.name(),
                 r.standardDistanzen(), r.maxDistanzen(), r.pfeileProDistanz(), r.maxScheiben(),
                 regeln.gleichstand(r).bezeichnung(1), regeln.gleichstand(r).bezeichnung(2), r.finaleMoeglich(),
-                Turniertyp.MAX_DURCHGAENGE, rw, r.schluessel(), r.hinweis(), r.einheit().kurz(), r.parcours(), schiessleitung(r))).toList();
+                Turniertyp.MAX_DURCHGAENGE, rw, r.schluessel(), r.hinweis(), r.einheit().kurz(), r.parcours(), schiessleitung(r),
+                Turnier.scheibenwort(r))).toList();
     }
 
     record EbeneWahl(Ebene wert, String text) {
@@ -224,6 +227,48 @@ class TurnierWizardController {
                 finale.map(de.apollon.domain.regelwerk.Finalregel::groessen).orElse(Finaltabelle.GROESSEN),
                 finale.map(de.apollon.domain.regelwerk.Finalregel::vorschlag).orElse(Finaltabelle.GROESSE_VORSCHLAG),
                 regeln.bogenklassen(r).stream().map(b -> regeln.hinweis(r, b.schluessel())).filter(java.util.Objects::nonNull).toList());
+    }
+
+    /**
+     * Eine Klasse für die Platzrechnung.
+     *
+     * @param schluessel  frei gewählte Kennung der Oberfläche, kommt in der Antwort zurück
+     * @param gewicht     Anteil für den Vorschlag, z. B. Meldungen des Vorjahres
+     * @param startgruppe feste Startgruppe oder null
+     * @param plaetze     eingetragene Plätze, für den Stand
+     */
+    record PlatzKlasse(String schluessel, Integer gewicht, Integer startgruppe, Integer plaetze) {
+    }
+
+    record PlatzAnfrage(Integer scheiben, Integer schuetzenJeScheibe, Integer durchgaenge, List<PlatzKlasse> klassen) {
+    }
+
+    /**
+     * @param gesamt    Plätze im Turnier, null ohne Scheiben
+     * @param verteilt  Summe der eingetragenen Plätze
+     * @param zuViel    mehr verteilt als vorhanden, nur eine Warnung
+     * @param vorschlag Plätze je Klasse nach Gewicht, leer wenn kein Gewicht da ist
+     */
+    record PlatzAntwort(Integer gesamt, List<Integer> jeStartgruppe, int verteilt, boolean zuViel,
+                        Map<String, Integer> vorschlag) {
+    }
+
+    /** Schritt 3 und 5: Plätze aus Scheiben und Startgruppen und ihr Vorschlag je Klasse (11 L1). */
+    @PostMapping("/plaetze")
+    PlatzAntwort plaetze(@RequestBody PlatzAnfrage a) {
+        List<PlatzKlasse> klassen = a.klassen() == null ? List.of() : a.klassen();
+        List<Integer> je = a.scheiben() == null ? List.of() : Platzverteilung.plaetzeJeStartgruppe(a.scheiben(),
+                a.durchgaenge() == null ? 1 : a.durchgaenge(),
+                a.schuetzenJeScheibe() == null ? Platzverteilung.SCHUETZEN_JE_SCHEIBE : a.schuetzenJeScheibe());
+        Integer gesamt = je.isEmpty() ? null : Platzverteilung.summe(je);
+        Map<String, Integer> eingetragen = new java.util.LinkedHashMap<>();
+        klassen.forEach(k -> eingetragen.put(k.schluessel(), k.plaetze()));
+        var stand = Platzverteilung.stand(gesamt == null ? 0 : gesamt, eingetragen);
+        Map<String, Integer> vorschlag = gesamt == null ? Map.of() : Platzverteilung.vorschlag(klassen.stream()
+                .map(k -> new Platzverteilung.Klasse<>(k.schluessel(), k.gewicht() == null ? 0 : Math.max(0, k.gewicht()),
+                        k.startgruppe())).toList(), je);
+        if (vorschlag.values().stream().allMatch(v -> v == 0)) vorschlag = Map.of();
+        return new PlatzAntwort(gesamt, je, stand.verteilt(), gesamt != null && stand.zuViel(), vorschlag);
     }
 
     /** Schritt 6: die wählbaren Mannschaftsregeln, vorgeschlagen ist die des Regelwerks. */
@@ -296,6 +341,12 @@ class TurnierWizardController {
                 }
                 t.klasseHinzufuegen(k, ka.finalgroesse() == null ? t.finalVorschlag(k.kennung()) : ka.finalgroesse(), ka.durchgang());
             }
+        }
+        // 11 L1: Scheiben für das ganze Turnier und Plätze je Klasse
+        t.setPlatzplanung(a.scheiben(), a.schuetzenJeScheibe() == null ? Platzverteilung.SCHUETZEN_JE_SCHEIBE : a.schuetzenJeScheibe(),
+                Boolean.TRUE.equals(a.plaetzeJeKlasse()), a.mindestzahlKlasse());
+        if (t.isPlaetzeJeKlasse() && a.klassen() != null) {
+            for (KlassenAngabe ka : a.klassen()) t.klasse(ka.kennung()).ifPresent(k -> k.setPlaetze(ka.plaetze()));
         }
 
         t.setMannschaftsbildung(a.mannschaftsregel(), a.vereinsmannschaften());

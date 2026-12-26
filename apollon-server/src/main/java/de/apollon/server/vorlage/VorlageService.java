@@ -27,6 +27,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -59,8 +60,12 @@ public class VorlageService {
     public record Termin(LocalDate datum, LocalTime uhrzeit) {
     }
 
+    /**
+     * @param plaetze   Plätze der Klasse aus der Vorlage (11 L1)
+     * @param meldungen Meldungen im Turnier der Vorlage, Anteil für den Vorschlag der Plätze (04 Nr. 62)
+     */
     public record KlasseWahl(String bogenklasse, String altersgruppe, de.apollon.domain.model.Geschlecht geschlecht,
-                             int finalgroesse, Integer durchgang) {
+                             int finalgroesse, Integer durchgang, Integer plaetze, Integer meldungen) {
     }
 
     /**
@@ -79,7 +84,8 @@ public class VorlageService {
                               String bankverbindung, String startkarte,
                               List<RekordpruefungService.Angabe> rekordebenen, List<String> hinweise,
                               Turniervorlage vorlage, Long vorjahr,
-                              de.apollon.domain.planung.Schiessleitung schiessleitung) {
+                              de.apollon.domain.planung.Schiessleitung schiessleitung,
+                              Turniervorlage.Platzplanung plaetze) {
     }
 
     private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.yyyy");
@@ -136,16 +142,22 @@ public class VorlageService {
                 .map(d -> new Turniervorlage.Startgruppe(Vorjahr.tagVersatz(d.getDatum(), t.getDatum()),
                         d.getStartzeit() == null ? null : d.getStartzeit().toLocalTime()))
                 .toList();
+        Map<Long, Integer> meldungen = new java.util.HashMap<>();
+        jdbc.query("SELECT klasse_id, COUNT(*) FROM teilnehmer WHERE klasse_id IN (SELECT id FROM klasse WHERE turnier_id = ?) "
+                + "GROUP BY klasse_id", rs -> { meldungen.put(rs.getLong(1), rs.getInt(2)); }, turnierId);
         List<Turniervorlage.KlasseVorlage> klassen = t.getKlassen().stream().map(k -> new Turniervorlage.KlasseVorlage(
                 k.getBogenklasse(), k.getAltersgruppe(), k.getGeschlecht(), k.getFinalEinzel(), k.getDurchgang(),
-                k.getStartgeld(), k.getQualiRinge(), k.getQualiAnzahl(), k.getLimitScheiben(), k.getZulassungRinge())).toList();
+                k.getStartgeld(), k.getQualiRinge(), k.getQualiAnzahl(), k.getLimitScheiben(), k.getZulassungRinge(),
+                k.getPlaetze(), meldungen.getOrDefault(k.getId(), 0))).toList();
         return new Turniervorlage(Turniervorlage.ART, Turniervorlage.FORMAT, name, t.getName(), t.getDatum(),
                 t.getRegelwerk(), t.runde().schluessel(), t.getOrt(), t.getVeranstalter(), t.getDistanzen(), gruppen,
                 t.isMeisterschaft(), t.isFinale(), t.isRekorde(), t.isMannschaften(), t.getEbene(), t.isInternational(),
                 t.getAushangfrist(), t.getMannschaftsregel(), t.isVereinsmannschaften(), t.getEroeffnungMindestens(),
                 t.getEroeffnungMindestensJugend(), t.getLimitScheiben(), t.getLimitJeScheibe(), t.getEinladungText(),
                 t.getBankverbindung(), t.getStartkartenText(), t.getMonitorTempo(), t.isMonitorNaechste(), klassen,
-                rekordpruefung.angaben(t.getId()), t.getSchiessleitung());
+                rekordpruefung.angaben(t.getId()), t.getSchiessleitung(),
+                new Turniervorlage.Platzplanung(t.getScheiben(), t.getSchuetzenJeScheibe(), t.isPlaetzeJeKlasse(),
+                        t.getMindestzahlKlasse()));
     }
 
     // ------------------------------------------------------------------ Speichern, Datei, Löschen
@@ -271,7 +283,8 @@ public class VorlageService {
             }
             Integer gruppe = k.startgruppe() != null && k.startgruppe() >= 1 && k.startgruppe() <= gruppen.size()
                     ? k.startgruppe() : null;
-            klassen.add(new KlasseWahl(k.bogenklasse(), k.altersgruppe(), k.geschlecht(), k.finalgroesse(), gruppe));
+            klassen.add(new KlasseWahl(k.bogenklasse(), k.altersgruppe(), k.geschlecht(), k.finalgroesse(), gruppe,
+                    k.plaetze(), k.meldungen()));
         }
         Turniervorlage.KlasseVorlage erste = v.klassen() == null || v.klassen().isEmpty() ? null : v.klassen().get(0);
         boolean finale = v.finale() && runde.finaleMoeglich();
@@ -282,7 +295,16 @@ public class VorlageService {
                 erste == null ? null : erste.qualiRinge(), erste == null ? null : erste.qualiAnzahl(), v.einladung(),
                 v.bankverbindung(), v.startkarte(), v.rekordebenen() == null ? List.of() : v.rekordebenen(), hinweise,
                 mitVorlage ? v : null, turnierId,
-                v.schiessleitung() == null ? null : de.apollon.domain.planung.Schiessleitung.fuer(runde, v.schiessleitung()));
+                v.schiessleitung() == null ? null : de.apollon.domain.planung.Schiessleitung.fuer(runde, v.schiessleitung()),
+                platzplanung(v.plaetze(), runde, hinweise));
+    }
+
+    /** Scheiben und Plätze der Vorlage, höchstens so viele Scheiben, wie die Runde erlaubt (11 L1). */
+    private static Turniervorlage.Platzplanung platzplanung(Turniervorlage.Platzplanung p, Runde runde, List<String> hinweise) {
+        if (p == null || p.scheiben() == null) return p;
+        if (p.scheiben() <= runde.maxScheiben()) return p;
+        hinweise.add(Turnier.scheibenwort(runde) + " auf " + runde.maxScheiben() + " gesetzt.");
+        return new Turniervorlage.Platzplanung(runde.maxScheiben(), p.schuetzenJeScheibe(), p.plaetzeJeKlasse(), p.mindestzahlKlasse());
     }
 
     /** Prüft Regelwerk und Runde einer Vorlage. Fehlt etwas Wichtiges, gibt es eine Meldung. */
