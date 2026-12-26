@@ -14,12 +14,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Anbindung der KI über die Messages API (07 Aufgabe I1). Gegen {@link FakeApi} auf localhost, nie gegen das Internet. */
-class ClaudeKiDienstTest {
+class HttpKiDienstTest {
 
     private final ObjectMapper json = new ObjectMapper();
     private FakeApi api;
     private Einstellungen einstellungen;
-    private ClaudeKiDienst ki;
+    private HttpKiDienst ki;
 
     /** Einstellungen ohne Datenbank. */
     static final class Einstellungen extends KiEinstellungen {
@@ -48,7 +48,7 @@ class ClaudeKiDienstTest {
     void starten() throws Exception {
         api = new FakeApi();
         einstellungen = new Einstellungen(new KiEinstellungen.Einstellung(FakeApi.SCHLUESSEL, "claude-opus-5-5", null));
-        ki = new ClaudeKiDienst(einstellungen, json, api.adresse(), Duration.ofSeconds(5));
+        ki = new HttpKiDienst(einstellungen, json, api.adresse(), Duration.ofSeconds(5));
     }
 
     @AfterEach
@@ -76,8 +76,8 @@ class ClaudeKiDienstTest {
         assertThat(dok.path("source").path("media_type").asText()).isEqualTo("application/pdf");
         assertThat(Base64.getDecoder().decode(dok.path("source").path("data").asText())).isEqualTo(pdf);
         assertThat(api.letzteHeader.get("x-api-key")).isEqualTo(FakeApi.SCHLUESSEL);
-        assertThat(api.letzteHeader.get("anthropic-version")).isEqualTo(ClaudeKiDienst.API_VERSION);
-        assertThat(api.letzteHeader.get("anthropic-beta")).isEqualTo(ClaudeKiDienst.BETA_AUSWEICHEN);
+        assertThat(api.letzteHeader.get("anthropic-version")).isEqualTo(AnthropicAnbieter.API_VERSION);
+        assertThat(api.letzteHeader.get("anthropic-beta")).isEqualTo(AnthropicAnbieter.BETA_AUSWEICHEN);
         assertThat(api.letzteAnfrage).doesNotContain(FakeApi.SCHLUESSEL);
     }
 
@@ -136,7 +136,7 @@ class ClaudeKiDienstTest {
         assertThatThrownBy(() -> ki.lies(Dokument.text("x", null), ziel())).hasMessageContaining("überlastet");
         assertThat(api.anfragen).isEqualTo(2);
 
-        ClaudeKiDienst ohneNetz = new ClaudeKiDienst(einstellungen, json, "http://127.0.0.1:1", Duration.ofSeconds(2));
+        HttpKiDienst ohneNetz = new HttpKiDienst(einstellungen, json, "http://127.0.0.1:1", Duration.ofSeconds(2));
         assertThatThrownBy(() -> ohneNetz.lies(Dokument.text("x", null), ziel())).hasMessage(KiFehler.KEIN_NETZ);
         assertThat(ohneNetz.status().erreichbar()).isFalse();
         assertThat(ohneNetz.status().hinweis()).isEqualTo(KiFehler.KEIN_NETZ);

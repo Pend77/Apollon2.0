@@ -42,11 +42,11 @@ class KiVerbindungTest {
 
     private final ObjectMapper json = new ObjectMapper();
     private FakeApi api;
-    private ClaudeKiDienstTest.Einstellungen einstellungen;
-    private ClaudeKiDienst ki;
+    private HttpKiDienstTest.Einstellungen einstellungen;
+    private HttpKiDienst ki;
 
     private Zielschema ziel() {
-        return new Zielschema("Lies die Limitzahlen.", KiTabelle.schema(json, ClaudeKiDienst.TEST_FELDER));
+        return new Zielschema("Lies die Limitzahlen.", KiTabelle.schema(json, HttpKiDienst.TEST_FELDER));
     }
 
     private static String fehler(String typ, String nachricht) {
@@ -56,8 +56,8 @@ class KiVerbindungTest {
     @BeforeEach
     void starten() throws Exception {
         api = new FakeApi();
-        einstellungen = new ClaudeKiDienstTest.Einstellungen(new KiEinstellungen.Einstellung(FakeApi.SCHLUESSEL, "claude-opus-5-5", null));
-        ki = new ClaudeKiDienst(einstellungen, json, api.adresse(), Duration.ofSeconds(5));
+        einstellungen = new HttpKiDienstTest.Einstellungen(new KiEinstellungen.Einstellung(FakeApi.SCHLUESSEL, "claude-opus-5-5", null));
+        ki = new HttpKiDienst(einstellungen, json, api.adresse(), Duration.ofSeconds(5));
     }
 
     @AfterEach
@@ -81,7 +81,7 @@ class KiVerbindungTest {
             meldungen.add(f.getMessage());
         }
         assertThat(meldungen).hasSize(7);
-        assertThat(ClaudeKiDienst.text(KiFehlerart.MODELL, "claude-xyz")).contains("claude-xyz");
+        assertThat(HttpKiDienst.text(KiFehlerart.MODELL, "claude-xyz")).contains("claude-xyz");
 
         // Monatliche Ausgabengrenze: 429 mit Fehlercode, ohne zweiten Versuch
         api.code = 429;
@@ -102,7 +102,7 @@ class KiVerbindungTest {
 
         api.abbrechen = false;
         api.verzoegerung = 3000;
-        ClaudeKiDienst ungeduldig = new ClaudeKiDienst(einstellungen, json, api.adresse(), Duration.ofSeconds(1));
+        HttpKiDienst ungeduldig = new HttpKiDienst(einstellungen, json, api.adresse(), Duration.ofSeconds(1));
         f = catchThrowableOfType(() -> ungeduldig.lies(Dokument.text("x", null), ziel()), KiFehler.class);
         assertThat(f.art()).isEqualTo(KiFehlerart.ZEITLIMIT);
     }
@@ -128,7 +128,7 @@ class KiVerbindungTest {
     void fremdesZertifikat(@TempDir Path ordner) throws Exception {
         HttpsServer https = httpsMitEigenemZertifikat(ordner).server();
         try {
-            ClaudeKiDienst sicher = new ClaudeKiDienst(einstellungen, json,
+            HttpKiDienst sicher = new HttpKiDienst(einstellungen, json,
                     "https://localhost:" + https.getAddress().getPort(), Duration.ofSeconds(5));
             KiFehler f = catchThrowableOfType(() -> sicher.lies(Dokument.text("x", null), ziel()), KiFehler.class);
             assertThat(f.art()).isEqualTo(KiFehlerart.ZERTIFIKAT);
@@ -166,8 +166,8 @@ class KiVerbindungTest {
         api.antwort = FakeApi.text("{\"zeilen\":[{\"klasse\":\"Recurve Herren\",\"ringe\":560,\"bogen\":\"Recurve\"}]}");
         Verbindungstest t = ki.verbindungTesten();
         assertThat(t.bereit()).isTrue();
-        assertThat(t.schritte()).extracting(Verbindungstest.Schritt::frage).containsExactly(ClaudeKiDienst.FRAGE_ADRESSE,
-                ClaudeKiDienst.FRAGE_SCHLUESSEL, ClaudeKiDienst.FRAGE_MODELL, ClaudeKiDienst.FRAGE_TEST);
+        assertThat(t.schritte()).extracting(Verbindungstest.Schritt::frage).containsExactly(HttpKiDienst.FRAGE_ADRESSE,
+                HttpKiDienst.FRAGE_SCHLUESSEL, HttpKiDienst.FRAGE_MODELL, HttpKiDienst.FRAGE_TEST);
         assertThat(t.schritte()).extracting(Verbindungstest.Schritt::ergebnis).containsOnly(Verbindungstest.Ergebnis.JA);
         assertThat(t.schritte().get(0).text()).contains("direkt");
         assertThat(json.readTree(api.letzteAnfrage).path("output_config").path("format").path("schema").toString())
@@ -191,7 +191,7 @@ class KiVerbindungTest {
         assertThat(t.schritte().get(3).ergebnis()).isEqualTo(Verbindungstest.Ergebnis.NEIN);
         assertThat(t.schritte().get(3).text()).contains("HTTP 400 invalid_request_error: output_config.format.schema: enum mit null");
 
-        ClaudeKiDienst ohneNetz = new ClaudeKiDienst(einstellungen, json, "http://127.0.0.1:1", Duration.ofSeconds(2));
+        HttpKiDienst ohneNetz = new HttpKiDienst(einstellungen, json, "http://127.0.0.1:1", Duration.ofSeconds(2));
         t = ohneNetz.verbindungTesten();
         assertThat(t.schritte().get(0).text()).startsWith(KiFehlerart.KEIN_NETZ.meldung());
 
@@ -233,15 +233,15 @@ class KiVerbindungTest {
             javax.net.ssl.SSLContext zwei = KiZertifikate.kontext(List.of(KiZertifikate.pruefer(null), KiZertifikate.pruefer(nurDieser)));
             int port = https.server().getAddress().getPort();
 
-            ClaudeKiDienst mitZweitem = new ClaudeKiDienst(einstellungen, json, "https://localhost:" + port, Duration.ofSeconds(5));
+            HttpKiDienst mitZweitem = new HttpKiDienst(einstellungen, json, "https://localhost:" + port, Duration.ofSeconds(5));
             mitZweitem.ssl = zwei;
             assertThat(mitZweitem.status().erreichbar()).isTrue();
 
-            ClaudeKiDienst falscherName = new ClaudeKiDienst(einstellungen, json, "https://127.0.0.1:" + port, Duration.ofSeconds(5));
+            HttpKiDienst falscherName = new HttpKiDienst(einstellungen, json, "https://127.0.0.1:" + port, Duration.ofSeconds(5));
             falscherName.ssl = zwei;
             assertThat(falscherName.status().hinweis()).startsWith(KiFehlerart.ZERTIFIKAT.meldung());
 
-            ClaudeKiDienst nurJava = new ClaudeKiDienst(einstellungen, json, "https://localhost:" + port, Duration.ofSeconds(5));
+            HttpKiDienst nurJava = new HttpKiDienst(einstellungen, json, "https://localhost:" + port, Duration.ofSeconds(5));
             nurJava.ssl = KiZertifikate.kontext(List.of(KiZertifikate.pruefer(null)));
             assertThat(nurJava.status().hinweis()).startsWith(KiFehlerart.ZERTIFIKAT.meldung());
         } finally {
