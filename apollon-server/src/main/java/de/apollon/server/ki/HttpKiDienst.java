@@ -69,6 +69,8 @@ public class HttpKiDienst implements KiDienst {
         this.json = json;
         this.zeitlimit = zeitlimit;
         anbieter.put(Anbieter.ANTHROPIC, new AnthropicAnbieter(json));
+        anbieter.put(Anbieter.OPENAI, new OpenAiAnbieter(json));
+        anbieter.put(Anbieter.GEMINI, new GeminiAnbieter(json));
     }
 
     /** Der eingestellte Zugang des gewählten Anbieters. */

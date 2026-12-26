@@ -36,9 +36,9 @@ public record Zugang(Anbieter anbieter, String schluessel, String modell, String
         return proxy != null && !proxy.isBlank();
     }
 
-    /** Läuft das Modell auf diesem Rechner? Dann verlässt kein Dokument den Laptop (L5 Punkt 7). */
+    /** Läuft das Modell bei „Andere“ auf diesem Rechner? Dann verlässt kein Dokument den Laptop (L5 Punkt 7). */
     public boolean lokal() {
-        if (adresse == null) return false;
+        if (anbieter != Anbieter.ANDERE || adresse == null) return false;
         try {
             String host = URI.create(adresse).getHost();
             return "localhost".equalsIgnoreCase(host) || "127.0.0.1".equals(host) || "[::1]".equals(host) || "::1".equals(host);

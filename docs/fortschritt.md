@@ -791,7 +791,7 @@ Gebaut:
 
 Offen in L4: Ursache mit „Verbindung testen“ beim Anwender belegen.
 
-## L5: Mehrere KI-Anbieter (Schritt 1 und 2, 26.12.2026)
+## L5: Mehrere KI-Anbieter (26. und 27.12.2026)
 
 Schritt 1, gemeinsame Schicht: `HttpKiDienst` ersetzt `ClaudeKiDienst` und hält Netz, Proxy, Zertifikate, Wiederholung bei Überlastung, Log, Status, Modellliste und Verbindungstest. Was je Anbieter anders ist (Anfrage bauen, Antwort lesen, Modelle, Fehler zuordnen, Grenzen), steht in `KiAnbieter`, heute `AnthropicAnbieter`. Claude verhält sich wie vorher, alle KI-Tests liefen unverändert.
 
@@ -806,7 +806,18 @@ Schritt 2, Migration und Einstellungen:
 - Zustimmung: Frage und Fehlertext nennen den eingestellten Anbieter, bei einem Modell auf diesem Rechner „bleibt auf diesem Rechner“. Die Oberfläche fragt den Status vor der Frage neu ab und schickt `anbieter` mit. Ist inzwischen ein anderer eingestellt oder fehlt die Angabe, lehnt der Server ab und nichts geht hinaus.
 - Tests: `KiZugangMigrationTest` (3), `KiEinstellungTest` (neu `mehrereAnbieter`), `KiAnwendungTest` (Zustimmung für einen anderen oder keinen Anbieter), `SicherungTest` (Sicherung ohne Schlüssel, Schlüssel des Laptops bleibt), `ki.spec.ts`.
 - Am gebauten JAR mit einer alten Testdatenbank (V40) geprüft: V41 und V42 laufen, der eingetragene Probeschlüssel steht nur in der Datei, nicht in der Sicherung und nicht im Log.
-- OpenAI, Gemini und „Andere“ melden bis Schritt 3 und 4 „Dieser Anbieter ist noch nicht verfügbar“.
+- OpenAI, Gemini und „Andere“ meldeten bis Schritt 3 und 4 „Dieser Anbieter ist noch nicht verfügbar“.
+
+Schritt 3, OpenAI und Gemini (27.12.2026):
+
+- `OpenAiAnbieter`: Responses API (`POST /v1/responses`, Bearer), PDF als `input_file` mit Data-URL, Fotos als `input_image`, Text als `input_text`, Struktur über `text.format` mit `json_schema` und `strict`. Antwort aus `output[]`, Ablehnung als `refusal`, `status: incomplete` heißt abgeschnitten. `store: false`. Fehler: 429 trennt Guthaben (`insufficient_quota`, `credit_balance_exhausted`), Ausgabengrenze (`*_spend_limit_exceeded`) und Ratenlimit.
+- `GeminiAnbieter`: `generateContent` unter `/v1beta/models/{modell}`, Schlüssel nur im Header `x-goog-api-key`, nie in der Adresse. PDF und Fotos als `inlineData`, Struktur über `responseMimeType` und `responseJsonSchema`. Ablehnung über `promptFeedback.blockReason` oder `finishReason`. Ein falscher Schlüssel kommt als 400, 401 oder 403 mit „API key not valid“. Die Modellliste zeigt nur Modelle mit `generateContent`, ohne „models/“.
+- Quellen und Datum stehen im Javadoc beider Klassen.
+- `Schemaform.streng` bringt das Zielschema in die strenge Form für OpenAI (alle Felder Pflicht, was vorher frei war, darf null sein, auch in Aufzählungen). Gemini bekommt das Schema unverändert. Jede Antwort prüft `Schemapruefung` weiter gegen das Original.
+- Grenzen je Anbieter (Punkt 10): Anthropic 20 MB je PDF und 5 MB je Foto, OpenAI 32 MB und 20 MB, Gemini 14 MB (20 MB je Anfrage inline, Base64 macht ein Drittel mehr). `Dokument` prüft nur noch die Obergrenze von 50 MB, die genaue Grenze prüft der Dienst vor dem Senden.
+- „Auf diesem Rechner“ gilt nur für „Andere“. OpenAI bleibt OpenAI, auch wenn die Adresse im Test auf localhost zeigt.
+- Tests: `AnbieterFake` spricht alle drei Schnittstellen auf localhost. `KiAnbieterTest` (11: je Anbieter gute Antwort, Ablehnung, falsches Schema, falscher Schlüssel, Verbindungstest, Modellliste, Anfrageform bei OpenAI und Gemini, Grenzen, Fehlerzuordnung, strenges Schema). `KiAnbieterAnwendungTest` (4: Limitzahlen, Rekorde, Meldung und Ausschreibung mit jedem Anbieter durch den echten Server, nach einem Wechsel ohne neue Zustimmung geht nichts hinaus).
+- Nicht mit echten Schlüsseln geprüft. Den Test mit Schlüssel macht der Anwender in der Oberfläche.
 
 # Phase M (`docs/14_Phase_M_Offene_Punkte_Anweisungen.md`)
 

@@ -171,10 +171,18 @@ class HttpKiDienstTest {
         assertThat(Dokument.aus("%PDF-1.4".getBytes(StandardCharsets.US_ASCII), "x.dat").art()).isEqualTo(Dokument.Art.PDF);
         assertThat(Dokument.aus(new byte[]{(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0}, null).medienart()).isEqualTo("image/png");
         assertThat(Dokument.aus("Klasse;Limit\nRecurve;560".getBytes(StandardCharsets.UTF_8), "x.csv").text()).contains("560");
-        byte[] gross = new byte[Dokument.HOECHSTENS_BILD + 1];
+        // Die Grenze hängt vom Anbieter ab (11 L5 Punkt 10): bei Anthropic 5 MB je Foto, geprüft vor dem Senden
+        byte[] gross = new byte[5 * 1024 * 1024 + 1];
         gross[0] = (byte) 0xFF;
         gross[1] = (byte) 0xD8;
-        assertThatThrownBy(() -> Dokument.aus(gross, "x.jpg")).hasMessageContaining("5 MB");
+        Dokument foto = Dokument.aus(gross, "x.jpg");
+        api.anfragen = 0;
+        assertThatThrownBy(() -> ki.lies(foto, ziel())).hasMessageContaining("5 MB");
+        assertThat(api.anfragen).isZero();
+        byte[] riesig = new byte[Dokument.HOECHSTENS + 1];
+        riesig[0] = (byte) 0xFF;
+        riesig[1] = (byte) 0xD8;
+        assertThatThrownBy(() -> Dokument.aus(riesig, "x.jpg")).hasMessageContaining("50 MB");
         assertThat(HttpKiDienstTest.zugang("geheim", "m", null).toString()).doesNotContain("geheim");
     }
 }
