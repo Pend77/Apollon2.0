@@ -57,6 +57,8 @@ public class ClaudeKiDienst implements KiDienst {
     private final ObjectMapper json;
     private final String adresse;
     private final Duration zeitlimit;
+    /** Java und unter Windows zusätzlich Windows-ROOT (11 L4 Punkt 4). Paketweit änderbar für den Test. */
+    javax.net.ssl.SSLContext ssl = KiZertifikate.kontext();
 
     private volatile KiStatus status;
     private volatile long statusZeit;
@@ -127,11 +129,21 @@ public class ClaudeKiDienst implements KiDienst {
         HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(adresse + "/v1/messages"))
                 .timeout(zeitlimit)
                 .header("content-type", "application/json")
-                .header("x-api-key", e.schluessel())
                 .header("anthropic-version", API_VERSION)
                 .POST(HttpRequest.BodyPublishers.ofString(anfrage, StandardCharsets.UTF_8));
         if (mitAusweichen(e.modell())) b.header("anthropic-beta", BETA_AUSWEICHEN);
-        return b.build();
+        return anmelden(b, e).build();
+    }
+
+    /**
+     * Schlüssel und, wenn eingetragen, Workspace. Schlüssel für die ganze Organisation brauchen den Header
+     * {@code anthropic-workspace-id} bei jeder Anfrage (platform.claude.com/docs/en/manage-claude/api-keys, Select a
+     * workspace, gelesen am 26.12.2026, 11 L4 Mangel 9).
+     */
+    private static HttpRequest.Builder anmelden(HttpRequest.Builder b, KiEinstellungen.Einstellung e) {
+        b.header("x-api-key", e.schluessel());
+        if (e.mitWorkspace()) b.header("anthropic-workspace-id", e.workspace().trim());
+        return b;
     }
 
     private HttpResponse<String> senden(KiEinstellungen.Einstellung e, String anfrage) {
@@ -141,7 +153,7 @@ public class ClaudeKiDienst implements KiDienst {
             HttpResponse<String> antwort = ausfuehren(client, req, e);
             int code = antwort.statusCode();
             if (code == 200) return antwort;
-            Antwortfehler f = Antwortfehler.aus(json, code, antwort.body());
+            Antwortfehler f = Antwortfehler.aus(json, code, antwort.body(), e.mitWorkspace());
             boolean nochmal = f.art() == KiFehlerart.UEBERLASTET;
             if (nochmal && versuch < 2) {
                 LOG.info("KI antwortet mit {}, zweiter Versuch", code);
@@ -178,20 +190,20 @@ public class ClaudeKiDienst implements KiDienst {
      * Fehlerantwort der API (11 Aufgabe L4 Punkt 3): Code, Typ, {@code error.details.error_code} und Meldung des
      * Anbieters fürs Log und den Verbindungstest. Die Meldung wird von allem befreit, was wie ein Schlüssel aussieht.
      */
-    record Antwortfehler(int code, String typ, String fehlercode, String nachricht) {
+    record Antwortfehler(int code, String typ, String fehlercode, String nachricht, boolean mitWorkspace) {
 
-        static Antwortfehler aus(ObjectMapper json, int code, String body) {
+        static Antwortfehler aus(ObjectMapper json, int code, String body, boolean mitWorkspace) {
             try {
                 JsonNode f = json.readTree(body == null ? "" : body).path("error");
                 String fc = f.path("details").path("error_code").asText(null);
-                return new Antwortfehler(code, f.path("type").asText(null), fc, ohneSchluessel(f.path("message").asText(null)));
+                return new Antwortfehler(code, f.path("type").asText(null), fc, ohneSchluessel(f.path("message").asText(null)), mitWorkspace);
             } catch (IOException | RuntimeException ex) {
-                return new Antwortfehler(code, null, null, null);
+                return new Antwortfehler(code, null, null, null, mitWorkspace);
             }
         }
 
         KiFehlerart art() {
-            return KiFehlerart.ausAntwort(code, fehlercode);
+            return KiFehlerart.ausAntwort(code, fehlercode, nachricht, mitWorkspace);
         }
 
         /** Für die Oberfläche: „HTTP 402 billing_error: …“. */
@@ -328,7 +340,7 @@ public class ClaudeKiDienst implements KiDienst {
         Abfrage a = frage(e, modellAbfrage(e, true), "Status");
         if (a.antwort() == null) return new KiStatus(true, false, e.modell(), a.art().meldung() + KiFehler.VON_HAND);
         if (a.antwort().statusCode() == 200) return new KiStatus(true, true, e.modell(), null);
-        Antwortfehler f = Antwortfehler.aus(json, a.antwort().statusCode(), a.antwort().body());
+        Antwortfehler f = Antwortfehler.aus(json, a.antwort().statusCode(), a.antwort().body(), e.mitWorkspace());
         f.protokolliere("Status");
         return new KiStatus(true, false, e.modell(), text(f.art(), e.modell()) + KiFehler.VON_HAND);
     }
@@ -365,10 +377,9 @@ public class ClaudeKiDienst implements KiDienst {
 
             // 2. Schlüssel gültig
             if (!e.eingerichtet()) return ende(s, FRAGE_SCHLUESSEL, "Es ist noch kein Schlüssel gespeichert.");
-            a = frage(e, HttpRequest.newBuilder(URI.create(adresse + "/v1/models?limit=1"))
-                    .timeout(Duration.ofSeconds(15)).header("x-api-key", e.schluessel())
-                    .header("anthropic-version", API_VERSION).GET().build(), "Test Schlüssel");
-            if (!ok(a)) return ende(s, FRAGE_SCHLUESSEL, fehlertext(a, e));
+            a = frage(e, anmelden(HttpRequest.newBuilder(URI.create(adresse + "/v1/models?limit=1"))
+                    .timeout(Duration.ofSeconds(15)).header("anthropic-version", API_VERSION).GET(), e).build(), "Test Schlüssel");
+            if (!ok(a)) return ende(s, FRAGE_SCHLUESSEL, fehlertext(a, e) + workspaceHinweis(a, e));
             s.add(ja(FRAGE_SCHLUESSEL, "Ja."));
 
             // 3. Modell vorhanden
@@ -393,13 +404,25 @@ public class ClaudeKiDienst implements KiDienst {
         }
     }
 
+    /**
+     * Lehnt die KI den Schlüssel mit 400, 401 oder 403 ab und ist kein Workspace eingetragen, kann es ein Schlüssel für die
+     * ganze Organisation sein. Den genauen Fehlertext dafür nennt die Doku nicht, deshalb nur als Hinweis.
+     */
+    private String workspaceHinweis(Abfrage a, KiEinstellungen.Einstellung e) {
+        if (a.antwort() == null || e.mitWorkspace()) return "";
+        int c = a.antwort().statusCode();
+        if (c != 400 && c != 401 && c != 403) return "";
+        if (Antwortfehler.aus(json, c, a.antwort().body(), false).art() == KiFehlerart.WORKSPACE) return "";
+        return " Gilt der Schlüssel für die ganze Organisation, braucht Apollon die Workspace-ID. Sie wird unter Einstellungen eingetragen.";
+    }
+
     private static boolean ok(Abfrage a) {
         return a.antwort() != null && a.antwort().statusCode() == 200;
     }
 
     private String fehlertext(Abfrage a, KiEinstellungen.Einstellung e) {
         if (a.antwort() == null) return a.art().meldung() + " (" + a.technisch() + ")";
-        Antwortfehler f = Antwortfehler.aus(json, a.antwort().statusCode(), a.antwort().body());
+        Antwortfehler f = Antwortfehler.aus(json, a.antwort().statusCode(), a.antwort().body(), e.mitWorkspace());
         f.protokolliere("Verbindungstest");
         return text(f.art(), e.modell()) + " (" + f.technisch() + ")";
     }
@@ -430,7 +453,7 @@ public class ClaudeKiDienst implements KiDienst {
                         + URLEncoder.encode(e.modell(), StandardCharsets.UTF_8)))
                 .timeout(Duration.ofSeconds(8))
                 .header("anthropic-version", API_VERSION);
-        if (mitSchluessel) b.header("x-api-key", e.schluessel());
+        if (mitSchluessel) anmelden(b, e);
         return b.GET().build();
     }
 
@@ -449,8 +472,8 @@ public class ClaudeKiDienst implements KiDienst {
         }
     }
 
-    private static HttpClient client(KiEinstellungen.Einstellung e) {
-        HttpClient.Builder b = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
+    private HttpClient client(KiEinstellungen.Einstellung e) {
+        HttpClient.Builder b = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).sslContext(ssl)
                 .followRedirects(HttpClient.Redirect.NORMAL);
         if (e.proxy() != null && !e.proxy().isBlank()) {
             int i = e.proxy().lastIndexOf(':');

@@ -28,6 +28,7 @@ public enum KiFehlerart {
     ZEITLIMIT("Die KI hat nicht rechtzeitig geantwortet."),
     SCHLUESSEL("Die KI nimmt den Schlüssel nicht an. Bitte unter Einstellungen neu einfügen. Es muss ein API-Schlüssel sein."),
     BERECHTIGUNG("Der Schlüssel hat dafür keine Berechtigung. Bitte beim Anbieter die Rechte des Schlüssels prüfen."),
+    WORKSPACE("Der Schlüssel gilt für die ganze Organisation. Dann braucht Apollon die Workspace-ID, sie wird unter Einstellungen eingetragen. Oder beim Anbieter einen Schlüssel erstellen, der nur für einen Workspace gilt."),
     GUTHABEN("Beim Anbieter fehlt Guthaben oder eine gültige Zahlungsart."),
     AUSGABENGRENZE("Die monatliche Ausgabengrenze beim Anbieter ist erreicht."),
     ABGELEHNT("Die KI lehnt die Anfrage ab. Das kann ein selbst gesetztes Ausgabenlimit beim Anbieter sein oder an der Anfrage liegen. Unter Einstellungen zeigt „Verbindung testen“ den Grund."),
@@ -45,6 +46,19 @@ public enum KiFehlerart {
     /** Satz für die Oberfläche, ohne den Zusatz „Bitte von Hand eingeben“. */
     public String meldung() {
         return meldung;
+    }
+
+    /**
+     * Wie {@link #ausAntwort(int, String)}, erkennt zusätzlich den fehlenden Workspace (11 L4 Mangel 9): Ohne eingetragenen
+     * Workspace und mit 400, 401 oder 403, deren Meldung den Workspace nennt. Die Doku nennt den genauen Text nicht
+     * (gelesen am 26.12.2026), deshalb nur das Stichwort. Ein Ausgabenlimit eines Workspace („spend“) bleibt ABGELEHNT.
+     */
+    public static KiFehlerart ausAntwort(int code, String fehlercode, String nachricht, boolean mitWorkspace) {
+        String n = nachricht == null ? "" : nachricht.toLowerCase(java.util.Locale.ROOT);
+        if (!mitWorkspace && (code == 400 || code == 401 || code == 403) && n.contains("workspace") && !n.contains("spend")) {
+            return WORKSPACE;
+        }
+        return ausAntwort(code, fehlercode);
     }
 
     /** Ordnet einen HTTP-Code der Antwort zu. {@code fehlercode} ist {@code error.details.error_code}, darf null sein. */

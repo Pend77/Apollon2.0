@@ -53,6 +53,13 @@ class KiEinstellungTest {
         mvc.perform(put("/api/ki/einstellung").contentType(MediaType.APPLICATION_JSON).content("{\"modell\":\"claude-opus-5-5\",\"proxy\":\"proxy.verein.de:8080\"}"))
                 .andExpect(jsonPath("$.schluesselGesetzt").value(true))
                 .andExpect(jsonPath("$.proxy").value("proxy.verein.de:8080"));
+        // Workspace für Schlüssel der ganzen Organisation (11 L4 Punkt 7), leer heißt ohne
+        mvc.perform(put("/api/ki/einstellung").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"modell\":\"claude-opus-5-5\",\"workspace\":\" wrkspc_01AbCdEf \"}"))
+                .andExpect(jsonPath("$.workspace").value("wrkspc_01AbCdEf"))
+                .andExpect(jsonPath("$.schluesselGesetzt").value(true));
+        mvc.perform(put("/api/ki/einstellung").contentType(MediaType.APPLICATION_JSON).content("{\"modell\":\"claude-opus-5-5\",\"workspace\":\"\"}"))
+                .andExpect(jsonPath("$.workspace").isEmpty());
         mvc.perform(put("/api/ki/einstellung").contentType(MediaType.APPLICATION_JSON).content("{\"schluessel\":\"\"}"))
                 .andExpect(jsonPath("$.schluesselGesetzt").value(false));
     }
@@ -64,6 +71,9 @@ class KiEinstellungTest {
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Proxy")));
         mvc.perform(put("/api/ki/einstellung").contentType(MediaType.APPLICATION_JSON).content("{\"schluessel\":\"zwei teile\"}"))
                 .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/ki/einstellung").contentType(MediaType.APPLICATION_JSON).content("{\"workspace\":\"meiner\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Workspace-ID")));
     }
 
     /** Ein Tablet kommt an die Einstellungen nicht heran. */

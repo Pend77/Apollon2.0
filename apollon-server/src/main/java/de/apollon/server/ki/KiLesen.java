@@ -312,12 +312,14 @@ public class KiLesen {
         ((ArrayNode) objekt.get("required")).add(name);
     }
 
+    /**
+     * Auswahl oder null, Pflichtfeld. Als anyOf mit eigenem Zweig für null, so verlangt es die Doku bei enum
+     * (platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules, Nonstandard keywords, gelesen am
+     * 26.12.2026, 11 L4 Punkt 6).
+     */
     private static void aufzaehlung(ObjectNode objekt, String name, List<String> werte) {
         ObjectNode f = ((ObjectNode) objekt.get("properties")).putObject(name);
-        f.putArray("type").add("string").add("null");
-        ArrayNode e = f.putArray("enum");
-        werte.forEach(e::add);
-        e.addNull();
+        KiTabelle.auswahlOderNull(f, "string", werte);
         ((ArrayNode) objekt.get("required")).add(name);
     }
 

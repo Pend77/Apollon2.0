@@ -30,8 +30,9 @@ class KiController {
 
     /**
      * @param schluessel null = bleibt wie er ist, leer = löschen
+     * @param workspace  Workspace-ID für Schlüssel, die für die ganze Organisation gelten, leer = keine (11 L4 Punkt 7)
      */
-    record Aenderung(String schluessel, String modell, String proxy) {
+    record Aenderung(String schluessel, String modell, String proxy, String workspace) {
     }
 
     /** @param neu true = die KI sofort fragen, nicht den gemerkten Status nehmen (nach „Speichern und prüfen“) */
@@ -53,6 +54,6 @@ class KiController {
 
     @PutMapping("/einstellung")
     KiEinstellungen.Anzeige speichern(@RequestBody Aenderung a) {
-        return einstellungen.speichern(a.schluessel(), a.modell(), a.proxy());
+        return einstellungen.speichern(a.schluessel(), a.modell(), a.proxy(), a.workspace());
     }
 }

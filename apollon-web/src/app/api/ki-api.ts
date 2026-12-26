@@ -32,6 +32,8 @@ export interface KiEinstellung {
   schluesselGesetzt: boolean;
   modell: string;
   proxy: string | null;
+  /** nur bei Schlüsseln für die ganze Organisation nötig (11 L4 Punkt 7) */
+  workspace: string | null;
   modelle: string[];
 }
 
@@ -40,6 +42,7 @@ export interface KiAenderung {
   schluessel?: string;
   modell: string;
   proxy: string | null;
+  workspace: string | null;
 }
 
 /** Was die KI gelesen hat (07 I2): Vorschau und dieselben Zeilen als CSV für die gewohnten Wege. */

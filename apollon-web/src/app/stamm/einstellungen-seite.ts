@@ -49,10 +49,14 @@ import { Info } from '../wizard/shared/info';
             <label>Braucht der Rechner einen Proxy? (leer lassen, wenn nicht)
               <input #proxy type="text" placeholder="proxy.verein.de:8080" [value]="e.proxy ?? ''" />
             </label>
+            <label>Gilt der Schlüssel für die ganze Organisation? Dann die Workspace-ID eintragen (sonst leer lassen)
+              <input #workspace type="text" placeholder="wrkspc_..." [value]="e.workspace ?? ''" />
+            </label>
+            <p class="leise">Die Workspace-ID steht in der Konsole des Anbieters unter Workspaces in der Spalte ID. Einfacher ist ein Schlüssel, der nur für einen Workspace gilt, dann bleibt das Feld leer.</p>
             <p class="knopfreihe">
-              <button type="button" class="knopf haupt" (click)="speichern(schluessel, modell.value, proxy.value)">Speichern und prüfen</button>
+              <button type="button" class="knopf haupt" (click)="speichern(schluessel, modell.value, proxy.value, workspace.value)">Speichern und prüfen</button>
               @if (e.schluesselGesetzt) {
-                <button type="button" class="knopf link" (click)="schluesselLoeschen(modell.value, proxy.value)">Schlüssel löschen</button>
+                <button type="button" class="knopf link" (click)="schluesselLoeschen(modell.value, proxy.value, workspace.value)">Schlüssel löschen</button>
               }
             </p>
           </div>
@@ -124,16 +128,17 @@ export class EinstellungenSeite implements OnInit {
   }
 
   /** Ein leeres Schlüsselfeld lässt den gespeicherten Schlüssel stehen. Das Feld wird danach geleert. */
-  protected async speichern(feld: HTMLInputElement, modell: string, proxy: string): Promise<void> {
+  protected async speichern(feld: HTMLInputElement, modell: string, proxy: string, workspace: string): Promise<void> {
     const schluessel = feld.value.trim();
     feld.value = '';
-    await this.ausfuehren({ schluessel: schluessel === '' ? undefined : schluessel, modell, proxy: proxy.trim() || null },
+    await this.ausfuehren({ schluessel: schluessel === '' ? undefined : schluessel, modell, proxy: proxy.trim() || null,
+      workspace: workspace.trim() || null },
       'Die Einstellungen sind gespeichert.');
   }
 
-  protected async schluesselLoeschen(modell: string, proxy: string): Promise<void> {
+  protected async schluesselLoeschen(modell: string, proxy: string, workspace: string): Promise<void> {
     if (!confirm('Soll der Schlüssel gelöscht werden? Danach geht alles nur noch von Hand.')) return;
-    await this.ausfuehren({ schluessel: '', modell, proxy: proxy.trim() || null }, 'Der Schlüssel ist gelöscht.');
+    await this.ausfuehren({ schluessel: '', modell, proxy: proxy.trim() || null, workspace: workspace.trim() || null }, 'Der Schlüssel ist gelöscht.');
   }
 
   private async ausfuehren(a: Parameters<KiApi['speichern']>[0], text: string): Promise<void> {

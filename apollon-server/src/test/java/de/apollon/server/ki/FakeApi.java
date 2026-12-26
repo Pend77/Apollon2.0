@@ -23,6 +23,7 @@ final class FakeApi implements AutoCloseable {
     volatile String antwort = "{}";
     volatile String letzteAnfrage;
     final Map<String, String> letzteHeader = new ConcurrentHashMap<>();
+    final Map<String, String> letzterModellHeader = new ConcurrentHashMap<>();
     volatile int anfragen;
     /** Code für /v1/models und /v1/models/{id} bei richtigem Schlüssel */
     volatile int modellCode = 200;
@@ -56,6 +57,8 @@ final class FakeApi implements AutoCloseable {
 
     private void modell(HttpExchange x) throws IOException {
         modellAnfragen++;
+        letzterModellHeader.clear();
+        x.getRequestHeaders().forEach((k, v) -> letzterModellHeader.put(k.toLowerCase(), String.join(",", v)));
         boolean ok = SCHLUESSEL.equals(x.getRequestHeaders().getFirst("x-api-key"));
         if (!ok) {
             schreibe(x, 401, "{\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"invalid x-api-key\"}}");
