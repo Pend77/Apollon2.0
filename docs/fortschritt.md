@@ -793,18 +793,18 @@ Offen in L4: Ursache mit „Verbindung testen“ beim Anwender belegen.
 
 ## L5: Mehrere KI-Anbieter (Schritt 1 und 2, 26.12.2026)
 
-Schritt 1, gemeinsame Schicht:  ersetzt  und hält Netz, Proxy, Zertifikate, Wiederholung bei Überlastung, Log, Status, Modellliste und Verbindungstest. Was je Anbieter anders ist (Anfrage bauen, Antwort lesen, Modelle, Fehler zuordnen, Grenzen), steht in , heute . Claude verhält sich wie vorher, alle KI-Tests liefen unverändert.
+Schritt 1, gemeinsame Schicht: `HttpKiDienst` ersetzt `ClaudeKiDienst` und hält Netz, Proxy, Zertifikate, Wiederholung bei Überlastung, Log, Status, Modellliste und Verbindungstest. Was je Anbieter anders ist (Anfrage bauen, Antwort lesen, Modelle, Fehler zuordnen, Grenzen), steht in `KiAnbieter`, heute `AnthropicAnbieter`. Claude verhält sich wie vorher, alle KI-Tests liefen unverändert.
 
 Schritt 2, Migration und Einstellungen:
 
 - Nr. 61 bis 65 und L5 Punkt 11 mit dem Anwender entschieden (04). Punkt 11: Die Sicherung lässt die Schlüssel weg.
-- V42 (Java-Migration): Tabelle  je Anbieter mit Modell, Adresse und Workspace,  mit gewähltem Anbieter und Proxy. Ein vorhandener Schlüssel wird als Anthropic übernommen und steht danach in  (, erst , dann umbenennen). Die Spalten mit Schlüssel fallen weg.
-- Zurückspielen: Der Schlüssel des Laptops bleibt, weil er nicht in der Datenbank steht. Hebt die Prüfung eine alte Sicherung an, löscht sie die Schlüsseldatei aus dem Prüfordner. Die alte Übernahme  ist weg.
-- Nicht geprüft und nicht behebbar ohne Kompaktieren: Alte Seiten der Datenbankdatei können den früheren Schlüssel noch enthalten, bis H2 sie überschreibt. Wer sicher gehen will, legt beim Anbieter einen neuen Schlüssel an.
-- Einstellungen: Anbieter als Kacheln, je Anbieter eigener Schlüssel, Link zur Schlüsselseite, Modell als freies Feld mit Liste vom Anbieter (), Adresse bei „Andere“ (nur https, http nur auf diesem Rechner), Workspace nur bei Anthropic, Proxy für alle. Speichern wählt den Anbieter, Wechseln löscht keinen Schlüssel.
-- Modellnamen nur als Vorschlag in  (, geprüft am 26.12.2026).
-- Zustimmung: Frage und Fehlertext nennen den eingestellten Anbieter, bei einem Modell auf diesem Rechner „bleibt auf diesem Rechner“. Die Oberfläche fragt den Status vor der Frage neu ab und schickt  mit. Ist inzwischen ein anderer eingestellt oder fehlt die Angabe, lehnt der Server ab und nichts geht hinaus.
-- Tests:  (3),  (neu ),  (Zustimmung für einen anderen oder keinen Anbieter),  (Sicherung ohne Schlüssel, Schlüssel des Laptops bleibt), .
+- V42 (Java-Migration): Tabelle `ki_zugang` je Anbieter mit Modell, Adresse und Workspace, `ki_einstellung` mit gewähltem Anbieter und Proxy. Ein vorhandener Schlüssel wird als Anthropic übernommen und steht danach in `<daten>/ki-schluessel.properties` (`KiSchluesselablage`, erst `.teil`, dann umbenennen). Die Spalten mit Schlüssel fallen weg.
+- Zurückspielen: Der Schlüssel des Laptops bleibt, weil er nicht in der Datenbank steht. Hebt die Prüfung eine alte Sicherung an, löscht sie die Schlüsseldatei aus dem Prüfordner. Die alte Übernahme `kiSchluesselBehalten` ist weg.
+- Nicht behebbar ohne Kompaktieren: Alte Seiten der Datenbankdatei können den früheren Schlüssel noch enthalten, bis H2 sie überschreibt. Wer sicher gehen will, legt beim Anbieter einen neuen Schlüssel an.
+- Einstellungen: Anbieter als Kacheln, je Anbieter eigener Schlüssel, Link zur Schlüsselseite, Modell als freies Feld mit Liste vom Anbieter (`GET /api/ki/modelle`), Adresse bei „Andere“ (nur https, http nur auf diesem Rechner), Workspace nur bei Anthropic, Proxy für alle. Speichern wählt den Anbieter, Wechseln löscht keinen Schlüssel.
+- Modellnamen nur als Vorschlag in `application.yml` (`apollon.ki.vorschlag.*`, geprüft am 26.12.2026).
+- Zustimmung: Frage und Fehlertext nennen den eingestellten Anbieter, bei einem Modell auf diesem Rechner „bleibt auf diesem Rechner“. Die Oberfläche fragt den Status vor der Frage neu ab und schickt `anbieter` mit. Ist inzwischen ein anderer eingestellt oder fehlt die Angabe, lehnt der Server ab und nichts geht hinaus.
+- Tests: `KiZugangMigrationTest` (3), `KiEinstellungTest` (neu `mehrereAnbieter`), `KiAnwendungTest` (Zustimmung für einen anderen oder keinen Anbieter), `SicherungTest` (Sicherung ohne Schlüssel, Schlüssel des Laptops bleibt), `ki.spec.ts`.
 - Am gebauten JAR mit einer alten Testdatenbank (V40) geprüft: V41 und V42 laufen, der eingetragene Probeschlüssel steht nur in der Datei, nicht in der Sicherung und nicht im Log.
 - OpenAI, Gemini und „Andere“ melden bis Schritt 3 und 4 „Dieser Anbieter ist noch nicht verfügbar“.
 
