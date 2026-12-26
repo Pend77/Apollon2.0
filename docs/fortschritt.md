@@ -819,6 +819,16 @@ Schritt 3, OpenAI und Gemini (27.12.2026):
 - Tests: `AnbieterFake` spricht alle drei Schnittstellen auf localhost. `KiAnbieterTest` (11: je Anbieter gute Antwort, Ablehnung, falsches Schema, falscher Schlüssel, Verbindungstest, Modellliste, Anfrageform bei OpenAI und Gemini, Grenzen, Fehlerzuordnung, strenges Schema). `KiAnbieterAnwendungTest` (4: Limitzahlen, Rekorde, Meldung und Ausschreibung mit jedem Anbieter durch den echten Server, nach einem Wechsel ohne neue Zustimmung geht nichts hinaus).
 - Nicht mit echten Schlüsseln geprüft. Den Test mit Schlüssel macht der Anwender in der Oberfläche.
 
+Schritt 4, „Andere“ mit eigener Adresse (27.12.2026):
+
+- `AndereAnbieter`: Schnittstelle wie OpenAI Chat Completions (`POST {adresse}/chat/completions`), die Adresse trägt den Pfad mit (`http://localhost:11434/v1`). Schlüssel freiwillig, dann als Bearer. Struktur über `response_format` mit `json_schema` in strenger Form. Lehnt der Anbieter das ab (400 oder 422 mit „response_format“ oder „schema“ in der Meldung), fragt Apollon ein zweites Mal mit dem Schema im Text, geprüft wird dann allein mit `Schemapruefung`. Ein Codeblock um das JSON stört nicht.
+- PDF liest Apollon vorher mit OpenPDF aus und schickt nur den Text (Punkt 8). Ohne Text (Scan) kommt „Bitte als Foto einlesen oder von Hand eingeben“ und nichts geht hinaus. Fotos gehen als `image_url`, das kann nicht jedes Modell.
+- Nicht jeder dieser Anbieter kennt `/models/{id}`. Ob das Modell da ist, prüft Apollon an der Liste `/models`, eine leere Liste zählt nicht.
+- Auf diesem Rechner (Punkt 7): nur bei „Andere“, http erlaubt, nie über einen Proxy. Fehlermeldungen sprechen dann nicht vom Internet, sondern fragen, ob Ollama oder LM Studio läuft. Die Zustimmungsfrage sagt „bleibt auf diesem Rechner“.
+- Tests: `KiAnbieterTest` (15, „Andere“ in allen Prüfungen je Anbieter, dazu PDF als Text, Scan, zweiter Versuch ohne Struktur, Foto, unbekanntes Modell, ohne Schlüssel auf diesem Rechner, Programm läuft nicht), `KiAnbieterAnwendungTest` (alle vier Anwendungsfälle auch mit „Andere“).
+- Am gebauten JAR geprüft: „Andere“ mit `http://localhost:11999/v1` ohne laufendes Modell, Verbindungstest und Status nennen Ollama und LM Studio, nicht das Internet.
+- Nicht geprüft: ein echtes Modell unter Ollama, LM Studio oder Mistral (keins auf diesem Rechner).
+
 # Phase M (`docs/14_Phase_M_Offene_Punkte_Anweisungen.md`)
 
 ## M0: Vorbereitung und Aufräumen (26.12.2026)

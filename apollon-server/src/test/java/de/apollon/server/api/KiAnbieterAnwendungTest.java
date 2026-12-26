@@ -17,7 +17,6 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -65,7 +64,7 @@ class KiAnbieterAnwendungTest {
 
     TestTurnier t;
 
-    private static final byte[] PDF = "%PDF-1.7 Liste".getBytes(StandardCharsets.US_ASCII);
+    private static final byte[] PDF = AnbieterFake.pdf("Liste aus einer PDF-Datei");
 
     @BeforeEach
     void vorbereiten() throws Exception {
@@ -81,12 +80,13 @@ class KiAnbieterAnwendungTest {
 
     private void waehle(String anbieter) throws Exception {
         mvc.perform(put("/api/ki/einstellung").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"anbieter\":\"" + anbieter + "\",\"schluessel\":\"" + AnbieterFake.SCHLUESSEL + "\",\"modell\":\"modell-test\"}"))
+                        .content("{\"anbieter\":\"" + anbieter + "\",\"schluessel\":\"" + AnbieterFake.SCHLUESSEL
+                                + "\",\"modell\":\"modell-test\",\"adresse\":\"" + API.adresseAndere() + "\"}"))
                 .andExpect(status().isOk());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ANTHROPIC", "OPENAI", "GEMINI"})
+    @ValueSource(strings = {"ANTHROPIC", "OPENAI", "GEMINI", "ANDERE"})
     void alleVierAnwendungsfaelle(String anbieter) throws Exception {
         waehle(anbieter);
 

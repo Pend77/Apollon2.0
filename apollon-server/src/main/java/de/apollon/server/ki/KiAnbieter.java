@@ -53,6 +53,24 @@ interface KiAnbieter {
 
     long hoechstensBild();
 
+    /**
+     * Zweiter Versuch, wenn der Anbieter die strukturierte Ausgabe ablehnt: das Schema steht dann im Text (11 L5 bei
+     * „Andere“). null = kein zweiter Versuch.
+     */
+    default HttpRequest.Builder ohneStruktur(Zugang z, Dokument d, Zielschema ziel) {
+        return null;
+    }
+
+    /** Heißt die Fehlerantwort, dass der Anbieter die strukturierte Ausgabe nicht kennt? */
+    default boolean strukturAbgelehnt(int code, Fehlerangaben f) {
+        return false;
+    }
+
+    /** {@link #modell} liefert die ganze Liste, ob das Modell darin steht, prüft der Dienst. */
+    default boolean modellAusListe() {
+        return false;
+    }
+
     /** Zusatz zum Fehlertext im Verbindungstest, wenn der Schlüssel abgelehnt wird. */
     default String hinweisZumSchluessel(int code, Fehlerangaben f, Zugang z) {
         return "";

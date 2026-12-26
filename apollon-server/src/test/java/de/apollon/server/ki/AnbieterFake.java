@@ -28,6 +28,29 @@ public final class AnbieterFake implements AutoCloseable {
     public volatile String letzterPfad;
     public final Map<String, String> letzteHeader = new ConcurrentHashMap<>();
     public volatile int anfragen;
+    /** „Andere“: lehnt response_format ab wie ein Anbieter ohne strukturierte Ausgabe */
+    public volatile boolean strukturAblehnen;
+    /** „Andere“: verlangt keinen Schlüssel, wie ein Modell auf diesem Rechner */
+    public volatile boolean ohneSchluessel;
+
+    /** Pfad, unter dem „Andere“ antwortet, die Adresse in den Einstellungen ist {@link #adresse()} plus dieser Pfad. */
+    public static final String ANDERE = "/andere/v1";
+
+    public String adresseAndere() {
+        return adresse() + ANDERE;
+    }
+
+    /** Eine echte PDF-Datei mit Text, so kann „Andere“ sie auslesen. Ohne Text wie ein Scan. */
+    public static byte[] pdf(String text) {
+        var aus = new java.io.ByteArrayOutputStream();
+        var doc = new org.openpdf.text.Document();
+        var writer = org.openpdf.text.pdf.PdfWriter.getInstance(doc, aus);
+        doc.open();
+        if (text == null) writer.setPageEmpty(false);
+        else doc.add(new org.openpdf.text.Paragraph(text));
+        doc.close();
+        return aus.toByteArray();
+    }
 
     public AnbieterFake() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -52,7 +75,20 @@ public final class AnbieterFake implements AutoCloseable {
             letzteHeader.clear();
             letzteHeader.putAll(h);
         }
-        if (pfad.startsWith("/v1beta/")) {
+        if (pfad.startsWith(ANDERE)) {
+            if (!ohneSchluessel && !("Bearer " + SCHLUESSEL).equals(h.get("authorization"))) {
+                schreibe(x, 401, "{\"error\":{\"message\":\"Unauthorized\",\"type\":\"invalid_request_error\",\"code\":null}}");
+            } else if (lesen && strukturAblehnen && body.contains("response_format")) {
+                schreibe(x, 400, "{\"error\":{\"message\":\"response_format json_schema is not supported\",\"type\":\"invalid_request_error\"}}");
+            } else if (lesen) {
+                String inhalt = ablehnen ? "null" : FakeApi.quote("Hier ist das Ergebnis:\n```json\n" + antwort + "\n```");
+                String abgelehnt = ablehnen ? FakeApi.quote("Das mache ich nicht.") : "null";
+                schreibe(x, 200, "{\"choices\":[{\"index\":0,\"finish_reason\":\"stop\",\"message\":{\"role\":\"assistant\",\"content\":"
+                        + inhalt + ",\"refusal\":" + abgelehnt + "}}]}");
+            } else {
+                schreibe(x, 200, "{\"object\":\"list\",\"data\":[{\"id\":\"llama-test\"},{\"id\":\"modell-test\"}]}");
+            }
+        } else if (pfad.startsWith("/v1beta/")) {
             if (!SCHLUESSEL.equals(h.get("x-goog-api-key"))) {
                 schreibe(x, 400, "{\"error\":{\"code\":400,\"message\":\"API key not valid. Please pass a valid API key.\",\"status\":\"INVALID_ARGUMENT\"}}");
             } else if (lesen) {

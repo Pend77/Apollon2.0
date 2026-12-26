@@ -25,7 +25,7 @@ class KiAnbieterTest {
     private AnbieterFake api;
     private HttpKiDienstTest.Einstellungen einstellungen;
 
-    private static final byte[] PDF = "%PDF-1.7 Limitliste".getBytes(StandardCharsets.US_ASCII);
+    private static final byte[] PDF = AnbieterFake.pdf("Limitzahlen 2027: Recurve Herren 560 Ringe");
     private static final byte[] JPG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 1, 2, 3};
 
     @BeforeEach
@@ -40,7 +40,7 @@ class KiAnbieterTest {
 
     private HttpKiDienst ki(Anbieter a, String schluessel, String modell) {
         einstellungen = new HttpKiDienstTest.Einstellungen(new Zugang(a, schluessel, modell, null, null, null));
-        return new HttpKiDienst(einstellungen, json, api.adresse(), Duration.ofSeconds(5));
+        return new HttpKiDienst(einstellungen, json, a == Anbieter.ANDERE ? api.adresseAndere() : api.adresse(), Duration.ofSeconds(5));
     }
 
     private Zielschema ziel() {
@@ -50,7 +50,7 @@ class KiAnbieterTest {
     private static final String GUT = "{\"zeilen\":[{\"klasse\":\"Recurve Herren\",\"ringe\":560,\"bogen\":\"Recurve\"}]}";
 
     @ParameterizedTest
-    @EnumSource(value = Anbieter.class, names = {"ANTHROPIC", "OPENAI", "GEMINI"})
+    @EnumSource(value = Anbieter.class, names = {"ANTHROPIC", "OPENAI", "GEMINI", "ANDERE"})
     void guteAntwortAbgelehntUndFalscherSchluessel(Anbieter a) {
         HttpKiDienst ki = ki(a, AnbieterFake.SCHLUESSEL, "modell-test");
         api.antwort = GUT;
@@ -72,7 +72,7 @@ class KiAnbieterTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Anbieter.class, names = {"ANTHROPIC", "OPENAI", "GEMINI"})
+    @EnumSource(value = Anbieter.class, names = {"ANTHROPIC", "OPENAI", "GEMINI", "ANDERE"})
     void verbindungstestUndModelle(Anbieter a) {
         HttpKiDienst ki = ki(a, AnbieterFake.SCHLUESSEL, "modell-test");
         api.antwort = GUT;
@@ -135,6 +135,62 @@ class KiAnbieterTest {
         ki.lies(Dokument.text("Recurve Herren 560", "mail"), ziel());
         assertThat(json.readTree(api.letzteAnfrage).path("contents").get(0).path("parts").get(0).path("text").asText())
                 .contains("Recurve Herren 560");
+    }
+
+    /**
+     * „Andere“ (L5 Punkt 7 und 8): PDF geht als ausgelesener Text, ein Scan gar nicht. Lehnt der Anbieter
+     * response_format ab, fragt Apollon mit dem Schema im Text. Ein Codeblock um das JSON stört nicht.
+     */
+    @Test
+    void andere() throws Exception {
+        HttpKiDienst ki = ki(Anbieter.ANDERE, AnbieterFake.SCHLUESSEL, "modell-test");
+        api.antwort = GUT;
+        assertThat(ki.lies(Dokument.aus(PDF, "limits.pdf"), ziel()).path("zeilen").size()).isEqualTo(1);
+        assertThat(api.letzterPfad).isEqualTo(AnbieterFake.ANDERE + "/chat/completions");
+        JsonNode a = json.readTree(api.letzteAnfrage);
+        assertThat(a.path("messages").get(1).path("content").asText()).contains("Recurve Herren 560").doesNotContain("%PDF");
+        assertThat(a.path("response_format").path("type").asText()).isEqualTo("json_schema");
+        assertThat(a.path("response_format").path("json_schema").path("strict").asBoolean()).isTrue();
+
+        int vorher = api.anfragen;
+        assertThatThrownBy(() -> ki.lies(Dokument.aus(AnbieterFake.pdf(null), "scan.pdf"), ziel()))
+                .hasMessage(AndereAnbieter.SCAN);
+        assertThat(api.anfragen).isEqualTo(vorher);
+
+        api.strukturAblehnen = true;
+        assertThat(ki.lies(Dokument.text("Recurve Herren 560", null), ziel()).path("zeilen").size()).isEqualTo(1);
+        JsonNode zweite = json.readTree(api.letzteAnfrage);
+        assertThat(zweite.has("response_format")).isFalse();
+        assertThat(zweite.path("messages").get(1).path("content").asText()).contains("JSON-Schema").contains("\"zeilen\"");
+        assertThat(api.anfragen).isEqualTo(vorher + 2);
+        assertThat(ki.verbindungTesten().bereit()).isTrue();
+        api.strukturAblehnen = false;
+
+        // Fotos als image_url
+        ki.lies(Dokument.aus(JPG, "foto.jpg"), ziel());
+        assertThat(json.readTree(api.letzteAnfrage).path("messages").get(1).path("content").get(0).path("image_url").path("url").asText())
+                .startsWith("data:image/jpeg;base64,");
+
+        // Ein Modell, das der Anbieter nicht anbietet
+        assertThat(ki(Anbieter.ANDERE, AnbieterFake.SCHLUESSEL, "gibt-es-nicht").verbindungTesten().schritte())
+                .anyMatch(s -> s.ergebnis() == Verbindungstest.Ergebnis.NEIN && s.text().contains("gibt-es-nicht"));
+    }
+
+    /** Auf diesem Rechner ohne Schlüssel. Läuft das Programm nicht, geht es nicht um Internet (L5 Punkt 7). */
+    @Test
+    void andereAufDiesemRechner() {
+        api.ohneSchluessel = true;
+        api.antwort = GUT;
+        HttpKiDienst ki = ki(Anbieter.ANDERE, null, "modell-test");
+        assertThat(ki.lies(Dokument.text("Recurve Herren 560", null), ziel()).path("zeilen").size()).isEqualTo(1);
+        assertThat(api.letzteHeader).doesNotContainKey("authorization");
+        assertThat(ki.status().lokal()).isTrue();
+        assertThat(ki.ziel()).contains("bleibt auf diesem Rechner");
+
+        einstellungen = new HttpKiDienstTest.Einstellungen(new Zugang(Anbieter.ANDERE, null, "m", null, null, null));
+        HttpKiDienst aus = new HttpKiDienst(einstellungen, json, "http://127.0.0.1:1/v1", Duration.ofSeconds(2));
+        assertThatThrownBy(() -> aus.lies(Dokument.text("x", null), ziel())).hasMessageContaining("Ollama").hasMessageNotContaining("Internet");
+        assertThat(aus.status().hinweis()).contains("Ollama");
     }
 
     /** Grenzen je Anbieter (L5 Punkt 10): Ein Foto mit 6 MB ist für Anthropic zu groß, für OpenAI nicht. */

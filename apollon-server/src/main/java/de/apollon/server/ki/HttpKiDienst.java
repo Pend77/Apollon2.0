@@ -71,6 +71,7 @@ public class HttpKiDienst implements KiDienst {
         anbieter.put(Anbieter.ANTHROPIC, new AnthropicAnbieter(json));
         anbieter.put(Anbieter.OPENAI, new OpenAiAnbieter(json));
         anbieter.put(Anbieter.GEMINI, new GeminiAnbieter(json));
+        anbieter.put(Anbieter.ANDERE, new AndereAnbieter(json));
     }
 
     /** Der eingestellte Zugang des gewählten Anbieters. */
@@ -122,7 +123,9 @@ public class HttpKiDienst implements KiDienst {
         if (!z.eingerichtet()) throw new KiFehler("Für die KI fehlt der Schlüssel. Er wird unter Einstellungen eingetragen. Bitte bis dahin von Hand eingeben.");
         KiAnbieter a = anbieter(z);
         pruefeGroesse(a, dokument);
-        HttpResponse<String> antwort = senden(z, a, a.lesen(z, dokument, ziel).timeout(zeitlimit).build());
+        HttpRequest.Builder ersatz = a.ohneStruktur(z, dokument, ziel);
+        HttpResponse<String> antwort = senden(z, a, a.lesen(z, dokument, ziel).timeout(zeitlimit).build(),
+                ersatz == null ? null : ersatz.timeout(zeitlimit).build());
         JsonNode ergebnis = auswerten(a, antwort.body(), ziel);
         LOG.info("KI hat {} gelesen ({}, {})", dokument, z.anbieter(), z.modell());
         return ergebnis;
@@ -140,13 +143,21 @@ public class HttpKiDienst implements KiDienst {
         }
     }
 
-    private HttpResponse<String> senden(Zugang z, KiAnbieter a, HttpRequest req) {
+    /** @param ersatz Anfrage ohne strukturierte Ausgabe, wenn der Anbieter sie ablehnt, sonst null */
+    private HttpResponse<String> senden(Zugang z, KiAnbieter a, HttpRequest req, HttpRequest ersatz) {
         HttpClient client = client(z);
         for (int versuch = 1; ; versuch++) {
             HttpResponse<String> antwort = ausfuehren(client, req, z);
             int code = antwort.statusCode();
             if (code == 200) return antwort;
             Antwortfehler f = antwortfehler(a, z, antwort);
+            if (ersatz != null && a.strukturAbgelehnt(code, f.f())) {
+                LOG.info("KI kennt die strukturierte Ausgabe nicht ({}), zweiter Versuch mit dem Schema im Text", f.technisch());
+                req = ersatz;
+                ersatz = null;
+                versuch = 0;
+                continue;
+            }
             if (f.art() == KiFehlerart.UEBERLASTET && versuch < 2) {
                 LOG.info("KI antwortet mit {}, zweiter Versuch", code);
                 warte(antwort);
@@ -163,10 +174,32 @@ public class HttpKiDienst implements KiDienst {
         } catch (IOException ex) {
             KiFehlerart art = KiFehlerart.ausAusnahme(ex, z.mitProxy());
             LOG.warn("KI-Fehler {} beim Verbindungsaufbau ({}): {}", art, wegZurKi(z), ursachen(ex));
-            throw new KiFehler(art);
+            throw new KiFehler(art, meldung(art, z) + KiFehler.VON_HAND);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             throw new KiFehler(KiFehler.KEINE_ANTWORT);
+        }
+    }
+
+    /**
+     * Satz zur Fehlerart beim Verbindungsaufbau. Auf diesem Rechner geht es nicht um Internet (L5 Punkt 7), sondern
+     * darum, ob das Programm mit dem Modell läuft.
+     */
+    static String meldung(KiFehlerart art, Zugang z) {
+        if (z.lokal() && (art == KiFehlerart.KEIN_NETZ || art == KiFehlerart.NAME_NICHT_GEFUNDEN || art == KiFehlerart.UNBEKANNT)) {
+            return "Das Modell auf diesem Rechner antwortet nicht. Läuft das Programm dafür, zum Beispiel Ollama oder LM Studio, und stimmt die Adresse?";
+        }
+        return art.meldung();
+    }
+
+    /** Bei Anbietern, die nur die Liste kennen: steht das Modell nicht darin, fehlt es. Eine leere Liste zählt nicht. */
+    private boolean modellFehlt(KiAnbieter a, Zugang z, Abfrage ab) {
+        if (!a.modellAusListe()) return false;
+        try {
+            List<String> m = a.modelle(json.readTree(ab.antwort().body()));
+            return !m.isEmpty() && !m.contains(z.modell());
+        } catch (IOException | RuntimeException ex) {
+            return false;
         }
     }
 
@@ -230,6 +263,7 @@ public class HttpKiDienst implements KiDienst {
 
     /** Wie die Anfrage zur KI geht, für Log und Verbindungstest. */
     private static String wegZurKi(Zugang z) {
+        if (z.lokal()) return z.adresse() + " auf diesem Rechner";
         if (z.mitProxy()) return z.adresse() + " über den Proxy " + z.proxy();
         try {
             List<java.net.Proxy> p = ProxySelector.getDefault() == null ? List.of()
@@ -338,8 +372,11 @@ public class HttpKiDienst implements KiDienst {
         KiAnbieter a = anbieter.get(z.anbieter());
         if (a == null) return KiStatus.fuer(z, false, "Dieser Anbieter ist noch nicht verfügbar.");
         Abfrage ab = frage(z, a.modell(z).timeout(Duration.ofSeconds(8)).build(), "Status");
-        if (ab.antwort() == null) return KiStatus.fuer(z, false, ab.art().meldung() + KiFehler.VON_HAND);
-        if (ab.antwort().statusCode() == 200) return KiStatus.fuer(z, true, null);
+        if (ab.antwort() == null) return KiStatus.fuer(z, false, meldung(ab.art(), z) + KiFehler.VON_HAND);
+        if (ab.antwort().statusCode() == 200) {
+            return modellFehlt(a, z, ab) ? KiStatus.fuer(z, false, text(KiFehlerart.MODELL, z.modell()) + KiFehler.VON_HAND)
+                    : KiStatus.fuer(z, true, null);
+        }
         Antwortfehler f = antwortfehler(a, z, ab.antwort());
         f.protokolliere("Status");
         return KiStatus.fuer(z, false, text(f.art(), z.modell()) + KiFehler.VON_HAND);
@@ -372,7 +409,7 @@ public class HttpKiDienst implements KiDienst {
             if (a == null || z.adresse() == null) return ende(s, FRAGE_ADRESSE, "Es ist noch keine Adresse für die KI eingetragen.");
             // 1. Adresse erreichbar: ohne Schlüssel, jede Antwort der API heißt, dass Netz, Proxy und Zertifikat gehen
             Abfrage ab = frage(z, a.erreichbar(z).timeout(Duration.ofSeconds(15)).build(), "Test Adresse");
-            if (ab.antwort() == null) return ende(s, FRAGE_ADRESSE, ab.art().meldung() + " (" + ab.technisch() + ", " + wegZurKi(z) + ")");
+            if (ab.antwort() == null) return ende(s, FRAGE_ADRESSE, meldung(ab.art(), z) + " (" + ab.technisch() + ", " + wegZurKi(z) + ")");
             if (ab.antwort().statusCode() == 407) return ende(s, FRAGE_ADRESSE, KiFehlerart.PROXY.meldung() + " (HTTP 407)");
             s.add(ja(FRAGE_ADRESSE, "Ja, " + wegZurKi(z) + "."));
 
@@ -385,11 +422,17 @@ public class HttpKiDienst implements KiDienst {
             // 3. Modell vorhanden
             ab = frage(z, a.modell(z).timeout(Duration.ofSeconds(15)).build(), "Test Modell");
             if (!ok(ab)) return ende(s, FRAGE_MODELL, fehlertext(a, ab, z));
+            if (modellFehlt(a, z, ab)) return ende(s, FRAGE_MODELL, text(KiFehlerart.MODELL, z.modell()));
             s.add(ja(FRAGE_MODELL, "Ja, " + z.modell() + "."));
 
             // 4. Testfrage, genau wie beim Lesen eines Dokuments
             Zielschema ziel = new Zielschema("Lies die Limitzahlen aus dem Text.", KiTabelle.schema(json, TEST_FELDER));
-            ab = frage(z, a.lesen(z, Dokument.text(TEST_TEXT, "Testfrage"), ziel).timeout(zeitlimit).build(), "Test Frage");
+            Dokument test = Dokument.text(TEST_TEXT, "Testfrage");
+            ab = frage(z, a.lesen(z, test, ziel).timeout(zeitlimit).build(), "Test Frage");
+            if (ab.antwort() != null && ab.antwort().statusCode() != 200 && a.ohneStruktur(z, test, ziel) != null
+                    && a.strukturAbgelehnt(ab.antwort().statusCode(), antwortfehler(a, z, ab.antwort()).f())) {
+                ab = frage(z, a.ohneStruktur(z, test, ziel).timeout(zeitlimit).build(), "Test Frage ohne Struktur");
+            }
             if (!ok(ab)) return ende(s, FRAGE_TEST, fehlertext(a, ab, z));
             try {
                 auswerten(a, ab.antwort().body(), ziel);
@@ -415,7 +458,7 @@ public class HttpKiDienst implements KiDienst {
     }
 
     private String fehlertext(KiAnbieter a, Abfrage ab, Zugang z) {
-        if (ab.antwort() == null) return ab.art().meldung() + " (" + ab.technisch() + ")";
+        if (ab.antwort() == null) return meldung(ab.art(), z) + " (" + ab.technisch() + ")";
         Antwortfehler f = antwortfehler(a, z, ab.antwort());
         f.protokolliere("Verbindungstest");
         return text(f.art(), z.modell()) + " (" + f.technisch() + ")";
@@ -460,6 +503,10 @@ public class HttpKiDienst implements KiDienst {
     private HttpClient client(Zugang z) {
         HttpClient.Builder b = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).sslContext(ssl)
                 .followRedirects(HttpClient.Redirect.NORMAL);
+        if (z.lokal()) {
+            // Ein Modell auf diesem Rechner nie über einen Proxy
+            return b.build();
+        }
         if (z.mitProxy()) {
             int i = z.proxy().lastIndexOf(':');
             b.proxy(ProxySelector.of(new InetSocketAddress(z.proxy().substring(0, i), Integer.parseInt(z.proxy().substring(i + 1)))));
