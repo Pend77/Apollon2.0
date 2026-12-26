@@ -6,6 +6,15 @@ server:
 
 apollon:
   datenverzeichnis: ${user.home}/ApollonNeu/daten
+  ki:
+    # Vorschlag für das Modell je Anbieter (11 L5 Punkt 4). Modellnamen wechseln alle paar Monate, deshalb nicht im
+    # Code. Die Einstellungen fragen die Liste beim Anbieter ab, ein freies Feld bleibt. Geprüft am 26.12.2026:
+    # Anthropic platform.claude.com/docs (Models overview), OpenAI developers.openai.com/api/docs/models
+    # („For new projects start with“), Google ai.google.dev/gemini-api/docs/models.
+    vorschlag:
+      anthropic: claude-opus-5-5
+      openai: gpt-6.3-astra
+      gemini: gemini-4-hydrogen
 
 spring:
   datasource:

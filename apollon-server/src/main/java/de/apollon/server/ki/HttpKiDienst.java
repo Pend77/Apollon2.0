@@ -39,12 +39,12 @@ public class HttpKiDienst implements KiDienst {
     /** Wie lange der Status gilt, bevor die KI wieder gefragt wird. */
     private static final Duration STATUS_GILT = Duration.ofSeconds(60);
 
-    private final KiEinstellungen einstellungen;
+    private final java.util.function.Supplier<Zugang> einstellungen;
+    /** In Tests null. */
+    private KiEinstellungen einzelne;
     private final ObjectMapper json;
     private final Duration zeitlimit;
     private final Map<Anbieter, KiAnbieter> anbieter = new EnumMap<>(Anbieter.class);
-    /** Grundadresse je Anbieter aus application.yml, in Tests eine nachgebaute API. */
-    private final Map<Anbieter, String> adressen = new EnumMap<>(Anbieter.class);
     /** Java und unter Windows zusätzlich Windows-ROOT (11 L4 Punkt 4). Paketweit änderbar für den Test. */
     javax.net.ssl.SSLContext ssl = KiZertifikate.kontext();
 
@@ -54,19 +54,31 @@ public class HttpKiDienst implements KiDienst {
 
     @Autowired
     public HttpKiDienst(KiEinstellungen einstellungen, ObjectMapper json,
-                        @Value("${apollon.ki.adresse:https://api.anthropic.com}") String adresse,
                         @Value("${apollon.ki.zeitlimit:180s}") Duration zeitlimit) {
+        this(einstellungen::zugang, json, zeitlimit);
+        this.einzelne = einstellungen;
+    }
+
+    /** Für Tests: Zugang ohne Datenbank, alle Anfragen gehen an {@code adresse}. */
+    HttpKiDienst(java.util.function.Supplier<Zugang> einstellungen, ObjectMapper json, String adresse, Duration zeitlimit) {
+        this(() -> einstellungen.get().mitAdresse(adresse), json, zeitlimit);
+    }
+
+    private HttpKiDienst(java.util.function.Supplier<Zugang> einstellungen, ObjectMapper json, Duration zeitlimit) {
         this.einstellungen = einstellungen;
         this.json = json;
         this.zeitlimit = zeitlimit;
         anbieter.put(Anbieter.ANTHROPIC, new AnthropicAnbieter(json));
-        adressen.put(Anbieter.ANTHROPIC, adresse);
     }
 
-    /** Der eingestellte Zugang mit der Grundadresse des Anbieters. */
+    /** Der eingestellte Zugang des gewählten Anbieters. */
     Zugang zugang() {
-        KiEinstellungen.Einstellung e = einstellungen.lesen();
-        return new Zugang(Anbieter.ANTHROPIC, e.schluessel(), e.modell(), adressen.get(Anbieter.ANTHROPIC), e.proxy(), e.workspace());
+        return einstellungen.get();
+    }
+
+    /** Zugang eines anderen Anbieters, für die Modellliste vor dem Wechsel. In Tests der eingestellte. */
+    private Zugang zugangFuer(Anbieter a) {
+        return einzelne == null ? zugang() : einzelne.zugang(a);
     }
 
     private KiAnbieter anbieter(Zugang z) {
@@ -79,7 +91,32 @@ public class HttpKiDienst implements KiDienst {
 
     @Override
     public JsonNode lies(Dokument dokument, Zielschema ziel) {
+        return lies(zugang(), dokument, ziel);
+    }
+
+    /**
+     * Nur an den Anbieter, dem der Anwender zugestimmt hat (11 L5 Punkt 5 und 6). Ist inzwischen ein anderer
+     * eingestellt, geht nichts hinaus.
+     */
+    @Override
+    public JsonNode lies(Dokument dokument, Zielschema ziel, Anbieter zugestimmt) {
         Zugang z = zugang();
+        if (zugestimmt == null || z.anbieter() != zugestimmt) throw new IllegalArgumentException(KiDienst.anbieterGewechselt(z));
+        return lies(z, dokument, ziel);
+    }
+
+    /** „an Anthropic“, bei „Andere“ der Rechnername, auf diesem Rechner „an das Modell auf diesem Rechner“ (L5 Punkt 7). */
+    @Override
+    public String ziel() {
+        return ziel(zugang());
+    }
+
+    static String ziel(Zugang z) {
+        if (z.lokal()) return "an das Modell auf diesem Rechner (es bleibt auf diesem Rechner)";
+        return z.empfaenger() == null ? "an die KI" : "an " + z.empfaenger();
+    }
+
+    private JsonNode lies(Zugang z, Dokument dokument, Zielschema ziel) {
         if (!z.eingerichtet()) throw new KiFehler("Für die KI fehlt der Schlüssel. Er wird unter Einstellungen eingetragen. Bitte bis dahin von Hand eingeben.");
         KiAnbieter a = anbieter(z);
         pruefeGroesse(a, dokument);
@@ -247,6 +284,29 @@ public class HttpKiDienst implements KiDienst {
         return ergebnis;
     }
 
+    // ------------------------------------------------------------------ Modelle
+
+    /**
+     * Modelle, die der Anbieter mit diesem Schlüssel anbietet (11 L5 Punkt 4). Ohne Schlüssel oder ohne Antwort eine
+     * leere Liste, das freie Feld in den Einstellungen bleibt.
+     */
+    @Override
+    public java.util.List<String> modelle(Anbieter welcher) {
+        Zugang z = welcher == null ? zugang() : zugangFuer(welcher);
+        KiAnbieter a = anbieter.get(z.anbieter());
+        if (a == null || !z.eingerichtet()) return List.of();
+        Abfrage ab = frage(z, a.modellliste(z).timeout(Duration.ofSeconds(15)).build(), "Modellliste");
+        if (!ok(ab)) {
+            if (ab.antwort() != null) antwortfehler(a, z, ab.antwort()).protokolliere("Modellliste");
+            return List.of();
+        }
+        try {
+            return a.modelle(json.readTree(ab.antwort().body())).stream().sorted().toList();
+        } catch (IOException | RuntimeException ex) {
+            return List.of();
+        }
+    }
+
     // ------------------------------------------------------------------ Status
 
     /** Fragt die KI nach dem eingestellten Modell, höchstens einmal je Minute (07 I1 Punkt 3). */
@@ -271,16 +331,16 @@ public class HttpKiDienst implements KiDienst {
 
     private KiStatus pruefen(Zugang z) {
         if (!z.eingerichtet()) {
-            return new KiStatus(false, false, z.modell(), "Für die KI fehlt der Schlüssel. Er wird unter Einstellungen eingetragen.");
+            return KiStatus.fuer(z, false, "Für die KI fehlt der Schlüssel. Er wird unter Einstellungen eingetragen.");
         }
         KiAnbieter a = anbieter.get(z.anbieter());
-        if (a == null) return new KiStatus(true, false, z.modell(), "Dieser Anbieter ist noch nicht verfügbar.");
+        if (a == null) return KiStatus.fuer(z, false, "Dieser Anbieter ist noch nicht verfügbar.");
         Abfrage ab = frage(z, a.modell(z).timeout(Duration.ofSeconds(8)).build(), "Status");
-        if (ab.antwort() == null) return new KiStatus(true, false, z.modell(), ab.art().meldung() + KiFehler.VON_HAND);
-        if (ab.antwort().statusCode() == 200) return new KiStatus(true, true, z.modell(), null);
+        if (ab.antwort() == null) return KiStatus.fuer(z, false, ab.art().meldung() + KiFehler.VON_HAND);
+        if (ab.antwort().statusCode() == 200) return KiStatus.fuer(z, true, null);
         Antwortfehler f = antwortfehler(a, z, ab.antwort());
         f.protokolliere("Status");
-        return new KiStatus(true, false, z.modell(), text(f.art(), z.modell()) + KiFehler.VON_HAND);
+        return KiStatus.fuer(z, false, text(f.art(), z.modell()) + KiFehler.VON_HAND);
     }
 
     // ------------------------------------------------------------------ Verbindungstest

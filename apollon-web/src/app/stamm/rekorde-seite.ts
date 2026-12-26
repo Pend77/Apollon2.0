@@ -13,7 +13,7 @@ import {
 } from '../api/rekord-api';
 import { fehlertext } from '../api/turnier-api';
 import { KiApi, KiStatus } from '../api/ki-api';
-import { KI_STATUS_FEHLT, kiGesperrt, zustimmungsfrage } from '../shared/ki';
+import { KI_STATUS_FEHLT, frischerStatus, kiGesperrt, zustimmungsfrage } from '../shared/ki';
 import { Info } from '../wizard/shared/info';
 import { alsEintrag, filterParameter, geschlechter, LEERER_FILTER, neuerEintrag, regelwerkWechseln, tag } from './rekorde-logik';
 
@@ -224,10 +224,12 @@ export class RekordeSeite {
     const input = ev.target as HTMLInputElement;
     const datei = input.files?.[0];
     input.value = '';
-    if (!datei || !confirm(zustimmungsfrage('Namen der Rekordhalter'))) return;
+    if (!datei) return;
+    const st = await frischerStatus(this.ki, this.kiStatus);
+    if (!confirm(zustimmungsfrage('Namen der Rekordhalter', st))) return;
     this.liest.set(true);
     try {
-      const g = await firstValueFrom(this.ki.rekorde(datei, this.vorgabe()));
+      const g = await firstValueFrom(this.ki.rekorde(datei, this.vorgabe(), st?.anbieter));
       this.datei = new File([g.csv], 'ki-rekordliste.csv', { type: 'text/csv' });
       this.vorschau.set(g.vorschau);
       this.gewaehlt.set(g.vorschau.zeilen.map((z) => !!z.eintrag && !z.vorhanden));

@@ -1,6 +1,8 @@
 package de.apollon.server.api;
 
 import com.jayway.jsonpath.JsonPath;
+import de.apollon.server.ki.Anbieter;
+import de.apollon.server.ki.KiSchluesselablage;
 import de.apollon.server.sicherung.Sicherungsdatei;
 import de.apollon.server.sicherung.Tausch;
 import org.flywaydb.core.Flyway;
@@ -60,6 +62,8 @@ class SicherungTest {
     MockMvc mvc;
     @Autowired
     JdbcTemplate jdbc;
+    @Autowired
+    KiSchluesselablage schluessel;
 
     private static String url(Path p) {
         return p.toAbsolutePath().toString().replace('\\', '/');
@@ -73,6 +77,13 @@ class SicherungTest {
     private ResultActions pruefen(byte[] zip) throws Exception {
         return mvc.perform(multipart("/api/sicherung/pruefen")
                 .file(new MockMultipartFile("datei", "sicherung.zip", "application/zip", zip)));
+    }
+
+    private static byte[] entpackt(byte[] zip) throws Exception {
+        try (var z = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip))) {
+            z.getNextEntry();
+            return z.readAllBytes();
+        }
     }
 
     private byte[] sicherung() throws Exception {
@@ -90,11 +101,14 @@ class SicherungTest {
                 Bert;B;BSC;R;m;01.01.1980
                 """);
         long id = Long.parseLong(t.basis.substring(t.basis.lastIndexOf('/') + 1));
+        // Der Schlüssel der KI steht neben der Datenbank und kommt in keine Sicherung (11 L5 Punkt 11)
+        schluessel.setzen(Anbieter.ANTHROPIC, "sk-ant-test-laptop");
         byte[] zip = sicherung();
+        assertThat(new String(entpackt(zip), StandardCharsets.ISO_8859_1))
+                .doesNotContain("sk-ant-test-laptop");
 
-        // Danach ändert sich etwas, und dieser Laptop hat einen Schlüssel für die KI, die Sicherung nicht
+        // Danach ändert sich etwas
         jdbc.update("UPDATE turnier SET name = 'Nachher' WHERE id = ?", id);
-        jdbc.update("MERGE INTO ki_einstellung (id, schluessel, modell) KEY (id) VALUES (1, 'sk-ant-test-laptop', 'claude-opus-5-5')");
 
         String p = pruefen(zip).andExpect(status().isOk())
                 .andExpect(jsonPath("$.turniere[?(@.id == " + id + ")].name").value("Vorher"))
@@ -127,9 +141,10 @@ class SicherungTest {
              Statement s = c.createStatement()) {
             assertThat(wert(s, "SELECT name FROM turnier WHERE id = " + id)).isEqualTo("Vorher");
             assertThat(wert(s, "SELECT COUNT(*) FROM teilnehmer WHERE turnier_id = " + id)).isEqualTo("2");
-            // Punkt 6: Die Sicherung hatte keinen Schlüssel, also bleibt der des Laptops
-            assertThat(wert(s, "SELECT schluessel FROM ki_einstellung WHERE id = 1")).isEqualTo("sk-ant-test-laptop");
         }
+        // 14 M1 Punkt 6: Der Schlüssel des Laptops bleibt, er liegt nicht in der Datenbank
+        assertThat(schluessel.lesen(Anbieter.ANTHROPIC)).isEqualTo("sk-ant-test-laptop");
+        assertThat(DATEN.resolve(KiSchluesselablage.DATEI)).exists();
     }
 
     @Test

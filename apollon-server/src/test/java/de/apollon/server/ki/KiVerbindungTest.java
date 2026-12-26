@@ -56,7 +56,7 @@ class KiVerbindungTest {
     @BeforeEach
     void starten() throws Exception {
         api = new FakeApi();
-        einstellungen = new HttpKiDienstTest.Einstellungen(new KiEinstellungen.Einstellung(FakeApi.SCHLUESSEL, "claude-opus-5-5", null));
+        einstellungen = new HttpKiDienstTest.Einstellungen(HttpKiDienstTest.zugang(FakeApi.SCHLUESSEL, "claude-opus-5-5", null));
         ki = new HttpKiDienst(einstellungen, json, api.adresse(), Duration.ofSeconds(5));
     }
 
@@ -177,14 +177,14 @@ class KiVerbindungTest {
     /** Nach dem ersten Fehler sind die übrigen Schritte ausgelassen. Der Fehler nennt Code und Meldung des Anbieters. */
     @Test
     void verbindungstestZeigtDenSchritt() {
-        einstellungen.wert = new KiEinstellungen.Einstellung("sk-falsch", "claude-opus-5-5", null);
+        einstellungen.wert = HttpKiDienstTest.zugang("sk-falsch", "claude-opus-5-5", null);
         Verbindungstest t = ki.verbindungTesten();
         assertThat(t.bereit()).isFalse();
         assertThat(t.schritte()).extracting(Verbindungstest.Schritt::ergebnis).containsExactly(Verbindungstest.Ergebnis.JA,
                 Verbindungstest.Ergebnis.NEIN, Verbindungstest.Ergebnis.AUSGELASSEN, Verbindungstest.Ergebnis.AUSGELASSEN);
         assertThat(t.schritte().get(1).text()).contains("Schlüssel nicht an", "HTTP 401");
 
-        einstellungen.wert = new KiEinstellungen.Einstellung(FakeApi.SCHLUESSEL, "claude-opus-5-5", null);
+        einstellungen.wert = HttpKiDienstTest.zugang(FakeApi.SCHLUESSEL, "claude-opus-5-5", null);
         api.code = 400;
         api.antwort = fehler("invalid_request_error", "output_config.format.schema: enum mit null");
         t = ki.verbindungTesten();
@@ -195,7 +195,7 @@ class KiVerbindungTest {
         t = ohneNetz.verbindungTesten();
         assertThat(t.schritte().get(0).text()).startsWith(KiFehlerart.KEIN_NETZ.meldung());
 
-        einstellungen.wert = new KiEinstellungen.Einstellung(null, "claude-opus-5-5", null);
+        einstellungen.wert = HttpKiDienstTest.zugang(null, "claude-opus-5-5", null);
         t = ki.verbindungTesten();
         assertThat(t.schritte().get(1).text()).contains("kein Schlüssel");
     }
@@ -258,7 +258,7 @@ class KiVerbindungTest {
         assertThat(api.letzteHeader).doesNotContainKey("anthropic-workspace-id");
         assertThat(api.letzterModellHeader).doesNotContainKey("anthropic-workspace-id");
 
-        einstellungen.wert = new KiEinstellungen.Einstellung(FakeApi.SCHLUESSEL, "claude-opus-5-5", null, "wrkspc_01Abc");
+        einstellungen.wert = HttpKiDienstTest.zugang(FakeApi.SCHLUESSEL, "claude-opus-5-5", null, "wrkspc_01Abc");
         ki.lies(Dokument.text("x", null), ziel());
         assertThat(api.letzteHeader).containsEntry("anthropic-workspace-id", "wrkspc_01Abc");
         ki.verbindungTesten();

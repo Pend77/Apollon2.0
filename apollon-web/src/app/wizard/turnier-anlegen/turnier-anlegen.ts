@@ -9,7 +9,7 @@ import { RekordApi, RekordAuswahl } from '../../api/rekord-api';
 import { Vorbelegung, VorlageApi, VorlageQuellen } from '../../api/vorlage-api';
 import { WizardRahmen } from '../shared/wizard-rahmen';
 import { KiApi, KiStatus } from '../../api/ki-api';
-import { KI_STATUS_FEHLT, kiGesperrt, zustimmungsfrage } from '../../shared/ki';
+import { KI_STATUS_FEHLT, frischerStatus, kiGesperrt, zustimmungsfrage } from '../../shared/ki';
 import {
   anfrage,
   datumSetzen,
@@ -206,10 +206,11 @@ export class TurnierAnlegen implements OnInit {
       this.kiFehler.set('Welche Ausschreibung soll die KI lesen? Bitte eine Datei wählen oder den Text einfügen.');
       return;
     }
-    if (!confirm(zustimmungsfrage('vielleicht Namen von Ansprechpartnern'))) return;
+    const st = await frischerStatus(this.ki, this.kiStatus);
+    if (!confirm(zustimmungsfrage('vielleicht Namen von Ansprechpartnern', st))) return;
     this.kiLiest.set(true);
     try {
-      this.kiVorschau.set(await firstValueFrom(this.ki.ausschreibung(datei, text?.trim() || null)));
+      this.kiVorschau.set(await firstValueFrom(this.ki.ausschreibung(datei, text?.trim() || null, st?.anbieter)));
     } catch (err) {
       this.kiVorschau.set(null);
       this.kiFehler.set(fehlertext(err));

@@ -122,13 +122,13 @@ public class KiLesen {
     // ------------------------------------------------------------------ Rekorde (F1)
 
     /** PDF der Rekordliste eines Verbands. Enthält Namen. */
-    public Gelesen<RekordService.Vorschau> rekorde(Dokument d, Rekordliste.Vorgabe vorgabe, boolean zustimmung) {
+    public Gelesen<RekordService.Vorschau> rekorde(Dokument d, Rekordliste.Vorgabe vorgabe, boolean zustimmung, Anbieter anbieter) {
         zustimmung(zustimmung);
         JsonNode a = ki.lies(d, new Zielschema("""
                 Das Dokument ist eine Rekordliste im Bogenschießen. Lies je Rekord eine Zeile. Steht etwas für viele \
                 Zeilen nur einmal da, etwa die Klasse als Zwischenüberschrift, die Runde oder die Ebene im Titel, \
                 schreibe es in jede Zeile. Bogen, Altersklasse und Geschlecht nur, wenn sie getrennt von der Klasse \
-                stehen.""", KiTabelle.schema(json, REKORD)));
+                stehen.""", KiTabelle.schema(json, REKORD)), anbieter);
         List<List<String>> t = KiTabelle.tabelle(a, REKORD);
         leer(t, "Rekorde");
         Map<Rekordliste.Spalte, Integer> spalten = new EnumMap<>(Rekordliste.Spalte.class);
@@ -151,14 +151,14 @@ public class KiLesen {
      * Vereinsmeldung als PDF, Foto, Excel oder E-Mail-Text. Liefert die Prüfung des Imports (W2), nichts wird
      * gespeichert. Wer schon im Schützenstamm steht, ist in der Vorschau markiert.
      */
-    public Gelesen<List<TeilnehmerService.ImportZeile>> meldung(long turnierId, Dokument d, boolean zustimmung) {
+    public Gelesen<List<TeilnehmerService.ImportZeile>> meldung(long turnierId, Dokument d, boolean zustimmung, Anbieter anbieter) {
         zustimmung(zustimmung);
         JsonNode a = ki.lies(d, new Zielschema("""
                 Das Dokument ist eine Meldung von Schützen zu einem Bogenturnier, etwa eine Liste oder eine E-Mail \
                 eines Vereins. Lies je gemeldeten Start eine Zeile. Steht der Verein nur einmal da, etwa als Absender, \
                 schreibe ihn in jede Zeile. Startet jemand mit zwei Bögen, sind das zwei Zeilen. Teile Namen in Vorname \
                 und Nachname. Das Geschlecht nur, wenn es im Dokument steht oder aus der Klasse folgt, etwa Damen oder \
-                Herren.""", KiTabelle.schema(json, MELDUNG)));
+                Herren.""", KiTabelle.schema(json, MELDUNG)), anbieter);
         List<List<String>> t = KiTabelle.tabelle(a, MELDUNG);
         leer(t, "Meldungen");
         String csv = KiTabelle.csv(t);
@@ -171,9 +171,9 @@ public class KiLesen {
      * Ausschreibung als PDF, Foto oder Text. Liefert die Vorbelegung für W1 wie bei einer Vorlage. Klassen, die es in
      * der Runde nicht gibt, fallen mit Hinweis weg.
      */
-    public VorlageService.Vorbelegung ausschreibung(Dokument d, boolean zustimmung) {
+    public VorlageService.Vorbelegung ausschreibung(Dokument d, boolean zustimmung, Anbieter anbieter) {
         zustimmung(zustimmung);
-        JsonNode a = ki.lies(d, new Zielschema(ausschreibungAnweisung(), ausschreibungSchema()));
+        JsonNode a = ki.lies(d, new Zielschema(ausschreibungAnweisung(), ausschreibungSchema()), anbieter);
         List<String> hinweise = new ArrayList<>();
         hinweise.add("Aus der Ausschreibung gelesen. Bitte jeden Schritt prüfen.");
 
@@ -325,9 +325,10 @@ public class KiLesen {
 
     // ------------------------------------------------------------------ Hilfen
 
-    private static void zustimmung(boolean zustimmung) {
+    /** Die Frage nennt den eingestellten Anbieter (11 L5 Punkt 5), auf diesem Rechner sagt sie das. */
+    private void zustimmung(boolean zustimmung) {
         if (!zustimmung) {
-            throw new IllegalArgumentException("Das Dokument enthält Namen. Soll es zur Auswertung an Anthropic gesendet werden? "
+            throw new IllegalArgumentException("Das Dokument enthält Namen. Soll es zur Auswertung " + ki.ziel() + " gesendet werden? "
                     + "Ohne Zustimmung geht es nicht an die KI.");
         }
     }

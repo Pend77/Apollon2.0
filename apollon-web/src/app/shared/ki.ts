@@ -1,4 +1,6 @@
-import { KiStatus } from '../api/ki-api';
+import { WritableSignal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { KiApi, KiStatus } from '../api/ki-api';
 
 /** Text an ausgegrauten KI-Knöpfen, solange der Status noch nicht da ist (07 I1). */
 export const KI_WIRD_GEPRUEFT = 'Die KI wird noch geprüft.';
@@ -16,12 +18,30 @@ export function kiGesperrt(status: KiStatus | null): string | null {
 }
 
 /**
- * Frage vor dem Senden, wenn das Dokument Personen enthält (07 I1 Grundsätze). Ohne Ja geht nichts an die KI.
+ * Frage vor dem Senden, wenn das Dokument Personen enthält (07 I1 Grundsätze). Ohne Ja geht nichts an die KI. Sie
+ * nennt den eingestellten Anbieter (11 L5 Punkt 5), bei einem Modell auf diesem Rechner sagt sie das (Punkt 7).
  *
  * @param inhalt was im Dokument steht, z. B. „Namen und Geburtsdaten“
  */
-export function zustimmungsfrage(inhalt: string): string {
-  return `Das Dokument wird zur Auswertung an Anthropic gesendet. Es enthält ${inhalt}. Fortfahren?`;
+export function zustimmungsfrage(inhalt: string, status: KiStatus | null): string {
+  if (status?.lokal) {
+    return `Das Dokument wird vom Modell auf diesem Rechner ausgewertet und bleibt auf diesem Rechner. Es enthält ${inhalt}. Fortfahren?`;
+  }
+  const an = status?.empfaenger ? `an ${status.empfaenger}` : 'an die KI';
+  return `Das Dokument wird zur Auswertung ${an} gesendet. Es enthält ${inhalt}. Fortfahren?`;
+}
+
+/**
+ * Fragt den Status vor der Zustimmung neu ab, damit die Frage den gerade eingestellten Anbieter nennt (11 L5 Punkt 5).
+ * Ohne Antwort bleibt der bisherige.
+ */
+export async function frischerStatus(api: KiApi, ziel: WritableSignal<KiStatus | null>): Promise<KiStatus | null> {
+  try {
+    ziel.set(await firstValueFrom(api.status()));
+  } catch {
+    // der bisherige Status bleibt
+  }
+  return ziel();
 }
 
 /** Status, wenn schon die Abfrage beim Server scheitert. So steht am Knopf nicht dauerhaft „wird noch geprüft“. */

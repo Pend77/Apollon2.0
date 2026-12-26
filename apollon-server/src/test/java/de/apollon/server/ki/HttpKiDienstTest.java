@@ -21,19 +21,26 @@ class HttpKiDienstTest {
     private Einstellungen einstellungen;
     private HttpKiDienst ki;
 
-    /** Einstellungen ohne Datenbank. */
-    static final class Einstellungen extends KiEinstellungen {
-        Einstellung wert;
+    /** Einstellungen ohne Datenbank, die Adresse setzt der Dienst. */
+    static final class Einstellungen implements java.util.function.Supplier<Zugang> {
+        Zugang wert;
 
-        Einstellungen(Einstellung wert) {
-            super(null);
+        Einstellungen(Zugang wert) {
             this.wert = wert;
         }
 
         @Override
-        public Einstellung lesen() {
+        public Zugang get() {
             return wert;
         }
+    }
+
+    static Zugang zugang(String schluessel, String modell, String proxy) {
+        return zugang(schluessel, modell, proxy, null);
+    }
+
+    static Zugang zugang(String schluessel, String modell, String proxy, String workspace) {
+        return new Zugang(Anbieter.ANTHROPIC, schluessel, modell, null, proxy, workspace);
     }
 
     private Zielschema ziel() throws Exception {
@@ -47,7 +54,7 @@ class HttpKiDienstTest {
     @BeforeEach
     void starten() throws Exception {
         api = new FakeApi();
-        einstellungen = new Einstellungen(new KiEinstellungen.Einstellung(FakeApi.SCHLUESSEL, "claude-opus-5-5", null));
+        einstellungen = new Einstellungen(HttpKiDienstTest.zugang(FakeApi.SCHLUESSEL, "claude-opus-5-5", null));
         ki = new HttpKiDienst(einstellungen, json, api.adresse(), Duration.ofSeconds(5));
     }
 
@@ -85,7 +92,7 @@ class HttpKiDienstTest {
     @Test
     void fotoUndText() throws Exception {
         api.antwort = FakeApi.text("{\"zeilen\":[]}");
-        einstellungen.wert = new KiEinstellungen.Einstellung(FakeApi.SCHLUESSEL, "claude-haiku-5-5", null);
+        einstellungen.wert = HttpKiDienstTest.zugang(FakeApi.SCHLUESSEL, "claude-haiku-5-5", null);
         byte[] jpg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 1, 2, 3};
         ki.lies(Dokument.aus(jpg, "foto.jpg"), ziel());
         JsonNode bild = json.readTree(api.letzteAnfrage).path("messages").get(0).path("content").get(0);
@@ -141,7 +148,7 @@ class HttpKiDienstTest {
         assertThat(ohneNetz.status().erreichbar()).isFalse();
         assertThat(ohneNetz.status().hinweis()).isEqualTo(KiFehler.KEIN_NETZ);
 
-        einstellungen.wert = new KiEinstellungen.Einstellung(null, "claude-opus-5-5", null);
+        einstellungen.wert = HttpKiDienstTest.zugang(null, "claude-opus-5-5", null);
         assertThatThrownBy(() -> ki.lies(Dokument.text("x", null), ziel())).hasMessageContaining("Schlüssel");
     }
 
@@ -149,12 +156,12 @@ class HttpKiDienstTest {
     @Test
     void status() {
         assertThat(ki.status().erreichbar()).isTrue();
-        einstellungen.wert = new KiEinstellungen.Einstellung("sk-falsch", "claude-opus-5-5", null);
+        einstellungen.wert = HttpKiDienstTest.zugang("sk-falsch", "claude-opus-5-5", null);
         KiStatus s = ki.status();
         assertThat(s.eingerichtet()).isTrue();
         assertThat(s.erreichbar()).isFalse();
         assertThat(s.hinweis()).contains("Schlüssel");
-        einstellungen.wert = new KiEinstellungen.Einstellung(null, "claude-opus-5-5", null);
+        einstellungen.wert = HttpKiDienstTest.zugang(null, "claude-opus-5-5", null);
         assertThat(ki.status().eingerichtet()).isFalse();
     }
 
@@ -168,6 +175,6 @@ class HttpKiDienstTest {
         gross[0] = (byte) 0xFF;
         gross[1] = (byte) 0xD8;
         assertThatThrownBy(() -> Dokument.aus(gross, "x.jpg")).hasMessageContaining("5 MB");
-        assertThat(new KiEinstellungen.Einstellung("geheim", "m", null).toString()).doesNotContain("geheim");
+        assertThat(HttpKiDienstTest.zugang("geheim", "m", null).toString()).doesNotContain("geheim");
     }
 }

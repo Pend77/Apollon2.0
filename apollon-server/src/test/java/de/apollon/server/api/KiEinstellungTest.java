@@ -64,6 +64,55 @@ class KiEinstellungTest {
                 .andExpect(jsonPath("$.schluesselGesetzt").value(false));
     }
 
+    /**
+     * Je Anbieter ein eigener Schlüssel, Wechseln löscht keinen (11 L5 Punkt 3). Eigene Adresse nur mit https, außer
+     * auf diesem Rechner (Punkt 7).
+     */
+    @Test
+    void mehrereAnbieter() throws Exception {
+        mvc.perform(put("/api/ki/einstellung").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"anbieter\":\"ANTHROPIC\",\"schluessel\":\"sk-ant-eins\"}")).andExpect(status().isOk());
+        String antwort = mvc.perform(put("/api/ki/einstellung").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"anbieter\":\"OPENAI\",\"schluessel\":\"sk-proj-zwei\",\"modell\":\"gpt-test\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.anbieter").value("OPENAI"))
+                .andExpect(jsonPath("$.modell").value("gpt-test"))
+                .andExpect(jsonPath("$.anbieterListe[?(@.anbieter == 'ANTHROPIC')].schluesselGesetzt").value(true))
+                .andExpect(jsonPath("$.anbieterListe[?(@.anbieter == 'OPENAI')].schluesselGesetzt").value(true))
+                .andExpect(jsonPath("$.anbieterListe[?(@.anbieter == 'GEMINI')].schluesselGesetzt").value(false))
+                .andExpect(jsonPath("$.anbieterListe[?(@.anbieter == 'OPENAI')].schluesselSeite").value("https://platform.openai.com/api-keys"))
+                .andReturn().getResponse().getContentAsString(UTF_8);
+        assertThat(antwort).doesNotContain("sk-ant-eins").doesNotContain("sk-proj-zwei");
+        mvc.perform(get("/api/ki/status?neu=true"))
+                .andExpect(jsonPath("$.anbieter").value("OPENAI"))
+                .andExpect(jsonPath("$.empfaenger").value("OpenAI"));
+
+        // Zurück zu Anthropic: der Schlüssel ist noch da
+        mvc.perform(put("/api/ki/einstellung").contentType(MediaType.APPLICATION_JSON).content("{\"anbieter\":\"ANTHROPIC\"}"))
+                .andExpect(jsonPath("$.anbieter").value("ANTHROPIC"))
+                .andExpect(jsonPath("$.schluesselGesetzt").value(true))
+                .andExpect(jsonPath("$.modell").value("claude-opus-5-5"));
+
+        // Andere: Adresse Pflicht, http nur auf diesem Rechner
+        mvc.perform(put("/api/ki/einstellung").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"anbieter\":\"ANDERE\",\"modell\":\"mistral-small\",\"adresse\":\"http://ki.verein.de/v1\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("https://")));
+        mvc.perform(put("/api/ki/einstellung").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"anbieter\":\"ANDERE\",\"modell\":\"mistral-small\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/ki/einstellung").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"anbieter\":\"ANDERE\",\"modell\":\"llama3.2:3b\",\"adresse\":\"http://localhost:11434/v1/\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.anbieterListe[?(@.anbieter == 'ANDERE')].adresse").value("http://localhost:11434/v1"))
+                .andExpect(jsonPath("$.anbieterListe[?(@.anbieter == 'ANDERE')].lokal").value(true))
+                .andExpect(jsonPath("$.anbieterListe[?(@.anbieter == 'ANDERE')].eingerichtet").value(true));
+        mvc.perform(get("/api/ki/status?neu=true"))
+                .andExpect(jsonPath("$.lokal").value(true))
+                .andExpect(jsonPath("$.empfaenger").isEmpty());
+        mvc.perform(put("/api/ki/einstellung").contentType(MediaType.APPLICATION_JSON).content("{\"anbieter\":\"ANTHROPIC\"}"));
+    }
+
     @Test
     void falscheAngaben() throws Exception {
         mvc.perform(put("/api/ki/einstellung").contentType(MediaType.APPLICATION_JSON).content("{\"proxy\":\"http://x\"}"))

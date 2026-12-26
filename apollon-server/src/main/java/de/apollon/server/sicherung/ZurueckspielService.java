@@ -99,7 +99,11 @@ public class ZurueckspielService {
             Instant stand = Sicherungsdatei.auspacken(ein, ziel);
             String url = "jdbc:h2:file:" + ziel.resolve("apollon").toString().replace('\\', '/') + ";IFEXISTS=TRUE";
             pruefeOhneProgrammcode(url);
-            return anhebenUndLesen(kennung, stand, url);
+            Pruefung p = anhebenUndLesen(kennung, stand, url);
+            // Eine Sicherung vor V42 hatte den Schlüssel der KI in der Datenbank, die Migration legt ihn neben sie.
+            // Er bleibt nicht liegen, es gilt der Schlüssel dieses Laptops (11 L5 Punkt 11, 14 M1 Punkt 6).
+            Files.deleteIfExists(ziel.resolve(de.apollon.server.ki.KiSchluesselablage.DATEI));
+            return p;
         } catch (IOException | RuntimeException e) {
             Tausch.loesche(ziel);
             throw e;
@@ -116,7 +120,6 @@ public class ZurueckspielService {
         if (!Files.isRegularFile(ordner.resolve(Sicherungsdatei.DATENBANK))) {
             throw new IllegalArgumentException("Die geprüfte Sicherung ist nicht mehr da. Bitte die Datei noch einmal wählen.");
         }
-        kiSchluesselBehalten("jdbc:h2:file:" + ordner.resolve("apollon").toString().replace('\\', '/') + ";IFEXISTS=TRUE");
         Path vorher = sichern("vor-zurueckspielen");
         LOG.info("Vor dem Zurückspielen gesichert: {}", vorher);
         Tausch.vormerken(daten, kennung);
@@ -182,42 +185,6 @@ public class ZurueckspielService {
             return new Pruefung(kennung, stand, von, bis, turniere, schuetzen);
         } catch (SQLException e) {
             throw new Sicherungsdatei.Ungueltig(Sicherungsdatei.BESCHAEDIGT);
-        }
-    }
-
-    /**
-     * Enthält die Sicherung keinen Schlüssel für die KI, bleibt der dieses Laptops (14 M1 Punkt 6). Der Schlüssel geht
-     * dabei nur von Datenbank zu Datenbank, nie ins Log.
-     */
-    private void kiSchluesselBehalten(String url) {
-        List<String[]> laptop = jdbc.query("SELECT schluessel, modell, proxy, workspace FROM ki_einstellung WHERE id = 1",
-                (r, i) -> new String[]{r.getString(1), r.getString(2), r.getString(3), r.getString(4)});
-        if (laptop.isEmpty() || laptop.get(0)[0] == null || laptop.get(0)[0].isBlank()) return;
-        String[] l = laptop.get(0);
-        try (Connection c = DriverManager.getConnection(url, "apollon", "")) {
-            String vorhanden = null;
-            boolean zeile = false;
-            try (Statement s = c.createStatement(); ResultSet r = s.executeQuery("SELECT schluessel FROM ki_einstellung WHERE id = 1")) {
-                if (r.next()) {
-                    zeile = true;
-                    vorhanden = r.getString(1);
-                }
-            }
-            if (vorhanden != null && !vorhanden.isBlank()) return;
-            String sql = zeile
-                    ? "UPDATE ki_einstellung SET schluessel = ?, workspace = ? WHERE id = 1"
-                    : "INSERT INTO ki_einstellung (schluessel, workspace, modell, proxy, id, geaendert_am) VALUES (?, ?, ?, ?, 1, CURRENT_TIMESTAMP)";
-            try (PreparedStatement p = c.prepareStatement(sql)) {
-                p.setString(1, l[0]);
-                p.setString(2, l[3]);
-                if (!zeile) {
-                    p.setString(3, l[1]);
-                    p.setString(4, l[2]);
-                }
-                p.executeUpdate();
-            }
-        } catch (SQLException e) {
-            LOG.warn("Schlüssel der KI ließ sich nicht in die Sicherung übernehmen: {}", e.getErrorCode());
         }
     }
 

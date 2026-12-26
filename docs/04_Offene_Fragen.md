@@ -1,4 +1,4 @@
-# Offene Fragen und Annahmen
+# Offene Fragen und AnnahmenundefinedFür das ganze Turnier, eine Zahl für alle Startgruppen (26.12.2026) |undefinedWie vorgeschlagen (26.12.2026) |undefinedAuch Vereinsturniere teilen die Plätze auf die Klassen auf. Hat eine Klasse zu wenige Schützen (weniger als 3 oder 5), wird sie nicht angeboten und man meldet sich in die nächsthöhere Klasse. Die Mindestzahl wird einstellbar, Vorschlag 3 (26.12.2026) |undefinedW2 warnt, sperrt aber nicht (26.12.2026) |undefinedTextdatei (.txt) und Word (.docx) (26.12.2026) |
 
 Stand: elfte Runde (26.12.2026). Nr. 1 bis 60 sind entschieden, Nr. 61 bis 70 (Phase L und M) werden zu Beginn ihrer Aufgabe gefragt. Die Entscheidungen zu `07_Neue_Anforderungen.md` sind am 04.12.2026 mit dem Anwender durchgegangen.
 
@@ -178,3 +178,7 @@ Aus `14_Phase_M_Offene_Punkte_Anweisungen.md`. Werden zu Beginn der jeweiligen A
 | 68 | M6 | Von welchem Pflock schießen Klassen, die in der Tabelle der SpO fehlen? | Schüler A Blank und Compound sowie Schüler B und C gelb, als Annahme markiert | offen |
 | 69 | M8 | Braucht ein Mannschaftsturnier Ersatzschützen und Wechsel zwischen Durchgängen? | Nein, 3 bis 4 feste Schützen | offen |
 | 70 | M16 | Wird der Upload der Ergebnisse noch gebraucht? | Nein, die HTML-Datei reicht. Entfällt dann | offen |
+
+## Entscheidung zu L5 Punkt 11 (26.12.2026)
+
+Die Sicherung lässt die Schlüssel der KI weg. Beim Zurückspielen bleibt der Schlüssel des Laptops (14 M1 Punkt 6).

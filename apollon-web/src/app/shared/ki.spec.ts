@@ -12,9 +12,16 @@ describe('KI-Knöpfe (07 I1)', () => {
     expect(kiGesperrt({ eingerichtet: true, erreichbar: true, modell: 'm', hinweis: null })).toBeNull();
   });
 
-  it('fragt vor dem Senden von Personen', () => {
-    expect(zustimmungsfrage('Namen und Geburtsdaten')).toBe(
+  it('fragt vor dem Senden von Personen und nennt den eingestellten Anbieter (11 L5)', () => {
+    const basis = { eingerichtet: true, erreichbar: true, modell: 'm', hinweis: null };
+    expect(zustimmungsfrage('Namen und Geburtsdaten', { ...basis, anbieter: 'ANTHROPIC', empfaenger: 'Anthropic' })).toBe(
       'Das Dokument wird zur Auswertung an Anthropic gesendet. Es enthält Namen und Geburtsdaten. Fortfahren?',
     );
+    expect(zustimmungsfrage('Namen', { ...basis, anbieter: 'OPENAI', empfaenger: 'OpenAI' })).toContain('an OpenAI');
+    expect(zustimmungsfrage('Namen', { ...basis, anbieter: 'ANDERE', empfaenger: 'api.mistral.ai' })).toContain('an api.mistral.ai');
+    const lokal = zustimmungsfrage('Namen', { ...basis, anbieter: 'ANDERE', empfaenger: null, lokal: true });
+    expect(lokal).toContain('bleibt auf diesem Rechner');
+    expect(lokal).not.toContain('gesendet');
+    expect(zustimmungsfrage('Namen', null)).toContain('an die KI');
   });
 });

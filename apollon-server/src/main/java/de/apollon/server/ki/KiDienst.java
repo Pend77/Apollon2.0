@@ -17,6 +17,33 @@ public interface KiDienst {
      */
     JsonNode lies(Dokument dokument, Zielschema ziel);
 
+    /**
+     * Wie {@link #lies(Dokument, Zielschema)}, aber nur, wenn noch der Anbieter eingestellt ist, dem der Anwender
+     * zugestimmt hat (11 L5 Punkt 5 und 6). Sonst {@link IllegalArgumentException} und nichts geht hinaus.
+     */
+    default JsonNode lies(Dokument dokument, Zielschema ziel, Anbieter zugestimmt) {
+        KiStatus s = status();
+        if (zugestimmt == null || s.anbieter() != zugestimmt) {
+            throw new IllegalArgumentException("Inzwischen ist ein anderer Anbieter für die KI eingestellt. Bitte noch einmal bestätigen.");
+        }
+        return lies(dokument, ziel);
+    }
+
+    /** Text, wenn die Zustimmung einem anderen Anbieter galt als dem eingestellten. */
+    static String anbieterGewechselt(Zugang z) {
+        return "Inzwischen ist " + z.anbieter().anzeigename() + " für die KI eingestellt. Soll das Dokument dorthin gehen? Bitte noch einmal bestätigen.";
+    }
+
+    /** Modelle, die der Anbieter anbietet, null = der gewählte (11 L5 Punkt 4). Leer, wenn er nicht antwortet. */
+    default java.util.List<String> modelle(Anbieter anbieter) {
+        return java.util.List.of();
+    }
+
+    /** Wohin ein Dokument geht, für die Zustimmungsfrage, z. B. „an Anthropic“ (11 L5 Punkt 5). */
+    default String ziel() {
+        return "an die KI";
+    }
+
     KiStatus status();
 
     /** Wie {@link #status()}, mit {@code neu} wird die KI sofort gefragt statt den gemerkten Status zu nehmen. */

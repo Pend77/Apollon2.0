@@ -3,7 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { KiApi, KiStatus } from '../../api/ki-api';
 import { fehlertext } from '../../api/turnier-api';
 import { ImportZeile, TeilnehmerApi } from '../../api/teilnehmer-api';
-import { KI_STATUS_FEHLT, kiGesperrt, zustimmungsfrage } from '../../shared/ki';
+import { KI_STATUS_FEHLT, frischerStatus, kiGesperrt, zustimmungsfrage } from '../../shared/ki';
 import { Info } from '../shared/info';
 
 /** Liest die Datei als UTF-8, sonst als Windows-Zeichensatz (Excel speichert CSV meist so). */
@@ -138,11 +138,12 @@ export class DateiImport implements OnInit {
 
   /** Die Meldung enthält Namen und Geburtsdaten, darum erst fragen (07 I1). */
   private async kiLesen(datei: File | null, text: string | null, name: string): Promise<void> {
-    if (!confirm(zustimmungsfrage('Namen und Geburtsdaten'))) return;
+    const st = await frischerStatus(this.ki, this.kiStatus);
+    if (!confirm(zustimmungsfrage('Namen und Geburtsdaten', st))) return;
     this.neu(name);
     this.liest.set(true);
     try {
-      const g = await firstValueFrom(this.ki.meldung(this.turnier(), datei, text));
+      const g = await firstValueFrom(this.ki.meldung(this.turnier(), datei, text, st?.anbieter));
       this.text = g.csv;
       this.vorschau.set(g.vorschau);
     } catch (e) {

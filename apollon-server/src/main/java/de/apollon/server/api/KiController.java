@@ -1,5 +1,6 @@
 package de.apollon.server.api;
 
+import de.apollon.server.ki.Anbieter;
 import de.apollon.server.ki.KiDienst;
 import de.apollon.server.ki.KiEinstellungen;
 import de.apollon.server.ki.KiStatus;
@@ -28,13 +29,6 @@ class KiController {
         this.einstellungen = einstellungen;
     }
 
-    /**
-     * @param schluessel null = bleibt wie er ist, leer = löschen
-     * @param workspace  Workspace-ID für Schlüssel, die für die ganze Organisation gelten, leer = keine (11 L4 Punkt 7)
-     */
-    record Aenderung(String schluessel, String modell, String proxy, String workspace) {
-    }
-
     /** @param neu true = die KI sofort fragen, nicht den gemerkten Status nehmen (nach „Speichern und prüfen“) */
     @GetMapping("/status")
     KiStatus status(@RequestParam(defaultValue = "false") boolean neu) {
@@ -52,8 +46,18 @@ class KiController {
         return einstellungen.anzeige();
     }
 
+    /**
+     * Speichert die Angaben eines Anbieters und wählt ihn aus (11 L5 Punkt 3). Schlüssel null = bleibt, leer = löschen.
+     * Wechseln löscht keinen Schlüssel.
+     */
     @PutMapping("/einstellung")
-    KiEinstellungen.Anzeige speichern(@RequestBody Aenderung a) {
-        return einstellungen.speichern(a.schluessel(), a.modell(), a.proxy(), a.workspace());
+    KiEinstellungen.Anzeige speichern(@RequestBody KiEinstellungen.Aenderung a) {
+        return einstellungen.speichern(a);
+    }
+
+    /** Modelle beim Anbieter abgefragt (11 L5 Punkt 4), leer ohne Schlüssel oder Antwort. Das freie Feld bleibt. */
+    @GetMapping("/modelle")
+    java.util.List<String> modelle(@RequestParam(required = false) Anbieter anbieter) {
+        return ki.modelle(anbieter);
     }
 }
