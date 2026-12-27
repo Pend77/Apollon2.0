@@ -4,16 +4,17 @@ import { firstValueFrom } from 'rxjs';
 import { LOGO_ARTEN, Logo, LogoApi, LogoArt, logoBild } from '../api/logo-api';
 import { fehlertext } from '../api/turnier-api';
 import { Info } from '../wizard/shared/info';
+import { HilfeKnopf } from '../hilfe/hilfe-knopf';
 
 /** Stammdaten „Logos und Wappen“ (14 M13): hochladen, umbenennen, löschen. Gewählt wird das Logo in W1 Schritt 2. */
 @Component({
   selector: 'app-logos-seite',
-  imports: [RouterLink, Info],
+  imports: [HilfeKnopf, RouterLink, Info],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
       <a routerLink="/" class="zurueck-link">Zur Startseite</a>
-      <h1>Logos und Wappen</h1>
+      <h1>Logos und Wappen <app-hilfe stelle="stammdaten#logos" /></h1>
       <p class="leise">Beim Anlegen eines Turniers wird eins davon gewählt. Es steht dann auf den Listen, auf der Startseite und auf dem Monitor.</p>
       @if (fehler()) { <p class="hinweis fehler" role="alert">{{ fehler() }}</p> }
       @if (meldung()) { <p class="hinweis erfolg" role="status">{{ meldung() }}</p> }

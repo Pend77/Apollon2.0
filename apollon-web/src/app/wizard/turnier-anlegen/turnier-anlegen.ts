@@ -56,7 +56,7 @@ const TYP_TEXT: Record<string, string> = {
 };
 
 /** Kurze Namen der Schritte für den Sprung im Änderungsmodus. */
-const SCHRITT_KURZ: Record<number, string> = {
+export const SCHRITT_KURZ: Record<number, string> = {
   1: 'Regeln', 2: 'Name und Tag', 3: 'Ablauf', 4: 'Was dazugehört', 5: 'Klassen', 6: 'Mannschaften', 7: 'Meisterschaft',
   8: 'Prüfen und speichern',
 };
@@ -65,6 +65,7 @@ const SCHRITT_KURZ: Record<number, string> = {
  * Wizard 1 "Turnier anlegen" nach docs/02_Wizards.md. Mit einer Turniernummer in der Adresse ändert er ein angelegtes
  * Turnier (14 M3): Der Entwurf kommt dann vom Server und wird nicht im Browser gemerkt.
  */
+import { anker } from '../../shared/markdown';
 @Component({
   selector: 'app-turnier-anlegen',
   imports: [WizardRahmen, Info, Mannschaftsgruppen],
@@ -84,6 +85,7 @@ export class TurnierAnlegen implements OnInit {
   protected readonly aenderungen = signal<AenderungsErgebnis | null>(null);
   protected readonly bereit = computed(() => !this.aendern() || this.einstellungen() !== null);
   protected readonly schrittKurz = SCHRITT_KURZ;
+  protected readonly anker = anker;
 
   /** Schritt 1: gespeicherte Vorlagen und frühere Turniere (07 G1). */
   protected readonly quellen = signal<VorlageQuellen | null>(null);

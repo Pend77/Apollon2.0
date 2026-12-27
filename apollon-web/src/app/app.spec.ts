@@ -28,7 +28,7 @@ describe('App', () => {
   });
 
   it('jede Seite außerhalb eines Turniers führt zurück zur Startseite, eine Kopfleiste gibt es nicht mehr', () => {
-    const seiten = ['rekorde', 'schuetzen', 'vereine', 'urkunden', 'logos', 'vorlagen', 'einstellungen', 'sicherung', 'altes-apollon', 'liga'];
+    const seiten = ['rekorde', 'schuetzen', 'vereine', 'urkunden', 'logos', 'vorlagen', 'einstellungen', 'sicherung', 'altes-apollon', 'liga', 'ueber'];
     for (const s of seiten) expect(quelle(s), s).toContain('routerLink="/"');
     // W1 verlässt man über „Später weitermachen“
     expect(quelle('turnier/neu')).toContain('(verlassen)');

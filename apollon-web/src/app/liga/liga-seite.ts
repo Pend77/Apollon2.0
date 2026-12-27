@@ -7,11 +7,12 @@ import { LigaApi, LigaMannschaft, LigaProtokoll, LigaTag, LigaUebersicht, LigaZe
 import { fehlertext } from '../api/turnier-api';
 import { stechgruppen } from './liga-logik';
 import { LigaTabelle } from './liga-tabelle';
+import { HilfeKnopf } from '../hilfe/hilfe-knopf';
 
 /** Eine Liga: Tabelle, Wettkampftage, Mannschaften und Abschluss (14 M21). */
 @Component({
   selector: 'app-liga-seite',
-  imports: [RouterLink, LigaTabelle, DatePipe],
+  imports: [HilfeKnopf, RouterLink, LigaTabelle, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ds" data-thema="hell">
@@ -19,7 +20,7 @@ import { LigaTabelle } from './liga-tabelle';
         <a routerLink="/liga" class="ds-zurueck"><span class="ds-icon i-zurueck" aria-hidden="true"></span>Alle Ligen</a>
         @if (daten(); as d) {
           <header class="ds-seitenkopf">
-            <h1 class="ds-grosser-titel">{{ d.liga.name }}</h1>
+            <h1 class="ds-grosser-titel">{{ d.liga.name }} <app-hilfe stelle="liga" /></h1>
             <p class="ds-unterzeile">@if (d.liga.stufe) {{{ d.liga.stufe }}, }{{ d.liga.bogen }}, Saison {{ d.liga.saisonText }}@switch (d.liga.abschluss) {
               @case ('REGULAER') {, abgeschlossen} @case ('ABBRUCH') {, abgebrochen, die Tabelle gilt} @case ('GESTRICHEN') {, abgebrochen und gestrichen} }</p>
           </header>

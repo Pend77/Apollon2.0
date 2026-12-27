@@ -6,6 +6,7 @@
   <app-wizard-rahmen
     [titel]="aendern() ? 'Einstellungen ändern' : 'Turnier anlegen'"
     [frage]="frage()"
+    [hilfe]="'turnier#' + anker(schrittKurz[e().schritt])"
     [schritte]="schritte()"
     [aktuell]="e().schritt"
     [fehler]="fehler()"

@@ -5,6 +5,7 @@ import { AutoSicherungStand, SicherungApi, SicherungPruefung } from '../api/sich
 import { fehlertext } from '../api/turnier-api';
 import { Info } from '../wizard/shared/info';
 import { neustartErgebnis, zeitText, zusammenfassung } from './sicherung-logik';
+import { HilfeKnopf } from '../hilfe/hilfe-knopf';
 
 /** So lange wartet die Seite höchstens auf den Neustart. */
 const NEUSTART_HOECHSTENS_MS = 180_000;
@@ -16,12 +17,12 @@ const ABFRAGE_MS = 2_000;
  */
 @Component({
   selector: 'app-sicherung-seite',
-  imports: [RouterLink, Info],
+  imports: [HilfeKnopf, RouterLink, Info],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
       <a routerLink="/" class="zurueck-link">Zur Startseite</a>
-      <h1>Sicherung</h1>
+      <h1>Sicherung <app-hilfe stelle="sicherung" /></h1>
       @if (fehler()) { <p class="hinweis fehler" role="alert">{{ fehler() }}</p> }
       @if (meldung()) { <p class="hinweis erfolg" role="status">{{ meldung() }}</p> }
 

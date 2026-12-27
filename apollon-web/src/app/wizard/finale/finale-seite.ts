@@ -6,6 +6,7 @@ import { MatchPfeileEingabe } from '../../eingabe/finale/match-pfeile';
 import { fehlertext } from '../../api/turnier-api';
 import { Info } from '../shared/info';
 import { gemerkteAdresse } from '../../shared/qr-adresse';
+import { HilfeKnopf } from '../../hilfe/hilfe-knopf';
 
 interface Bearbeitung {
   klasse: KlassenFinale;
@@ -32,7 +33,7 @@ interface Zettelbearbeitung {
 /** Wizard 7 "Finale" (docs/02_Wizards.md W7). Ersetzt das separate Final Apollon. */
 @Component({
   selector: 'app-finale-seite',
-  imports: [RouterLink, Info, MatchPfeileEingabe],
+  imports: [HilfeKnopf, RouterLink, Info, MatchPfeileEingabe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './finale-seite.html',
 })

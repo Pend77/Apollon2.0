@@ -96,7 +96,7 @@ Grundlage ist `07_Neue_Anforderungen.md`. Die Spalte Aufgabe verweist auf die Au
 
 | Nr. | Aufgabe | Stand |
 |---|---|---|
-| 26 | Lizenzhinweis für `flag-icons` auf der Seite „Über Apollon“ (J1) | offen |
+| 26 | Lizenzhinweis für `flag-icons` auf der Seite „Über Apollon“ (J1) | erledigt mit M18 |
 | 27 | Apache POI in `apollon-server/pom.xml` aufnehmen, wenn E2 gebaut wird | erledigt mit E2 (`poi-ooxml` 5.5.1, `datei/Tabellendatei`) |
 | 30 | Ligaordnung des DSB und des Landesverbands beschaffen | Ligaordnung des RSB liegt vor (27.12.2026). Die Ausschreibung des DSB 2026/27 ist gelesen, es fehlt die des RSB |
 | 32 | DBSV fragen, von welchem Pflock U10 im Feld schießt | offen, Aufgabe des Anwenders |

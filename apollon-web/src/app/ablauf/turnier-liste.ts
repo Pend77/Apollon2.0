@@ -145,6 +145,8 @@ export class TurnierListe {
     { ziel: '/sicherung', icon: 'sicherung', name: 'Sicherung', text: 'Daten sichern und zurückspielen' },
     { ziel: '/altes-apollon', icon: 'einlesen', name: 'Altes Apollon', text: 'Rekorde, Namen und Turniere einlesen' },
     { ziel: '/einstellungen', icon: 'einstellungen', name: 'Einstellungen', text: 'KI und Internetseite' },
+    { ziel: '/hilfe', icon: 'info', name: 'Hilfe', text: 'Schnellstart, Stationen, Laptop fällt aus' },
+    { ziel: '/ueber', icon: 'turnier', name: 'Über Apollon', text: 'Version, Ort der Daten, Lizenzen' },
   ];
 
   constructor() {

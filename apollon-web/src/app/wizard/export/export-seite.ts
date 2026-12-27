@@ -7,6 +7,7 @@ import { istNameVergeben } from '../../api/vorlage-api';
 import { Info } from '../shared/info';
 import { WizardRahmen } from '../shared/wizard-rahmen';
 import { DATUMSFORMATE, beschreibung, feldGewechselt, festeSpalte, leereVorlage, mitBeispiel, nochLeer, spalteAus, spaltenFehler, verschoben } from './export-logik';
+import { HilfeKnopf } from '../../hilfe/hilfe-knopf';
 
 const FRAGEN: Record<number, string> = {
   1: 'Wofür soll jede Zeile der Datei stehen?',
@@ -19,7 +20,7 @@ const FRAGEN: Record<number, string> = {
 /** Export-Wizard (14 M12, 02_Wizards): einmal Spalten festlegen, danach ist der Export ein Klick. */
 @Component({
   selector: 'app-export-seite',
-  imports: [RouterLink, Info, WizardRahmen],
+  imports: [HilfeKnopf, RouterLink, Info, WizardRahmen],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './export-seite.html',
   styleUrl: './export-seite.css',

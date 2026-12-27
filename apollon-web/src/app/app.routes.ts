@@ -41,7 +41,11 @@ export const routes: Routes = [
   { path: 'logos', loadComponent: () => import('./stamm/logos-seite').then((m) => m.LogosSeite), canActivate: [nurLaptop], title: 'Logos und Wappen' },
   { path: 'vorlagen', loadComponent: () => import('./stamm/vorlagen-seite').then((m) => m.VorlagenSeite), canActivate: [nurLaptop], title: 'Vorlagen' },
   /** Einstellungen am Laptop, bisher nur die KI (07 I1) */
-  { path: 'anleitung/ki', loadComponent: () => import('./stamm/anleitung-seite').then((m) => m.AnleitungSeite), title: 'Anleitung zur KI' },
+  /** Hilfe im Programm (07 J1), der Teil für Helfer auch auf dem Tablet */
+  { path: 'hilfe', loadComponent: () => import('./hilfe/hilfe-seite').then((m) => m.HilfeSeiteAnzeige), title: 'Hilfe' },
+  { path: 'hilfe/:thema', loadComponent: () => import('./hilfe/hilfe-seite').then((m) => m.HilfeSeiteAnzeige), title: 'Hilfe' },
+  { path: 'anleitung/ki', redirectTo: 'hilfe/ki' },
+  { path: 'ueber', loadComponent: () => import('./hilfe/ueber-seite').then((m) => m.UeberSeite), canActivate: [nurLaptop], title: 'Über Apollon' },
   { path: 'einstellungen', loadComponent: () => import('./stamm/einstellungen-seite').then((m) => m.EinstellungenSeite), canActivate: [nurLaptop], title: 'Einstellungen' },
   /** Sicherung herunterladen und zurückspielen (14 M1), auch ohne Turnier */
   { path: 'sicherung', loadComponent: () => import('./stamm/sicherung-seite').then((m) => m.SicherungSeite), canActivate: [nurLaptop], title: 'Sicherung' },

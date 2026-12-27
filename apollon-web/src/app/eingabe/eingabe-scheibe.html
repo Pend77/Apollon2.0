@@ -2,7 +2,7 @@
   <a [routerLink]="['/eingabe', id()]" class="zurueck-link">Alle {{ u()?.scheibenwort ?? 'Scheibe' }}n</a>
 
   @if (daten(); as d) {
-    <h1>{{ u()?.scheibenwort }} {{ d.scheibe }} <small class="leise">{{ d.durchgang }}. Startgruppe</small></h1>
+    <h1>{{ u()?.scheibenwort }} {{ d.scheibe }} <small class="leise">{{ d.durchgang }}. Startgruppe</small> <app-hilfe stelle="tablets#pfeil-fuer-pfeil" /></h1>
 
     @if (maxDistanzen() > 1) {
       <div class="reiter" role="tablist" aria-label="Durchgang">

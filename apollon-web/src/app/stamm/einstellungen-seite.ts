@@ -5,6 +5,7 @@ import { KiAenderung, KiAnbieter, KiAnbieterEintrag, KiApi, KiEinstellung, KiSta
 import { fehlertext } from '../api/turnier-api';
 import { Info } from '../wizard/shared/info';
 import { UploadEinstellungKarte } from './upload-einstellung';
+import { HilfeKnopf } from '../hilfe/hilfe-knopf';
 
 /**
  * Einstellungen am Laptop (07 Aufgabe I1 Punkt 2, 11 L5 Punkt 3): Anbieter als Kacheln, je Anbieter eigener
@@ -13,7 +14,7 @@ import { UploadEinstellungKarte } from './upload-einstellung';
  */
 @Component({
   selector: 'app-einstellungen-seite',
-  imports: [RouterLink, Info, UploadEinstellungKarte],
+  imports: [HilfeKnopf, RouterLink, Info, UploadEinstellungKarte],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.6rem; margin: 0.8rem 0; }
@@ -26,7 +27,7 @@ import { UploadEinstellungKarte } from './upload-einstellung';
   template: `
     <div class="seite">
       <a routerLink="/" class="zurueck-link">Zur Startseite</a>
-      <h1>Einstellungen</h1>
+      <h1>Einstellungen <app-hilfe stelle="ki" /></h1>
       @if (fehler()) { <p class="hinweis fehler" role="alert">{{ fehler() }}</p> }
       @if (meldung()) { <p class="hinweis erfolg">{{ meldung() }}</p> }
 
@@ -34,7 +35,7 @@ import { UploadEinstellungKarte } from './upload-einstellung';
         <h2>Soll die KI beim Einlesen von Dokumenten helfen?
           <app-info text="Die KI liest PDF-Dateien, Fotos und E-Mails, zum Beispiel Limitlisten, Rekordlisten, Meldungen und Ausschreibungen. Sie schlägt nur vor, gespeichert wird erst nach Ihrer Bestätigung. Sie braucht Internet und einen Schlüssel des Anbieters, nur ein Modell auf diesem Rechner geht ohne. Ohne KI geht alles von Hand." />
         </h2>
-        <p class="leise">Wie richte ich die KI ein, und was tue ich, wenn sie nicht geht? <a routerLink="/anleitung/ki">Anleitung öffnen</a></p>
+        <p class="leise">Wie richte ich die KI ein, und was tue ich, wenn sie nicht geht? <a routerLink="/hilfe/ki">Anleitung öffnen</a></p>
 
         @if (status(); as s) {
           @if (s.erreichbar) {

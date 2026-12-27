@@ -9,6 +9,7 @@ import {
   Eingabe, LEER, abzutippen, codeAus, eintraegeAus, etwasEingetippt, geaenderteUnterschriften, hatWerte,
   naechsterOffener, unterschriftText,
 } from './zettel-tastatur';
+import { HilfeKnopf } from '../../hilfe/hilfe-knopf';
 
 type Feld = 'ringe' | 'zaehler1' | 'zaehler2' | 'zaehler3' | 'pfeile' | 'unterschrift';
 
@@ -23,14 +24,14 @@ type Feld = 'ringe' | 'zaehler1' | 'zaehler2' | 'zaehler3' | 'pfeile' | 'untersc
  */
 @Component({
   selector: 'app-zettel-seite',
-  imports: [RouterLink, Info],
+  imports: [HilfeKnopf, RouterLink, Info],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
       <a [routerLink]="['/turnier', turnier(), 'turniertag']" class="zurueck-link">Zurück zum Turniertag</a>
       <h1>Sind alle Zettel erfasst und unterschrieben?
         <app-info text="Der unterschriebene Zettel ist das amtliche Ergebnis. Er wird hier abgetippt, ohne die Werte der Tablets zu sehen. Weicht er ab, gilt der Zettel. Erst mit beiden Unterschriften ist ein Ergebnis amtlich. Nur amtliche Ergebnisse zählen für Stechen und Finale." />
-      </h1>
+       <app-hilfe stelle="turniertag#zettel-erfassen" /></h1>
       @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
 
       @if (u(); as u) {

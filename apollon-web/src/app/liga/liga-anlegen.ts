@@ -6,6 +6,7 @@ import { StammpflegeApi } from '../api/stammpflege-api';
 import { fehlertext } from '../api/turnier-api';
 import { DsSegment } from '../design/bausteine';
 import { mannschaftenFuerServer, saisonVorschlag, tageAuf, verschiebe } from './liga-logik';
+import { HilfeKnopf } from '../hilfe/hilfe-knopf';
 
 const LEER = (): MannschaftAngabe => ({ id: null, name: '', vereinId: null, verein: null, setzplatz: 0 });
 
@@ -15,7 +16,7 @@ const LEER = (): MannschaftAngabe => ({ id: null, name: '', vereinId: null, vere
  */
 @Component({
   selector: 'app-liga-anlegen',
-  imports: [RouterLink, DsSegment],
+  imports: [HilfeKnopf, RouterLink, DsSegment],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ds" data-thema="hell">
@@ -25,7 +26,7 @@ const LEER = (): MannschaftAngabe => ({ id: null, name: '', vereinId: null, vere
           <ol class="ds-schritte" [attr.aria-label]="'Schritt ' + schritt() + ' von 3'">
             @for (n of [1, 2, 3]; track n) { <li [class.erledigt]="n < schritt()" [class.aktiv]="n === schritt()"></li> }
           </ol>
-          <h1 class="ds-titel">{{ titel() }}</h1>
+          <h1 class="ds-titel">{{ titel() }} <app-hilfe stelle="liga#liga-anlegen" /></h1>
         </header>
 
         @switch (schritt()) {

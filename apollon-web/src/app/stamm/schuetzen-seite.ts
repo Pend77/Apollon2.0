@@ -6,6 +6,7 @@ import {
 } from '../api/stammpflege-api';
 import { fehlertext } from '../api/turnier-api';
 import { Info } from '../wizard/shared/info';
+import { HilfeKnopf } from '../hilfe/hilfe-knopf';
 
 /** „01.02.1990“ aus „1990-02-01“. */
 export function tag(iso: string | null): string {
@@ -15,12 +16,12 @@ export function tag(iso: string | null): string {
 /** Stammdaten „Schützen“ (14 M4): suchen, ändern, ausblenden, zusammenführen, Auskunft und Löschen (04 Nr. 67). */
 @Component({
   selector: 'app-schuetzen-seite',
-  imports: [RouterLink, Info],
+  imports: [HilfeKnopf, RouterLink, Info],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
       <a routerLink="/" class="zurueck-link">Zur Startseite</a>
-      <h1>Schützen</h1>
+      <h1>Schützen <app-hilfe stelle="stammdaten#schuetzen" /></h1>
       <p class="leise">Abgeschlossene Turniere behalten Namen und Verein von damals.</p>
       @if (fehler()) { <p class="hinweis fehler" role="alert">{{ fehler() }}</p> }
       @if (meldung()) { <p class="hinweis erfolg">{{ meldung() }}</p> }

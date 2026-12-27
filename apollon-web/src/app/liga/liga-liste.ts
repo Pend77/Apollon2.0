@@ -4,17 +4,18 @@ import { firstValueFrom } from 'rxjs';
 import { datumLesbar } from '../ablauf/stationen';
 import { LigaApi, LigaKopf } from '../api/liga-api';
 import { fehlertext } from '../api/turnier-api';
+import { HilfeKnopf } from '../hilfe/hilfe-knopf';
 
 /** Alle Ligen, die laufenden zuerst (14 M21). */
 @Component({
   selector: 'app-liga-liste',
-  imports: [RouterLink],
+  imports: [HilfeKnopf, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ds" data-thema="hell">
       <div class="ds-seite">
         <a routerLink="/" class="ds-zurueck"><span class="ds-icon i-zurueck" aria-hidden="true"></span>Startseite</a>
-        <h1 class="ds-grosser-titel">Liga</h1>
+        <h1 class="ds-grosser-titel">Liga <app-hilfe stelle="liga" /></h1>
         <div class="ds-karte betont ds-stapel ds-gruppe">
           <div>
             <h2 class="ds-titel-2">Neue Liga</h2>

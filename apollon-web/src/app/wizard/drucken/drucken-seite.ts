@@ -6,15 +6,16 @@ import { EingabeApi } from '../../api/eingabe-api';
 import { fehlertext } from '../../api/turnier-api';
 import { Info } from '../shared/info';
 import { adresseMerken, gemerkteAdresse } from '../../shared/qr-adresse';
+import { HilfeKnopf } from '../../hilfe/hilfe-knopf';
 
 /** Wizard 4 "Drucken vor dem Turnier": Checkliste mit Häkchen und Vollständigkeitsampel (docs/02_Wizards.md W4). */
 @Component({
   selector: 'app-drucken-seite',
-  imports: [RouterLink, Info],
+  imports: [HilfeKnopf, RouterLink, Info],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
-      <h1>Was muss vor dem Turnier gedruckt werden?</h1>
+      <h1>Was muss vor dem Turnier gedruckt werden? <app-hilfe stelle="drucken" /></h1>
       @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
 
       @if (d(); as d) {

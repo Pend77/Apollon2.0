@@ -17,6 +17,7 @@ import { KiApi, KiStatus } from '../api/ki-api';
 import { KI_STATUS_FEHLT, frischerStatus, kiGesperrt, zustimmungsfrage } from '../shared/ki';
 import { Info } from '../wizard/shared/info';
 import { alsEintrag, filterParameter, geschlechter, LEERER_FILTER, neuerEintrag, regelwerkWechseln, tag, vorschauText } from './rekorde-logik';
+import { HilfeKnopf } from '../hilfe/hilfe-knopf';
 
 /**
  * Stammdaten-Seite „Rekorde“ (07 Aufgabe F1). Rekorde gehören zu keinem Turnier. Liste mit Filter, Eintragen und
@@ -24,7 +25,7 @@ import { alsEintrag, filterParameter, geschlechter, LEERER_FILTER, neuerEintrag,
  */
 @Component({
   selector: 'app-rekorde-seite',
-  imports: [RouterLink, Info],
+  imports: [HilfeKnopf, RouterLink, Info],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './rekorde-seite.html',
 })

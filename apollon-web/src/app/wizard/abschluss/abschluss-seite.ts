@@ -14,6 +14,7 @@ import { Meldeklassen } from './meldeklassen';
 import { NeueRekorde } from './neue-rekorde';
 import { Titellimit } from './titellimit';
 import { ZweiteRunde } from './zweite-runde';
+import { HilfeKnopf } from '../../hilfe/hilfe-knopf';
 
 function fehlendeErgebnisse(e: Ergebnisse | null): number {
   if (!e) return 0;
@@ -28,7 +29,7 @@ type Art = 'EINZEL' | 'MANNSCHAFT';
 /** Wizard 8 "Abschluss" (docs/02_Wizards.md W8). */
 @Component({
   selector: 'app-abschluss-seite',
-  imports: [RouterLink, Info, Hochladen, LaendervergleichAnzeige, Limitzahlen, Meldeklassen, NeueRekorde, Titellimit, ZweiteRunde],
+  imports: [HilfeKnopf, RouterLink, Info, Hochladen, LaendervergleichAnzeige, Limitzahlen, Meldeklassen, NeueRekorde, Titellimit, ZweiteRunde],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './abschluss-seite.html',
 })

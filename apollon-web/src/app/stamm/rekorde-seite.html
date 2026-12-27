@@ -2,7 +2,7 @@
   <a routerLink="/" class="zurueck-link">Zur Startseite</a>
   <h1>Rekorde
     <app-info text="Rekorde gehören zu keinem Turnier und bleiben erhalten, auch wenn ein Turnier gelöscht wird. Ein neuer Rekord löst den bisherigen derselben Ebene, Runde und Klasse ab. Der alte bleibt sichtbar." />
-  </h1>
+   <app-hilfe stelle="stammdaten#rekorde" /></h1>
 
   @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
   @if (meldung(); as m) { <div class="hinweis erfolg" role="status"><p>{{ m }}</p></div> }

@@ -126,7 +126,7 @@
 } @else {
   <div class="seite">
     <a [routerLink]="['/turnier', turnier(), 'abschluss']" class="zurueck-link">Zurück zum Abschluss</a>
-    <h1>Wohin soll exportiert werden?</h1>
+    <h1>Wohin soll exportiert werden? <app-hilfe stelle="abschluss#ergebnisse-veroeffentlichen" /></h1>
     @for (f of fehler(); track f) { <p class="hinweis fehler" role="alert">{{ f }}</p> }
     @if (meldung(); as m) { <p class="hinweis erfolg" role="status">{{ m }}</p> }
     <p class="leise">Die Dateien können Geburtsdatum und Passnummer enthalten. Sie sind für Verbände gedacht, nicht fürs Internet.</p>

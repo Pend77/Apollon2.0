@@ -42,7 +42,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 | C5 | DSB Feld und 3D: Pflock je Klasse | erledigt mit M6 |
 | C6 | IFAA Mixed Mannschaft und Meistertitel | erledigt mit M19. Unklare Stellen im Regeltext stehen in `fortschritt.md` |
 | C7 | WA Mannschaft im Feld (je ein Schütze jeder Bogenart) | erledigt mit M19, auch im 3D |
-| C8 | J1 Hilfe im Programm, Seite „Über Apollon“ mit Lizenzen | am besten nach dem Design |
+| C8 | J1 Hilfe im Programm, Seite „Über Apollon“ mit Lizenzen | erledigt mit M18 |
 | C9 | A3 Neues Design auf allen Seiten | erledigt mit M17 |
 | C10 | H3 Liga | erledigt mit M21 (`19`). Offen: Abgleich mit der Ausschreibung des RSB |
 

@@ -4,16 +4,17 @@ import { firstValueFrom } from 'rxjs';
 import { StammpflegeApi, VereinListe, VereinVorschau, VereinZeile } from '../api/stammpflege-api';
 import { fehlertext } from '../api/turnier-api';
 import { Info } from '../wizard/shared/info';
+import { HilfeKnopf } from '../hilfe/hilfe-knopf';
 
 /** Stammdaten „Vereine“ (14 M4): Name, Vereinsnummer und Landesverband ändern, zusammenführen, löschen. */
 @Component({
   selector: 'app-vereine-seite',
-  imports: [RouterLink, Info],
+  imports: [HilfeKnopf, RouterLink, Info],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
       <a routerLink="/" class="zurueck-link">Zur Startseite</a>
-      <h1>Vereine</h1>
+      <h1>Vereine <app-hilfe stelle="stammdaten#vereine" /></h1>
       <p class="leise">Abgeschlossene Turniere behalten den Namen, der damals galt.</p>
       @if (fehler()) { <p class="hinweis fehler" role="alert">{{ fehler() }}</p> }
       @if (meldung()) { <p class="hinweis erfolg">{{ meldung() }}</p> }

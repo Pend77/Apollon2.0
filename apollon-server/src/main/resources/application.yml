@@ -5,6 +5,8 @@ server:
   port: 8080
 
 apollon:
+  # Setzt Maven beim Bau ein
+  version: "@project.version@"
   datenverzeichnis: ${user.home}/ApollonNeu/daten
   ki:
     # Vorschlag für das Modell je Anbieter (11 L5 Punkt 4). Modellnamen wechseln alle paar Monate, deshalb nicht im

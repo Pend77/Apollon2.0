@@ -1,6 +1,7 @@
 /**
  * Kleine Umwandlung von Markdown in HTML für die Anleitungen (11 L6), ohne Bibliothek. Kann genau das, was die
- * Anleitungen nutzen: Überschriften, Absätze, Listen, Tabellen, Codeblöcke, Trennlinien, fett und Code im Text.
+ * Anleitungen nutzen: Überschriften, Absätze, Listen (auch zum Abhaken), Tabellen, Codeblöcke, Trennlinien, Bilder,
+ * Links innerhalb des Programms, fett und Code im Text.
  * Alles wird vorher maskiert, Angular bereinigt das Ergebnis beim Einsetzen zusätzlich.
  */
 export function markdownZuHtml(md: string): string {
@@ -42,7 +43,7 @@ export function markdownZuHtml(md: string): string {
       while (i < zeilen.length) {
         const p = /^(\s*)([-*]|\d+\.) (.*)$/.exec(zeilen[i]);
         if (!p) break;
-        punkte.push(`<li>${imText(p[3])}</li>`);
+        punkte.push(p[3].startsWith('[ ] ') ? `<li class="abhaken">☐ ${imText(p[3].substring(4))}</li>` : `<li>${imText(p[3])}</li>`);
         i++;
       }
       const tag = nummeriert ? 'ol' : 'ul';
@@ -68,6 +69,12 @@ export function teilBis(md: string, bis: string): string {
   return i < 0 ? md : md.substring(0, i);
 }
 
+/** Sprungziel einer Überschrift, z. B. „Name und Tag“ wird „name-und-tag“. */
+export function anker(text: string): string {
+  return text.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
 function tabelleZuHtml(zeilen: string[]): string {
   const zellen = (z: string) => z.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
   const [kopf, , ...rumpf] = zeilen;
@@ -79,6 +86,9 @@ function tabelleZuHtml(zeilen: string[]): string {
 function imText(t: string): string {
   return maskiere(t)
     .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/!\[([^\]]*)\]\((\/[\w./-]+)\)/g, '<img src="$2" alt="$1">')
+    // Nur Ziele im Programm, nie ins Internet
+    .replace(/\[([^\]]+)\]\((\/(?!\/)[\w./#-]*)\)/g, '<a href="$2">$1</a>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 }
 

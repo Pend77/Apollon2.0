@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { AusschreibungAngaben, AusschreibungApi, AusschreibungSeiteDaten } from '../../api/ausschreibung-api';
 import { fehlertext } from '../../api/turnier-api';
 import { Info } from '../shared/info';
+import { HilfeKnopf } from '../../hilfe/hilfe-knopf';
 
 type Zahlfeld = 'startgeld' | 'einspruchsgebuehr' | 'ummeldegebuehr';
 
@@ -12,13 +13,13 @@ type Zahlfeld = 'startgeld' | 'einspruchsgebuehr' | 'ummeldegebuehr';
  */
 @Component({
   selector: 'app-ausschreibung-seite',
-  imports: [Info],
+  imports: [HilfeKnopf, Info],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
       <h1>Was soll in der Ausschreibung stehen?
         <app-info text="Name, Tag, Ort, Klassen, Plätze und Finale kommen aus den Einstellungen des Turniers. Hier fehlt nur noch der Rest. Namen von Schützen stehen nie in der Ausschreibung." />
-      </h1>
+       <app-hilfe stelle="drucken#ausschreibung" /></h1>
       @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
 
       @if (d(); as d) {

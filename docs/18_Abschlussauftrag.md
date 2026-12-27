@@ -42,7 +42,7 @@ Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 ### Block C: Oberfläche
 
 - [x] M17 Neues Design auf allen übrigen Seiten, je Seite ein Commit. Tablet und Monitor in passender Fenstergröße prüfen, der Test auf echten Geräten steht in `17`. Startbündel unter 500 kB. Danach `/entwurf` entfernen, das ist freigegeben
-- [ ] M18 Hilfe im Programm mit J1 aus `07`. Markdown mit dem vorhandenen Umwandler `shared/markdown.ts`. Knopfnamen am laufenden Programm prüfen
+- [x] M18 Hilfe im Programm mit J1 aus `07`. Markdown mit dem vorhandenen Umwandler `shared/markdown.ts`. Knopfnamen am laufenden Programm prüfen
 
 ### Block D: Abschluss
 
@@ -132,3 +132,11 @@ Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 - Die Übersicht eines Turniers zeigt den nächsten Schritt und die Einstellungen. Die Stationen stehen nur noch in der Leiste.
 - Die gemeinsamen Klassen in `styles.css` haben das neue Aussehen bekommen. Deshalb steckt der größte Teil im ersten Commit, die Commits je Seite sind klein.
 - Rot ist nur noch, was löscht oder verwirft. Vorher waren auch „Ändern“ und „Abbrechen“ rot.
+
+**M18**
+
+- Die Hilfe öffnet sich in einem neuen Fenster. So geht keine angefangene Eingabe verloren.
+- Die Texte liegen als Markdown in `apollon-web/public/anleitung` (nicht in `src/assets/hilfe` wie in 07 vorgeschlagen, den Ordner gibt es im Projekt nicht). Die Anleitung zur KI bleibt `docs/12_KI_Anbindung.md`.
+- Am Tablet zeigt die Hilfe nur „Ergebnisse am Tablet eingeben“. Gesperrt ist das in der Oberfläche, die Texte selbst enthalten nichts Geheimes.
+- Der „?“-Knopf steht einmal je Seite und je Frage der Wizards, im Abschluss auch an vier Abschnitten.
+- „Über Apollon“ nennt je Bibliothek die Lizenz, die sie selbst angibt. Die Lizenztexte aller Bibliotheken des Servers sind nicht beigelegt, einige bringen keinen mit. Vor einer Weitergabe an andere Vereine sollte das jemand prüfen.

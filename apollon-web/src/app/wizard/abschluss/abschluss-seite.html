@@ -1,5 +1,5 @@
 <div class="seite">
-  <h1>Wie wird das Turnier abgeschlossen?</h1>
+  <h1>Wie wird das Turnier abgeschlossen? <app-hilfe stelle="abschluss" /></h1>
   @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
 
   @if (e(); as e) {
@@ -16,7 +16,7 @@
 
     <!-- 1 Ergebnislisten prüfen -->
     <section class="karte">
-      <h2>1. Stimmen die Ergebnisse?</h2>
+      <h2>1. Stimmen die Ergebnisse? <app-hilfe stelle="abschluss#siegerehrung" /></h2>
       <div class="filterzeile">
         @if (e.durchgaenge > 1) {
           <select aria-label="Startgruppe" (change)="durchgang.set(+wert($event) || null)">
@@ -139,7 +139,7 @@
       <section class="karte">
         <h2>4. Wer wird an die nächste Meisterschaft gemeldet?
           <app-info text="Es zählen nur die Ringe. Wer die Limitzahl erreicht und nicht verzichtet, ist qualifiziert, bei gleichen Ringen alle. Ohne Limitzahl werden alle mit Ergebnis gemeldet, die nicht verzichten." />
-        </h2>
+         <app-hilfe stelle="abschluss#weitermelden" /></h2>
         @if (!e.qualifikation.length) {
           <p class="leise">Bei diesem Turnier wird nicht an eine nächste Meisterschaft weitergemeldet.</p>
         } @else {
@@ -190,7 +190,7 @@
 
     <!-- 5 Archivieren -->
     <section class="karte">
-      <h2>{{ e.meisterschaft ? 5 : 4 }}. Sichern und abschließen</h2>
+      <h2>{{ e.meisterschaft ? 5 : 4 }}. Sichern und abschließen <app-hilfe stelle="abschluss#sichern-und-abschliessen" /></h2>
       <p>Die Sicherung enthält alle Turniere und den Schützenstamm in einer Datei. Am besten auf einem USB-Stick aufbewahren.</p>
       <p class="leise">Abgeschlossene Turniere lassen sich löschen. Die Schützen bleiben im Schützenstamm erhalten. Das Änderungsprotokoll wird vorher als PDF-Datei im Datenordner gespeichert.</p>
       <div class="knopfreihe">
@@ -208,7 +208,7 @@
 
     <!-- 6 Neue Rekorde (07 F3) -->
     <section class="karte">
-      <h2>{{ e.meisterschaft ? 6 : 5 }}. Welche neuen Rekorde kommen in den Stamm?</h2>
+      <h2>{{ e.meisterschaft ? 6 : 5 }}. Welche neuen Rekorde kommen in den Stamm? <app-hilfe stelle="abschluss#neue-rekorde" /></h2>
       <app-neue-rekorde [turnier]="turnier()" [abgeschlossen]="e.abgeschlossen" />
     </section>
   } @else if (!fehler()) {

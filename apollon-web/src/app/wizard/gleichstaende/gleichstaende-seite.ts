@@ -5,11 +5,12 @@ import { AuswertungApi, Beteiligter, GleichstandUebersicht, KlassenStand } from 
 import { fehlertext } from '../../api/turnier-api';
 import { Info } from '../shared/info';
 import { MixedTeams } from '../shared/mixed-teams';
+import { HilfeKnopf } from '../../hilfe/hilfe-knopf';
 
 /** Wizard 6 "Gleichstände klären" (docs/02_Wizards.md W6). */
 @Component({
   selector: 'app-gleichstaende-seite',
-  imports: [RouterLink, Info, MixedTeams],
+  imports: [HilfeKnopf, RouterLink, Info, MixedTeams],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './gleichstaende-seite.html',
 })

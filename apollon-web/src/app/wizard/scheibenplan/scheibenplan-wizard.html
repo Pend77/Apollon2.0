@@ -2,6 +2,7 @@
   <app-wizard-rahmen
     titel="Scheibenplan"
     [frage]="frage()"
+    [hilfe]="'scheibenplan#' + anker(fragen[schritt()])"
     [schritte]="schritte"
     [aktuell]="schritt()"
     [fehler]="fehler()"

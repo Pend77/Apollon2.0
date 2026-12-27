@@ -1149,3 +1149,13 @@ Checkliste für den Test mit einem echten Tablet und einer Person ohne Vorwissen
 - `/entwurf` und die Kopfleiste sind entfernt.
 - Geprüft in Fenstergröße von Laptop, Tablet (hoch und quer), Handy und Fernseher, dazu die Dialoge und der Druck. Auf echten Geräten nicht geprüft, das steht in `17`.
 - Tests: Fachkern 362, Server 378 (davon 1 übersprungen), Oberfläche 136.
+
+## M18 und J1: Hilfe im Programm (27.12.2026)
+
+- `/hilfe` mit 17 Seiten: Schnellstart, jede Station, Tablets, Liga, Stammdaten, Sicherung, Regelwerke, KI, Fragen und Antworten. Fünf Bildschirmfotos mit erfundenen Namen.
+- „?“ neben jeder Frage der Wizards und jeder Überschrift öffnet die passende Stelle.
+- Checkliste „Was tun, wenn der Laptop ausfällt?“ zum Ausdrucken.
+- „Über Apollon“ mit Version, Ort der Daten und Sicherungen, Lizenzen.
+- LIESMICH im Installationspaket verweist auf die Hilfe.
+- Geprüft im Browser: alle 29 Sprungziele, Laptop und Handy, Ausdruck der Checkliste als PDF. Tests vergleichen jeden genannten Knopf und jede zitierte Meldung mit dem Quelltext.
+- Tests: Fachkern 362, Server 381 (davon 1 übersprungen), Oberfläche 147.

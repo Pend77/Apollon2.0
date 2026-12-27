@@ -6,13 +6,14 @@ import { LigaApi, LigaWettkampftag } from '../api/liga-api';
 import { fehlertext } from '../api/turnier-api';
 import { gemerkteAdresse } from '../shared/qr-adresse';
 import { ergebnis, nachMatch, scheiben, STATUS } from './liga-logik';
+import { HilfeKnopf } from '../hilfe/hilfe-knopf';
 
 const ABFRAGE_MS = 10_000;
 
 /** Ein Wettkampftag: Setzliste, Spielplan, Begegnungen und Drucksachen (14 M21). */
 @Component({
   selector: 'app-liga-tag',
-  imports: [RouterLink],
+  imports: [HilfeKnopf, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ds" data-thema="hell">
@@ -20,7 +21,7 @@ const ABFRAGE_MS = 10_000;
         <a [routerLink]="['/liga', id()]" class="ds-zurueck"><span class="ds-icon i-zurueck" aria-hidden="true"></span>{{ daten()?.liga?.name ?? 'Liga' }}</a>
         @if (daten(); as d) {
           <header class="ds-seitenkopf">
-            <h1 class="ds-grosser-titel">{{ d.tag.nummer }}. Wettkampftag</h1>
+            <h1 class="ds-grosser-titel">{{ d.tag.nummer }}. Wettkampftag <app-hilfe stelle="liga#ein-wettkampftag" /></h1>
             <p class="ds-unterzeile">{{ d.tag.datum ? datum(d.tag.datum) : 'Datum noch offen' }}@if (d.tag.ort) {, {{ d.tag.ort }}}@if (d.tag.ausrichter) {, Ausrichter {{ d.tag.ausrichter }}}</p>
           </header>
           @if (fehler(); as f) { <div class="ds-hinweis fehler ds-gruppe" role="alert"><span class="ds-icon i-info" aria-hidden="true"></span><p>{{ f }}</p></div> }

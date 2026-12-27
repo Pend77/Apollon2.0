@@ -18,6 +18,7 @@ interface Auswahl {
 }
 
 /** Wizard 3 "Scheibenplan" (docs/02_Wizards.md W3). */
+import { anker } from '../../shared/markdown';
 @Component({
   selector: 'app-scheibenplan-wizard',
   imports: [WizardRahmen, Info, LimitrechnerKarte, AuflagenSchema, Pflock],
@@ -43,6 +44,7 @@ export class ScheibenplanWizard {
   protected readonly eroeffnung = signal<Eroeffnung | null>(null);
 
   protected readonly schritte = [1, 2, 3, 4];
+  protected readonly anker = anker;
   protected readonly fragen: Record<number, string> = {
     1: 'Wie viele Schützen pro Scheibe?',
     2: 'Wie sollen sie verteilt werden?',

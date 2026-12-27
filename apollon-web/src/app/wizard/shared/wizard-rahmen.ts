@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { HilfeKnopf } from '../../hilfe/hilfe-knopf';
 
 /**
  * Rahmen für alle Wizards: Schrittanzeige, Frage als Überschrift, Zurück und Weiter.
@@ -6,6 +7,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
  */
 @Component({
   selector: 'app-wizard-rahmen',
+  imports: [HilfeKnopf],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wizard">
@@ -21,7 +23,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
         <span class="schritt-zaehler">Frage {{ position() + 1 }} von {{ schritte().length }}</span>
       </header>
 
-      <h1 class="frage">{{ frage() }}</h1>
+      <h1 class="frage">{{ frage() }} @if (hilfe(); as h) { <app-hilfe [stelle]="h" /> }</h1>
 
       <div class="wizard-inhalt">
         <ng-content />
@@ -55,6 +57,8 @@ export class WizardRahmen {
   readonly aktuell = input.required<number>();
   readonly fehler = input<string[]>([]);
   readonly abschlussText = input('Fertig');
+  /** Stelle in der Hilfe zu dieser Frage, z. B. „turnier#ablauf“ */
+  readonly hilfe = input<string>();
   readonly verlassenText = input('Später weitermachen');
   readonly beschaeftigt = input(false);
 

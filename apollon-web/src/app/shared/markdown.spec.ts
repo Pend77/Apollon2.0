@@ -1,4 +1,4 @@
-import { markdownZuHtml, teilBis } from './markdown';
+import { anker, markdownZuHtml, teilBis } from './markdown';
 
 describe('Anleitung als HTML (11 L6)', () => {
   it('kennt Überschriften, Absätze, Listen, Tabellen und Code', () => {
@@ -40,5 +40,16 @@ describe('Anleitung als HTML (11 L6)', () => {
   it('zeigt nur Teil 1', () => {
     expect(teilBis('# A\nx\n# Teil 2: Für Entwickler\ny', '# Teil 2')).toBe('# A\nx');
     expect(teilBis('# A', '# Teil 2')).toBe('# A');
+  });
+
+  it('kennt Bilder, Haken und Links, aber nur Ziele im Programm (07 J1)', () => {
+    expect(markdownZuHtml('![Bild](/anleitung/a.jpg)')).toBe('<p><img src="/anleitung/a.jpg" alt="Bild"></p>');
+    expect(markdownZuHtml('[Hilfe](/hilfe/fragen#a)')).toBe('<p><a href="/hilfe/fragen#a">Hilfe</a></p>');
+    expect(markdownZuHtml('[x](https://x) [y](//x)')).not.toContain('<a');
+    expect(markdownZuHtml('- [ ] Netzteil')).toBe('<ul><li class="abhaken">☐ Netzteil</li></ul>');
+  });
+
+  it('macht aus einer Überschrift ein Sprungziel', () => {
+    expect(anker('Größe & Übersicht?')).toBe('groesse-uebersicht');
   });
 });

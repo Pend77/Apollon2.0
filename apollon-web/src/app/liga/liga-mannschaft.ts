@@ -5,11 +5,12 @@ import { LigaApi, LigaMeldung, LigaUebersicht, MeldungAngabe } from '../api/liga
 import { SchuetzeZeile, StammpflegeApi } from '../api/stammpflege-api';
 import { fehlertext } from '../api/turnier-api';
 import { DsSchalter, DsSegment } from '../design/bausteine';
+import { HilfeKnopf } from '../hilfe/hilfe-knopf';
 
 /** Meldeliste einer Mannschaft. Hinweise warnen nur, gesperrt wird nichts (docs/19_Liga.md). */
 @Component({
   selector: 'app-liga-mannschaft',
-  imports: [RouterLink, DsSchalter, DsSegment],
+  imports: [HilfeKnopf, RouterLink, DsSchalter, DsSegment],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ds" data-thema="hell">
@@ -17,7 +18,7 @@ import { DsSchalter, DsSegment } from '../design/bausteine';
         <a [routerLink]="['/liga', id()]" class="ds-zurueck"><span class="ds-icon i-zurueck" aria-hidden="true"></span>{{ daten()?.liga?.name ?? 'Liga' }}</a>
         @if (team(); as m) {
           <header class="ds-seitenkopf">
-            <h1 class="ds-grosser-titel">{{ m.name }}</h1>
+            <h1 class="ds-grosser-titel">{{ m.name }} <app-hilfe stelle="liga#liga-anlegen" /></h1>
             <p class="ds-unterzeile">@if (m.verein) {{{ m.verein }}, }Setzplatz {{ m.setzplatz }} zu Beginn der Saison</p>
           </header>
           @if (fehler(); as f) { <div class="ds-hinweis fehler ds-gruppe" role="alert"><span class="ds-icon i-info" aria-hidden="true"></span><p>{{ f }}</p></div> }

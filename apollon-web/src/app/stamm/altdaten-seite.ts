@@ -6,6 +6,7 @@ import { RekordApi, RekordEbene } from '../api/rekord-api';
 import { fehlertext } from '../api/turnier-api';
 import { Info } from '../wizard/shared/info';
 import { RUNDEN, angabenAus, anzahl, auswahlNach, bericht, berichtText, ergebnisText, rekordStand } from './altdaten-logik';
+import { HilfeKnopf } from '../hilfe/hilfe-knopf';
 
 /**
  * Altes Apollon einlesen (14 M15): Dateien wählen, Probelauf ansehen und ergänzen, dann übernehmen. Jede Angabe rechnet der
@@ -13,7 +14,7 @@ import { RUNDEN, angabenAus, anzahl, auswahlNach, bericht, berichtText, ergebnis
  */
 @Component({
   selector: 'app-altdaten-seite',
-  imports: [RouterLink, Info],
+  imports: [HilfeKnopf, RouterLink, Info],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './altdaten-seite.html',
   styles: '.alt-runde { min-width: 7.5rem; }',

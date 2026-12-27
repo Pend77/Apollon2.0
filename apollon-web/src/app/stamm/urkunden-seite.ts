@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { fehlertext } from '../api/turnier-api';
 import { UrkundeApi, UrkundeEintrag, Urkundenbild, Urkundenuebersicht, Urkundenvorlage, Urkundenzeile } from '../api/urkunde-api';
 import { Info } from '../wizard/shared/info';
+import { HilfeKnopf } from '../hilfe/hilfe-knopf';
 
 /** Fehlertext, auch wenn die Antwort als Blob kommt (Vorschau). */
 async function text(e: unknown): Promise<string> {
@@ -22,12 +23,12 @@ async function text(e: unknown): Promise<string> {
 /** Vorlagen für Urkunden (14 M14): ansehen, kopieren, Texte, Abstände, Hintergrund und Unterzeichner ändern. */
 @Component({
   selector: 'app-urkunden-seite',
-  imports: [RouterLink, Info],
+  imports: [HilfeKnopf, RouterLink, Info],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
       <a routerLink="/" class="zurueck-link">Zur Startseite</a>
-      <h1>Wie sollen die Urkunden aussehen?</h1>
+      <h1>Wie sollen die Urkunden aussehen? <app-hilfe stelle="stammdaten#urkunden" /></h1>
       <p class="leise">Gedruckt werden sie in Station 8. „Vordruck“ setzt nur den Text, für Papier, auf dem Rahmen und Wappen schon stehen.</p>
       @if (fehler()) { <p class="hinweis fehler" role="alert">{{ fehler() }}</p> }
       @if (meldung()) { <p class="hinweis erfolg" role="status">{{ meldung() }}</p> }

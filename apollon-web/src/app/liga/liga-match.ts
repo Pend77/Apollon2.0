@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { LigaApi, LigaMatch, LigaMeldung, MatchGrund, MatchWertung } from '../api/liga-api';
 import { fehlertext } from '../api/turnier-api';
 import { GRUENDE, leereZeile, meldungText, saetzeAus, SatzZeile, scheiben, STATUS, zeilenAus } from './liga-logik';
+import { HilfeKnopf } from '../hilfe/hilfe-knopf';
 
 /**
  * Büro: Zettel einer Begegnung erfassen. Der Zettel führt, was am Tablet eingegeben wurde, steht schon in den Feldern.
@@ -12,7 +13,7 @@ import { GRUENDE, leereZeile, meldungText, saetzeAus, SatzZeile, scheiben, STATU
  */
 @Component({
   selector: 'app-liga-match',
-  imports: [RouterLink],
+  imports: [HilfeKnopf, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ds" data-thema="hell">
@@ -21,7 +22,7 @@ import { GRUENDE, leereZeile, meldungText, saetzeAus, SatzZeile, scheiben, STATU
           @let b = d.begegnung;
           <a [routerLink]="['/liga', id(), 'tag', b.tag]" class="ds-zurueck"><span class="ds-icon i-zurueck" aria-hidden="true"></span>{{ b.tag }}. Wettkampftag</a>
           <header class="ds-seitenkopf">
-            <h1 class="ds-titel">{{ b.a?.name }} gegen {{ b.b?.name }}</h1>
+            <h1 class="ds-titel">{{ b.a?.name }} gegen {{ b.b?.name }} <app-hilfe stelle="liga#ein-wettkampftag" /></h1>
             <div class="ds-reihe"><span class="ds-unterzeile">Match {{ b.match }}, Scheiben {{ scheiben(b) }}</span><span [class]="'ds-plakette ' + status[b.status].farbe">{{ status[b.status].text }}</span>
               @if (b.saetze.length || b.wertung !== 'GESCHOSSEN') { <strong>Stand {{ b.stand.satzpunkteA }} : {{ b.stand.satzpunkteB }}</strong> }</div>
           </header>

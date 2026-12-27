@@ -6,15 +6,16 @@ import { datumLesbar } from '../ablauf/stationen';
 import { geraetename, geraetenameMerken } from '../api/eingabe-api';
 import { LigaApi, LigaKopf } from '../api/liga-api';
 import { fehlertext, TurnierApi, TurnierDaten } from '../api/turnier-api';
+import { HilfeKnopf } from '../hilfe/hilfe-knopf';
 
 /** W5 Einstieg für Helfer: Turnier wählen. Keine Verwaltung, kein Menü. */
 @Component({
   selector: 'app-eingabe-start',
-  imports: [RouterLink],
+  imports: [HilfeKnopf, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="eingabe-seite">
-      <h1>Für welches Turnier werden Ergebnisse eingegeben?</h1>
+      <h1>Für welches Turnier werden Ergebnisse eingegeben? <app-hilfe stelle="tablets" /></h1>
       @if (zustand().fehler; as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
       <div class="grosskacheln">
         @for (t of zustand().turniere ?? []; track t.id) {

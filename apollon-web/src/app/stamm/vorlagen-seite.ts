@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { fehlertext } from '../api/turnier-api';
 import { VorlageApi, VorlageQuelle, VorlageQuellen, istNameVergeben, vorlageDatei } from '../api/vorlage-api';
 import { Info } from '../wizard/shared/info';
+import { HilfeKnopf } from '../hilfe/hilfe-knopf';
 
 /** Nummer aus „turnier:5“ oder „vorlage:3“. */
 export function quellenId(quelle: string): number {
@@ -16,12 +17,12 @@ export function quellenId(quelle: string): number {
  */
 @Component({
   selector: 'app-vorlagen-seite',
-  imports: [RouterLink, Info],
+  imports: [HilfeKnopf, RouterLink, Info],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
       <a routerLink="/" class="zurueck-link">Zur Startseite</a>
-      <h1>Vorlagen</h1>
+      <h1>Vorlagen <app-hilfe stelle="stammdaten#vorlagen" /></h1>
       <p class="leise">Eine Vorlage enthält alle Einstellungen eines Turniers, aber keine Teilnehmer und Ergebnisse.
         Beim nächsten Turnier bietet Schritt 1 des Wizards sie zuerst an.</p>
       @if (fehler()) { <p class="hinweis fehler">{{ fehler() }}</p> }

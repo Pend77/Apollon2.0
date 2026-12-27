@@ -22,7 +22,7 @@ Sie liest ein Dokument und füllt die passenden Felder als Vorschlag aus. Du pr�
 | Dokument | Wo in Apollon | Knopf | Namen im Dokument? |
 |---|---|---|---|
 | Ausschreibung eines Turniers | Turnier anlegen, Schritt 1, „Gibt es eine Ausschreibung als PDF, Foto oder Text?“ | **Ausschreibung wählen** oder **Text lesen lassen** | möglich |
-| Meldung eines Vereins | Teilnehmer, „Kam die Meldung als PDF, Foto, Excel oder E-Mail?“ | **Meldung mit der KI lesen** oder **Text mit der KI lesen** | ja |
+| Meldung eines Vereins | Teilnehmer, „Kam die Meldung als PDF, Foto oder E-Mail?“ | **Meldung mit der KI lesen** oder **Text mit der KI lesen** | ja |
 | Limitliste | Abschluss, Limitzahlen | **PDF oder Foto mit der KI lesen** | nein |
 | Rekordliste | Startseite, **Rekorde** | **PDF mit der KI einlesen** | ja |
 

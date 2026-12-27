@@ -12,13 +12,14 @@ import { Mannschaften } from './mannschaften';
 import { NeuEingeben } from './neu-eingeben';
 import { StammUebernehmen } from './stamm-uebernehmen';
 import { UntereMeldungen } from './untere-meldungen';
+import { HilfeKnopf } from '../../hilfe/hilfe-knopf';
 
 type Einstieg = 'neu' | 'stamm' | 'datei';
 
 /** Wizard 2 "Teilnehmer erfassen" (docs/02_Wizards.md W2). */
 @Component({
   selector: 'app-teilnehmer-seite',
-  imports: [MannschaftAnmelden, RouterLink, NeuEingeben, StammUebernehmen, DateiImport, Mannschaften, Info, Flagge, Vorjahr, UntereMeldungen],
+  imports: [HilfeKnopf, MannschaftAnmelden, RouterLink, NeuEingeben, StammUebernehmen, DateiImport, Mannschaften, Info, Flagge, Vorjahr, UntereMeldungen],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './teilnehmer-seite.html',
 })
@@ -31,6 +32,8 @@ export class TeilnehmerSeite {
 
   protected readonly liste = signal<TeilnehmerListe | null>(null);
   protected readonly fehler = signal<string | null>(null);
+  /** Stelle in der Hilfe zum gewählten Weg */
+  protected readonly hilfe = computed(() => 'teilnehmer#' + { neu: 'neu-eingeben', stamm: 'aus-frueheren-turnieren', datei: 'datei-importieren' }[this.einstieg()]);
   protected readonly einstieg = signal<Einstieg>('neu');
   protected readonly filter = signal('');
   protected readonly klassenFilter = signal<number | null>(null);
