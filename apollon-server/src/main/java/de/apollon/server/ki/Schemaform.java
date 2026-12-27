@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 
@@ -36,8 +35,7 @@ final class Schemaform {
             Set<String> pflicht = new HashSet<>();
             if (s.get("required") instanceof ArrayNode r) r.forEach(x -> pflicht.add(x.asText()));
             ArrayNode alle = s.putArray("required");
-            for (Iterator<Map.Entry<String, JsonNode>> it = props.fields(); it.hasNext(); ) {
-                Map.Entry<String, JsonNode> e = it.next();
+            for (Map.Entry<String, JsonNode> e : props.properties()) {
                 alle.add(e.getKey());
                 if (e.getValue() instanceof ObjectNode feld) {
                     if (!pflicht.contains(e.getKey())) nullErlauben(feld);

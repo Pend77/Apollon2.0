@@ -3,6 +3,9 @@
 server:
   address: 0.0.0.0
   port: 8080
+  # Beim Beenden nicht auf offene Verbindungen warten. Seit Spring Boot 3.4 wäre das sonst die Vorgabe, und ein offener
+  # Monitor hält seine Verbindung immer: Der Neustart nach dem Zurückspielen einer Sicherung würde 30 Sekunden hängen.
+  shutdown: immediate
 
 apollon:
   # Setzt Maven beim Bau ein

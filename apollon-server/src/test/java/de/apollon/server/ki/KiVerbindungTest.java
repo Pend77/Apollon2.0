@@ -75,7 +75,7 @@ class KiVerbindungTest {
         for (var e : erwartet.entrySet()) {
             api.code = e.getKey();
             api.antwort = fehler("x", "y");
-            KiFehler f = catchThrowableOfType(() -> ki.lies(Dokument.text("x", null), ziel()), KiFehler.class);
+            KiFehler f = catchThrowableOfType(KiFehler.class, () -> ki.lies(Dokument.text("x", null), ziel()));
             assertThat(f.art()).as("HTTP %d", e.getKey()).isEqualTo(e.getValue());
             assertThat(f.getMessage()).endsWith("Bitte von Hand eingeben.");
             meldungen.add(f.getMessage());
@@ -88,7 +88,7 @@ class KiVerbindungTest {
         api.anfragen = 0;
         api.antwort = "{\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"m\","
                 + "\"details\":{\"error_code\":\"enforced_spend_limit_reached\"}}}";
-        KiFehler f = catchThrowableOfType(() -> ki.lies(Dokument.text("x", null), ziel()), KiFehler.class);
+        KiFehler f = catchThrowableOfType(KiFehler.class, () -> ki.lies(Dokument.text("x", null), ziel()));
         assertThat(f.art()).isEqualTo(KiFehlerart.AUSGABENGRENZE);
         assertThat(api.anfragen).isEqualTo(1);
     }
@@ -97,13 +97,13 @@ class KiVerbindungTest {
     @Test
     void abbruchUndZeitlimit() throws Exception {
         api.abbrechen = true;
-        KiFehler f = catchThrowableOfType(() -> ki.lies(Dokument.text("x", null), ziel()), KiFehler.class);
+        KiFehler f = catchThrowableOfType(KiFehler.class, () -> ki.lies(Dokument.text("x", null), ziel()));
         assertThat(f.art()).isEqualTo(KiFehlerart.KEIN_NETZ);
 
         api.abbrechen = false;
         api.verzoegerung = 3000;
         HttpKiDienst ungeduldig = new HttpKiDienst(einstellungen, json, api.adresse(), Duration.ofSeconds(1));
-        f = catchThrowableOfType(() -> ungeduldig.lies(Dokument.text("x", null), ziel()), KiFehler.class);
+        f = catchThrowableOfType(KiFehler.class, () -> ungeduldig.lies(Dokument.text("x", null), ziel()));
         assertThat(f.art()).isEqualTo(KiFehlerart.ZEITLIMIT);
     }
 
@@ -130,7 +130,7 @@ class KiVerbindungTest {
         try {
             HttpKiDienst sicher = new HttpKiDienst(einstellungen, json,
                     "https://localhost:" + https.getAddress().getPort(), Duration.ofSeconds(5));
-            KiFehler f = catchThrowableOfType(() -> sicher.lies(Dokument.text("x", null), ziel()), KiFehler.class);
+            KiFehler f = catchThrowableOfType(KiFehler.class, () -> sicher.lies(Dokument.text("x", null), ziel()));
             assertThat(f.art()).isEqualTo(KiFehlerart.ZERTIFIKAT);
             assertThat(f.getMessage()).doesNotContain("Internet");
             assertThat(sicher.status().hinweis()).startsWith(KiFehlerart.ZERTIFIKAT.meldung());
