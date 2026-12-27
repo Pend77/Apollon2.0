@@ -117,7 +117,7 @@ app-info { display: inline; }
 .feld { display: flex; flex-direction: column; gap: 0.35rem; border: none; padding: 0; margin: 0; }
 .feld > span, .feld > legend { font-weight: 600; }
 .feld legend { margin-bottom: 0.35rem; }
-input[type="text"], input[type="date"], input[type="time"], input[type="number"], select, textarea {
+input[type="text"], input[type="search"], input[type="date"], input[type="time"], input[type="number"], select, textarea {
   font: inherit; min-height: var(--ziel); padding: 0.4rem 0.7rem; border: 1px solid var(--farbe-rand);
   border-radius: 8px; background: var(--farbe-flaeche); color: inherit; width: 100%;
 }

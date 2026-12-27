@@ -42,6 +42,9 @@ export const routes: Routes = [
   { path: 'druck/:id/:dokument', component: Druckansicht, canActivate: [nurLaptop], title: 'Druck' },
   /** Stammdaten: Rekorde (07 F1) */
   { path: 'rekorde', loadComponent: () => import('./stamm/rekorde-seite').then((m) => m.RekordeSeite), canActivate: [nurLaptop], title: 'Rekorde' },
+  /** Stammdaten: Schützen und Vereine pflegen (14 M4) */
+  { path: 'schuetzen', loadComponent: () => import('./stamm/schuetzen-seite').then((m) => m.SchuetzenSeite), canActivate: [nurLaptop], title: 'Schützen' },
+  { path: 'vereine', loadComponent: () => import('./stamm/vereine-seite').then((m) => m.VereineSeite), canActivate: [nurLaptop], title: 'Vereine' },
   { path: 'vorlagen', loadComponent: () => import('./stamm/vorlagen-seite').then((m) => m.VorlagenSeite), canActivate: [nurLaptop], title: 'Vorlagen' },
   /** Einstellungen am Laptop, bisher nur die KI (07 I1) */
   { path: 'anleitung/ki', loadComponent: () => import('./stamm/anleitung-seite').then((m) => m.AnleitungSeite), title: 'Anleitung zur KI' },

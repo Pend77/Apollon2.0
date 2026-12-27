@@ -52,7 +52,7 @@ type Zustand = { turniere: TurnierDaten[] | null; fehler: string | null };
       }
 
       <h2>Stammdaten</h2>
-      <p><a class="knopf zweitrangig" routerLink="/rekorde">Rekorde</a> <a class="knopf zweitrangig" routerLink="/vorlagen">Vorlagen</a> <a class="knopf zweitrangig" routerLink="/einstellungen">Einstellungen</a> <a class="knopf zweitrangig" routerLink="/sicherung">Sicherung</a></p>
+      <p><a class="knopf zweitrangig" routerLink="/schuetzen">Schützen</a> <a class="knopf zweitrangig" routerLink="/vereine">Vereine</a> <a class="knopf zweitrangig" routerLink="/rekorde">Rekorde</a> <a class="knopf zweitrangig" routerLink="/vorlagen">Vorlagen</a> <a class="knopf zweitrangig" routerLink="/einstellungen">Einstellungen</a> <a class="knopf zweitrangig" routerLink="/sicherung">Sicherung</a></p>
     </div>
   `,
 })
