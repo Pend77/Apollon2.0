@@ -12,7 +12,7 @@ import { Info } from '../wizard/shared/info';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
-      <p><a routerLink="/">Zur Startseite</a></p>
+      <a routerLink="/" class="zurueck-link">Zur Startseite</a>
       <h1>Vereine</h1>
       <p class="leise">Abgeschlossene Turniere behalten den Namen, der damals galt.</p>
       @if (fehler()) { <p class="hinweis fehler" role="alert">{{ fehler() }}</p> }
@@ -75,7 +75,7 @@ import { Info } from '../wizard/shared/info';
                       <p class="knopfreihe">
                         <button type="button" class="knopf haupt" [disabled]="laeuft()" (click)="speichern(v, name.value, nr.value, lv.value)">Speichern</button>
                         <button type="button" class="knopf zweitrangig" (click)="bearbeitet.set(null)">Abbrechen</button>
-                        @if (!v.schuetzen) { <button type="button" class="knopf link" (click)="loeschen(v)">Verein löschen</button> }
+                        @if (!v.schuetzen) { <button type="button" class="knopf link gefahr" (click)="loeschen(v)">Verein löschen</button> }
                       </p>
                     </div>
                   </td>
