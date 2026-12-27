@@ -71,6 +71,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
   - Erledigt am 27.12.2026: Alle Bibliotheken haben ihren Lizenztext im Paket, 13 davon aus dem Quellprojekt geholt (`installer/lizenztexte`).
   - Erledigt am 27.12.2026: `QUELLTEXTE.txt` im Paket nennt die Quelltexte von Java und den Bibliotheken unter LGPL, EPL und MPL.
   - Erledigt am 27.12.2026: Eigenes Logo statt des Logos von Angular (`installer/apollon.ico`, `installer/apollon-logo.svg`).
+  - Tomcat bringt XML-Schemadateien unter CDDL 1.0 und EPL 2.0 mit (Text liegt bei). Sie stecken lesbar im Programm, sind also selbst der Quelltext. In `QUELLTEXTE.txt` und `lizenzen.md` stehen sie nicht eigens, dort zählt die Lizenz der Bibliothek (Apache 2.0). So lassen?
   - Wörtliche Stellen aus den Sportordnungen kürzen oder umschreiben?
 
 ## Empfohlene Reihenfolge
