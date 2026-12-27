@@ -86,6 +86,6 @@ public record Turniervorlage(String art, int format, String name, String turnier
     public record KlasseVorlage(String bogenklasse, String altersgruppe, Geschlecht geschlecht, int finalgroesse,
                                 Integer startgruppe, BigDecimal startgeld, Integer qualiRinge, Integer qualiAnzahl,
                                 Integer limitScheiben, Integer zulassungRinge, Integer plaetze, Integer meldungen,
-                                Pflock pflock) {
+                                Pflock pflock, String weitermeldungAls) {
     }
 }

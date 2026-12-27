@@ -112,6 +112,10 @@ public class Klasse {
     @Column(name = "pflock", length = 10)
     private Pflock pflockFestgelegt;
 
+    /** Altersgruppe, in der diese Klasse an die nächste Meisterschaft gemeldet wird (14 M9), null = dieselbe. */
+    @Column(name = "weitermeldung_als", length = 20)
+    private String weitermeldungAls;
+
     /** Plätze der Klasse aus Wizard 1 (11 L1), null = keine Angabe. Nicht das Limit in Ringen. */
     private Integer plaetze;
 
@@ -233,6 +237,11 @@ public class Klasse {
             throw new IllegalArgumentException("Den Pflock " + p.bezeichnung() + " gibt es in dieser Runde nicht.");
         }
         this.pflockFestgelegt = p;
+    }
+
+    public String getWeitermeldungAls() { return weitermeldungAls; }
+    public void setWeitermeldungAls(String altersgruppe) {
+        this.weitermeldungAls = altersgruppe == null || altersgruppe.equals(this.altersgruppe) ? null : altersgruppe;
     }
 
     public Integer getPlaetze() { return plaetze; }

@@ -167,6 +167,12 @@ public final class DsbRegelwerk implements Regelwerksdefinition {
         return new Klassenvorschlag(kennung(ermittelt), v.klasse().map(DsbRegelwerk::kennung), v.ausgewichen());
     }
 
+    /** SpO 0.7.1.1: nächsthöhere Klasse, sonst Herren bzw. Damen. */
+    @Override
+    public List<String> naechsthoehere(String altersgruppe) {
+        return Klassenwahl.ausweichen(Altersklasse.valueOf(altersgruppe)).stream().map(Enum::name).toList();
+    }
+
     @Override
     public List<String> hoehermeldungen(String eigeneAltersgruppe) {
         Altersklasse eigene = Altersklasse.valueOf(eigeneAltersgruppe);

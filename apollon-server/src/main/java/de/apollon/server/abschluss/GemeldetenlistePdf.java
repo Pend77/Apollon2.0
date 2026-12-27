@@ -52,7 +52,8 @@ public class GemeldetenlistePdf {
                 List<ErgebnisService.Meldezeile> weiter = q.meldungen().stream().filter(ErgebnisService.Meldezeile::weiter).toList();
                 PdfTabelle tab = new PdfTabelle(q.qualiRinge() == null ? "Gemeldet" : "Qualifiziert",
                         zahl("Platz", 6), text("Name", 30), text("Verein", 30), text("Passnummer", 16), zahl("Ringe", 9));
-                weiter.forEach(z -> tab.zeile(z.platz(), z.nachname() + ", " + z.vorname(), z.verein(), z.passnummer(), z.ringe()));
+                weiter.forEach(z -> tab.zeile(z.platz(), z.nachname() + ", " + z.vorname()
+                        + (z.andereKlasse(q.klasse()) == null ? "" : ", gemeldet für " + z.meldeklasse()), z.verein(), z.passnummer(), z.ringe()));
                 if (weiter.isEmpty()) tab.zeile(null, "niemand", null, null, null);
                 pdf.tabelle(tab);
                 nebenliste(pdf, q, "UNTER_LIMIT", "Unter dem Limit (rücken nach, wenn das Limit sinkt)");

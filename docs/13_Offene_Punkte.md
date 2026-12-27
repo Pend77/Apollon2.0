@@ -25,8 +25,8 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 | B5 | Urkunden nach alten Vorlagen | einfache Urkunde über den Browserdruck vorhanden, Vorlagen und PDF fehlen |
 | B6 | Übrige Drucksachen als Server-PDF | Startliste, Schießzettel, Startkarten, Startgeld nur über den Browserdruck |
 | B7 | Meisterschaftspaket | Verbandsliste, Vereinseinladung, Abrechnung mit dem Landesverband und ZIP fehlen |
-| B8 | Meldekette | Datei und mehrfacher Import gehen, eine Ansicht zum Zusammenführen fehlt |
-| B9 | Klassen der nächsten Meisterschaft | fehlt |
+| B8 | Meldekette | erledigt mit M9 |
+| B9 | Klassen der nächsten Meisterschaft | erledigt mit M9 (W8) |
 | B10 | Ländervergleich | fehlt |
 | B11 | Logos und Wappen | erledigt mit M13 |
 | B12 | Upload der Ergebnisse per FTP | fehlt, HTML-Datei gibt es |

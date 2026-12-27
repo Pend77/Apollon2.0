@@ -20,17 +20,26 @@ import java.util.Map;
  */
 final class TeilnehmerImport {
 
-    record Zeile(int nummer, Angaben angaben, String fehler) {
+    /**
+     * @param meldeklasse Klasse, in der die untere Meisterschaft meldet (14 M9), null ohne Angabe
+     * @param hinweis     Hinweis der unteren Meisterschaft, z. B. zum neuen Sportjahr
+     */
+    record Zeile(int nummer, Angaben angaben, String fehler, String meldeklasse, String hinweis) {
+        Zeile(int nummer, Angaben angaben, String fehler) {
+            this(nummer, angaben, fehler, null, null);
+        }
     }
 
     /**
      * @param kopfzeile   Nummer der Kopfzeile in der Datei
      * @param spalten     Spalte (Schlüssel aus {@link #NAMEN}) zu Index im Kopf
      * @param fehlt       welche Spalte das Büro noch zeigen muss, null = alles da
+     * @param herkunft    von welcher Meisterschaft die Datei kommt (14 M9), null ohne Angabe
+     * @param stand       wann sie geschrieben wurde, null ohne Angabe
      * @param zweistellig Beispiel für ein zweistelliges Geburtsjahr, das noch bestätigt werden muss, sonst null
      */
     record Ergebnis(int kopfzeile, List<String> kopf, Map<String, Integer> spalten, String fehlt, String zweistellig,
-                    List<Zeile> zeilen) {
+                    List<Zeile> zeilen, String herkunft, java.time.LocalDateTime stand) {
     }
 
     /** So viele Zeilen von oben kann die Kopfzeile stehen. */
@@ -53,6 +62,11 @@ final class TeilnehmerImport {
         SPALTEN.put("vorleistung", List.of("vorleistung", "ringe", "qualiringe", "quali", "ergebnis", "meldeergebnis"));
         // Weitermeldung an die nächste Meisterschaft (07 E1), Ja oder Nein
         SPALTEN.put("weitermeldung", List.of("weitermeldung", "weitermelden"));
+        // Meldekette (14 M9): Klasse der nächsten Meisterschaft, Herkunft und Stand der Datei
+        SPALTEN.put("meldeklasse", List.of("meldeklasse", "gemeldet als"));
+        SPALTEN.put("meldehinweis", List.of("hinweis zur meldung"));
+        SPALTEN.put("herkunft", List.of("herkunft"));
+        SPALTEN.put("dateistand", List.of("stand der datei"));
     }
 
     private static final DateTimeFormatter DEUTSCH = DateTimeFormatter.ofPattern("d.M.yyyy");
@@ -75,6 +89,7 @@ final class TeilnehmerImport {
         NAMEN.put("nation", "Land");
         NAMEN.put("vorleistung", "Vorleistung");
         NAMEN.put("weitermeldung", "Weitermeldung");
+        NAMEN.put("meldeklasse", "Meldeklasse");
     }
 
     /**
@@ -90,13 +105,17 @@ final class TeilnehmerImport {
         List<String> fehlen = java.util.stream.Stream.of("vorname", "nachname").filter(s -> !spalte.containsKey(s)).map(NAMEN::get).toList();
         if (!fehlen.isEmpty()) {
             return new Ergebnis(k + 1, kopf, spalte, "In welcher Spalte steht der " + String.join(" und in welcher der ", fehlen) + "?",
-                    null, List.of());
+                    null, List.of(), null, null);
         }
         String frage = null;
+        String herkunft = null;
+        java.time.LocalDateTime stand = null;
         List<Zeile> out = new ArrayList<>();
         for (int z = k + 1; z < tabelle.size(); z++) {
             List<String> w = tabelle.get(z);
             if (leer(w)) continue;
+            if (herkunft == null) herkunft = wert(w, spalte, "herkunft");
+            if (stand == null) stand = zeitpunkt(wert(w, spalte, "dateistand"));
             try {
                 String geboren = wert(w, spalte, "geburtsdatum");
                 String voll = vierstellig(geboren, jahr);
@@ -112,12 +131,25 @@ final class TeilnehmerImport {
                         bogen(wert(w, spalte, "bogen"), regeln), geschlecht(wert(w, spalte, "geschlecht")),
                         datum(geboren), wert(w, spalte, "pass"), null,
                         durchgang(wert(w, spalte, "durchgang")), null, null, nation(wert(w, spalte, "nation")),
-                        weitermeldung(wert(w, spalte, "weitermeldung")), vorleistung(wert(w, spalte, "vorleistung"))), null));
+                        weitermeldung(wert(w, spalte, "weitermeldung")), vorleistung(wert(w, spalte, "vorleistung"))), null,
+                        wert(w, spalte, "meldeklasse"), wert(w, spalte, "meldehinweis")));
             } catch (IllegalArgumentException e) {
                 out.add(new Zeile(z + 1, null, e.getMessage()));
             }
         }
-        return new Ergebnis(k + 1, kopf, spalte, null, frage, out);
+        return new Ergebnis(k + 1, kopf, spalte, null, frage, out, herkunft, stand);
+    }
+
+    static final DateTimeFormatter STAND = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+
+    /** Stand der Datei, wie ihn die Meldedatei schreibt. Unlesbar heißt ohne Angabe, daran hängt nichts. */
+    private static java.time.LocalDateTime zeitpunkt(String s) {
+        if (s == null) return null;
+        try {
+            return java.time.LocalDateTime.parse(s.trim(), STAND);
+        } catch (DateTimeParseException e) {
+            return null;
+        }
     }
 
     /** Spalten an der Kopfzeile erkennen, jede höchstens einmal. */

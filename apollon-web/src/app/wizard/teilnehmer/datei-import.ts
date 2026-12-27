@@ -51,6 +51,9 @@ import { Info } from '../shared/info';
       @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
 
       @if (gelesen(); as g) {
+        @if (g.herkunft && !fertig()) {
+          <p class="hinweis" role="status">Das ist die Meldedatei von „{{ g.herkunft }}“. Lesen Sie sie besser oben unter „Welche Meisterschaften haben schon gemeldet?“ ein, dann erkennt Apollon später eine berichtigte Datei.</p>
+        }
         @if (g.fehlt) { <p class="hinweis" role="status">{{ g.fehlt }}</p> }
         @if (!fertig()) {
           <details class="zuordnung" [open]="!!g.fehlt">
@@ -92,7 +95,7 @@ import { Info } from '../shared/info';
                   <td>{{ z.zeile }}</td>
                   <td>{{ z.name }} @if (z.stamm) { <br /><small class="leise">aus dem Schützenstamm</small> }</td>
                   <td>{{ z.klasse }}</td>
-                  <td>{{ z.status === 'OK' ? (fertig() ? 'angelegt' : 'wird angelegt') : z.meldung }}</td>
+                  <td>{{ z.status === 'OK' ? (fertig() ? 'angelegt' : 'wird angelegt') : z.meldung }}@if (z.status === 'OK' && z.meldung) { <br /><span class="hinweistext">{{ z.meldung }}</span> }</td>
                 </tr>
               }
             </tbody>

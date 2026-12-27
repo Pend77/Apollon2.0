@@ -139,6 +139,10 @@ export interface Meldezeile {
   statusText: string;
   /** Geht an die nächste Meisterschaft. */
   weiter: boolean;
+  /** Klasse der nächsten Meisterschaft (14 M9) */
+  meldeklasse?: string;
+  /** Neues Sportjahr oder andere Entfernung, sonst null */
+  meldehinweis?: string | null;
 }
 
 /** Weitermeldung einer Klasse. Qualifiziert wird nur nach Ringen (04_Offene_Fragen Nr. 41). */

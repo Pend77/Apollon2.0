@@ -31,7 +31,7 @@ Je Fund zuerst ein Test, der den Fehler zeigt, dann die Korrektur.
 
 Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 
-- [ ] M9 Meldekette, mit Test für erneutes Einlesen derselben Herkunft
+- [x] M9 Meldekette, mit Test für erneutes Einlesen derselben Herkunft
 - [ ] M11 Vereinsmannschaften und Start in höherer Klasse
 - [ ] M10 Drucksachen als PDF und Paket. Jedes PDF als Bild ansehen, nicht nur den Text prüfen
 - [ ] M14 Urkunden. Keine Unterschriften und Logos aus der alten Datei übernehmen
@@ -60,3 +60,11 @@ Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 ## Annahmen
 
 (trägt Claude Code hier ein)
+
+**M9**
+
+- „Davon nicht gestartet“ zählt die abgemeldeten Teilnehmer der Herkunft.
+- Bei doppelt Gemeldeten bleibt die nicht gewählte Meldung gemerkt. Fällt die gewählte weg, ist die andere noch bekannt.
+- Das Sportjahr der nächsten Meisterschaft wird ab Oktober als das nächste vorgeschlagen und ist in W8 änderbar.
+- Wer einen eingelesenen Teilnehmer von Hand löscht, sieht ihn beim nächsten Einlesen derselben Herkunft wieder unter „Neu“.
+- Listen mit fremden Spaltennamen gehen nur über „Datei importieren“, nicht über „Meldungen der unteren Meisterschaften“.

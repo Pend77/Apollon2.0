@@ -335,6 +335,14 @@ public interface Regelwerksdefinition {
         return List.of();
     }
 
+    /**
+     * Altersgruppen, in die ein Schütze ausweicht, wenn seine Klasse nicht ausgeschrieben ist, in dieser Reihenfolge
+     * (DSB SpO 0.7.1.1, DBSV WKO 1.11.3). Leer, wenn das Regelwerk dazu nichts sagt.
+     */
+    default List<String> naechsthoehere(String altersgruppe) {
+        return List.of();
+    }
+
     /** Ob die Klassen des folgenden Sportjahres erlaubt sind. */
     boolean folgendesSportjahrErlaubt(Runde runde, Ebene ebene, LocalDate datum);
 

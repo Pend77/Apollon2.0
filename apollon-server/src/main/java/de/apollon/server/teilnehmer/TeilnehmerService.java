@@ -59,6 +59,11 @@ public class TeilnehmerService {
                        LocalDate geburtsdatum, String passnummer, Integer klasseNummer, Integer durchgang, Long schuetzeId) {
             this(vorname, nachname, verein, bogen, geschlecht, geburtsdatum, passnummer, klasseNummer, durchgang, schuetzeId, null);
         }
+
+        Angaben mitKlasse(Integer nummer) {
+            return new Angaben(vorname, nachname, verein, bogen, geschlecht, geburtsdatum, passnummer, nummer, durchgang, schuetzeId,
+                    auflage, nation, weitermeldung, vorleistung);
+        }
     }
 
     /** auflagen: wählbare Auflagen der vorgeschlagenen Klasse, erste ist der Vorschlag. */
@@ -147,7 +152,36 @@ public class TeilnehmerService {
         return neu;
     }
 
-    private Teilnehmer anlegenOhneProtokoll(long turnierId, Angaben a, boolean trotzDublette) {
+    /** Angaben einer Importzeile mit der Klasse, in der die untere Meisterschaft meldet (14 M9). */
+    record Meldeangaben(Angaben angaben, String hinweis) {
+    }
+
+    /**
+     * Die meldende Stufe legt die Klasse fest (04 Nr. 74). Gibt es sie hier nicht, gilt wie ohne Angabe die Klasse nach
+     * Alter und Bogen, mit Hinweis.
+     */
+    Meldeangaben mitMeldeklasse(Turnier t, TeilnehmerImport.Zeile z) {
+        Angaben a = z.angaben();
+        if (z.meldeklasse() == null) return new Meldeangaben(a, null);
+        String gesucht = z.meldeklasse().trim();
+        Optional<Klasse> k = t.getKlassen().stream().filter(x -> x.getName().equalsIgnoreCase(gesucht)).findFirst();
+        if (k.isPresent()) return new Meldeangaben(a.mitKlasse(k.get().getNummer()), null);
+        return new Meldeangaben(a, "Gemeldet für " + gesucht + ", die Klasse wird hier nicht angeboten.");
+    }
+
+    /** Klasse, in die diese Angaben führen, ohne etwas anzulegen. Prüft auch die Pflichtangaben. */
+    Klasse klasseFuer(Turnier t, Angaben a) {
+        Schuetze s = schuetzeFinden(a);
+        pruefePflicht(t, a, s);
+        return klasseWaehlen(t, a, s);
+    }
+
+    void vereinSetzen(Teilnehmer tn, String name) {
+        tn.getSchuetze().setVerein(verein(name));
+        if (tn.isFestgehalten()) tn.festhalten();
+    }
+
+    Teilnehmer anlegenOhneProtokoll(long turnierId, Angaben a, boolean trotzDublette) {
         Turnier t = turnier(turnierId);
         Schuetze s = schuetzeFinden(a);
         pruefePflicht(t, a, s);
@@ -224,12 +258,16 @@ public class TeilnehmerService {
     /** Löscht den Teilnehmer mit seinen Ergebnissen. Der Schütze bleibt im Stamm. */
     public void loeschen(long turnierId, long id) {
         var vorher = protokoll.bild(turnierId);
+        Turnier t = laden(turnierId, id).getTurnier();
+        loeschenOhneProtokoll(turnierId, id);
+        protokoll.vergleiche(t, vorher);
+    }
+
+    void loeschenOhneProtokoll(long turnierId, long id) {
         Teilnehmer tn = laden(turnierId, id);
-        Turnier t = tn.getTurnier();
         for (Mannschaft m : mannschaften.mitMitglied(id)) m.mitgliedEntfernen(tn);
         teilnehmer.delete(tn);
         teilnehmer.flush();
-        protokoll.vergleiche(t, vorher);
     }
 
     /** @param stamm die Person steht schon im Schützenstamm und wird übernommen (07 I2 Meldungen) */
@@ -243,9 +281,10 @@ public class TeilnehmerService {
      * @param spalten     Schlüssel der Spalte zu Index im Kopf
      * @param fehlt       Frage, wenn Vorname oder Nachname noch keiner Spalte zugeordnet sind
      * @param zweistellig Beispiel eines zweistelligen Geburtsjahrs, das bestätigt werden muss
+     * @param herkunft    steht in Meldedateien unterer Meisterschaften (14 M9), sonst null
      */
     public record DateiImport(int kopfzeile, List<String> kopf, List<Spaltenname> spaltenNamen, Map<String, Integer> spalten,
-                              String fehlt, String zweistellig, List<ImportZeile> zeilen) {
+                              String fehlt, String zweistellig, List<ImportZeile> zeilen, String herkunft) {
     }
 
     public record Spaltenname(String schluessel, String name) {
@@ -296,13 +335,14 @@ public class TeilnehmerService {
                 out.add(new ImportZeile(z.nummer(), null, null, "FEHLER", z.fehler(), false));
                 continue;
             }
-            Angaben a = z.angaben();
+            Meldeangaben ma = mitMeldeklasse(t, z);
+            Angaben a = ma.angaben();
             String name = (a.vorname() == null ? "" : a.vorname()) + " " + (a.nachname() == null ? "" : a.nachname());
             boolean bekannt = schuetzeFinden(a).getId() != null;
             try {
                 Teilnehmer tn = anlegenOhneProtokoll(turnierId, a, false);
                 if (a.durchgang() == null) ohneStartgruppe.add(tn);
-                out.add(new ImportZeile(z.nummer(), name.trim(), tn.getKlasse().getName(), "OK", null, bekannt));
+                out.add(new ImportZeile(z.nummer(), name.trim(), tn.getKlasse().getName(), "OK", ma.hinweis(), bekannt));
             } catch (MoeglicheDublette e) {
                 out.add(new ImportZeile(z.nummer(), name.trim(), null, "DUBLETTE", e.getMessage(), bekannt));
             } catch (IllegalArgumentException e) {
@@ -318,7 +358,7 @@ public class TeilnehmerService {
         }
         return new DateiImport(gelesen.kopfzeile(), gelesen.kopf(), TeilnehmerImport.NAMEN.entrySet().stream()
                 .map(e -> new Spaltenname(e.getKey(), e.getValue())).toList(), gelesen.spalten(), gelesen.fehlt(),
-                gelesen.zweistellig(), out);
+                gelesen.zweistellig(), out, gelesen.herkunft());
     }
 
     /**

@@ -1076,3 +1076,12 @@ Checkliste für den Test mit einem echten Tablet und einer Person ohne Vorwissen
 - Nebenbei: Ein abgeschlossenes Turnier schlägt keinen nächsten Schritt mehr vor (`Ablaufleiste`), auch wenn nie ein Schießzettel gedruckt wurde.
 - Tests: Fachkern 315, Server 316, Oberfläche 110.
 - Das Installationspaket vom 27.12.2026 enthält M15 noch nicht.
+
+## M9: Meldekette und Klassen der nächsten Meisterschaft (27.12.2026)
+
+- W2 zeigt bei Meisterschaften über der Vereinsebene, welche Meisterschaften schon gemeldet haben. Eine berichtigte Datei derselben Herkunft zeigt nur den Unterschied: neu, geändert, zweimal gemeldet, von Hand geändert, fällt weg. Gelöscht wird nur mit eigenem Haken und nie, wer schon ein Ergebnis hat.
+- Doppelt Gemeldete: Vorgewählt ist die höhere Vorleistung, auch aus der älteren Datei (04 Nr. 75).
+- W8 fragt, in welchem Sportjahr die nächste Meisterschaft ist und in welcher Klasse weitergemeldet wird. Wechsel der Altersklasse und nicht vergleichbare Ringe stehen als Hinweis in Liste, PDF und Datei.
+- Fachregeln in `domain/meldung` (`Meldeabgleich`, `Meldeklasse`), Tabellen mit V53.
+- Tests: Fachkern 332, Server 337, Oberfläche 128. Im Browser geprüft: zwei Kreise, eine Doppelte, berichtigte Datei, Meldeklassen in W8.
+- V53 an einer Kopie der echten Datenbank geprüft: 5 Turniere öffnen sich mit allen Listen.

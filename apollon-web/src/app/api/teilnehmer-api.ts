@@ -180,6 +180,8 @@ export interface DateiImportErgebnis {
   /** Beispiel eines zweistelligen Geburtsjahrs, das bestätigt werden muss */
   zweistellig: string | null;
   zeilen: ImportZeile[];
+  /** Die Datei ist die Meldedatei einer unteren Meisterschaft (14 M9) */
+  herkunft?: string | null;
 }
 
 export interface ImportZeile {

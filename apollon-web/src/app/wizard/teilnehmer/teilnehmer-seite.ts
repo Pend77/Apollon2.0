@@ -11,13 +11,14 @@ import { MannschaftAnmelden } from './mannschaft-anmelden';
 import { Mannschaften } from './mannschaften';
 import { NeuEingeben } from './neu-eingeben';
 import { StammUebernehmen } from './stamm-uebernehmen';
+import { UntereMeldungen } from './untere-meldungen';
 
 type Einstieg = 'neu' | 'stamm' | 'datei';
 
 /** Wizard 2 "Teilnehmer erfassen" (docs/02_Wizards.md W2). */
 @Component({
   selector: 'app-teilnehmer-seite',
-  imports: [MannschaftAnmelden, RouterLink, NeuEingeben, StammUebernehmen, DateiImport, Mannschaften, Info, Flagge, Vorjahr],
+  imports: [MannschaftAnmelden, RouterLink, NeuEingeben, StammUebernehmen, DateiImport, Mannschaften, Info, Flagge, Vorjahr, UntereMeldungen],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './teilnehmer-seite.html',
 })

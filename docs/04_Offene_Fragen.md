@@ -59,7 +59,7 @@ Ohne Änderung bestätigt: 5, 7, 9, 17. Die übrigen stehen in der Tabelle.
 | 14 | Endplätze nach dem Finale nach Quali auflösen | erledigt |
 | 18 | Compound Halle immer Spot | erledigt |
 | 19 | Freiluft-Zettel und Tablet: Summe je Reihe | erledigt (Σ und Ges. je Reihe) |
-| 3 | Import und Export für die Meldekette Kreis, Bezirk, Land, DSB mit Qualifikationsringzahl je Klasse | teilweise. Meldedatei, Import mit Vorleistung und Limitrechner seit Phase E. Die Ansicht zum Zusammenführen folgt in M9 |
+| 3 | Import und Export für die Meldekette Kreis, Bezirk, Land, DSB mit Qualifikationsringzahl je Klasse | erledigt. Meldedatei, Import mit Vorleistung und Limitrechner seit Phase E, Zusammenführen mehrerer Meisterschaften und Klasse der nächsten Meisterschaft mit M9 |
 | 6 | Import der .mdb mit allen Turnieren (Jackcess) | erledigt mit M15 (27.12.2026), Seite `/altes-apollon`. Mit einem echten Archiv noch nicht geprüft |
 | 4 | Urkunden und Startkarten nach den Berichten der .mdb | offen, Aufgaben M14 (Urkunden) und M10 (Startkarten) |
 | 13 | Vereinsmannschaften: Klassen zusammenfassen einstellbar | offen, Aufgabe M11 |

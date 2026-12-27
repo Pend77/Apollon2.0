@@ -24,6 +24,9 @@
       <app-mannschaft-anmelden [turnier]="turnier()" [liste]="l" (angemeldet)="laden()" />
     }
 
+    <!-- 14 M9: Meldedateien der Kreise oder Bezirke -->
+    <app-untere-meldungen [turnier]="turnier()" (geaendert)="laden()" />
+
     <!-- 07 G1: Teilnehmer des Vorjahres -->
     <app-vorjahr [turnier]="turnier()" [anzahl]="l.teilnehmer.length" (angelegt)="laden()" />
 

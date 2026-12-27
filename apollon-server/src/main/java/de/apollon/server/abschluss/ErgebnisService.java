@@ -102,9 +102,18 @@ public class ErgebnisService {
                         List<Meldezeile> meldungen, int nummer) {
     }
 
-    /** @param status Schlüssel aus {@link de.apollon.domain.meldung.Weitermeldung.Status}, statusText für die Anzeige */
+    /**
+     * @param status       Schlüssel aus {@link de.apollon.domain.meldung.Weitermeldung.Status}, statusText für die Anzeige
+     * @param meldeklasse  Klasse der nächsten Meisterschaft (14 M9)
+     * @param meldehinweis neues Sportjahr oder andere Entfernung, null wenn es nichts zu sagen gibt
+     */
     public record Meldezeile(Integer platz, long teilnehmerId, String vorname, String nachname, String verein,
-                             String passnummer, int ringe, String status, String statusText, boolean weiter) {
+                             String passnummer, int ringe, String status, String statusText, boolean weiter,
+                             String meldeklasse, String meldehinweis) {
+        /** Klasse in Listen, nur wenn sie eine andere ist als die geschossene. */
+        public String andereKlasse(String geschossen) {
+            return meldeklasse.equals(geschossen) ? null : meldeklasse;
+        }
     }
 
     /** Platz im Finale aller Bogenklassen (DBSV Parcours, WKO 7.5). */
@@ -222,7 +231,7 @@ public class ErgebnisService {
                     titel == null || !Boolean.FALSE.equals(titel.titel()) ? null
                             : "Kein Meistertitel, das Limit von " + titel.limit() + " Ringen ist nicht erreicht.",
                     offen(offeneFinals, k, Wettbewerb.EINZEL)));
-            if (durchgang == null && de.apollon.server.teilnehmer.TeilnehmerService.weitermeldungFragen(t)) quali.add(quali(k, zeilen, staende));
+            if (durchgang == null && de.apollon.server.teilnehmer.TeilnehmerService.weitermeldungFragen(t)) quali.add(quali(t, k, zeilen, staende));
         }
         // Frist auf der Liste, wenn das Regelwerk sie verlangt (DBSV WKO 1.10.4). Das Büro kann sie ändern (07 D1).
         java.time.Duration frist = t.regeln().einspruchsfrist().isPresent() ? t.aushangfrist() : null;
@@ -325,23 +334,32 @@ public class ErgebnisService {
      * die Limitzahl erreicht und nicht verzichtet, bei gleichen Ringen alle (04_Offene_Fragen Nr. 41). Die Zahl der
      * Quali-Plätze schneidet nichts ab (Nr. 43). Ohne Limitzahl wird jeder mit Ergebnis gemeldet, der nicht verzichtet.
      */
-    private static Quali quali(Klasse k, List<Zeile> zeilen, Map<Long, Auswertung.Stand> staende) {
+    private static Quali quali(Turnier t, Klasse k, List<Zeile> zeilen, Map<Long, Auswertung.Stand> staende) {
         List<de.apollon.domain.meldung.Weitermeldung.Eintrag> eintraege = zeilen.stream()
                 .map(z -> new de.apollon.domain.meldung.Weitermeldung.Eintrag(String.valueOf(z.teilnehmerId()), z.platz(),
                         z.ringe(), z.vollstaendig(), staende.get(z.teilnehmerId()).teilnehmer().getWeitermeldung()))
                 .toList();
         List<de.apollon.domain.meldung.Weitermeldung.Meldung> meldungen =
                 de.apollon.domain.meldung.Weitermeldung.ermittle(eintraege, k.getQualiRinge());
+        var als = MeldeklasseService.festgelegt(t);
         List<Meldezeile> liste = new ArrayList<>();
         for (int i = 0; i < zeilen.size(); i++) {
             Zeile z = zeilen.get(i);
             var status = meldungen.get(i).status();
             Teilnehmer x = staende.get(z.teilnehmerId()).teilnehmer();
+            var m = MeldeklasseService.fuer(t, x, als);
             liste.add(new Meldezeile(z.platz(), z.teilnehmerId(), z.vorname(), z.nachname(), z.verein(),
-                    x.getSchuetze().getPassnummer(), z.ringe(), status.name(), status.text(), status.weiter()));
+                    x.getSchuetze().getPassnummer(), z.ringe(), status.name(), status.text(), status.weiter(), m.name(),
+                    hinweis(m)));
         }
         List<String> namen = liste.stream().filter(Meldezeile::weiter).map(m -> m.vorname() + " " + m.nachname()).toList();
         return new Quali(k.getName(), k.getQualiRinge(), k.getQualiAnzahl(), namen, liste, k.getNummer());
+    }
+
+    /** Ein Satz zur Klasse der nächsten Meisterschaft, null wenn nichts Besonderes ist. */
+    private static String hinweis(de.apollon.domain.meldung.Meldeklasse.Ergebnis m) {
+        String s = java.util.stream.Stream.of(m.wechsel(), m.vergleich()).filter(java.util.Objects::nonNull).collect(Collectors.joining(", "));
+        return s.isEmpty() ? null : Character.toUpperCase(s.charAt(0)) + s.substring(1) + ".";
     }
 
     /** Zeilen einer Mannschaftsliste mit Klasse und Wettbewerb, damit die Plätze aus dem Finale passen. */
@@ -551,8 +569,11 @@ public class ErgebnisService {
         Ergebnisse e = ergebnisse(turnierId, null);
         Map<Long, Auswertung.Stand> staende = auswertung.staende(turnierId);
         StringBuilder sb = new StringBuilder("\uFEFF");
-        sb.append("Vorname;Nachname;Verein;Bogen;Geschlecht;Geburtsdatum;Passnummer;Nation;Klasse;Kürzel;Platz;Vorleistung;Weitermeldung;Stand\r\n");
+        sb.append("Vorname;Nachname;Verein;Bogen;Geschlecht;Geburtsdatum;Passnummer;Nation;Klasse;Kürzel;Platz;Vorleistung;Weitermeldung;Stand;"
+                + "Meldeklasse;Hinweis zur Meldung;Herkunft;Turnier;Stand der Datei\r\n");
         java.time.format.DateTimeFormatter datum = java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy");
+        String jetzt = java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").format(java.time.LocalDateTime.now());
+        String turnier = (t.getEbene() == null ? "Meisterschaft" : t.getEbene().bezeichnung()) + ", " + datum.format(t.getDatum());
         for (Quali q : e.qualifikation()) {
             Klasse k = t.klasse(q.nummer());
             for (Meldezeile z : q.meldungen()) {
@@ -562,7 +583,8 @@ public class ErgebnisService {
                 List<Object> w = java.util.Arrays.asList(x.vorname(), x.nachname(), x.vereinsname(), k.getBogenklasse(),
                         s.getGeschlecht() == null ? null : s.getGeschlecht() == de.apollon.domain.model.Geschlecht.WEIBLICH ? "w" : "m",
                         s.getGeburtsdatum() == null ? null : datum.format(s.getGeburtsdatum()), s.getPassnummer(), x.nation(),
-                        k.getName(), k.getSpoZiffer(), z.platz(), z.ringe(), "ja", z.statusText());
+                        k.getName(), k.getSpoZiffer(), z.platz(), z.ringe(), "ja", z.statusText(),
+                        z.meldeklasse(), z.meldehinweis(), t.getName(), turnier, jetzt);
                 sb.append(w.stream().map(ErgebnisService::csvFeld).collect(Collectors.joining(";"))).append("\r\n");
             }
         }

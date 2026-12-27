@@ -67,6 +67,10 @@ public class Turnier {
     private boolean finale;
     private boolean rekorde;
 
+    /** Sportjahr der nächsten Meisterschaft (14 M9), null = Vorschlag nach dem Datum. */
+    @Column(name = "weitermeldung_sportjahr")
+    private Integer weitermeldungSportjahr;
+
     /** SpO 0.1.5: Klassen des folgenden Sportjahres (Meisterschaften bis drei Monate vor Beginn). */
     @Column(name = "folgendes_sportjahr")
     private boolean folgendesSportjahr;
@@ -334,6 +338,14 @@ public class Turnier {
     public boolean isMeisterschaft() { return meisterschaft; }
     public boolean isFinale() { return finale; }
     public boolean isRekorde() { return rekorde; }
+    public Integer getWeitermeldungSportjahr() { return weitermeldungSportjahr; }
+    public void setWeitermeldungSportjahr(Integer jahr) {
+        if (jahr != null && jahr != getSportjahr() && jahr != getSportjahr() + 1) {
+            throw new IllegalArgumentException("Die nächste Meisterschaft liegt in diesem oder im nächsten Sportjahr.");
+        }
+        this.weitermeldungSportjahr = jahr;
+    }
+
     public boolean isFolgendesSportjahr() { return folgendesSportjahr; }
     public void setFolgendesSportjahr(boolean folgendesSportjahr) { this.folgendesSportjahr = folgendesSportjahr; }
     public Ebene getEbene() { return ebene; }

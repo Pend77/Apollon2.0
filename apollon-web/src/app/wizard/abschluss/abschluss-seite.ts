@@ -7,6 +7,7 @@ import { Info } from '../shared/info';
 import { FINALE_OFFEN, abschlussFrage } from './abschluss-logik';
 import { ergebnisHtml } from './ergebnis-html';
 import { Limitzahlen } from './limitzahlen';
+import { Meldeklassen } from './meldeklassen';
 import { NeueRekorde } from './neue-rekorde';
 import { Titellimit } from './titellimit';
 
@@ -21,7 +22,7 @@ type Art = 'EINZEL' | 'MANNSCHAFT';
 /** Wizard 8 "Abschluss" (docs/02_Wizards.md W8). */
 @Component({
   selector: 'app-abschluss-seite',
-  imports: [RouterLink, Info, Limitzahlen, NeueRekorde, Titellimit],
+  imports: [RouterLink, Info, Limitzahlen, Meldeklassen, NeueRekorde, Titellimit],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './abschluss-seite.html',
 })

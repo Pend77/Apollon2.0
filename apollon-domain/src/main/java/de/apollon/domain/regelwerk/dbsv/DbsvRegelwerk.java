@@ -246,6 +246,12 @@ public final class DbsvRegelwerk implements Regelwerksdefinition {
         return new Klassenvorschlag(ermittelt, Optional.empty(), false);
     }
 
+    /** WKO 1.11.3: alle höheren Klassen bis Damen bzw. Herren. */
+    @Override
+    public List<String> naechsthoehere(String altersgruppe) {
+        return aufruecken(altersgruppe).stream().filter(a -> !a.equals(altersgruppe)).toList();
+    }
+
     @Override
     public List<String> hoehermeldungen(String eigeneAltersgruppe) {
         return List.of();
