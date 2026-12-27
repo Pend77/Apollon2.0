@@ -7,6 +7,7 @@ import de.apollon.domain.planung.Scheibenbelegung;
 import de.apollon.domain.planung.Scheibenplan;
 import de.apollon.domain.planung.Startplatz;
 import de.apollon.domain.planung.Wettkampfvorgabe;
+import de.apollon.domain.regelwerk.Pflock;
 import de.apollon.server.teilnehmer.Auflagen;
 import de.apollon.server.teilnehmer.Teilnehmer;
 import de.apollon.server.teilnehmer.TeilnehmerRepository;
@@ -33,7 +34,12 @@ public class ScheibenplanService {
     /** NUR_NEUE: Nachmeldungen auf freie Plätze, die bestehende Einteilung bleibt. */
     public enum Verteilung { AUSLOSEN, MELDEREIHENFOLGE, NUR_NEUE }
 
-    public record Platz(char position, long teilnehmerId, String name, String verein, String klasse, String auflage) {
+    public record Platz(char position, long teilnehmerId, String name, String verein, String klasse, String auflage,
+                        Pflock pflock) {
+    }
+
+    /** Klasse, für die das Regelwerk keinen Pflock nennt (04 Nr. 68). @param pflock vom Büro gewählt oder null */
+    public record KlassePflock(int nummer, String klasse, Pflock pflock) {
     }
 
     /**
@@ -72,7 +78,8 @@ public class ScheibenplanService {
 
     /** @param schiessleitung LINKS, RECHTS oder null, wenn nicht sortiert wird (09 K6) */
     public record Plan(Turniertyp typ, String scheibenwort, int proScheibeVorschlag, int maxProScheibe, int maxScheiben,
-                       List<DurchgangPlan> durchgaenge, String entfernungEinheit, String schiessleitung) {
+                       List<DurchgangPlan> durchgaenge, String entfernungEinheit, String schiessleitung,
+                       List<KlassePflock> pflockOffen, List<Pflock> pflockWahl) {
     }
 
     private final TurnierRepository turniere;
@@ -142,7 +149,20 @@ public class ScheibenplanService {
         }
         int max = t.runde().gruppeMax();
         return new Plan(t.getTyp(), wort(t), Math.min(4, max), max, t.runde().maxScheiben(), dps, t.runde().einheit().kurz(),
-                t.schiessleitung().sortiert() ? t.schiessleitung().name() : null);
+                t.schiessleitung().sortiert() ? t.schiessleitung().name() : null,
+                t.getKlassen().stream().filter(Klasse::pflockWaehlbar).filter(k -> alle.stream().anyMatch(x -> x.getKlasse() == k))
+                        .map(k -> new KlassePflock(k.getNummer(), k.getName(), k.getPflockFestgelegt())).toList(),
+                t.regeln().pflockWahl(t.runde()));
+    }
+
+    /** „Von welchem Pflock schießt diese Klasse?“ null = keiner. Gilt für die nächste Einteilung (04 Nr. 68). */
+    public Plan pflock(long turnierId, int klasseNummer, Pflock pflock) {
+        Klasse k = turnier(turnierId).getKlassen().stream().filter(x -> x.getNummer() == klasseNummer).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Diese Klasse gibt es im Turnier nicht."));
+        if (!k.pflockWaehlbar()) throw new IllegalArgumentException("Den Pflock dieser Klasse legt die Sportordnung fest.");
+        k.setPflockFestgelegt(pflock);
+        turniere.flush();
+        return plan(turnierId);
     }
 
     private static Map<Integer, Integer> entfernungenVon(List<Scheibe> scheiben) {
@@ -379,7 +399,8 @@ public class ScheibenplanService {
     }
 
     private static Platz platz(Teilnehmer x, char position) {
-        return new Platz(position, x.getId(), x.anzeigename(), x.vereinsname(), x.getKlasse().getName(), Auflagen.kurz(x));
+        return new Platz(position, x.getId(), x.anzeigename(), x.vereinsname(), x.getKlasse().getName(), Auflagen.kurz(x),
+                x.getKlasse().pflock());
     }
 
     private static java.time.LocalDateTime startzeit(Turnier t, int startgruppe) {

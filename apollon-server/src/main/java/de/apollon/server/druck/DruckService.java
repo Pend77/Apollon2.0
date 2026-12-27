@@ -66,7 +66,8 @@ public class DruckService {
     public record Person(long id, Integer startnummer, String vorname, String nachname, String verein, String klasse,
                          int klasseNummer, int durchgang, Integer scheibe, Character position, int distanzen,
                          LocalDate geburtsdatum, String passnummer, BigDecimal startgeld, String mannschaft,
-                         String auflage, Integer entfernung, String nation, String flagge) {
+                         String auflage, Integer entfernung, String nation, String flagge,
+                         de.apollon.domain.regelwerk.Pflock pflock) {
     }
 
     public record MannschaftDaten(String name, String klasse, String verein, List<String> mitglieder) {
@@ -101,7 +102,7 @@ public class DruckService {
                     t.isMeisterschaft() ? s.getPassnummer() : null, x.getKlasse().getStartgeld(), mannschaft,
                     de.apollon.server.teilnehmer.Auflagen.kurz(x),
                     de.apollon.server.teilnehmer.Auflagen.vorgabe(x).map(de.apollon.domain.planung.Wettkampfvorgabe::entfernungMeter).orElse(null),
-                    t.nation(x), de.apollon.domain.model.Nationen.flagge(t.nation(x)));
+                    t.nation(x), de.apollon.domain.model.Nationen.flagge(t.nation(x)), x.getKlasse().pflock());
         }).sorted(Comparator.comparing(Person::durchgang).thenComparing(Person::scheibe, Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparing(Person::position, Comparator.nullsLast(Comparator.naturalOrder()))).toList();
 

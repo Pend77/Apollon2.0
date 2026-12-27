@@ -1,3 +1,4 @@
+import { PflockFarbe } from '../shared/pflock';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -24,6 +25,8 @@ export interface DruckPerson {
   /** Land nach IOC und Dateiname der Flagge, nur bei internationalen Turnieren (07 C5). */
   nation?: string | null;
   flagge?: string | null;
+  /** nur im Parcours (14 M6) */
+  pflock?: PflockFarbe | null;
 }
 
 export interface Druckdaten {

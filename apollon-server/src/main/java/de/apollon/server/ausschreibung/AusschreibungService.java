@@ -116,7 +116,7 @@ public class AusschreibungService {
             var v = regeln.vorgabe(runde, k.kennung(), t.isMeisterschaft());
             var wahl = regeln.auflagen(runde, k.kennung(), t.isMeisterschaft());
             String entfernung = v.map(x -> x.entfernungMeter() + " " + runde.einheit().kurz())
-                    .orElseGet(() -> regeln.pflock(runde, k.kennung()).map(p -> "Pflock " + p.bezeichnung()).orElse(null));
+                    .orElseGet(() -> k.pflock() == null ? null : "Pflock " + k.pflock().bezeichnung());
             String auflage = wahl.isEmpty() ? null : String.join(" oder ", wahl.stream().map(x -> x.bezeichnung()).toList());
             return new Ausschreibungsdaten.Klasse(k.getName(), entfernung, auflage, k.getPlaetze(), k.getZulassungRinge(),
                     k.getFinalEinzel());

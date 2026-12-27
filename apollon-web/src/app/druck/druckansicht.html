@@ -31,10 +31,10 @@
           <section class="blatt">
             <header class="blattkopf"><h1>{{ d.durchgaenge[n - 1].titel }}</h1><p>Startliste, {{ startzeit(n) }}@if (d.turnier.ort) {, {{ d.turnier.ort }}}</p></header>
             <table class="drucktabelle">
-              <thead><tr><th>{{ d.turnier.scheibenwort }}</th><th>Nr.</th><th>Name</th><th>Verein</th><th>Klasse</th><th>M</th></tr></thead>
+              <thead><tr><th>{{ d.turnier.scheibenwort }}</th><th>Nr.</th><th>Name</th><th>Verein</th><th>Klasse</th>@if (mitPflock()) {<th>Pflock</th>}<th>M</th></tr></thead>
               <tbody>
                 @for (p of imDurchgang(n); track p.id) {
-                  <tr><td>{{ platz(p) }}</td><td>{{ p.startnummer }}</td><td>{{ p.nachname }}, {{ p.vorname }}@if (p.nation) { <app-flagge [nation]="p.nation" [flagge]="p.flagge ?? null" /> }</td><td>{{ p.verein }}</td><td>{{ p.klasse }}</td><td>{{ p.mannschaft ? 'M' : '' }}</td></tr>
+                  <tr><td>{{ platz(p) }}</td><td>{{ p.startnummer }}</td><td>{{ p.nachname }}, {{ p.vorname }}@if (p.nation) { <app-flagge [nation]="p.nation" [flagge]="p.flagge ?? null" /> }</td><td>{{ p.verein }}</td><td>{{ p.klasse }}</td>@if (mitPflock()) {<td>@if (p.pflock) {<app-pflock [pflock]="p.pflock" [mitWort]="false" />}</td>}<td>{{ p.mannschaft ? 'M' : '' }}</td></tr>
                 }
               </tbody>
             </table>
@@ -109,7 +109,7 @@
                   <div class="zettel-name">
                     <span class="zettel-pos">{{ pp.position }}</span>
                     @if (pp.person; as p) {
-                      <span><strong>{{ p.nachname }}, {{ p.vorname }}</strong><br />{{ p.verein }}<br />{{ p.klasse }}, Nr. {{ p.startnummer }}</span>
+                      <span><strong>{{ p.nachname }}, {{ p.vorname }}</strong><br />{{ p.verein }}<br />{{ p.klasse }}, Nr. {{ p.startnummer }}@if (p.pflock) {<br /><app-pflock [pflock]="p.pflock" />}</span>
                     } @else {
                       <span class="zettel-frei">Name: ______________</span>
                     }

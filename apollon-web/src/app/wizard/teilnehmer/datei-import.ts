@@ -24,7 +24,7 @@ import { Info } from '../shared/info';
         Datei auswählen
         <input type="file" accept=".xlsx,.xls,.csv,.txt" (change)="gewaehlt($event)" />
       </label>
-      <a class="knopf link" [href]="'/api/turnier/' + turnier() + '/meldeliste.xlsx'" download>Leere Meldeliste für Vereine herunterladen</a>
+      <p><a [href]="'/api/turnier/' + turnier() + '/meldeliste.xlsx'" download>Leere Meldeliste für Vereine herunterladen</a></p>
       @if (dateiname()) { <p class="leise">{{ dateiname() }}</p> }
 
       <details class="ki-meldung">
@@ -76,8 +76,8 @@ import { Info } from '../shared/info';
 
       @if (vorschau().length) {
         <p>
-          <strong>{{ anzahlOk() }}</strong> werden angelegt.
-          @if (vorschau().length - anzahlOk()) { {{ vorschau().length - anzahlOk() }} Zeilen werden übersprungen. }
+          <strong>{{ anzahlOk() }}</strong> {{ anzahlOk() === 1 ? 'wird' : 'werden' }} angelegt.
+          @if (vorschau().length - anzahlOk()) { {{ vorschau().length - anzahlOk() === 1 ? 'Eine Zeile wird' : vorschau().length - anzahlOk() + ' Zeilen werden' }} übersprungen. }
         </p>
         <div class="tabelle-rahmen">
           <table class="tabelle">

@@ -9,7 +9,7 @@ import java.util.Optional;
 /**
  * Wer sich eine Scheibe bzw. Gruppe teilen darf (Wizard 3 Schritt 2).
  * Halle und im Freien: gleiche Entfernung und Auflage (SpO 6.4.1.2.1, 6.5.1.2.1).
- * Feld und 3D: Annahme gleiche Bogenart und Altersklasse, weil dort die Pflöcke davon abhängen.
+ * Feld und 3D: gleicher Pflock ({@code DsbRegelwerk.pflock}). Ohne Pflock gleiche Bogenart und Altersklasse.
  */
 public final class Einheiten {
 

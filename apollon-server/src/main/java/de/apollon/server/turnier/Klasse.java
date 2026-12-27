@@ -4,6 +4,7 @@ import de.apollon.domain.model.Altersklasse;
 import de.apollon.domain.model.Bogenart;
 import de.apollon.domain.model.Geschlecht;
 import de.apollon.domain.regelwerk.Klassenkennung;
+import de.apollon.domain.regelwerk.Pflock;
 import de.apollon.domain.regelwerk.Regelwerk;
 import de.apollon.domain.regelwerk.Wettkampfklasse;
 import jakarta.persistence.Column;
@@ -102,6 +103,11 @@ public class Klasse {
     /** Bestätigtes Limit für den Start bei dieser Meisterschaft, null = alle starten. */
     @Column(name = "zulassung_ringe")
     private Integer zulassungRinge;
+
+    /** Vom Büro festgelegter Pflock, nur für Klassen ohne Pflock im Regelwerk (04 Nr. 68). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "pflock", length = 10)
+    private Pflock pflockFestgelegt;
 
     /** Plätze der Klasse aus Wizard 1 (11 L1), null = keine Angabe. Nicht das Limit in Ringen. */
     private Integer plaetze;
@@ -205,6 +211,26 @@ public class Klasse {
         if (startgeld != null && startgeld.signum() < 0) throw new IllegalArgumentException("Das Startgeld darf nicht negativ sein.");
         this.startgeld = startgeld;
     }
+    /** Pflock im Parcours: nach Regelwerk, sonst der vom Büro festgelegte, null = keiner. */
+    public Pflock pflock() {
+        return turnier.regeln().pflock(turnier.runde(), kennung()).orElse(pflockWaehlbar() ? pflockFestgelegt : null);
+    }
+
+    /** Das Regelwerk nennt für diese Klasse keinen Pflock, das Büro legt ihn fest (04 Nr. 68). */
+    public boolean pflockWaehlbar() {
+        return !turnier.regeln().pflockWahl(turnier.runde()).isEmpty()
+                && turnier.regeln().pflock(turnier.runde(), kennung()).isEmpty();
+    }
+
+    public Pflock getPflockFestgelegt() { return pflockFestgelegt; }
+
+    public void setPflockFestgelegt(Pflock p) {
+        if (p != null && !turnier.regeln().pflockWahl(turnier.runde()).contains(p)) {
+            throw new IllegalArgumentException("Den Pflock " + p.bezeichnung() + " gibt es in dieser Runde nicht.");
+        }
+        this.pflockFestgelegt = p;
+    }
+
     public Integer getPlaetze() { return plaetze; }
     public void setPlaetze(Integer plaetze) {
         if (plaetze != null && plaetze < 0) throw new IllegalArgumentException("Die Zahl der Plätze darf nicht negativ sein.");

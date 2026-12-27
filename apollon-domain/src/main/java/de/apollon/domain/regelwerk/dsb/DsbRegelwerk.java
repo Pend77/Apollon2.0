@@ -29,6 +29,7 @@ import de.apollon.domain.regelwerk.Gleichstandsregel;
 import de.apollon.domain.regelwerk.Klasseneroeffnung;
 import de.apollon.domain.regelwerk.Klassenkennung;
 import de.apollon.domain.regelwerk.Klassenvorschlag;
+import de.apollon.domain.regelwerk.Pflock;
 import de.apollon.domain.regelwerk.Regelwerk;
 import de.apollon.domain.regelwerk.Regelwerksdefinition;
 import de.apollon.domain.regelwerk.Rekordregel;
@@ -186,9 +187,44 @@ public final class DsbRegelwerk implements Regelwerksdefinition {
         return Einheiten.vorgabe(typ(runde), s.bogen(), s.altersklasse(), meisterschaft);
     }
 
+    /**
+     * Feld, SpO 6.6.1.1 (Teil 6 Seite 39): Gelb Schüler A Recurve und Jugend Blank, Blau Jugend Recurve und Compound
+     * sowie alle anderen Blank, Rot alle anderen Recurve und Compound. 3D, SpO 6.7.1.1 und 6.7.1.2 (Teil 6 Seite 48),
+     * alle Klassen: Blau Blankbogen, Langbogen und Traditioneller Bogen, Rot Recurve und Compound.
+     * <p>
+     * Schüler A Blank und Compound sowie Schüler B und C nennt die Tabelle nicht. Sie bekommen keinen Pflock, das Büro
+     * legt ihn fest (04 Nr. 68). Dasselbe gilt für Langbogen und Traditionellen Bogen im Feld.
+     */
+    @Override
+    public Optional<Pflock> pflock(Runde runde, Klassenkennung k) {
+        Klassenschluessel s = schluessel(k);
+        boolean mitVisier = s.bogen() == Bogenart.RECURVE || s.bogen() == Bogenart.COMPOUND;
+        return switch (typ(runde)) {
+            case DREI_D -> Optional.of(mitVisier ? Pflock.ROT : Pflock.BLAU);
+            case FELD -> {
+                if (!mitVisier && s.bogen() != Bogenart.BLANKBOGEN) yield Optional.empty();
+                yield switch (s.altersklasse()) {
+                    case SCHUELER_A -> s.bogen() == Bogenart.RECURVE ? Optional.of(Pflock.GELB) : Optional.empty();
+                    case SCHUELER_B, SCHUELER_C -> Optional.empty();
+                    case JUGEND -> Optional.of(mitVisier ? Pflock.BLAU : Pflock.GELB);
+                    default -> Optional.of(mitVisier ? Pflock.ROT : Pflock.BLAU);
+                };
+            }
+            default -> Optional.empty();
+        };
+    }
+
+    @Override
+    public List<Pflock> pflockWahl(Runde runde) {
+        return typ(runde) == Turniertyp.FELD ? List.of(Pflock.GELB, Pflock.BLAU, Pflock.ROT) : List.of();
+    }
+
+    /** Halle und im Freien gleiche Entfernung und Auflage, im Parcours gleicher Pflock (04 Nr. 10). */
     @Override
     public String einheit(Runde runde, Klassenkennung k, boolean meisterschaft, Auflage gewaehlt) {
         Klassenschluessel s = schluessel(k);
+        Optional<Pflock> p = pflock(runde, k);
+        if (p.isPresent()) return p.get().einheit();
         return Einheiten.einheit(typ(runde), s.bogen(), s.altersklasse(), meisterschaft, gewaehlt);
     }
 

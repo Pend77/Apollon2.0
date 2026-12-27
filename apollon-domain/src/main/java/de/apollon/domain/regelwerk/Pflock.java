@@ -18,4 +18,7 @@ public enum Pflock {
     Pflock(String bezeichnung) { this.bezeichnung = bezeichnung; }
 
     public String bezeichnung() { return bezeichnung; }
+
+    /** Gleicher Pflock heißt gleiche Gruppe, Schlüssel für {@link Regelwerksdefinition#einheit}. */
+    public String einheit() { return "Pflock|" + name(); }
 }

@@ -151,7 +151,7 @@ public class VorlageService {
         List<Turniervorlage.KlasseVorlage> klassen = t.getKlassen().stream().map(k -> new Turniervorlage.KlasseVorlage(
                 k.getBogenklasse(), k.getAltersgruppe(), k.getGeschlecht(), k.getFinalEinzel(), k.getDurchgang(),
                 k.getStartgeld(), k.getQualiRinge(), k.getQualiAnzahl(), k.getLimitScheiben(), k.getZulassungRinge(),
-                k.getPlaetze(), meldungen.getOrDefault(k.getId(), 0))).toList();
+                k.getPlaetze(), meldungen.getOrDefault(k.getId(), 0), k.getPflockFestgelegt())).toList();
         return new Turniervorlage(Turniervorlage.ART, Turniervorlage.FORMAT, name, t.getName(), t.getDatum(),
                 t.getRegelwerk(), t.runde().schluessel(), t.getOrt(), t.getVeranstalter(), t.getDistanzen(), gruppen,
                 t.isMeisterschaft(), t.isFinale(), t.isRekorde(), t.isMannschaften(), t.getEbene(), t.isInternational(),
@@ -358,6 +358,7 @@ public class VorlageService {
             if (Objects.equals(x.getQualiRinge(), erste.qualiRinge())) x.setQualiRinge(kv.qualiRinge());
             if (Objects.equals(x.getQualiAnzahl(), erste.qualiAnzahl())) x.setQualiAnzahl(kv.qualiAnzahl());
             x.setLimitScheiben(kv.limitScheiben());
+            if (kv.pflock() != null && x.pflockWaehlbar()) x.setPflockFestgelegt(kv.pflock());
             x.setZulassungRinge(kv.zulassungRinge());
         }
     }

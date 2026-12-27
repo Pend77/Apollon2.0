@@ -103,6 +103,14 @@ public interface Regelwerksdefinition {
         return "Alle Schützen müssen in derselben Wettkampfklasse starten (SpO 0.7.2.2).";
     }
 
+    /**
+     * Pflöcke, die das Büro einer Klasse geben kann, für die das Regelwerk keinen nennt (04 Nr. 68). Leer, wenn die
+     * Frage nicht vorkommt.
+     */
+    default List<Pflock> pflockWahl(Runde runde) {
+        return List.of();
+    }
+
     /** Pflock im Feld und im 3D, leer auf der Scheibe oder wenn das Regelwerk keine Pflöcke kennt. */
     default Optional<Pflock> pflock(Runde runde, Klassenkennung k) {
         return Optional.empty();

@@ -339,7 +339,7 @@ public final class WaRegelwerk implements Regelwerksdefinition {
     @Override
     public String einheit(Runde runde, Klassenkennung k, boolean meisterschaft, Auflage gewaehlt) {
         Optional<Pflock> p = pflock(runde, k);
-        if (p.isPresent()) return "Pflock|" + p.get().name();
+        if (p.isPresent()) return p.get().einheit();
         return vorgabe(runde, k, meisterschaft).map(v -> v.mitAuflage(gewaehlt).einheit())
                 .orElse(runde.schluessel() + "|" + (gewaehlt == null ? "frei" : gewaehlt.name()));
     }

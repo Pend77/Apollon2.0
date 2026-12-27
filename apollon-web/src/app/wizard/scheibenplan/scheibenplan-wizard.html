@@ -49,6 +49,20 @@
         <p class="hinweis">
           Vorschlag: {{ p.proScheibeVorschlag }}. Höchstens {{ p.maxScheiben }} {{ p.scheibenwort }}n je Startgruppe.
         </p>
+        @if (p.pflockOffen?.length) {
+          <section class="eroeffnung">
+            <h3>Von welchem Pflock schießen diese Klassen?</h3>
+            <p class="leise">Die Sportordnung nennt für sie keinen Pflock. Ohne Angabe bilden sie eigene Gruppen.</p>
+            @for (k of p.pflockOffen; track k.nummer) {
+              <label class="zeile"><span>{{ k.klasse }}</span>
+                <select (change)="pflockWaehlen(k.nummer, $any($event.target).value)">
+                  <option value="" [selected]="!k.pflock">kein Pflock</option>
+                  @for (f of p.pflockWahl; track f) { <option [value]="f" [selected]="k.pflock === f">{{ pflockNamen[f] }}</option> }
+                </select>
+              </label>
+            }
+          </section>
+        }
       }
 
       @case (2) {
@@ -170,7 +184,7 @@
                             (dragover)="ueberZiel($event, s.nummer + pos)" (dragleave)="ueber.set(null)" (drop)="ablegen($event, s.nummer, pos)"
                             (click)="tippen(s.nummer, pos, { teilnehmerId: b.teilnehmerId, name: b.name })">
                       <span class="pos">{{ pos }}</span>
-                      <span>{{ b.name }}<span class="leise">{{ b.verein ?? '' }}, {{ b.klasse }}@if (b.auflage) {, {{ b.auflage }}}</span></span>
+                      <span>{{ b.name }}<span class="leise">{{ b.verein ?? '' }}, {{ b.klasse }}@if (b.auflage) {, {{ b.auflage }}}@if (b.pflock) {, <app-pflock [pflock]="b.pflock" />}</span></span>
                     </button>
                   } @else {
                     <button type="button" class="platz frei" [class.ziel]="ueber() === s.nummer + pos" [class.aktiv]="auswahl() || zieht()"

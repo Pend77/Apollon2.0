@@ -7,6 +7,7 @@ import { Info } from '../shared/info';
 import { WizardRahmen } from '../shared/wizard-rahmen';
 import { LimitrechnerKarte } from './limitrechner';
 import { AuflagenSchema } from '../../shared/auflagen-schema';
+import { PFLOCK_NAMEN, Pflock, PflockFarbe } from '../../shared/pflock';
 
 type Art = Verteilung | 'HAND';
 
@@ -19,7 +20,7 @@ interface Auswahl {
 /** Wizard 3 "Scheibenplan" (docs/02_Wizards.md W3). */
 @Component({
   selector: 'app-scheibenplan-wizard',
-  imports: [WizardRahmen, Info, LimitrechnerKarte, AuflagenSchema],
+  imports: [WizardRahmen, Info, LimitrechnerKarte, AuflagenSchema, Pflock],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './scheibenplan-wizard.html',
 })
@@ -112,6 +113,18 @@ export class ScheibenplanWizard {
       this.eroeffnung.set(await firstValueFrom(this.api.eroeffnungBestaetigen(this.turnier(), v.klasseNummer)));
       this.fehler.set([]);
       await this.laden();
+    } catch (e) {
+      this.fehler.set([fehlertext(e)]);
+    }
+  }
+
+  protected readonly pflockNamen = PFLOCK_NAMEN;
+
+  /** Pflock einer Klasse, für die die Sportordnung keinen nennt (04 Nr. 68). Gilt beim nächsten Verteilen. */
+  protected async pflockWaehlen(klasse: number, wert: string): Promise<void> {
+    try {
+      this.plan.set(await firstValueFrom(this.api.pflock(this.turnier(), klasse, (wert || null) as PflockFarbe | null)));
+      this.fehler.set([]);
     } catch (e) {
       this.fehler.set([fehlertext(e)]);
     }

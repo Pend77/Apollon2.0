@@ -53,7 +53,7 @@ Ohne Änderung bestätigt: 5, 7, 9, 17. Die übrigen stehen in der Tabelle.
 | Nr. | Aufgabe | Stand |
 |---|---|---|
 | 8 | Langbogen Halle: Auflage wählbar 40, 60, 80 cm | erledigt |
-| 10 | Feld und 3D: Gruppen nach Pflock, Vereine mischen | offen. Vereine trennen kann W3 schon. Die Tabelle des DSB ist am 26.12.2026 in der SpO abgelesen (`14_Phase_M_Offene_Punkte_Anweisungen.md`, M6), umgesetzt wird sie in M6. WA, DBSV und IFAA haben ihre Pflöcke seit Phase B |
+| 10 | Feld und 3D: Gruppen nach Pflock, Vereine mischen | erledigt mit M6 (27.12.2026), DSB in `DsbRegelwerk.pflock`. WA, DBSV und IFAA hatten ihre Pflöcke schon. |
 | 11 | Kleines Finalfeld: Büro fragen | erledigt (W6 fragt bei 2 oder 3 Schützen) |
 | 12 | Finalgröße nach Teilnehmerzahl vorschlagen | erledigt (W1 legt die Obergrenze fest, W6 zeigt und ändert die Größe) |
 | 14 | Endplätze nach dem Finale nach Quali auflösen | erledigt |

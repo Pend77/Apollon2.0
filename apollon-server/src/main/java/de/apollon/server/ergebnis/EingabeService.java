@@ -326,7 +326,7 @@ public class EingabeService {
 
     /**
      * Feld, zweiter Tag (Apollon Handbuch Kapitel 20): Gruppen nach dem Ergebnis der ersten Distanz neu bilden.
-     * Die Besten einer Klasse schießen zusammen. Startnummern bleiben.
+     * Die Besten einer Klasse schießen zusammen, wer übrig bleibt, mit Schützen vom selben Pflock. Startnummern bleiben.
      */
     public void umgruppieren(long turnierId, int durchgang, int proGruppe) {
         Turnier t = turnier(turnierId);
@@ -337,7 +337,7 @@ public class EingabeService {
                 .sorted(Comparator.comparingInt((Auswertung.Stand s) -> s.teilnehmer().getKlasse().getNummer()))
                 .toList();
         List<Umgruppierung.Eintrag> eintraege = imDurchgang.stream().map(s -> new Umgruppierung.Eintrag(
-                String.valueOf(s.teilnehmer().getId()), s.teilnehmer().getKlasse().getName(), s.distanzen().get(1))).toList();
+                String.valueOf(s.teilnehmer().getId()), Auflagen.einheit(s.teilnehmer()), s.teilnehmer().getKlasse().getName(), s.distanzen().get(1))).toList();
         Map<String, Startplatz> neu = Umgruppierung.nachErgebnis(eintraege, proGruppe, 1);
         var vorher = aenderungen.bild(turnierId);
         imDurchgang.forEach(s -> s.teilnehmer().setStartplatz(neu.get(String.valueOf(s.teilnehmer().getId()))));

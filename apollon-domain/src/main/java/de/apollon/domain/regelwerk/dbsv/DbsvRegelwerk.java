@@ -382,7 +382,7 @@ public final class DbsvRegelwerk implements Regelwerksdefinition {
     @Override
     public String einheit(Runde runde, Klassenkennung k, boolean meisterschaft, Auflage gewaehlt) {
         Optional<Pflock> p = pflock(runde, k);
-        if (p.isPresent()) return "Pflock|" + p.get().name();
+        if (p.isPresent()) return p.get().einheit();
         if (runde.disziplin() == Disziplin.SCHEIBE_HALLE) {
             return vorgabe(runde, k, meisterschaft).orElseThrow().mitAuflage(gewaehlt).einheit();
         }

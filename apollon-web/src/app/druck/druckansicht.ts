@@ -5,6 +5,7 @@ import { AbschlussApi, Auflagenplan, Druckdaten, DruckPerson, Ergebnisse, Ergebn
 import { AuflagenSchema } from '../shared/auflagen-schema';
 import { fehlertext } from '../api/turnier-api';
 import { Flagge } from '../shared/flagge';
+import { Pflock } from '../shared/pflock';
 
 export const DOKUMENT_TITEL: Record<string, string> = {
   STARTLISTE: 'Startliste',
@@ -56,7 +57,7 @@ interface Zettel {
  */
 @Component({
   selector: 'app-druckansicht',
-  imports: [Flagge, AuflagenSchema],
+  imports: [Flagge, AuflagenSchema, Pflock],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './druckansicht.html',
 })
@@ -204,6 +205,8 @@ export class Druckansicht {
     return `${tag}, ${datumLesbar(dg.datum)}${dg.startzeit ? ', ' + dg.startzeit.slice(11, 16) + ' Uhr' : ''}`;
   }
 
+  /** Spalte Pflock nur im Parcours (14 M6). */
+  protected readonly mitPflock = computed(() => !!this.d()?.teilnehmer.some((p) => p.pflock));
   protected readonly alphabetisch = computed(() =>
     [...(this.d()?.teilnehmer ?? [])].sort((a, b) => `${a.nachname} ${a.vorname}`.localeCompare(`${b.nachname} ${b.vorname}`, 'de')));
 
