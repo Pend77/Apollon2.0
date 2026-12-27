@@ -120,4 +120,26 @@ class LimitzahlTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail", containsString("erst mit der KI")));
     }
+
+    /** 14 M23: Eine geänderte Limitzahl steht mit altem und neuem Wert im Protokoll, unveränderte nicht. */
+    @Test
+    void aenderungStehtImProtokoll() throws Exception {
+        String weg = t.basis + "/limitzahlen";
+        mvc.perform(put(weg).contentType(MediaType.APPLICATION_JSON).content("[{\"nummer\":1,\"ringe\":520,\"plaetze\":8}]")).andExpect(status().isOk());
+        t.ergebnis("Anton", 1, 259, 10, 10);
+        mvc.perform(put(weg).contentType(MediaType.APPLICATION_JSON).content("[{\"nummer\":1,\"ringe\":530,\"plaetze\":8}]")).andExpect(status().isOk());
+        String p = t.json(t.basis + "/aenderungen");
+        java.util.List<java.util.Map<String, Object>> l = com.jayway.jsonpath.JsonPath.read(p, "$.eintraege[?(@.art == 'TURNIER')]");
+        org.junit.jupiter.api.Assertions.assertEquals(1, l.size(), p);
+        org.junit.jupiter.api.Assertions.assertEquals("Limit der nächsten Meisterschaft", l.get(0).get("feld"));
+        org.junit.jupiter.api.Assertions.assertEquals("520", l.get(0).get("alt"));
+        org.junit.jupiter.api.Assertions.assertEquals("530", l.get(0).get("neu"));
+        // Nach dem Abschluss wie jede Änderung nur mit Begründung, sonst bleibt der alte Wert
+        mvc.perform(post(t.basis + "/abschliessen")).andExpect(status().isOk());
+        mvc.perform(put(weg).contentType(MediaType.APPLICATION_JSON).content("[{\"nummer\":1,\"ringe\":540,\"plaetze\":8}]"))
+                .andExpect(status().isPreconditionRequired());
+        mvc.perform(get(weg)).andExpect(jsonPath("$[0].ringe").value(530));
+        mvc.perform(put(weg).contentType(MediaType.APPLICATION_JSON).content("[{\"nummer\":1,\"ringe\":540,\"plaetze\":8}]")
+                .header("X-Apollon-Grund", "Neue+Liste").header("X-Apollon-Bestaetigt", "true")).andExpect(status().isOk());
+    }
 }
