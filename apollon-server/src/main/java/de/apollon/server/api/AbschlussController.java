@@ -99,6 +99,16 @@ class AbschlussController {
                 .body(ergebnisse.meldedatei(turnierId));
     }
 
+    record TitellimitAnfrage(int klasse, Integer limit) {
+    }
+
+    /** Limit für den Meistertitel einer Klasse (14 M19, DFBV 8.1.2). */
+    @org.springframework.web.bind.annotation.PutMapping("/titellimit")
+    ErgebnisService.Ergebnisse titellimit(@PathVariable long turnierId, @org.springframework.web.bind.annotation.RequestBody TitellimitAnfrage a) {
+        ergebnisse.titellimitSetzen(turnierId, a.klasse(), a.limit());
+        return ergebnisse.ergebnisse(turnierId, null);
+    }
+
     @PostMapping("/abschliessen")
     void abschliessen(@PathVariable long turnierId, @RequestParam(defaultValue = "true") boolean abgeschlossen) {
         ergebnisse.abschliessen(turnierId, abgeschlossen);

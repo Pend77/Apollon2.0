@@ -284,9 +284,10 @@ class TurnierWizardController {
         var regeln = rw.definition();
         Runde r = runde == null || runde.isBlank() ? regeln.runden().get(0) : regeln.runde(runde);
         String vorschlag = Mannschaftsregel.schluessel(regeln.mannschaft(r, meisterschaft));
-        return Mannschaftsregel.ALLE.entrySet().stream().map(e -> new RegelVorschlag(e.getKey(),
-                e.getValue().bezeichnung(), e.getValue().minSchuetzen(), e.getValue().maxSchuetzen(),
-                e.getValue().gewertet(), e.getKey().equals(vorschlag))).toList();
+        return Mannschaftsregel.ALLE.entrySet().stream().map(e -> {
+            Mannschaftsregel m = regeln.mannschaftsregel(r, e.getValue());
+            return new RegelVorschlag(e.getKey(), m.bezeichnung(), m.minSchuetzen(), m.maxSchuetzen(), m.gewertet(), e.getKey().equals(vorschlag));
+        }).toList();
     }
 
     /** Schritt 7: Werte aus der letzten Meisterschaft übernehmen. */

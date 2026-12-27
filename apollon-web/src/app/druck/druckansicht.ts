@@ -296,8 +296,14 @@ export class Druckansicht {
   }
 
   /** Mannschaften für die Siegerehrung, der Sieger zuletzt wie beim Einzel. */
-  protected geehrteTeams(zeilen: Ergebnisse['mannschaften'][number]['zeilen']) {
-    return zeilen.filter((z) => z.platz !== null && z.platz <= this.bisPlatz()).reverse();
+  /** Geehrt wird, wer einen Platz hat, beim DFBV erst ab zwei Mannschaften (8.2.2). */
+  protected geehrteTeams(m: Ergebnisse['mannschaften'][number]) {
+    return m.ohneEhrung ? [] : m.zeilen.filter((z) => z.platz !== null && z.platz <= this.bisPlatz()).reverse();
+  }
+
+  /** „812 Ringe“ oder bei der Mixed Mannschaft des DFBV „2712,40 Punkte“ */
+  protected wert(z: { ringe: number | null; punkte?: string | null }, dativ = false): string {
+    return z.punkte ? `${z.punkte} Punkte${dativ ? 'n' : ''}` : `${z.ringe} Ringe${dativ ? 'n' : ''}`;
   }
 
   protected namen(mitglieder: { name: string }[]): string {
@@ -329,17 +335,19 @@ export class Druckansicht {
     if (!e) return [];
     const out: { name: string; verein: string | null; platz: number; klasse: string; wert: string }[] = [];
     for (const k of e.klassen) {
+      // Einzelstarter ohne Limit bekommt keine Urkunde (DFBV 8.1.2)
+      if (k.ohneTitel) continue;
       for (const z of this.bisZum(k.zeilen)) {
         out.push({ name: `${z.vorname} ${z.nachname}`, verein: z.verein, platz: z.platz!, klasse: k.name,
           wert: z.ausFinale ? 'im Finale' : `mit ${z.ringe} Ringen` });
       }
     }
     for (const m of e.mannschaften) {
-      for (const z of m.zeilen.filter((x) => x.platz !== null && x.platz <= this.bisPlatz())) {
+      for (const z of this.geehrteTeams(m).reverse()) {
         if (this.jeMitglied() === '1') {
           for (const mg of z.mitglieder) out.push({ name: mg.name, verein: z.name, platz: z.platz!, klasse: m.titel, wert: `mit der Mannschaft ${z.name}` });
         } else {
-          out.push({ name: z.name, verein: z.verein === z.name ? null : z.verein, platz: z.platz!, klasse: m.titel, wert: `mit ${z.ringe} Ringen` });
+          out.push({ name: z.name, verein: z.verein === z.name ? null : z.verein, platz: z.platz!, klasse: m.titel, wert: `mit ${this.wert(z, true)}` });
         }
       }
     }

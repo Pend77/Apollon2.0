@@ -34,12 +34,13 @@ td.z,th.z{text-align:right;font-variant-numeric:tabular-nums}.s{text-decoration:
         + (e.zaehler3 ? `<td class="z">${z.vollstaendig ? esc(z.zaehler3) : ''}</td>` : '') + '</tr>');
     }
     teile.push('</tbody></table>');
+    if (k.ohneTitel) teile.push(`<p><small>${esc(k.ohneTitel)}</small></p>`);
   }
   for (const m of e.mannschaften) {
     teile.push(`<h2>Mannschaft ${esc(m.titel)}</h2><table><thead><tr><th>Platz</th><th>Mannschaft</th><th>Schützen</th><th class="z">Ringe</th></tr></thead><tbody>`);
     for (const z of m.zeilen) {
-      const namen = z.mitglieder.map((x) => `<span${x.gestrichen ? ' class="s"' : ''}>${esc(x.name)} ${esc(x.ringe)}</span>`).join(', ');
-      teile.push(`<tr><td>${esc(z.platz)}</td><td>${esc(z.name)}</td><td>${namen}</td><td class="z">${z.geplatzt ? 'nicht gewertet' : esc(z.ringe)}</td></tr>`);
+      const namen = z.mitglieder.map((x) => `<span${x.gestrichen ? ' class="s"' : ''}>${esc(x.name)} ${esc(x.ringe)}${x.rechnung ? ' ' + esc(x.rechnung) : ''}</span>`).join(', ');
+      teile.push(`<tr><td>${esc(z.platz)}</td><td>${esc(z.name)}</td><td>${namen}</td><td class="z">${z.geplatzt ? 'nicht gewertet' : esc(z.punkte ?? z.ringe)}</td></tr>`);
     }
     teile.push('</tbody></table>');
   }

@@ -7,7 +7,6 @@ import de.apollon.domain.finale.Finaltabelle;
 import de.apollon.domain.finale.Matchformat;
 import de.apollon.domain.finale.Matchwertung;
 import de.apollon.domain.finale.Matchwertung.Seite;
-import de.apollon.domain.finale.Teamfinale;
 import de.apollon.domain.finale.Wettbewerb;
 import de.apollon.server.ergebnis.Auswertung;
 import de.apollon.server.ergebnis.Teamauswertung;
@@ -327,11 +326,11 @@ public class FinaleService {
         boolean mitPfeilen = w != Wettbewerb.EINZEL && gleichNachPassen && stechenA != null && !stechenA.isEmpty();
         if (mitPfeilen) {
             List<Integer> sb = stechenB == null ? List.of() : stechenB;
-            int n = Teamfinale.mitglieder(w);
+            int n = m.getTurnier().regeln().teamgroesse(m.getTurnier().runde(), w);
             if (stechenA.size() != n || sb.size() != n) {
                 throw new IllegalArgumentException("Im Stechen schießt jedes Teammitglied einen Pfeil, also " + n + " je Team.");
             }
-            stechen = m.getTurnier().regeln().stechregel(w).sieger(stechenA.stream().map(String::valueOf).toList(),
+            stechen = m.getTurnier().regeln().stechregel(m.getTurnier().runde(), w).sieger(stechenA.stream().map(String::valueOf).toList(),
                     sb.stream().map(String::valueOf).toList(), stechenSieger);
             if (stechen == null) {
                 throw new IllegalArgumentException("Beide Teams haben im Stechen gleich viele Ringe. Wessen Pfeil liegt näher am Zentrum?");
@@ -584,7 +583,7 @@ public class FinaleService {
         boolean fertig = fertig(groesse, alle);
         String name = stand != null ? stand.name() : k.getName();
         return new KlassenFinale(k.getNummer(), name, w, groesse, f.satzsystem(), f.pfeileProPasse(), f.maxPassen(),
-                w == Wettbewerb.EINZEL || w == Wettbewerb.GESAMT ? 0 : Teamfinale.mitglieder(w), !alle.isEmpty(), nichtBereit(stand), runden,
+                w == Wettbewerb.EINZEL || w == Wettbewerb.GESAMT ? 0 : t.regeln().teamgroesse(t.runde(), w), !alle.isEmpty(), nichtBereit(stand), runden,
                 platzierung, fertig, stand == null ? null : stand.hinweis(), f.parcours());
     }
 

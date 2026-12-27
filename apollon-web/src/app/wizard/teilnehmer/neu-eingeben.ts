@@ -1,10 +1,9 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { fehlertext } from '../../api/turnier-api';
 import {
   AUFLAGE_TEXT,
-  BOGENARTEN,
-  Bogenart,
+  BogenWahl,
   Geschlecht,
   istDublette,
   Klassenvorschlag,
@@ -41,8 +40,8 @@ import { Info } from '../shared/info';
       <div class="feld">
         <span>Bogen</span>
         <div class="auswahlknoepfe">
-          @for (b of bogenarten; track b.wert) {
-            <button type="button" [class.an]="bogen() === b.wert" (click)="bogen.set(b.wert); vorschlagHolen()">{{ b.text }}</button>
+          @for (b of boegen(); track b.wert) {
+            <button type="button" [class.an]="bogen() === b.wert" (click)="bogenWahl.set(b.wert); vorschlagHolen()">{{ b.text }}</button>
           }
         </div>
       </div>
@@ -129,6 +128,7 @@ export class NeuEingeben {
 
   readonly turnier = input.required<number>();
   readonly klassen = input.required<KlassenZaehler[]>();
+  readonly boegen = input.required<BogenWahl[]>();
   readonly durchgaenge = input(1);
   readonly meisterschaft = input(false);
   /** Nur bei Meisterschaften mit Weitermeldung (07 E1). */
@@ -137,11 +137,12 @@ export class NeuEingeben {
 
   private readonly vornameFeld = viewChild<ElementRef<HTMLInputElement>>('vornameFeld');
 
-  protected readonly bogenarten = BOGENARTEN;
   protected readonly vorname = signal('');
   protected readonly nachname = signal('');
   protected readonly verein = signal('');
-  protected readonly bogen = signal<Bogenart>('RECURVE');
+  protected readonly bogenWahl = signal<string | null>(null);
+  /** Ohne Wahl der erste Bogen des Turniers. */
+  protected readonly bogen = computed(() => this.bogenWahl() ?? this.boegen()[0]?.wert ?? '');
   protected readonly geschlecht = signal<Geschlecht | null>(null);
   protected readonly geburtsdatum = signal('');
   protected readonly passnummer = signal('');

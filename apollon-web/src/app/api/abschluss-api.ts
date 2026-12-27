@@ -67,6 +67,14 @@ export interface ErgebnisZeile {
   rekord?: string | null;
 }
 
+export interface Mannschaftsmitglied {
+  name: string;
+  ringe: number | null;
+  gestrichen: boolean;
+  /** Multiplikator und gewichtetes Ergebnis, z. B. „× 1,12 = 560,00“ */
+  rechnung?: string | null;
+}
+
 export interface Ergebnisse {
   turnier: string;
   gesamttitel: string;
@@ -82,12 +90,20 @@ export interface Ergebnisse {
   abgeschlossen: boolean;
   /** Reines Mannschaftsturnier (07 H2), dann sind die Klassen leer. */
   nurMannschaften?: boolean;
-  klassen: { nummer: number; name: string; spoZiffer: string | null; mitFinale: boolean; zeilen: ErgebnisZeile[] }[];
+  klassen: { nummer: number; name: string; spoZiffer: string | null; mitFinale: boolean; zeilen: ErgebnisZeile[];
+    /** Einzelstarter ohne Limit, kein Meistertitel (DFBV 8.1.2) */
+    ohneTitel?: string | null }[];
   mannschaften: {
     titel: string;
-    zeilen: { platz: number | null; name: string; verein: string | null; mitglieder: { name: string; ringe: number | null; gestrichen: boolean }[];
-      ringe: number | null; zaehler1: number | null; zaehler2: number | null; zaehler3: number | null; geplatzt: boolean; rekord?: string | null }[];
+    zeilen: { platz: number | null; name: string; verein: string | null; mitglieder: Mannschaftsmitglied[];
+      ringe: number | null; zaehler1: number | null; zaehler2: number | null; zaehler3: number | null; geplatzt: boolean; rekord?: string | null;
+      /** gewichtetes Ergebnis der Mixed Mannschaft des DFBV, gilt statt der Ringe */
+      punkte?: string | null }[];
+    /** Zu wenige Mannschaften für eine Ehrung (DFBV 8.2.2) */
+    ohneEhrung?: string | null;
   }[];
+  /** Einzelstarter, für die ein Limit für den Meistertitel gilt (14 M19) */
+  titellimits?: { nummer: number; klasse: string; name: string; ringe: number; limit: number | null; titel: boolean | null }[];
   qualifikation: Quali[];
   /** Zeitpunkt der letzten Änderung nach dem ersten Abschluss, sonst null (07 A2). */
   geaendertNachAbschluss: string | null;
@@ -271,6 +287,11 @@ export class AbschlussApi {
 
   limitUebernehmen(turnier: number, zeilen: LimitUebernahme[]): Observable<Klassenzahl[]> {
     return this.http.post<Klassenzahl[]>(`/api/turnier/${turnier}/limitzahlen/uebernehmen`, { zeilen });
+  }
+
+  /** Limit für den Meistertitel einer Klasse (14 M19), null löscht es. */
+  titellimit(turnier: number, klasse: number, limit: number | null): Observable<Ergebnisse> {
+    return this.http.put<Ergebnisse>(`/api/turnier/${turnier}/titellimit`, { klasse, limit });
   }
 
   abschliessen(turnier: number, abgeschlossen: boolean): Observable<void> {

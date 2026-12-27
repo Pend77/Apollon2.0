@@ -62,12 +62,13 @@
               @for (z of m.zeilen; track z.name) {
                 <tr>
                   <td>{{ z.platz ?? '' }}</td><td>{{ z.name }}</td>
-                  <td>@for (mg of z.mitglieder; track mg.name) {<span [class.gestrichen]="mg.gestrichen">{{ mg.name }} {{ mg.ringe ?? '' }}</span>@if (!$last) {, }}</td>
-                  <td class="zahl">{{ z.geplatzt ? 'nicht gewertet' : z.ringe }}@if (z.rekord) { <span class="rekord-kuerzel">{{ z.rekord }}</span>}</td>
+                  <td>@for (mg of z.mitglieder; track mg.name) {<span [class.gestrichen]="mg.gestrichen">{{ mg.name }} {{ mg.ringe ?? '' }} {{ mg.rechnung ?? '' }}</span>@if (!$last) {, }}</td>
+                  <td class="zahl">{{ z.geplatzt ? 'nicht gewertet' : z.punkte ?? z.ringe }}@if (z.rekord) { <span class="rekord-kuerzel">{{ z.rekord }}</span>}</td>
                 </tr>
               }
             </tbody>
           </table>
+          @if (m.ohneEhrung) { <p class="leise">{{ m.ohneEhrung }}</p> }
         } @empty {
           <p class="leise">Noch keine Mannschaften.</p>
         }
@@ -95,6 +96,9 @@
         <a class="knopf zweitrangig" target="_blank" rel="noopener" [href]="druckLink('SIEGEREHRUNG')">Liste für die Siegerehrung</a>
         <a class="knopf zweitrangig" target="_blank" rel="noopener" [href]="druckLink('URKUNDEN')">Urkunden</a>
       </div>
+      @if (e.titellimits?.length) {
+        <app-titellimit [turnier]="turnier()" [zeilen]="e.titellimits!" (geaendert)="neuLaden()" />
+      }
     </section>
 
     <!-- 3 Veröffentlichen -->

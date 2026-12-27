@@ -129,7 +129,7 @@ Größe des Finalbaums 8, 16, 24, 32, 64 oder 104 mit Freilosen. Halle Einzel ab
 Je Einheit 3 Ziele je Auflage (bekannt) bzw. 2 bis 4 (unbekannt). Wertung 6 bis 1 (Art. 8.2.1.2).
 Gleichstand (Book 4, 22.3.1): mehr 6er, dann mehr 5er, dann gleichrangig. Um den Einzug in die Elimination wird gestochen (22.3.2).
 Elimination die besten 24 (Freilose für die besten 8), Matches über 6 Ziele zu 3 Pfeilen. Halbfinale und Medaillen über 4 Ziele zu 3 Pfeilen (4.5.2.5 und 4.5.2.6).
-Team: je ein Schütze jeder Bogenart desselben Geschlechts, ein Pfeil je Ziel. Mixed: Mann und Frau einer Bogenart, je Ziel 2 Pfeile. Die besten 8 Teams schießen Matches über 4 Ziele (4.5.2.7).
+Team: je ein Schütze jeder Bogenart desselben Geschlechts, ein Pfeil je Ziel (im 3D 4 Schützen, Book 2, 5.1.4 und Book 4, 20.3.2). Mixed: Mann und Frau einer Bogenart, je Ziel 2 Pfeile. Die besten 8 Teams schießen Matches über 4 Ziele (4.5.2.7).
 
 ### 3D (Book 2, 4.5.2.3 und 8.2.2)
 
@@ -431,13 +431,13 @@ K.O.-Runde (7.2): eine Passe zu 5 Pfeilen (Halle) bzw. 4 Pfeilen, 20 yd (Schüle
 ### Mannschaften (DFBV 7.1)
 
 - **Stilartmannschaft:** 3 Teilnehmer eines Vereins derselben Stilart. Wertung Junge Erwachsene bis Senioren bzw. Schüler und Junioren, jeweils männlich und weiblich. Summe der Einzelergebnisse.
-- **Mixed Mannschaft:** 5 Teilnehmer, vor Ort gebildet, mindestens 3 Stilarten und mindestens 2 Visierstile, ab Junge Erwachsene. Schüler und Junioren eigene Wertung. Jedes Einzelergebnis wird mit einem Multiplikator gewichtet: Mittelwert der ersten 5 Plätze der besten Wettbewerbsklasse geteilt durch den Mittelwert der eigenen Klasse, auf 2 Nachkommastellen.
+- **Mixed Mannschaft (7.1.2):** 5 Teilnehmer, auch aus verschiedenen Vereinen (7.1.2.1), vor Ort gebildet, mindestens 3 Stilarten und mindestens 2 Visierstile, ab Junge Erwachsene. Schüler und Junioren eigene Wertung. Jedes Einzelergebnis wird mit einem Multiplikator gewichtet: Mittelwert der ersten 5 Plätze der besten Wettbewerbsklasse geteilt durch den Mittelwert der eigenen Klasse, auf 2 Nachkommastellen.
 - **Profimannschaft:** für die Pro Archery Tour.
 - Ehrung ab 2 Mannschaften (8.2.2).
 
 ### Meistertitel, Limit, Rekorde (DFBV 2, 8)
 
-- In Halle und Feld und Jagd wird ein **Einzelstarter** nur Deutscher Meister, wenn er das **Limit** seiner Wettbewerbsklasse erreicht (ausgenommen Schüler). Zwei Starter Gold und Silber, drei Gold, Silber, Bronze.
+- In Halle und Feld und Jagd wird ein **Einzelstarter** nur Deutscher Meister, wenn er das **Limit** seiner Wettbewerbsklasse erreicht (ausgenommen Schüler, 8.1.2). Zwei Starter Gold und Silber, drei Gold, Silber, Bronze.
 - Wer in den letzten 18 Monaten international für einen anderen IFAA-Verband gestartet ist, wird gewertet, aber nicht Deutscher Meister.
 - Rekorde nur bei RM und DM Halle sowie RM und DM Feld und Jagd, für alle Wettbewerbsklassen. Werden Scheiben aus der Wertung genommen, zählt ein Rekord nur, wenn er auch ohne sie besteht. Höhere internationale Ergebnisse von DFBV-Startern gelten auch als nationaler Rekord.
 - Teilnahme an der DM nur mit 2 Eintragungen in der Score Card aus den letzten 24 Monaten zum Zeitpunkt der Anmeldung (außer Schüler, 6.1.3).

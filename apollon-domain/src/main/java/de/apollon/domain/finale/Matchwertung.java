@@ -199,7 +199,7 @@ public final class Matchwertung {
     public static String wort(Matchformat f) {
         return switch (f) {
             case DBSV_FELD, DBSV_TIER -> "Stand";
-            case PARCOURS_FELD, PARCOURS_3D -> "Ziel";
+            case PARCOURS_FELD, PARCOURS_3D, PARCOURS_FELD_TEAM, PARCOURS_FELD_MIXED, PARCOURS_3D_TEAM -> "Ziel";
             default -> f.satzsystem() ? "Satz" : "Passe";
         };
     }

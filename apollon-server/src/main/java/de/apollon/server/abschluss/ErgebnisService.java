@@ -8,6 +8,7 @@ import de.apollon.domain.mannschaft.Mannschaftsregel;
 import de.apollon.domain.mannschaft.Mannschaftswertung;
 import de.apollon.domain.model.Ergebnis;
 import de.apollon.domain.model.Wertungsschema;
+import de.apollon.domain.regelwerk.ifaa.IfaaMixedmannschaft;
 import de.apollon.domain.wertung.Platzierung;
 import de.apollon.domain.protokoll.Aenderungsart;
 import de.apollon.server.ergebnis.Auswertung;
@@ -15,6 +16,7 @@ import de.apollon.server.protokoll.AenderungService;
 import de.apollon.server.finale.FinaleService;
 import de.apollon.server.teilnehmer.Mannschaft;
 import de.apollon.server.teilnehmer.MannschaftRepository;
+import de.apollon.server.teilnehmer.MannschaftService;
 import de.apollon.server.teilnehmer.Teilnehmer;
 import de.apollon.server.turnier.Klasse;
 import de.apollon.server.turnier.Turnier;
@@ -23,6 +25,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -44,22 +47,43 @@ public class ErgebnisService {
                         String nation, String flagge, String rekord) {
     }
 
-    public record KlassenListe(int nummer, String name, String spoZiffer, boolean mitFinale, List<Zeile> zeilen) {
+    /** @param ohneTitel warum der Erste den Meistertitel nicht bekommt (14 M19, DFBV 8.1.2), sonst null */
+    public record KlassenListe(int nummer, String name, String spoZiffer, boolean mitFinale, List<Zeile> zeilen,
+                               String ohneTitel) {
     }
 
-    public record Mitglied(String name, Integer ringe, boolean gestrichen) {
-    }
-
-    /** @param ausFinale Platz aus dem Mannschafts- oder Mixed-Finale */
-    public record MannschaftZeile(Integer platz, String name, String verein, List<Mitglied> mitglieder, Integer ringe,
-                                  Integer zaehler1, Integer zaehler2, boolean geplatzt, Long id, boolean ausFinale,
-                                  Integer zaehler3, String rekord) {
-        MannschaftZeile mitPlatz(Integer neu, boolean finale) {
-            return new MannschaftZeile(neu, name, verein, mitglieder, ringe, zaehler1, zaehler2, geplatzt, id, finale, zaehler3, rekord);
+    /** @param rechnung Multiplikator und gewichtetes Ergebnis, z. B. „× 1,12 = 560,00“ (DFBV 7.1.2.6), sonst null */
+    public record Mitglied(String name, Integer ringe, boolean gestrichen, String rechnung) {
+        Mitglied(String name, Integer ringe, boolean gestrichen) {
+            this(name, ringe, gestrichen, null);
         }
     }
 
-    public record MannschaftListe(String titel, List<MannschaftZeile> zeilen) {
+    /**
+     * Einzelstarter einer Klasse mit Limit für den Meistertitel (14 M19), Station 8 fragt danach.
+     *
+     * @param limit   null = noch nicht eingetragen
+     * @param titel   ob der Titel vergeben wird, null solange das Limit fehlt
+     */
+    public record Titellimit(int nummer, String klasse, String name, int ringe, Integer limit, Boolean titel) {
+    }
+
+    /**
+     * @param ausFinale Platz aus dem Mannschafts- oder Mixed-Finale
+     * @param punkte    gewichtetes Ergebnis der Mixed Mannschaft des DFBV, z. B. „2712,40“, sonst null und es gelten die Ringe
+     */
+    public record MannschaftZeile(Integer platz, String name, String verein, List<Mitglied> mitglieder, Integer ringe,
+                                  Integer zaehler1, Integer zaehler2, boolean geplatzt, Long id, boolean ausFinale,
+                                  Integer zaehler3, String rekord, String punkte) {
+        MannschaftZeile mitPlatz(Integer neu, boolean finale) {
+            return new MannschaftZeile(neu, name, verein, mitglieder, ringe, zaehler1, zaehler2, geplatzt, id, finale, zaehler3, rekord, punkte);
+        }
+    }
+
+    /**
+     * @param ohneEhrung warum hier niemand geehrt wird (DFBV 8.2.2: erst ab zwei Mannschaften), sonst null
+     */
+    public record MannschaftListe(String titel, List<MannschaftZeile> zeilen, String ohneEhrung) {
     }
 
     /**
@@ -100,7 +124,7 @@ public class ErgebnisService {
                              List<KlassenListe> klassen, List<MannschaftListe> mannschaften, List<Quali> qualifikation,
                              java.time.LocalDateTime geaendertNachAbschluss, String zaehler3,
                              Integer einspruchMinuten, java.time.LocalDateTime einspruchBis, List<GesamtPlatz> gesamtfinale,
-                             boolean amtlich, String rekordlegende, boolean nurMannschaften) {
+                             boolean amtlich, String rekordlegende, boolean nurMannschaften, List<Titellimit> titellimits) {
     }
 
     private final TurnierRepository turniere;
@@ -153,6 +177,7 @@ public class ErgebnisService {
 
         List<KlassenListe> klassen = new ArrayList<>();
         List<Quali> quali = new ArrayList<>();
+        List<Titellimit> titellimits = new ArrayList<>();
         // 07 F2: neue Rekorde markieren, nur vollständige Ergebnisse
         var rekorde = rekordpruefung.pruefer(t);
         // Reines Mannschaftsturnier (07 H2): keine Einzelplätze, damit auch keine Urkunden, Weitermeldung und Einzelrekorde
@@ -177,7 +202,11 @@ public class ErgebnisService {
                         rekordtext(gefunden(funde, rekorde == null ? null : rekorde.einzel(s),
                                 x.vorname() + " " + x.nachname(), x.vereinsname(), summe.ringe())));
             }).toList();
-            klassen.add(new KlassenListe(k.getNummer(), k.getName(), k.getSpoZiffer(), !finalPlaetze.isEmpty(), zeilen));
+            Titellimit titel = durchgang == null ? titellimit(t, k, zeilen) : null;
+            if (titel != null) titellimits.add(titel);
+            klassen.add(new KlassenListe(k.getNummer(), k.getName(), k.getSpoZiffer(), !finalPlaetze.isEmpty(), zeilen,
+                    titel == null || !Boolean.FALSE.equals(titel.titel()) ? null
+                            : "Kein Meistertitel, das Limit von " + titel.limit() + " Ringen ist nicht erreicht."));
             if (durchgang == null && de.apollon.server.teilnehmer.TeilnehmerService.weitermeldungFragen(t)) quali.add(quali(k, zeilen, staende));
         }
         // Frist auf der Liste, wenn das Regelwerk sie verlangt (DBSV WKO 1.10.4). Das Büro kann sie ändern (07 D1).
@@ -192,7 +221,30 @@ public class ErgebnisService {
                 t.isAbgeschlossen(), klassen, teams, quali,
                 t.getGeaendertNachAbschluss(), t.gleichstand().bezeichnung(3),
                 frist == null ? null : (int) frist.toMinutes(), einspruchBis(t, durchgang, frist),
-                durchgang == null ? gesamtfinale(t, staende) : List.of(), amtlich, rekordlegende(klassen, teams), t.isNurMannschaften());
+                durchgang == null ? gesamtfinale(t, staende) : List.of(), amtlich, rekordlegende(klassen, teams), t.isNurMannschaften(), titellimits);
+    }
+
+    /** DFBV 8.1.2: Bei Deutschen Meisterschaften braucht ein Einzelstarter das Limit. Null, wenn hier keines gilt. */
+    private static Titellimit titellimit(Turnier t, Klasse k, List<Zeile> zeilen) {
+        if (!t.regeln().titellimit(t.runde(), t.getEbene(), t.isMeisterschaft()) || !t.regeln().titellimitGilt(k.getAltersgruppe())) return null;
+        if (zeilen.size() != 1 || !zeilen.get(0).vollstaendig()) return null;
+        Zeile z = zeilen.get(0);
+        Integer limit = k.getTitelLimit();
+        return new Titellimit(k.getNummer(), k.getName(), z.vorname() + " " + z.nachname(), z.ringe(), limit,
+                limit == null ? null : t.regeln().titelVergeben(t.runde(), k.getAltersgruppe(), 1, z.ringe(), limit));
+    }
+
+    /** Limit für den Meistertitel eintragen (14 M19), protokolliert wie jede Änderung. */
+    public void titellimitSetzen(long turnierId, int klasseNummer, Integer limit) {
+        Turnier t = turnier(turnierId);
+        if (!t.regeln().titellimit(t.runde(), t.getEbene(), t.isMeisterschaft())) {
+            throw new IllegalArgumentException("In diesem Turnier gibt es kein Limit für den Meistertitel.");
+        }
+        Klasse k = t.klasse(klasseNummer);
+        Integer alt = k.getTitelLimit();
+        if (java.util.Objects.equals(alt, limit)) return;
+        k.setTitelLimit(limit);
+        protokoll.protokolliere(t, Aenderungsart.TURNIER, null, k.getName(), null, "Limit für den Meistertitel", alt, limit);
     }
 
     /**
@@ -308,7 +360,7 @@ public class ErgebnisService {
                         e.gestrichen().contains(String.valueOf(x.getId())));
             }).toList();
             String titel = mixed ? Teamauswertung.mixedName(m.getKlasse())
-                    : m.isAutomatisch() ? "Vereinsmannschaften " + t.regeln().bogenklasse(m.getKlasse().kennung().bogenklasse()).name() : m.getKlasse().getName();
+                    : m.isAutomatisch() ? "Vereinsmannschaften " + t.regeln().bogenklasse(m.getKlasse().kennung().bogenklasse()).name() : t.regeln().mannschaftsname(t.runde(), m.getKlasse().kennung(), m.getKlasse().getName());
             Wettbewerb w = mixed ? Wettbewerb.MIXED : m.isAutomatisch() ? null : Wettbewerb.MANNSCHAFT;
             // 07 F2 Punkt 5: Mannschaftsrekord nur, wenn alle Mitglieder fertig sind. Vereinsmannschaften über mehrere
             // Klassen haben keine Rekordklasse, Mixed-Teams zählen als gemischte Klasse.
@@ -317,7 +369,9 @@ public class ErgebnisService {
                 return s != null && s.vollstaendig() && !s.beanstandet();
             });
             String rekord = null;
-            if (rekorde != null && fertig && !m.isAutomatisch()) {
+            // Im Parcours von World Archery mischt eine Mannschaft die Bogenarten, dafür gibt es hier keine Rekordklasse
+            boolean gemischt = !mixed && !t.regeln().pruefeMannschaft(t.runde(), List.of()).isEmpty();
+            if (rekorde != null && fertig && !m.isAutomatisch() && !gemischt) {
                 var k = m.getKlasse().kennung();
                 var kennung = mixed ? new de.apollon.domain.regelwerk.Klassenkennung(k.bogenklasse(), k.altersgruppe(),
                         de.apollon.domain.model.Geschlecht.GEMISCHT) : k;
@@ -332,7 +386,7 @@ public class ErgebnisService {
                     new MannschaftZeile(null, m.getName(), m.vereinsname(), mz,
                             e.geplatzt() ? null : e.summe().ringe(), e.geplatzt() ? null : e.summe().zaehler1(),
                             e.geplatzt() ? null : e.summe().zaehler2(), e.geplatzt(), m.getId(), false,
-                            e.geplatzt() ? null : e.summe().zaehler3(), rekord));
+                            e.geplatzt() ? null : e.summe().zaehler3(), rekord, null));
         }
         List<MannschaftListe> out = new ArrayList<>();
         gruppen.forEach((titel, g) -> {
@@ -357,9 +411,85 @@ public class ErgebnisService {
             }
             Map<Long, Integer> finalPlaetze = mitFinale && g.wettbewerb() != null && Teamauswertung.aktiv(t)
                     ? finale.finalPlaetze(g.klasse(), g.wettbewerb()) : Map.of();
-            out.add(new MannschaftListe(name, finalPlaetze.isEmpty() ? mitPlatz : mitFinalplaetzen(mitPlatz, finalPlaetze)));
+            out.add(new MannschaftListe(name, finalPlaetze.isEmpty() ? mitPlatz : mitFinalplaetzen(mitPlatz, finalPlaetze),
+                    ohneEhrung(t, gewertet)));
         });
+        // Die Multiplikatoren brauchen alle Klassen, eine einzelne Startgruppe reicht nicht
+        if (mitFinale) out.addAll(fuenferlisten(t, staende));
         return out;
+    }
+
+    private static String ohneEhrung(Turnier t, int gewertet) {
+        int ab = t.regeln().ehrungAbMannschaften();
+        return gewertet > 0 && gewertet < ab ? "Geehrt wird erst ab " + ab + " Mannschaften." : null;
+    }
+
+    /**
+     * Mixed Mannschaften des DFBV (7.1.2, 14 M19), Schüler und Junioren in eigener Wertung. Platziert wird nach der
+     * gewichteten Summe. Annahme: Bei Gleichheit gelten die Zähler aus 7.1.4 ungewichtet, danach der gleiche Platz (7.1.5).
+     */
+    private List<MannschaftListe> fuenferlisten(Turnier t, Map<Long, Auswertung.Stand> staende) {
+        List<Mannschaft> alle = mannschaften.fuenferImTurnier(t.getId());
+        if (alle.isEmpty()) return List.of();
+        Map<String, List<Integer>> jeKlasse = new HashMap<>();
+        staende.values().stream().filter(s -> s.vollstaendig() && !s.beanstandet()).forEach(s ->
+                jeKlasse.computeIfAbsent(String.valueOf(s.teilnehmer().getKlasse().getNummer()), k -> new ArrayList<>()).add(s.summe().ringe()));
+        Map<String, BigDecimal> faktoren = IfaaMixedmannschaft.multiplikatoren(jeKlasse);
+
+        record Gewertet(MannschaftZeile zeile, BigDecimal punkte, Ergebnis summe) {
+        }
+        List<MannschaftListe> out = new ArrayList<>();
+        for (boolean jugend : new boolean[]{false, true}) {
+            List<Gewertet> zeilen = new ArrayList<>();
+            for (Mannschaft m : alle) {
+                if (m.getMitglieder().isEmpty()
+                        || IfaaMixedmannschaft.jugend(m.getMitglieder().get(0).getKlasse().getAltersgruppe()) != jugend) continue;
+                List<Teilnehmer> mitglieder = m.getMitglieder().stream().filter(x -> !x.isAbmeldungMannschaft()).toList();
+                // Nach einer Abmeldung oder einem Wechsel der Klasse kann die Zusammensetzung nicht mehr stimmen
+                boolean gueltig = MannschaftService.pruefeFuenfer(mitglieder).isEmpty();
+                List<BigDecimal> punkte = new ArrayList<>();
+                List<Mitglied> mz = new ArrayList<>();
+                Ergebnis summe = Ergebnis.NULL;
+                for (Teilnehmer x : mitglieder) {
+                    Auswertung.Stand s = staende.get(x.getId());
+                    if (s == null || !s.vollstaendig() || s.beanstandet()) {
+                        mz.add(new Mitglied(x.anzeigename(), null, false));
+                        continue;
+                    }
+                    BigDecimal faktor = faktoren.get(String.valueOf(x.getKlasse().getNummer()));
+                    BigDecimal p = IfaaMixedmannschaft.gewichtet(s.summe().ringe(), faktor);
+                    punkte.add(p);
+                    summe = summe.plus(s.summe());
+                    mz.add(new Mitglied(x.anzeigename(), s.summe().ringe(), false, "× " + komma(faktor) + " = " + komma(p)));
+                }
+                boolean gewertet = gueltig && punkte.size() == mitglieder.size();
+                BigDecimal gesamt = gewertet ? IfaaMixedmannschaft.summe(punkte) : null;
+                zeilen.add(new Gewertet(new MannschaftZeile(null, m.getName(), null, mz, gewertet ? summe.ringe() : null,
+                        gewertet ? summe.zaehler1() : null, gewertet ? summe.zaehler2() : null, !gewertet, m.getId(), false,
+                        gewertet ? summe.zaehler3() : null, null, gewertet ? komma(gesamt) : null), gesamt, summe));
+            }
+            if (zeilen.isEmpty()) continue;
+            Comparator<Gewertet> c = (a, b) -> {
+                if (a.punkte() == null || b.punkte() == null) return Boolean.compare(a.punkte() == null, b.punkte() == null);
+                int d = b.punkte().compareTo(a.punkte());
+                return d != 0 ? d : t.gleichstand().vergleicheZaehler(b.summe(), a.summe());
+            };
+            zeilen.sort(c);
+            List<MannschaftZeile> mitPlatz = new ArrayList<>();
+            for (int i = 0; i < zeilen.size(); i++) {
+                Gewertet z = zeilen.get(i);
+                Integer platz = z.punkte() == null ? null
+                        : i > 0 && c.compare(zeilen.get(i - 1), z) == 0 ? mitPlatz.get(i - 1).platz() : Integer.valueOf(i + 1);
+                mitPlatz.add(z.zeile().mitPlatz(platz, false));
+            }
+            out.add(new MannschaftListe(jugend ? "Mixed Schüler und Junioren" : "Mixed", mitPlatz,
+                    ohneEhrung(t, (int) zeilen.stream().filter(z -> z.punkte() != null).count())));
+        }
+        return out;
+    }
+
+    private static String komma(BigDecimal b) {
+        return b.toPlainString().replace('.', ',');
     }
 
     /**
@@ -452,9 +582,7 @@ public class ErgebnisService {
     /** Name und Verein festhalten (14 M4). Wer nach dem Wiederöffnen schon festgehalten ist, behält den Stand von damals. */
     private void namenFesthalten(long turnierId) {
         teilnehmer.alleImTurnier(turnierId).stream().filter(x -> !x.isFestgehalten()).forEach(Teilnehmer::festhalten);
-        List<Mannschaft> alle = new ArrayList<>(mannschaften.alleImTurnier(turnierId));
-        alle.addAll(mannschaften.mixedImTurnier(turnierId));
-        alle.forEach(Mannschaft::festhalten);
+        mannschaften.jedeArtImTurnier(turnierId).forEach(Mannschaft::festhalten);
     }
 
     private Turnier turnier(long id) {

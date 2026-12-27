@@ -996,3 +996,19 @@ Nr. 66 beantwortet: alle 5 Minuten, wenn sich etwas geändert hat, sonst wie der
 - Vorlagen merken sich das Logo. In einer Datei für andere Vereine fehlt es, dort muss es neu hochgeladen werden.
 - Apollon liefert keine geschützten Logos mit.
 - Tests: `LogoTest` (6). Im Browser durchgeklickt.
+
+## M19: DFBV (IFAA) und World Archery vervollständigen (27.12.2026)
+
+- **DFBV Mixed Mannschaft zu fünft** (7.1.2): Station 2 stellt sie zusammen, auch aus verschiedenen Vereinen (7.1.2.1). Jedes Ergebnis wird mit dem Multiplikator der Klasse gewichtet, die Ergebnisliste zeigt die Rechnung je Schütze. Schüler und Junioren haben eine eigene Wertung.
+- **Ehrung ab 2 Mannschaften** (8.2.2): Gibt es nur eine, sagt die Ergebnisliste, dass sie nicht geehrt wird.
+- **Limit für den Meistertitel** (8.1.2): Station 8 fragt es je Klasse mit nur einem Starter ab (`klasse.titel_limit`, V51). Ergebnisliste, Siegerehrung und Urkunde nennen den Titel nur, wenn das Limit erreicht ist. Es geht nicht in Vorlagen mit, weil es nur für diese DM gilt.
+- **World Archery im Parcours** (Book 2, 4.5.2.7): Eine Mannschaft besteht aus je einem Schützen jeder Bogenart, im Feld 3 (Recurve, Compound, Barebow), im 3D 4 (Compound, Barebow, Longbow, Traditional). Teamfinale über 4 Ziele, bei Gleichstand gilt die Summe, dann der Pfeil näher am Zentrum (Book 4, 22.3.3.2 und 22.3.3.3).
+- **Dabei gefunden und behoben:** W2 zeigte bei jedem Regelwerk nur die fünf Bögen des DSB, Schützen beim DFBV ließen sich von Hand gar nicht anlegen. Außerdem bot W2 für eine Mannschaft nur Schützen derselben Klasse an, auch wo DBSV und DFBV mehr erlauben.
+- **Unklare Stellen im Regeltext, so ist es gebaut:**
+  - 7.1.2 DFBV sagt „bis auf zwei signifikante Stellen hinter dem Komma“. Runden oder abschneiden lässt sich am Beispiel (536 : 478 = 1,12) nicht erkennen. Apollon rundet.
+  - Darf jemand in zwei Mixed Mannschaften schießen? Steht dort nicht. Apollon erlaubt es nicht.
+  - Gleichstand zweier Mixed Mannschaften: nicht geregelt. Apollon nimmt die Zähler aus 7.1.4 ohne Gewichtung, danach gleicher Platz.
+  - Fehlt das Limit einer Klasse, gilt der Titel als offen und Station 8 fragt danach.
+  - World Archery schreibt „die besten acht“ Teams. Bei weniger als 8 schießen die besten 4 (Annahme).
+- **Nicht gebaut:** Rekorde für Mannschaften aus verschiedenen Bogenarten.
+- Tests: `DfbvMannschaftTest` (3), `WaMannschaftTest`, `RegelwerkWaTest.mannschaftImParcours`. Im Browser durchgeklickt, das Mannschaftsfinale in Station 7 nur über den Test.

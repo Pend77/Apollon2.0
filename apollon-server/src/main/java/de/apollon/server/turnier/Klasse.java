@@ -93,6 +93,9 @@ public class Klasse {
     @Column(name = "quali_ringe")
     private Integer qualiRinge;
 
+    @Column(name = "titel_limit")
+    private Integer titelLimit;
+
     @Column(name = "quali_anzahl")
     private Integer qualiAnzahl;
 
@@ -236,6 +239,13 @@ public class Klasse {
     public void setPlaetze(Integer plaetze) {
         if (plaetze != null && plaetze < 0) throw new IllegalArgumentException("Die Zahl der Plätze darf nicht negativ sein.");
         this.plaetze = plaetze;
+    }
+
+    /** Limit für den Meistertitel (14 M19, DFBV 8.1.2), null = nicht eingetragen. */
+    public Integer getTitelLimit() { return titelLimit; }
+    public void setTitelLimit(Integer titelLimit) {
+        if (titelLimit != null && titelLimit < 0) throw new IllegalArgumentException("Das Limit darf nicht negativ sein.");
+        this.titelLimit = titelLimit;
     }
 
     public Integer getZulassungRinge() { return zulassungRinge; }

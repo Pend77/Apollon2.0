@@ -25,6 +25,7 @@ import java.util.Set;
 import static de.apollon.domain.regelwerk.wa.WaRegelwerk.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -208,7 +209,6 @@ class RegelwerkWaTest {
         Finalregel f = wa.finale(runde(FELD), Wettbewerb.EINZEL).orElseThrow();
         assertEquals(Finalregel.Art.WA_PARCOURS, f.art());
         assertEquals(24, f.vorschlag());
-        assertTrue(wa.finale(runde(FELD), Wettbewerb.MANNSCHAFT).isEmpty());
         Matchformat m = wa.matchformat(runde(FELD), RECURVE, Wettbewerb.EINZEL);
         assertEquals(Matchformat.PARCOURS_FELD, m);
         var sechs = List.of(18, 17, 16, 15, 14, 13);
@@ -221,6 +221,42 @@ class RegelwerkWaTest {
         // 3D: 2 Pfeile zu höchstens 11
         Matchformat d = wa.matchformat(runde(DREI_D), COMPOUND, Wettbewerb.EINZEL);
         assertEquals(22, d.pfeileProPasse() * d.maxProPfeil());
+    }
+
+    /** Book 2, 4.5.2.7 und 5.1.2.2: je ein Schütze jeder Bogenart, beste 8 Teams, 4 Ziele. 3D zu viert (Book 4, 20.3.2). */
+    @Test
+    void mannschaftImParcours() {
+        Runde feld = runde(FELD);
+        Runde dreiD = runde(DREI_D);
+        Finalregel f = wa.finale(feld, Wettbewerb.MANNSCHAFT).orElseThrow();
+        assertEquals(List.of(4, 8), f.groessen());
+        assertEquals(8, de.apollon.domain.finale.Teamfinale.groesse(20, f.vorschlag()));
+        assertEquals(3, wa.mannschaftsregel(feld, de.apollon.domain.mannschaft.Mannschaftsregel.SPO).gewertet());
+        assertEquals(4, wa.mannschaftsregel(dreiD, de.apollon.domain.mannschaft.Mannschaftsregel.SPO).gewertet());
+        assertEquals(de.apollon.domain.mannschaft.Mannschaftsregel.APOLLON, wa.mannschaftsregel(feld, de.apollon.domain.mannschaft.Mannschaftsregel.APOLLON));
+        assertEquals(4, wa.teamgroesse(dreiD, Wettbewerb.MANNSCHAFT));
+        assertEquals(2, wa.teamgroesse(dreiD, Wettbewerb.MIXED));
+
+        var r = k(RECURVE, ALLGEMEIN, Geschlecht.MAENNLICH);
+        var c = k(COMPOUND, ALLGEMEIN, Geschlecht.MAENNLICH);
+        var b = k(BAREBOW, ALLGEMEIN, Geschlecht.MAENNLICH);
+        assertTrue(wa.pruefeMannschaft(feld, List.of(r, c, b)).isEmpty());
+        assertEquals(1, wa.pruefeMannschaft(feld, List.of(r, r, b)).size());
+        assertEquals(1, wa.pruefeMannschaft(dreiD, List.of(c, b, k(LONGBOW, ALLGEMEIN, Geschlecht.MAENNLICH))).size());
+        assertTrue(wa.pruefeMannschaft(runde(FREI_72), List.of(r, r, r)).isEmpty());
+        assertEquals(wa.mannschaftsgruppe(feld, r, true), wa.mannschaftsgruppe(feld, c, true));
+        assertNotEquals(wa.mannschaftsgruppe(feld, r, true), wa.mannschaftsgruppe(feld, k(COMPOUND, U21, Geschlecht.MAENNLICH), true));
+
+        // Schon im Viertelfinale nur 4 Ziele. Feld 3, Mixed und 3D 4 Pfeile je Ziel
+        Matchformat team = wa.matchformat(feld, RECURVE, Wettbewerb.MANNSCHAFT);
+        assertEquals(3, team.pfeileProPasse());
+        assertEquals(4, team.maxPassen(false));
+        assertEquals(4, wa.matchformat(feld, RECURVE, Wettbewerb.MIXED).pfeileProPasse());
+        assertEquals(44, wa.matchformat(dreiD, COMPOUND, Wettbewerb.MANNSCHAFT).pfeileProPasse() * 11);
+        assertTrue(team.parcours());
+        // Book 4, 22.3.3.2: nach der Summe entscheidet der Pfeil näher am Zentrum, auf der Scheibe erst der beste Pfeil
+        assertEquals(de.apollon.domain.finale.Stechregel.SUMME_NAEHER, wa.stechregel(feld, Wettbewerb.MANNSCHAFT));
+        assertEquals(de.apollon.domain.finale.Stechregel.SUMME_BESTER_PFEIL, wa.stechregel(runde(FREI_72), Wettbewerb.MANNSCHAFT));
     }
 
     /** Book 2, Art. 5: ein Ring mehr, bei voller Ringzahl ein X mehr, gemeinsame Halter. */

@@ -3,11 +3,12 @@ package de.apollon.domain.regelwerk.ifaa;
 import java.util.Optional;
 
 /**
- * Meistertitel bei Deutschen Meisterschaften der DFBV (Sportordnung 2, Daten in docs/08_Regelwerke.md Abschnitt 3):
+ * Meistertitel bei Deutschen Meisterschaften der DFBV (Sportordnung 09/2026, 8.1.2 und Begriff „Limit“ in Abschnitt 2):
  * In Halle sowie Feld und Jagd wird ein Einzelstarter nur Meister, wenn er das Limit seiner Wettbewerbsklasse
  * erreicht. Schüler sind ausgenommen. Bei zwei Startern gibt es Gold und Silber, bei dreien Gold, Silber und Bronze.
  * <p>
- * Die Limitzahlen selbst pflegt Aufgabe E2. Ohne Limit gilt der Titel als vergeben (Annahme).
+ * Das Limit trägt das Büro in Station 8 ein ({@code klasse.titel_limit}). Ohne Limit gilt der Titel als vergeben
+ * (Annahme). Mitgliedschaft und Starts für andere Verbände (8.1.3) prüft das Büro selbst.
  */
 public final class IfaaMeistertitel {
 

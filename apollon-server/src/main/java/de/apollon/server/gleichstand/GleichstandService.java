@@ -1,7 +1,6 @@
 package de.apollon.server.gleichstand;
 
 import de.apollon.domain.finale.Finaltabelle;
-import de.apollon.domain.finale.Teamfinale;
 import de.apollon.domain.finale.Wettbewerb;
 import de.apollon.domain.mannschaft.Mixedbildung;
 import de.apollon.domain.model.Geschlecht;
@@ -511,7 +510,7 @@ public class GleichstandService {
     private Uebersicht mixedBildenOhneProtokoll(long turnierId) {
         Turnier t = turnier(turnierId);
         if (!Teamauswertung.aktiv(t)) {
-            throw new IllegalArgumentException("Mixed-Finale gibt es nur im Freien, wenn Finale und Mannschaften gewählt sind.");
+            throw new IllegalArgumentException("Mixed-Finale gibt es hier nicht. Es braucht Finale und Mannschaften, beim DSB nur im Freien.");
         }
         List<Mannschaft> bisher = mannschaften.mixedImTurnier(turnierId);
         if (bisher.stream().anyMatch(m -> finalmatches.begonnen(m.getKlasse().getId(), Wettbewerb.MIXED))) {
@@ -614,7 +613,7 @@ public class GleichstandService {
                 vollstaendig ? lage.sperre(g.startberechtigt().stream().map(Auswertung.Stand::teilnehmer).toList()) : null);
     }
 
-    /** Wie {@link #stand} für Mannschaft und Mixed. Größe nach Zahl der gewerteten Teams (Teamfinale.groesse). */
+    /** Wie {@link #stand} für Mannschaft und Mixed. Größe nach Zahl der gewerteten Teams ({@link Teamauswertung#groesse}). */
     private KlassenStand teamStand(Turnier t, Teamauswertung.Wettkampf wk) {
         return teamStand(t, wk, freigabe.lage(t));
     }
@@ -629,15 +628,17 @@ public class GleichstandService {
                 ? "Ein Ergebnis wurde nach Stechen oder Los geändert. Das Finale hat schon begonnen, die Setzliste bleibt. Bitte prüfen."
                 : "Ein Ergebnis wurde nach Stechen oder Los geändert. Bitte neu klären.";
         int gewertet = wk.finalfaehig().size();
-        int groesse = wk.vollstaendig() ? Teamfinale.groesse(gewertet) : 0;
+        int groesse = wk.vollstaendig() ? Teamauswertung.groesse(t, w, gewertet) : 0;
         int ohneFinale = wk.nichtFinalfaehig();
         String ohneFinaleText = null;
         if (ohneFinale > 0) {
+            // World Archery im Feld und 3D: je ein Schütze jeder Bogenart
+            boolean jeBogen = w == Wettbewerb.MANNSCHAFT && !t.regeln().pruefeMannschaft(t.runde(), List.of()).isEmpty();
+            String fehlt = jeBogen ? " nicht je einen gewerteten Schützen jeder Bogenart"
+                    : " keine " + t.regeln().teamgroesse(t.runde(), w) + " gewerteten Schützen";
             ohneFinaleText = ohneFinale == 1
-                    ? "1 " + (w == Wettbewerb.MIXED ? "Team hat" : "Mannschaft hat") + " keine " + Teamfinale.mitglieder(w)
-                      + " gewerteten Schützen und nimmt nicht am Finale teil."
-                    : ohneFinale + " " + (w == Wettbewerb.MIXED ? "Teams haben" : "Mannschaften haben") + " keine "
-                      + Teamfinale.mitglieder(w) + " gewerteten Schützen und nehmen nicht am Finale teil.";
+                    ? "1 " + (w == Wettbewerb.MIXED ? "Team hat" : "Mannschaft hat") + fehlt + " und nimmt nicht am Finale teil."
+                    : ohneFinale + " " + (w == Wettbewerb.MIXED ? "Teams haben" : "Mannschaften haben") + fehlt + " und nehmen nicht am Finale teil.";
         }
         List<Fall> faelle = new ArrayList<>();
         if (groesse > 0) {
@@ -655,7 +656,7 @@ public class GleichstandService {
         List<Auslosung> bisher = auslosungen.findByKlasseIdAndWettbewerbOrderByAusgelostAm(k.getId(), w);
         List<String> protokoll = bisher.stream().map(a -> a.getAusgelostAm().toString().replace('T', ' ').substring(0, 16)
                 + (a.isWiederholung() ? " (wiederholt): " : ": ") + a.getErgebnis()).toList();
-        return new KlassenStand(k.getNummer(), wk.name(), groesse, Teamfinale.HOECHSTENS, gewertet, false, false,
+        return new KlassenStand(k.getNummer(), wk.name(), groesse, Teamauswertung.hoechstens(t, w), gewertet, false, false,
                 wk.vollstaendig(), wk.fehlend(), faelle, protokoll,
                 !bisher.isEmpty() && bisher.stream().noneMatch(Auslosung::isWiederholung) && !begonnen && !ohneEntscheidung,
                 begonnen, hinweis, w, ohneFinaleText, groesse > 0

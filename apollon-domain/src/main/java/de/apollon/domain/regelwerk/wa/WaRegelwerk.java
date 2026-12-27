@@ -46,8 +46,8 @@ import java.util.Set;
  *       U15 und 50+, falls ein Veranstalter sie doch anbietet: U15 wie U18, 50+ wie die allgemeine Klasse.</li>
  *   <li>3D mit U18 und U21 wie im Feld, Book 2, 4.5.2.3 nennt nur die Bogenarten.</li>
  *   <li>Mannschafts- und Mixed-Finale auf der Scheibe mit 4, 8 oder 16 Teams wie beim DSB. Im Feld und 3D besteht
- *       eine Mannschaft aus je einem Schützen jeder Bogenart (4.5.2.7), das kann Apollon noch nicht, deshalb dort
- *       kein Teamfinale.</li>
+ *       eine Mannschaft aus je einem Schützen jeder Bogenart (4.5.2.7).</li>
+ *   <li>Teamfinale im Feld und 3D: „die besten acht“ (4.5.2.7). Sind es weniger, schießen die besten 4.</li>
  * </ul>
  */
 public final class WaRegelwerk implements Regelwerksdefinition {
@@ -420,7 +420,8 @@ public final class WaRegelwerk implements Regelwerksdefinition {
         if (runde.parcours()) {
             return wettbewerb == Wettbewerb.EINZEL
                     ? Optional.of(new Finalregel(Finalregel.Art.WA_PARCOURS, PARCOURS_FINALGROESSEN, 24, 2))
-                    : Optional.empty();
+                    // 4.5.2.7: die besten acht Teams und Mixed Teams
+                    : Optional.of(new Finalregel(Finalregel.Art.SETZLISTE, List.of(4, 8), 8, 4));
         }
         if (wettbewerb == Wettbewerb.EINZEL) {
             return Optional.of(new Finalregel(Finalregel.Art.SETZLISTE, FINALGROESSEN, 104, 2));
@@ -428,9 +429,13 @@ public final class WaRegelwerk implements Regelwerksdefinition {
         return Optional.of(new Finalregel(Finalregel.Art.SETZLISTE, List.of(4, 8, 16), 16, 4));
     }
 
-    /** Book 3, 12.5.2: Team und Mixed nach Summe, dann bester, dann zweitbester Pfeil (docs/08_Regelwerke.md). */
+    /**
+     * Book 3, 12.5.2: Team und Mixed nach Summe, dann bester, dann zweitbester Pfeil (docs/08_Regelwerke.md). Im Feld und
+     * 3D nach der Summe gleich der Pfeil näher am Zentrum (Book 4, 22.3.3.2 und 22.3.3.3).
+     */
     @Override
-    public de.apollon.domain.finale.Stechregel stechregel(Wettbewerb wettbewerb) {
+    public de.apollon.domain.finale.Stechregel stechregel(Runde runde, Wettbewerb wettbewerb) {
+        if (runde.parcours()) return de.apollon.domain.finale.Stechregel.SUMME_NAEHER;
         return wettbewerb == Wettbewerb.MANNSCHAFT || wettbewerb == Wettbewerb.MIXED
                 ? de.apollon.domain.finale.Stechregel.SUMME_BESTER_PFEIL
                 : de.apollon.domain.finale.Stechregel.SUMME_NAEHER;
@@ -439,11 +444,21 @@ public final class WaRegelwerk implements Regelwerksdefinition {
     /**
      * Book 2, 4.5.1.2 und Book 3, 12.1.4: Recurve und Barebow im Satzsystem (Einzel 5 Sätze zu 3 Pfeilen, Team 4 zu 6,
      * Mixed 4 zu 4), Compound kumulativ. Feld und 3D Ringe über 6 Ziele, in den Finalrunden 4 Ziele.
+     * Teams schießen dort immer 4 Ziele (Book 2, 4.5.2.7), je Ziel 3 Pfeile im Feld und 4 im 3D (Book 4, 20.3.2), Mixed
+     * 4 Pfeile (20.3.3).
      */
     @Override
     public Matchformat matchformat(Runde runde, String bogenklasse, Wettbewerb wettbewerb) {
-        if (runde.disziplin() == Disziplin.FELD) return Matchformat.PARCOURS_FELD;
-        if (runde.disziplin() == Disziplin.DREI_D) return Matchformat.PARCOURS_3D;
+        if (runde.disziplin() == Disziplin.FELD) {
+            return switch (wettbewerb) {
+                case MANNSCHAFT -> Matchformat.PARCOURS_FELD_TEAM;
+                case MIXED -> Matchformat.PARCOURS_FELD_MIXED;
+                default -> Matchformat.PARCOURS_FELD;
+            };
+        }
+        if (runde.disziplin() == Disziplin.DREI_D) {
+            return wettbewerb == Wettbewerb.MANNSCHAFT || wettbewerb == Wettbewerb.MIXED ? Matchformat.PARCOURS_3D_TEAM : Matchformat.PARCOURS_3D;
+        }
         boolean compound = COMPOUND.equals(bogenklasse);
         return switch (wettbewerb) {
             case EINZEL, GESAMT -> compound ? Matchformat.EINZEL_KUMULATIV : Matchformat.EINZEL_SATZ;
@@ -456,6 +471,55 @@ public final class WaRegelwerk implements Regelwerksdefinition {
     @Override
     public Mannschaftsregel mannschaft(Runde runde, boolean meisterschaft) {
         return Mannschaftsregel.vonSchluessel(Mannschaftsregel.vorschlag(meisterschaft));
+    }
+
+    /**
+     * Bogenarten einer Mannschaft im Parcours: Feld Recurve, Compound und Barebow (Book 2, 5.1.2.2), 3D Compound,
+     * Barebow, Longbow und Traditional (5.1.4 und Book 4, 20.3.2: vier Pfeile, einer je Mitglied).
+     */
+    private static List<String> teamboegen(Runde runde) {
+        return runde.disziplin() == Disziplin.FELD ? List.of(RECURVE, COMPOUND, BAREBOW) : List.of(COMPOUND, BAREBOW, LONGBOW, TRADITIONAL);
+    }
+
+    /** Book 2, 4.5.2.7: je ein Schütze jeder Bogenart, alle zählen für die Setzliste (4.5.2.7.1). */
+    @Override
+    public Mannschaftsregel mannschaftsregel(Runde runde, Mannschaftsregel gewaehlt) {
+        if (!runde.parcours() || !gewaehlt.gleicheKlasse()) return gewaehlt;
+        int n = teamboegen(runde).size();
+        return new Mannschaftsregel("Nach World Archery (" + n + " Schützen, je einer jeder Bogenart, alle zählen)", n, n, n, true, true);
+    }
+
+    /** Im Parcours dasselbe Geschlecht (4.5.2.7) und dieselbe Altersklasse (5.1.2.2), der Bogen ist verschieden. */
+    @Override
+    public String mannschaftsgruppe(Runde runde, Klassenkennung k, boolean meisterschaft) {
+        return runde.parcours() ? k.altersgruppe() + "|" + k.geschlecht() : Regelwerksdefinition.super.mannschaftsgruppe(runde, k, meisterschaft);
+    }
+
+    @Override
+    public String mannschaftsgruppeFehler(Runde runde) {
+        return runde.parcours() ? "Alle Schützen brauchen dasselbe Geschlecht und dieselbe Altersklasse (World Archery Book 2, 4.5.2.7)."
+                : "Alle Schützen müssen in derselben Klasse starten (World Archery Book 2, 4.5.1.2).";
+    }
+
+    @Override
+    public List<String> pruefeMannschaft(Runde runde, List<Klassenkennung> mitglieder) {
+        if (!runde.parcours()) return List.of();
+        List<String> soll = teamboegen(runde);
+        List<String> ist = mitglieder.stream().map(Klassenkennung::bogenklasse).toList();
+        if (ist.size() == soll.size() && ist.containsAll(soll)) return List.of();
+        return List.of("Die Mannschaft braucht je einen Schützen mit "
+                + soll.stream().map(b -> bogenklasse(b).name()).collect(java.util.stream.Collectors.joining(", ")) + ".");
+    }
+
+    @Override
+    public String mannschaftsname(Runde runde, Klassenkennung k, String klassenname) {
+        return runde.parcours() ? altersgruppe(k.altersgruppe()).name(k.geschlecht()) : klassenname;
+    }
+
+    @Override
+    public int teamgroesse(Runde runde, Wettbewerb wettbewerb) {
+        return runde.parcours() && wettbewerb == Wettbewerb.MANNSCHAFT ? teamboegen(runde).size()
+                : Regelwerksdefinition.super.teamgroesse(runde, wettbewerb);
     }
 
     @Override

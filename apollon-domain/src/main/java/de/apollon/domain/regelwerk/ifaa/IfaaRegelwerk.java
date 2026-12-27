@@ -420,8 +420,38 @@ public final class IfaaRegelwerk implements Regelwerksdefinition {
     }
 
     @Override
-    public String mannschaftsgruppeFehler() {
+    public String mannschaftsgruppeFehler(Runde runde) {
         return "Alle Schützen brauchen dieselbe Stilart, dasselbe Geschlecht und dieselbe Altersstufe (Schüler und Junioren oder ab Junge Erwachsene, DFBV 7.1.3).";
+    }
+
+    /** DFBV 7.1.2: Mixed Mannschaft zu fünft. */
+    @Override
+    public boolean mixedMannschaftZuFuenft() {
+        return true;
+    }
+
+    /** DFBV 8.2.2: Eine Ehrung findet erst bei mindestens zwei teilnehmenden Mannschaften statt. */
+    @Override
+    public int ehrungAbMannschaften() {
+        return 2;
+    }
+
+    /** DFBV, Begriff „Limit“: nur bei der DM Halle und der DM Feld und Jagd. */
+    @Override
+    public boolean titellimit(Runde runde, Ebene ebene, boolean meisterschaft) {
+        return meisterschaft && ebene == Ebene.DEUTSCH && IfaaMeistertitel.limitRunde(runde.schluessel());
+    }
+
+    /** DFBV 8.1.2: Ein Einzelstarter ohne Limit bekommt den Titel nicht. */
+    @Override
+    public boolean titelVergeben(Runde runde, String altersgruppe, int starter, int ergebnis, Integer limit) {
+        return IfaaMeistertitel.medaille(runde.schluessel(), altersgruppe, starter, 1, ergebnis, limit).isPresent();
+    }
+
+    /** DFBV 8.1.2: Schüler brauchen kein Limit. */
+    @Override
+    public boolean titellimitGilt(String altersgruppe) {
+        return !SCHUELER.equals(altersgruppe);
     }
 
     @Override

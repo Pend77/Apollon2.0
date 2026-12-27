@@ -107,7 +107,7 @@ public class DruckService {
                 .thenComparing(Person::position, Comparator.nullsLast(Comparator.naturalOrder()))).toList();
 
         List<MannschaftDaten> mannschaftDaten = ms.stream().filter(m -> !m.isAutomatisch())
-                .map(m -> new MannschaftDaten(m.getName(), m.getKlasse().getName(), m.vereinsname(),
+                .map(m -> new MannschaftDaten(m.getName(), m.klassenname(), m.vereinsname(),
                         m.getMitglieder().stream().map(Teilnehmer::anzeigename).sorted().toList())).toList();
 
         Set<String> gedruckt = t.getGedruckt();

@@ -186,8 +186,7 @@ public class TurnierAenderungService {
     }
 
     private Bestand bestand(Turnier t) {
-        List<Mannschaft> m = new ArrayList<>(mannschaften.alleImTurnier(t.getId()));
-        m.addAll(mannschaften.mixedImTurnier(t.getId()));
+        List<Mannschaft> m = mannschaften.jedeArtImTurnier(t.getId());
         return new Bestand(t, teilnehmer.alleImTurnier(t.getId()), m, finalmatches.imTurnier(t.getId()),
                 ergebnisse.anzahlImTurnier(t.getId()) > 0);
     }

@@ -126,9 +126,9 @@ class FinalpfeileTest {
         // DSB 6.5.3.3.8: nach der Summe gleich näher am Zentrum
         assertNull(Stechregel.SUMME_NAEHER.sieger(List.of("10", "9", "8"), List.of("9", "9", "9"), null));
         // Regel je Regelwerk
-        assertEquals(Stechregel.SUMME_BESTER_PFEIL, Regelwerk.WA.definition().stechregel(Wettbewerb.MANNSCHAFT));
-        assertEquals(Stechregel.SUMME_NAEHER, Regelwerk.WA.definition().stechregel(Wettbewerb.EINZEL));
-        assertEquals(Stechregel.SUMME_NAEHER, Regelwerk.DSB.definition().stechregel(Wettbewerb.MANNSCHAFT));
+        assertEquals(Stechregel.SUMME_BESTER_PFEIL, Regelwerk.WA.definition().stechregel(Regelwerk.WA.definition().runden().get(0), Wettbewerb.MANNSCHAFT));
+        assertEquals(Stechregel.SUMME_NAEHER, Regelwerk.WA.definition().stechregel(Regelwerk.WA.definition().runden().get(0), Wettbewerb.EINZEL));
+        assertEquals(Stechregel.SUMME_NAEHER, Regelwerk.DSB.definition().stechregel(Regelwerk.DSB.definition().runden().get(0), Wettbewerb.MANNSCHAFT));
 
         // Im Match: Team-Stechen mit 3 Pfeilen je Seite
         String a = "10,9,9,9,9,9|9,9,9,9,9,9|9,9,9,9,9,9|9,9,9,9,9,9";

@@ -136,8 +136,7 @@ public class AenderungService {
         if (!aktiv(turnierId)) return new Bild(null);
         Map<String, Objektbild> m = new LinkedHashMap<>();
         for (Teilnehmer x : teilnehmer.alleImTurnier(turnierId)) m.put("t" + x.getId(), bild(x));
-        List<Mannschaft> alle = new ArrayList<>(mannschaften.alleImTurnier(turnierId));
-        alle.addAll(mannschaften.mixedImTurnier(turnierId));
+        List<Mannschaft> alle = mannschaften.jedeArtImTurnier(turnierId);
         // Schlüssel ohne ID: automatisch neu gebildete Mannschaften gleichen Namens gelten als dieselbe
         for (Mannschaft x : alle) m.put("m" + x.getKlasse().getId() + "|" + x.getArt() + "|" + x.getName(), bild(x));
         return new Bild(m);
@@ -195,8 +194,13 @@ public class AenderungService {
         f.put("Mitglieder", new Wert(Aenderungsart.MANNSCHAFT, mitglieder));
         f.put("Stechen", new Wert(Aenderungsart.STECHEN, stechen(x.getStechen())));
         f.put("Los", new Wert(Aenderungsart.LOS, x.getLos() == 0 ? null : "Los " + x.getLos()));
-        String name = (x.getArt() == Mannschaft.Art.MIXED ? "Mixed " : "Mannschaft ") + x.getName();
-        return new Objektbild(Aenderungsart.MANNSCHAFT, x.getId(), name, null, x.getKlasse().getName() + ": " + mitglieder, f);
+        String name = switch (x.getArt()) {
+            case MIXED -> "Mixed ";
+            case FUENFER -> "Mixed Mannschaft ";
+            case TEAM -> "Mannschaft ";
+        } + x.getName();
+        return new Objektbild(Aenderungsart.MANNSCHAFT, x.getId(), name, null,
+                x.getArt() == Mannschaft.Art.FUENFER ? mitglieder : x.getKlasse().getName() + ": " + mitglieder, f);
     }
 
     /** Stechwerte aus {@code Gleichstandspruefung.stechenWerte}: 2 = weiter, 1 = ausgeschieden. */

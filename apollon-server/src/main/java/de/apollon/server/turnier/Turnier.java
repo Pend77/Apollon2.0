@@ -368,6 +368,7 @@ public class Turnier {
     /** Regel für die gemeldeten Mannschaften, im reinen Mannschaftsturnier mindestens 3 Schützen (04 Nr. 69). */
     public Mannschaftsregel mannschaftsregel() {
         Mannschaftsregel r = mannschaftsregel == null ? Mannschaftsregel.SPO : Mannschaftsregel.vonSchluessel(mannschaftsregel);
+        r = regeln().mannschaftsregel(runde(), r);
         return nurMannschaften ? r.fuerMannschaftsturnier() : r;
     }
     public String getEinladungText() { return einladungText; }

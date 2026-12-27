@@ -39,11 +39,11 @@
     <div class="reiter-inhalt">
       @switch (einstieg()) {
         @case ('neu') {
-          <app-neu-eingeben [turnier]="turnier()" [klassen]="l.klassen" [durchgaenge]="l.durchgaenge"
+          <app-neu-eingeben [turnier]="turnier()" [boegen]="l.boegen" [klassen]="l.klassen" [durchgaenge]="l.durchgaenge"
                             [meisterschaft]="l.meisterschaft" [weitermeldungFragen]="l.weitermeldungFragen ?? false" (angelegt)="laden()" />
         }
         @case ('stamm') {
-          <app-stamm-uebernehmen [turnier]="turnier()" [durchgaenge]="l.durchgaenge" (angelegt)="laden()" />
+          <app-stamm-uebernehmen [turnier]="turnier()" [boegen]="l.boegen" [durchgaenge]="l.durchgaenge" (angelegt)="laden()" />
         }
         @case ('datei') {
           <app-datei-import [turnier]="turnier()" (angelegt)="laden()" />

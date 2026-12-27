@@ -83,6 +83,7 @@ public final class Feldkatalog {
         mannschaft("klasse_name", "Klassenname");
         mannschaft("spo_ziffer", "SpO-Ziffer");
         summen(MANNSCHAFT);
+        mannschaft("ringe_gewichtet", "Gewichtetes Ergebnis (nur Mixed Mannschaft DFBV)");
         mannschaft("mitglieder", "Alle Schützen in einer Spalte");
         for (int n = 1; n <= ExportVorlage.MITGLIEDER; n++) {
             String m = "m" + n + "_";

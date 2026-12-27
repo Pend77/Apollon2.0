@@ -25,7 +25,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * Füllt die Felder aus {@link de.apollon.domain.export.Feldkatalog} aus der Ergebnisliste, in deren Reihenfolge.
@@ -97,7 +96,7 @@ public class ExportZeilen {
     }
 
     private List<Map<String, Object>> mannschaftszeilen(long turnierId, Ergebnisse e) {
-        Map<Long, Mannschaft> nachId = Stream.concat(mannschaften.alleImTurnier(turnierId).stream(), mannschaften.mixedImTurnier(turnierId).stream())
+        Map<Long, Mannschaft> nachId = mannschaften.jedeArtImTurnier(turnierId).stream()
                 .collect(Collectors.toMap(Mannschaft::getId, Function.identity()));
         List<Map<String, Object>> zeilen = new ArrayList<>();
         for (MannschaftListe l : e.mannschaften()) {
@@ -109,12 +108,14 @@ public class ExportZeilen {
                 m.put("verein", z.verein());
                 verein(m, t.getVerein());
                 // Vereinsmannschaften mischen Klassen, dort steht nur der Name der Liste
-                if (!t.isAutomatisch() || t.getArt() == Mannschaft.Art.MIXED) klasse(m, "", t.getKlasse());
+                if (t.getArt() != Mannschaft.Art.FUENFER && (!t.isAutomatisch() || t.getArt() == Mannschaft.Art.MIXED)) klasse(m, "", t.getKlasse());
                 m.put("klasse_name", l.titel());
                 m.put("ringe_gesamt", z.ringe());
                 m.put("zaehler1_gesamt", z.zaehler1());
                 m.put("zaehler2_gesamt", z.zaehler2());
                 m.put("zaehler3_gesamt", e.zaehler3() == null ? null : z.zaehler3());
+                // Komma wie in der Ergebnisliste, damit Excel die Zahl erkennt
+                m.put("ringe_gewichtet", z.punkte());
                 m.put("mitglieder", z.mitglieder().stream().map(ErgebnisService.Mitglied::name).collect(Collectors.joining(", ")));
                 // Dieselben Schützen in derselben Reihenfolge wie in der Ergebnisliste
                 List<Teilnehmer> schuetzen = t.getMitglieder().stream().filter(x -> !x.isAbmeldungMannschaft()).toList();

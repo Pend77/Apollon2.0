@@ -37,8 +37,9 @@ public class Teamauswertung {
      *
      * @param summe    null, wenn das Team geplatzt ist oder noch Ergebnisse fehlen
      * @param gewertet Zahl der gewerteten Schützen, 0 ohne Summe
+     * @param finalfaehig genau so viele Gewertete, wie das Regelwerk im Finale verlangt, und passende Bögen
      */
-    public record Team(Mannschaft mannschaft, Ergebnis summe, int gewertet) {
+    public record Team(Mannschaft mannschaft, Ergebnis summe, int gewertet, boolean finalfaehig) {
         public String id() {
             return String.valueOf(mannschaft.getId());
         }
@@ -61,7 +62,7 @@ public class Teamauswertung {
 
         /** Teams, die am Finale teilnehmen dürfen (SpO 6.5.3.3, {@link Teamfinale#finalfaehig}). */
         public List<Team> finalfaehig() {
-            return gewertet().stream().filter(x -> Teamfinale.finalfaehig(wettbewerb, x.gewertet())).toList();
+            return gewertet().stream().filter(Team::finalfaehig).toList();
         }
 
         /** Gewertete Teams, die nicht finalfähig sind, z. B. Zweiermannschaften der freien Regel. */
@@ -90,7 +91,7 @@ public class Teamauswertung {
         mannschaften.alleImTurnier(t.getId()).stream().filter(m -> !m.isAutomatisch())
                 .forEach(m -> teams.computeIfAbsent(m.getKlasse(), k -> new ArrayList<>()).add(m));
         teams.forEach((k, liste) -> {
-            if (!liste.isEmpty()) out.add(wettkampf(t, Wettbewerb.MANNSCHAFT, k, k.getName() + " Mannschaft", liste, staende));
+            if (!liste.isEmpty()) out.add(wettkampf(t, Wettbewerb.MANNSCHAFT, k, t.regeln().mannschaftsname(t.runde(), k.kennung(), k.getName()) + " Mannschaft", liste, staende));
         });
         Map<Klasse, List<Mannschaft>> mixed = new LinkedHashMap<>();
         mannschaften.mixedImTurnier(t.getId()).forEach(m -> mixed.computeIfAbsent(m.getKlasse(), k -> new ArrayList<>()).add(m));
@@ -122,9 +123,25 @@ public class Teamauswertung {
                     .filter(x -> !x.isAbmeldungMannschaft() && staende.containsKey(x.getId())).toList();
             fehlend += (int) mitglieder.stream().filter(x -> !staende.get(x.getId()).vollstaendig()).count();
             Mannschaftsergebnis e = ergebnis(t, w, mitglieder, staende);
-            teams.add(e == null || e.geplatzt() ? new Team(m, null, 0) : new Team(m, e.summe(), e.gewertet().size()));
+            teams.add(e == null || e.geplatzt() ? new Team(m, null, 0, false)
+                    : new Team(m, e.summe(), e.gewertet().size(), finalfaehig(t, w, mitglieder, e.gewertet().size())));
         }
         return new Wettkampf(w, k, name, teams, fehlend);
+    }
+
+    private static boolean finalfaehig(Turnier t, Wettbewerb w, List<Teilnehmer> mitglieder, int gewertet) {
+        if (gewertet != t.regeln().teamgroesse(t.runde(), w)) return false;
+        return w != Wettbewerb.MANNSCHAFT
+                || t.regeln().pruefeMannschaft(t.runde(), mitglieder.stream().map(x -> x.getKlasse().kennung()).toList()).isEmpty();
+    }
+
+    /** Größe des Finalfelds nach Zahl der finalfähigen Teams und Obergrenze des Regelwerks. */
+    public static int groesse(Turnier t, Wettbewerb w, int teams) {
+        return Teamfinale.groesse(teams, hoechstens(t, w));
+    }
+
+    public static int hoechstens(Turnier t, Wettbewerb w) {
+        return t.regeln().finale(t.runde(), w).map(f -> f.vorschlag()).orElse(Teamfinale.HOECHSTENS);
     }
 
     /**

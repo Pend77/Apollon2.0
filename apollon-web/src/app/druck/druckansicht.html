@@ -268,6 +268,7 @@
                   }
                 </tbody>
               </table>
+              @if (k.ohneTitel) { <p class="drucktext klein">{{ k.ohneTitel }}</p> }
             }
             @if (e.gesamtfinale?.length) {
               <h2>Finale aller Bogenklassen</h2>
@@ -286,10 +287,11 @@
                 <thead><tr><th>Platz</th><th>Mannschaft</th><th>Schützen</th><th class="zahl">Ringe</th></tr></thead>
                 <tbody>
                   @for (z of m.zeilen; track z.name) {
-                    <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.name }}</td><td>@for (mg of z.mitglieder; track mg.name) {<span [class.gestrichen]="mg.gestrichen">{{ mg.name }} {{ mg.ringe ?? '' }}</span>@if (!$last) {, }}</td><td class="zahl">{{ z.geplatzt ? 'nicht gewertet' : z.ringe }}@if (z.rekord) { <span class="rekord-kuerzel">{{ z.rekord }}</span>}</td></tr>
+                    <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.name }}</td><td>@for (mg of z.mitglieder; track mg.name) {<span [class.gestrichen]="mg.gestrichen">{{ mg.name }} {{ mg.ringe ?? '' }} {{ mg.rechnung ?? '' }}</span>@if (!$last) {, }}</td><td class="zahl">{{ z.geplatzt ? 'nicht gewertet' : z.punkte ?? z.ringe }}@if (z.rekord) { <span class="rekord-kuerzel">{{ z.rekord }}</span>}</td></tr>
                   }
                 </tbody>
               </table>
+              @if (m.ohneEhrung) { <p class="drucktext klein">{{ m.ohneEhrung }}</p> }
             }
             @if (e.rekordlegende) { <p class="drucktext klein">{{ e.rekordlegende }}</p> }
             <p class="drucktext klein">F = Platz aus dem Finale, S = Stechen, L = Los (nur für die Setzliste).</p>
@@ -309,15 +311,16 @@
                     <li><strong>{{ z.platz }}.</strong> {{ z.vorname }} {{ z.nachname }}, {{ z.verein }}@if (!z.ausFinale) {, {{ z.ringe }} Ringe}</li>
                   }
                 </ol>
+                @if (k.ohneTitel) { <p class="drucktext klein">{{ k.ohneTitel }}</p> }
               }
             }
             @for (m of e.mannschaften; track m.titel) {
-              @if (geehrteTeams(m.zeilen); as teams) {
+              @if (geehrteTeams(m); as teams) {
                 @if (teams.length) {
                   <h2>{{ e.nurMannschaften ? '' : 'Mannschaft ' }}{{ m.titel }}</h2>
                   <ol class="siegerliste">
                     @for (z of teams; track $index) {
-                      <li><strong>{{ z.platz }}.</strong> {{ z.name }}, {{ z.ringe }} Ringe ({{ namen(z.mitglieder) }})</li>
+                      <li><strong>{{ z.platz }}.</strong> {{ z.name }}, {{ wert(z) }} ({{ namen(z.mitglieder) }})</li>
                     }
                   </ol>
                 }

@@ -2,16 +2,14 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-export type Bogenart = 'RECURVE' | 'COMPOUND' | 'BLANKBOGEN' | 'LANGBOGEN' | 'TRADITIONELL';
+/** Schlüssel der Bogenklasse im Regelwerk des Turniers, z. B. RECURVE (DSB) oder FU (DFBV). */
+export type Bogenart = string;
 export type Geschlecht = 'MAENNLICH' | 'WEIBLICH';
 
-export const BOGENARTEN: { wert: Bogenart; text: string }[] = [
-  { wert: 'RECURVE', text: 'Recurve' },
-  { wert: 'COMPOUND', text: 'Compound' },
-  { wert: 'BLANKBOGEN', text: 'Blankbogen' },
-  { wert: 'LANGBOGEN', text: 'Langbogen' },
-  { wert: 'TRADITIONELL', text: 'Traditioneller Bogen' },
-];
+export interface BogenWahl {
+  wert: Bogenart;
+  text: string;
+}
 
 export interface TeilnehmerZeile {
   id: number;
@@ -75,6 +73,8 @@ export interface KlassenZaehler {
   zuWenige?: boolean;
   /** Frauen und Männer in einer Klasse */
   gemischt?: boolean;
+  /** Nur Klassen mit demselben Schlüssel bilden streng nach Regelwerk eine Mannschaft */
+  mannschaftsgruppe?: string;
 }
 
 export interface MannschaftZeile {
@@ -100,6 +100,14 @@ export interface TeilnehmerListe {
   mannschaften: MannschaftZeile[];
   /** Mixed-Teams, automatisch und von Hand (07 H1) */
   mixed?: { moeglich: boolean; teams: MannschaftZeile[] };
+  /** Bögen mit einer Klasse in diesem Turnier */
+  boegen: BogenWahl[];
+  /** Zusammensetzung streng nach Regelwerk, null bei der freien Regel */
+  mannschaftsregelText?: string | null;
+  /** World Archery Feld und 3D: je ein Schütze jeder Bogenart (14 M19) */
+  jeBogenEiner?: boolean;
+  /** Mixed Mannschaften des DFBV zu fünft (14 M19) */
+  fuenfer?: { moeglich: boolean; teams: MannschaftZeile[] };
   /** Reines Mannschaftsturnier (07 H2) und wer darin noch in keiner Mannschaft steht */
   nurMannschaften?: boolean;
   ohneMannschaft?: string[];
@@ -235,6 +243,11 @@ export class TeilnehmerApi {
   /** Mixed-Team von Hand, ohne Namen schlägt der Server einen vor. */
   mixedAnlegen(turnier: number, name: string, teilnehmer: number[]): Observable<MannschaftZeile> {
     return this.http.post<MannschaftZeile>(`/api/turnier/${turnier}/mannschaften/mixed`, { name, teilnehmer });
+  }
+
+  /** Mixed Mannschaft des DFBV aus 5 Schützen verschiedener Klassen (14 M19). */
+  fuenferAnlegen(turnier: number, name: string, teilnehmer: number[]): Observable<MannschaftZeile> {
+    return this.http.post<MannschaftZeile>(`/api/turnier/${turnier}/mannschaften/fuenfer`, { name, teilnehmer });
   }
 
   mannschaftLoeschen(turnier: number, id: number): Observable<void> {

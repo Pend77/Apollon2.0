@@ -40,8 +40,8 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 | C3 | Vereinsmannschaften mit wählbaren Klassen, Start in der Mannschaft einer höheren Klasse | deine Entscheidung |
 | C4 | G2 Modulares Turnier | C1, C2 |
 | C5 | DSB Feld und 3D: Pflock je Klasse | erledigt mit M6 |
-| C6 | IFAA Mixed Mannschaft und Meistertitel | nur im Fachkern, nicht in Server und Oberfläche |
-| C7 | WA Mannschaft im Feld (je ein Schütze jeder Bogenart) | fehlt |
+| C6 | IFAA Mixed Mannschaft und Meistertitel | erledigt mit M19. Unklare Stellen im Regeltext stehen in `fortschritt.md` |
+| C7 | WA Mannschaft im Feld (je ein Schütze jeder Bogenart) | erledigt mit M19, auch im 3D |
 | C8 | J1 Hilfe im Programm, Seite „Über Apollon“ mit Lizenzen | am besten nach dem Design |
 | C9 | A3 Neues Design auf allen Seiten | deine Freigabe von `/entwurf` |
 | C10 | H3 Liga | Ligaordnungen |
@@ -78,6 +78,6 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 4. Meisterschaft: B7, B8, B9, C3
 5. B2 bis B6
 6. C9, dann C8
-7. C4, C6, C7, C10
+7. C4, C10
 
 Begründung für Platz 2: Ohne Zurückspielen ist eine Sicherung am Turniertag wertlos. Das wiegt schwerer als jede neue Funktion.

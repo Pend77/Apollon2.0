@@ -81,7 +81,7 @@ public interface Regelwerksdefinition {
      * Wer das Stechen eines Finalmatches gewinnt (07 D3). Standard: die Summe der Stechpfeile, dann der Pfeil näher am
      * Zentrum (DSB SpO 6.4.3.2 und 6.5.3.3.8).
      */
-    default de.apollon.domain.finale.Stechregel stechregel(de.apollon.domain.finale.Wettbewerb wettbewerb) {
+    default de.apollon.domain.finale.Stechregel stechregel(Runde runde, de.apollon.domain.finale.Wettbewerb wettbewerb) {
         return de.apollon.domain.finale.Stechregel.SUMME_NAEHER;
     }
 
@@ -99,7 +99,7 @@ public interface Regelwerksdefinition {
     }
 
     /** Meldung, wenn eine Mannschaft Schützen verschiedener Gruppen enthält. */
-    default String mannschaftsgruppeFehler() {
+    default String mannschaftsgruppeFehler(Runde runde) {
         return "Alle Schützen müssen in derselben Wettkampfklasse starten (SpO 0.7.2.2).";
     }
 
@@ -258,6 +258,58 @@ public interface Regelwerksdefinition {
 
     /** Vorschlag der Mannschaftsregel in Wizard 1. */
     Mannschaftsregel mannschaft(Runde runde, boolean meisterschaft);
+
+    /**
+     * Regel für gemeldete Mannschaften in dieser Runde. World Archery hat im Feld und 3D eine eigene (14 M19).
+     *
+     * @param gewaehlt Wahl aus Wizard 1, streng nach Sportordnung oder frei
+     */
+    default Mannschaftsregel mannschaftsregel(Runde runde, Mannschaftsregel gewaehlt) {
+        return gewaehlt;
+    }
+
+    /**
+     * Was an der Zusammensetzung einer Mannschaft nicht stimmt, über Verein und Gruppe hinaus. Gilt bei der strengen
+     * Regel beim Melden und immer für den Einzug ins Mannschaftsfinale.
+     */
+    default java.util.List<String> pruefeMannschaft(Runde runde, java.util.List<Klassenkennung> mitglieder) {
+        return java.util.List.of();
+    }
+
+    /** Name der Mannschaftswertung, sonst der Name der Klasse. */
+    default String mannschaftsname(Runde runde, Klassenkennung k, String klassenname) {
+        return klassenname;
+    }
+
+    /** Schützen je Team im Finale, damit auch Pfeile im Stechen. */
+    default int teamgroesse(Runde runde, Wettbewerb wettbewerb) {
+        return de.apollon.domain.finale.Teamfinale.mitglieder(wettbewerb);
+    }
+
+    /** Mixed Mannschaft aus 5 Schützen verschiedener Klassen mit Multiplikator je Klasse (14 M19, DFBV 7.1.2). */
+    default boolean mixedMannschaftZuFuenft() {
+        return false;
+    }
+
+    /** Ab wie vielen Mannschaften einer Wertung geehrt wird. */
+    default int ehrungAbMannschaften() {
+        return 1;
+    }
+
+    /** true, wenn in diesem Turnier ein Limit für den Meistertitel gilt (14 M19). Nicht das Limit der Weitermeldung. */
+    default boolean titellimit(Runde runde, Ebene ebene, boolean meisterschaft) {
+        return false;
+    }
+
+    /** Ob das Limit für den Meistertitel in dieser Altersgruppe gilt. Nur gefragt, wenn {@link #titellimit} true ist. */
+    default boolean titellimitGilt(String altersgruppe) {
+        return true;
+    }
+
+    /** Ob der Erste einer Klasse den Titel bekommt. Nur gefragt, wenn {@link #titellimit} true ist. */
+    default boolean titelVergeben(Runde runde, String altersgruppe, int starter, int ergebnis, Integer limit) {
+        return true;
+    }
 
     Klasseneroeffnung eroeffnung();
 

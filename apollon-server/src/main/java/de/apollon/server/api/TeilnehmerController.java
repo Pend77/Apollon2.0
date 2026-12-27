@@ -86,7 +86,7 @@ class TeilnehmerController {
      * @param gemischt  Frauen und Männer in einer Klasse, dann fragt die Anmeldung einer Mannschaft nach dem Geschlecht
      */
     record KlassenZaehler(int nummer, String name, long anzahl, long gemeldet, Integer plaetze, boolean voll,
-                          boolean zuWenige, boolean gemischt) {
+                          boolean zuWenige, boolean gemischt, String mannschaftsgruppe) {
     }
 
     record MannschaftZeile(long id, String name, String klasse, String verein, boolean automatisch,
@@ -97,7 +97,12 @@ class TeilnehmerController {
                  boolean mannschaftenAktiv, String mannschaftsregel, List<MannschaftZeile> mannschaften,
                  int durchgaenge, boolean meisterschaft, int sportjahr, boolean international, boolean weitermeldungFragen,
                  Integer plaetzeGesamt, long gemeldetGesamt, Integer mindestzahl, Mixed mixed,
-                 boolean nurMannschaften, List<String> ohneMannschaft) {
+                 boolean nurMannschaften, List<String> ohneMannschaft, Mixed fuenfer,
+                 List<BogenWahl> boegen, String mannschaftsregelText, boolean jeBogenEiner) {
+    }
+
+    /** Bogen zur Auswahl in W2, je Regelwerk andere (DSB Recurve, DFBV Freestyle Unlimited). */
+    record BogenWahl(String wert, String text) {
     }
 
     /** @param moeglich Mixed-Finale gibt es nur im Freien mit Finale und Mannschaften (SpO 6.5.3.3) */
@@ -133,7 +138,8 @@ class TeilnehmerController {
             Integer plaetze = t.isPlaetzeJeKlasse() ? k.getPlaetze() : null;
             return new KlassenZaehler(k.getNummer(), k.getName(), in.size(), gemeldet, plaetze,
                     Platzverteilung.voll(plaetze, (int) gemeldet), Platzverteilung.zuWenige(t.getMindestzahlKlasse(), (int) gemeldet),
-                    k.getGeschlecht() == Geschlecht.GEMISCHT);
+                    k.getGeschlecht() == Geschlecht.GEMISCHT,
+                    t.regeln().mannschaftsgruppe(t.runde(), k.kennung(), t.isMeisterschaft()));
         }).toList();
         long ohne = alle.stream().filter(tn -> tn.startplatz() == null && !tn.isAbmeldungEinzel()).count();
         List<MannschaftZeile> mz = ms.stream().map(TeilnehmerController::mannschaftZeile).toList();
@@ -143,7 +149,27 @@ class TeilnehmerController {
                 alle.stream().filter(tn -> !tn.isAbmeldungEinzel()).count(), t.getMindestzahlKlasse(),
                 new Mixed(de.apollon.server.ergebnis.Teamauswertung.aktiv(t),
                         mannschaften.mixedImTurnier(turnierId).stream().map(TeilnehmerController::mannschaftZeile).toList()),
-                t.isNurMannschaften(), service.ohneMannschaft(t).stream().map(Teilnehmer::anzeigename).toList());
+                t.isNurMannschaften(), service.ohneMannschaft(t).stream().map(Teilnehmer::anzeigename).toList(),
+                // Mixed Mannschaft des DFBV zu fünft (14 M19)
+                new Mixed(MannschaftService.fuenferMoeglich(t),
+                        mannschaften.fuenferImTurnier(turnierId).stream().map(TeilnehmerController::mannschaftZeile).toList()),
+                boegen(t), mannschaftsregelText(t), !t.regeln().pruefeMannschaft(t.runde(), List.of()).isEmpty());
+    }
+
+    /** Wie sich eine Mannschaft hier zusammensetzt, streng nach dem Regelwerk. Null bei der freien Regel. */
+    private static String mannschaftsregelText(Turnier t) {
+        if (!t.isMannschaften() || !t.mannschaftsregel().gleicheKlasse()) return null;
+        String text = t.mannschaftsregel().minSchuetzen() + " Schützen aus demselben Verein, alle zählen. "
+                + t.regeln().mannschaftsgruppeFehler(t.runde());
+        List<String> boegen = t.regeln().pruefeMannschaft(t.runde(), List.of());
+        return boegen.isEmpty() ? text : text + " " + boegen.get(0);
+    }
+
+    /** Bögen, für die das Turnier eine Klasse anbietet, in der Reihenfolge des Regelwerks. */
+    private static List<BogenWahl> boegen(Turnier t) {
+        java.util.Set<String> angeboten = t.getKlassen().stream().map(k -> k.getBogenklasse()).collect(java.util.stream.Collectors.toSet());
+        return t.regeln().bogenklassen(t.runde()).stream().filter(b -> angeboten.contains(b.schluessel()))
+                .map(b -> new BogenWahl(b.schluessel(), b.name())).toList();
     }
 
     @GetMapping("/klassenvorschlag")
@@ -246,6 +272,14 @@ class TeilnehmerController {
         return mannschaftZeile(mannschaftService.mixedAnlegen(turnierId, a.name(), a.teilnehmer()));
     }
 
+    /** Mixed Mannschaft des DFBV aus 5 Schützen verschiedener Klassen (14 M19). */
+    @PostMapping("/mannschaften/fuenfer")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    MannschaftZeile fuenferAnlegen(@PathVariable long turnierId, @RequestBody MannschaftAnfrage a) {
+        return mannschaftZeile(mannschaftService.fuenferAnlegen(turnierId, a.name(), a.teilnehmer()));
+    }
+
     /** Mannschaft mit neuen Schützen in einem Schritt (07 H2). */
     @PostMapping("/mannschaften/anmelden")
     @ResponseStatus(HttpStatus.CREATED)
@@ -257,7 +291,7 @@ class TeilnehmerController {
     }
 
     private static MannschaftZeile mannschaftZeile(Mannschaft m) {
-        return new MannschaftZeile(m.getId(), m.getName(), m.getKlasse().getName(), m.vereinsname(), m.isAutomatisch(),
+        return new MannschaftZeile(m.getId(), m.getName(), m.klassenname(), m.vereinsname(), m.isAutomatisch(),
                 m.getMitglieder().stream().map(Teilnehmer::getId).toList(),
                 m.getMitglieder().stream().sorted(Comparator.comparing(Teilnehmer::anzeigename)).map(Teilnehmer::anzeigename).toList());
     }

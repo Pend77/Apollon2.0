@@ -579,7 +579,7 @@ public final class DbsvRegelwerk implements Regelwerksdefinition {
     }
 
     @Override
-    public String mannschaftsgruppeFehler() {
+    public String mannschaftsgruppeFehler(Runde runde) {
         return "Alle Schützen brauchen dieselbe Bogenklasse, Altersstufe und Auflage bzw. im Feld dieselbe Bogenklasse (WKO 1.13).";
     }
 

@@ -81,6 +81,7 @@ public class ErgebnislistePdf {
                     tab.zeile(werte.toArray());
                 }
                 pdf.tabelle(tab);
+                if (k.ohneTitel() != null) pdf.hinweis(k.ohneTitel());
             }
             for (ErgebnisService.MannschaftListe m : e.mannschaften()) {
                 boolean rekord = m.zeilen().stream().anyMatch(z -> z.rekord() != null);
@@ -90,11 +91,12 @@ public class ErgebnislistePdf {
                         : new PdfTabelle("Mannschaft " + m.titel(),
                         zahl("Platz", 5), text("Mannschaft", 20), text("Schützen", 50), zahl("Ringe", 12));
                 for (ErgebnisService.MannschaftZeile z : m.zeilen()) {
-                    Object ringe = z.geplatzt() ? "nicht gewertet" : z.ringe();
+                    Object ringe = z.geplatzt() ? "nicht gewertet" : z.punkte() != null ? z.punkte() : z.ringe();
                     if (rekord) tab.zeile(z.platz(), z.name(), mitglieder(z), ringe, z.rekord());
                     else tab.zeile(z.platz(), z.name(), mitglieder(z), ringe);
                 }
                 pdf.tabelle(tab);
+                if (m.ohneEhrung() != null) pdf.hinweis(m.ohneEhrung());
             }
             String legende = e.rekordlegende();
             if (legende != null) pdf.hinweis(legende);
@@ -159,7 +161,7 @@ public class ErgebnislistePdf {
         Phrase p = new Phrase();
         for (int i = 0; i < z.mitglieder().size(); i++) {
             ErgebnisService.Mitglied m = z.mitglieder().get(i);
-            String text = m.name() + (m.ringe() == null ? "" : " " + m.ringe());
+            String text = m.name() + (m.ringe() == null ? "" : " " + m.ringe()) + (m.rechnung() == null ? "" : " " + m.rechnung());
             p.add(new Chunk(text, m.gestrichen() ? PdfSchrift.durchgestrichen(g) : PdfSchrift.normal(g)));
             if (i < z.mitglieder().size() - 1) p.add(new Chunk(", ", PdfSchrift.normal(g)));
         }

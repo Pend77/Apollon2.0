@@ -43,8 +43,11 @@ public class Mannschaft {
     @jakarta.persistence.Column(name = "fest_verein")
     private String festVerein;
 
-    /** TEAM = gemeldete oder automatische Mannschaft, MIXED = Mixed-Team (Frau und Mann), automatisch oder von Hand. */
-    public enum Art { TEAM, MIXED }
+    /**
+     * TEAM = gemeldete oder automatische Mannschaft, MIXED = Mixed-Team (Frau und Mann), automatisch oder von Hand,
+     * FUENFER = Mixed Mannschaft des DFBV aus 5 Schützen verschiedener Klassen (14 M19).
+     */
+    public enum Art { TEAM, MIXED, FUENFER }
 
     @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
     @Column(nullable = false)
@@ -105,6 +108,13 @@ public class Mannschaft {
         return m;
     }
 
+    /** Mixed Mannschaft des DFBV (7.1.2). Sie gehört zu keinem Verein, die Klasse ist die des ersten Mitglieds. */
+    public static Mannschaft fuenfer(Turnier turnier, String name, List<Teilnehmer> mitglieder) {
+        Mannschaft m = new Mannschaft(turnier, mitglieder.get(0).getKlasse(), name, null, false, mitglieder);
+        m.art = Art.FUENFER;
+        return m;
+    }
+
     public void gleichstandBezugSetzen(de.apollon.domain.model.Ergebnis summe) {
         this.gleichstandRinge = summe == null ? null : summe.ringe();
         this.gleichstandZaehler1 = summe == null ? null : summe.zaehler1();
@@ -135,6 +145,12 @@ public class Mannschaft {
     public Klasse getKlasse() { return klasse; }
     public String getName() { return name; }
     public Verein getVerein() { return verein; }
+
+    /** Klasse für Listen. Bei World Archery im Parcours mischt eine Mannschaft die Bogenarten, dann steht hier z. B. „Herren“. */
+    public String klassenname() {
+        return art != Art.TEAM ? klasse.getName()
+                : turnier.regeln().mannschaftsname(turnier.runde(), klasse.kennung(), klasse.getName());
+    }
 
     /** Name des Vereins, nach dem Abschluss der von damals (14 M4). */
     public String vereinsname() { return festVerein != null ? festVerein : verein == null ? null : verein.getName(); }

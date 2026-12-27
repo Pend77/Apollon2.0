@@ -4,6 +4,7 @@ import de.apollon.domain.mannschaft.Mannschaftsregel;
 import de.apollon.domain.mannschaft.Mannschaftswertung;
 import de.apollon.domain.mannschaft.Mixedbildung;
 import de.apollon.domain.finale.Wettbewerb;
+import de.apollon.domain.regelwerk.ifaa.IfaaMixedmannschaft;
 import de.apollon.domain.model.Geschlecht;
 import de.apollon.server.ergebnis.Teamauswertung;
 import de.apollon.server.finale.FinalmatchRepository;
@@ -87,7 +88,10 @@ public class MannschaftService {
         // Wer zusammen eine Mannschaft bilden darf, sagt das Regelwerk (DSB dieselbe Klasse, DBSV WKO 1.13)
         List<String> fehler = new java.util.ArrayList<>(Mannschaftswertung.pruefeZusammensetzung(regel,
                 mitglieder.stream().map(m -> m.vereinsname()).toList(),
-                mitglieder.stream().map(m -> gruppe(t, m.getKlasse())).toList(), t.regeln().mannschaftsgruppeFehler()));
+                mitglieder.stream().map(m -> gruppe(t, m.getKlasse())).toList(), t.regeln().mannschaftsgruppeFehler(t.runde())));
+        if (regel.gleicheKlasse() && fehler.isEmpty()) {
+            fehler.addAll(t.regeln().pruefeMannschaft(t.runde(), mitglieder.stream().map(m -> m.getKlasse().kennung()).toList()));
+        }
         for (Teilnehmer m : mitglieder) {
             if (m.isAbmeldungMannschaft()) fehler.add(m.anzeigename() + " ist für die Mannschaft abgemeldet.");
             mannschaften.mitMitglied(m.getId()).stream().filter(x -> !x.isAutomatisch() && x.getArt() == Mannschaft.Art.TEAM).findFirst()
@@ -110,7 +114,7 @@ public class MannschaftService {
         var vorher = protokoll.bild(turnierId);
         Turnier t = teilnehmerService.turnier(turnierId);
         if (!Teamauswertung.aktiv(t)) {
-            throw new IllegalArgumentException("Mixed-Finale gibt es nur im Freien, wenn Finale und Mannschaften gewählt sind.");
+            throw new IllegalArgumentException("Mixed-Finale gibt es hier nicht. Es braucht Finale und Mannschaften, beim DSB nur im Freien.");
         }
         List<Teilnehmer> paar = (teilnehmerIds == null ? List.<Long>of() : teilnehmerIds).stream().distinct()
                 .map(id -> teilnehmerService.laden(turnierId, id)).toList();
@@ -145,6 +149,44 @@ public class MannschaftService {
         mannschaften.flush();
         protokoll.vergleiche(t, vorher);
         return m;
+    }
+
+    /**
+     * Mixed Mannschaft des DFBV (7.1.2): 5 Schützen aus verschiedenen Klassen, auch aus verschiedenen Vereinen. Annahme:
+     * Jeder schießt nur in einer, die Sportordnung sagt dazu nichts.
+     */
+    public Mannschaft fuenferAnlegen(long turnierId, String name, List<Long> teilnehmerIds) {
+        Turnier t = teilnehmerService.turnier(turnierId);
+        if (!fuenferMoeglich(t)) throw new IllegalArgumentException("Diese Mixed Mannschaft gibt es nur beim DFBV, wenn Mannschaften gewählt sind.");
+        List<Teilnehmer> mitglieder = (teilnehmerIds == null ? List.<Long>of() : teilnehmerIds).stream().distinct()
+                .map(id -> teilnehmerService.laden(turnierId, id)).toList();
+        List<String> fehler = new java.util.ArrayList<>(pruefeFuenfer(mitglieder));
+        if (name == null || name.isBlank()) fehler.add("Wie heißt die Mannschaft?");
+        List<Mannschaft> bisher = mannschaften.fuenferImTurnier(turnierId);
+        if (name != null && bisher.stream().anyMatch(m -> m.getName().equalsIgnoreCase(name.trim()))) {
+            fehler.add("Eine Mixed Mannschaft mit dem Namen " + name.trim() + " gibt es schon.");
+        }
+        for (Teilnehmer x : mitglieder) {
+            if (x.isAbmeldungMannschaft()) fehler.add(x.anzeigename() + " ist für die Mannschaft abgemeldet.");
+            bisher.stream().filter(m -> m.getMitglieder().stream().anyMatch(y -> y.getId().equals(x.getId()))).findFirst()
+                    .ifPresent(m -> fehler.add(x.anzeigename() + " schießt schon in der Mixed Mannschaft " + m.getName() + "."));
+        }
+        if (!fehler.isEmpty()) throw new IllegalArgumentException(String.join(" ", fehler));
+        var vorher = protokoll.bild(turnierId);
+        Mannschaft m = mannschaften.save(Mannschaft.fuenfer(t, name, mitglieder));
+        mannschaften.flush();
+        protokoll.vergleiche(t, vorher);
+        return m;
+    }
+
+    public static boolean fuenferMoeglich(Turnier t) {
+        return t.isMannschaften() && t.regeln().mixedMannschaftZuFuenft();
+    }
+
+    /** Zusammensetzung nach DFBV 7.1.2.2 und 7.1.2.3. Leer, wenn alles passt. */
+    public static List<String> pruefeFuenfer(List<Teilnehmer> mitglieder) {
+        return IfaaMixedmannschaft.pruefe(mitglieder.stream().map(x -> new IfaaMixedmannschaft.Mitglied(
+                x.getKlasse().getBogenklasse(), x.getKlasse().getAltersgruppe(), String.valueOf(x.getKlasse().getNummer()))).toList());
     }
 
     /** „SV A Recurve Mixed“, für ein weiteres Team des Vereins mit Nummer. */
