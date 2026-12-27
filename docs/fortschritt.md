@@ -1012,3 +1012,32 @@ Nr. 66 beantwortet: alle 5 Minuten, wenn sich etwas geändert hat, sonst wie der
   - World Archery schreibt „die besten acht“ Teams. Bei weniger als 8 schießen die besten 4 (Annahme).
 - **Nicht gebaut:** Rekorde für Mannschaften aus verschiedenen Bogenarten.
 - Tests: `DfbvMannschaftTest` (3), `WaMannschaftTest`, `RegelwerkWaTest.mannschaftImParcours`. Im Browser durchgeklickt, das Mannschaftsfinale in Station 7 nur über den Test.
+
+## M22: Probelauf auf leerer Datenbank (27.12.2026)
+
+Mit `beispieldaten/teilnehmer_national_dsb.csv` im Browser: „Winterpokal 2027“ (Halle, 512 Schützen, 4 Startgruppen) und „Kreismeisterschaft im Freien 2027“ (384 Schützen, 3 Startgruppen, Finale, Kreisrekorde). Beide von Station 1 bis 8. Die Masse der Ergebnisse und Zettel kam über die Schnittstelle. Von Hand im Browser: eine Scheibe Pfeil für Pfeil, ein Zettel nur mit der Tastatur, 16 Finalzettel, ein Match ganz und eins teilweise am Tablet. Nicht durchgeklickt: Stechen und Los (es gab keinen Gleichstand), Mannschaften nach SpO, Mixed-Finals, die Finals Recurve Damen und Compound Herren.
+
+Zum ersten Mal im Browser geprüft und in Ordnung: Rekorde eintragen, ändern, aus CSV einlesen, markieren, nach dem Abschluss übernehmen (F1 bis F3). Turnier als Vorlage speichern, Turnier wie letztes Jahr, Schützen des Vorjahres (G1). Tablet nach erfasstem Zettel: Der Server lehnt die Änderung mit verständlichem Text ab.
+
+**Funde, noch nicht behoben. Der Anwender entscheidet, welche dran sind.**
+
+| Nr. | Gewicht | Was passiert | Nachstellen |
+|---|---|---|---|
+| P1 | hoch | Ein Turnier lässt sich ohne Rückfrage abschließen, obwohl Finals fehlen. Siegerehrung und Urkunden nehmen dann die Qualifikation. Gewarnt wird nur bei fehlenden Ergebnissen | Finalbaum für zwei Klassen erstellen, nur eine zu Ende spielen, Station 8, „Turnier abschließen“ |
+| P2 | hoch | Ohne feste Startgruppe je Klasse landen alle Schützen einer Datei in Startgruppe 1, die anderen bleiben leer. Station 3 rät dann zu einer weiteren Startgruppe, obwohl drei leer sind | 4 Startgruppen, Klassen auf „frei“, Beispieldatei einlesen, Station 3 |
+| P3 | mittel | Nach erfasstem Zettel zeigt das Tablet keinen Hinweis. Wer vom Zettel abweicht, steht dort leer mit 0 Ringen, die Tastatur bleibt offen. Erst beim Speichern kommt die Meldung | Scheibe am Tablet eingeben, Zettel mit anderer Summe erfassen, Scheibe am Tablet wieder öffnen |
+| P4 | mittel | Jeder, der über dem alten Rekord liegt, bekommt das Kürzel, bei uns alle 8 der Klasse. Übernommen wird nur der beste. Soll nur er das Kürzel tragen? | Rekord 450 eintragen, 8 Schützen darüber |
+| P5 | mittel | Station 3, „Was wird an Material gebraucht?“: Bei einer leeren Startgruppe steht in der Halle „Bei 3D gibt es keine Auflagen“ | Startgruppe ohne Schützen, letzte Frage in Station 3 |
+| P6 | mittel | Schützen verlieren den Platz, wenn ihre Klasse die Startgruppe wechselt. Station 3 öffnet danach bei der letzten Frage und sagt dort nicht, wie viele ohne Platz sind | Scheibenplan erstellen, in „Einstellungen ändern“ Klassen verschieben, Station 3 |
+| P7 | klein | „FinaleKR“ in Station 8 und „FKR“ in der Druckansicht, es fehlt der Abstand | Finale und Rekord in einer Klasse |
+| P8 | klein | Import nennt den Schlüssel statt des Namens: „Den Bogen LANGBOGEN gibt es bei Im Freien nicht.“ | Langbogen in ein Turnier im Freien einlesen |
+| P9 | klein | Zusammenfassung in Station 1 sagt „je Klasse verteilt“, obwohl 0 Plätze verteilt sind | Scheiben eintragen, nichts verteilen |
+| P10 | klein | Knopf „Gleichmäßig verteilen“ ohne Gestaltung, „Alle wählen“ bei den Schützen des Vorjahres in Rot | Station 1 Frage 5, Station 2 nach „wie letztes Jahr“ |
+| P11 | klein | Finalbaum: Die Plätze 1 bis 4 stehen nebeneinander rechts, die Zahl über dem Namen | `/finale/:id` nach dem Finale |
+| P12 | klein | Beim Prüfen einer großen Datei (512 Zeilen, etwa 3 Sekunden) steht nirgends, dass Apollon arbeitet | Beispieldatei wählen |
+| P13 | klein | „1 Zeilen lassen sich nicht lesen“ beim Einlesen der Rekorde | CSV mit einer falschen Zeile |
+| P14 | klein | Schließt jemand den Monitor, steht im Log ein langer Fehler. Ohne Folgen, erschwert aber die Suche nach echten Fehlern | Monitor öffnen und schließen, `server.log` |
+
+Aus früheren Aufgaben dazu: `/rekorde` ohne Abstand zwischen „Ändern“ und „Löschen“, Station 1 „1 Klassen“, Knöpfe der Stammdaten auf der Startseite ohne Abstand, „Liste für die Siegerehrung“ klebt am Auswahlfeld. Das lässt sich mit M17 zusammen erledigen.
+
+Checkliste für den Test mit einem echten Tablet und einer Person ohne Vorwissen: `docs/17_Checkliste_Probelauf.html` (im Browser öffnen und drucken).

@@ -51,9 +51,9 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 | Nr. | Punkt |
 |---|---|
 | D1 | KI mit echtem Schlüssel und echten Dokumenten |
-| D2 | Rekorde (F1 bis F3) und Vorlagen (G1) nicht im Browser durchgeklickt |
-| D3 | Eingabe auf einem echten Tablet und Probelauf mit einer Person ohne Vorwissen |
-| D4 | Tablet, nachdem der Zettel schon erfasst wurde |
+| D2 | Rekorde (F1 bis F3) und Vorlagen (G1): erledigt mit M22. Funde P1 bis P14 in `fortschritt.md`, noch nicht behoben |
+| D3 | Eingabe auf einem echten Tablet und Probelauf mit einer Person ohne Vorwissen. Checkliste: `17_Checkliste_Probelauf.html` |
+| D4 | Tablet, nachdem der Zettel schon erfasst wurde: erledigt mit M22, Fund P3 |
 
 ## E. Kleinere bekannte Lücken
 

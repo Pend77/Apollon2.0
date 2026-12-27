@@ -31,6 +31,7 @@ Die Originale liegen eine Ebene höher: `../Apollon_11_4.mdb`, `../Benutzeranlei
 | `docs/14_Phase_M_Offene_Punkte_Anweisungen.md` | Phase M: Anweisungen zu allen offenen Punkten aus `13` (M0 bis M23), Entscheidungen Nr. 66 bis 70, Befehle je Aufgabe |
 | `docs/15_Import_mdb.md` | Was die alte `.mdb` enthält und wie sie zugeordnet wird (M15, noch nicht gebaut) |
 | `docs/16_Freigaben_Phase_M.md` | Vorlagen zur Freigabe für M10, M11, M14, M16 und M20, Fragen Nr. 74 bis 81 |
+| `docs/17_Checkliste_Probelauf.html` | Checkliste zum Ausdrucken: Test auf einem echten Tablet und mit einer Person ohne Vorwissen (14 M22) |
 
 ## Befehle
 

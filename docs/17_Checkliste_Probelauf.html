@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Checkliste Probelauf Apollon Neu</title>
+<style>
+@page{size:A4;margin:11mm 14mm}
+body{font:10pt/1.3 "Segoe UI",Arial,sans-serif;color:#000;max-width:182mm;margin:0 auto}
+h1{font-size:17pt;margin:0 0 2mm}h2{font-size:12pt;margin:4.5mm 0 1.5mm;border-bottom:1px solid #000}
+.neu{break-before:page}p{margin:1.5mm 0}
+table{width:100%;border-collapse:collapse}td,th{border:1px solid #888;padding:1.3mm 2mm;vertical-align:top;text-align:left}
+th,th.k{font-size:9.5pt}code{white-space:nowrap;font-size:9pt}tr{break-inside:avoid}h2{break-after:avoid}
+td.k{font-size:13pt;line-height:1}.k{width:6mm;text-align:center}.n{width:48mm}
+.zeile{display:inline-block;border-bottom:1px solid #000;width:52mm;height:5mm}
+.platz{border:1px solid #888;height:17mm;margin-top:1.5mm}
+</style></head><body>
+<h1>Probelauf Apollon Neu</h1>
+<p>Datum <span class="zeile"></span> &nbsp; Tablet oder Handy <span class="zeile"></span></p>
+
+<h2>Vorbereitung</h2>
+<p>Nicht mit den echten Daten testen. Apollon mit einem leeren Ordner starten:<br>
+<code>java -jar apollon-server\target\apollon-neu.jar --apollon.datenverzeichnis=C:\Probelauf</code><br>
+Laufen darf dabei kein zweites Apollon.</p>
+<table>
+<tr><td class="k">☐</td><td>Laptop und Tablet sind im WLAN der Fritzbox. Der Laptop hängt am Strom.</td></tr>
+<tr><td class="k">☐</td><td>Turnier angelegt, 8 bis 12 Schützen auf 3 Scheiben, zwei Durchgänge. Eine Klasse mit Finale, wenn genug Zeit ist.</td></tr>
+<tr><td class="k">☐</td><td>In Station 4 gedruckt: Schießzettel und QR-Codes. Bei der Adresse die der Fritzbox gewählt.</td></tr>
+<tr><td class="k">☐</td><td>Die Firewall von Windows lässt Apollon im privaten Netz zu.</td></tr>
+</table>
+
+<h2>Teil 1: Tablet</h2>
+<table>
+<tr><th class="k">ok</th><th>Was tun?</th><th class="n">Was fiel auf?</th></tr>
+<tr><td class="k">☐</td><td>QR-Code der Scheibe 1 mit der Kamera öffnen. Es erscheint die Eingabe für Scheibe 1.</td><td></td></tr>
+<tr><td class="k">☐</td><td>Eine ganze Passe für alle Schützen eintippen. Die Tasten sind groß genug, auch mit kalten Fingern oder nassem Bildschirm.</td><td></td></tr>
+<tr><td class="k">☐</td><td>Einen falschen Pfeil antippen und ändern. Die Summe stimmt danach.</td><td></td></tr>
+<tr><td class="k">☐</td><td>Tablet quer und hochkant halten. Alle Schützen sind erreichbar.</td><td></td></tr>
+<tr><td class="k">☐</td><td>Draußen in der Sonne ablesen.</td><td></td></tr>
+<tr><td class="k">☐</td><td>WLAN am Tablet ausschalten, eine Passe eintippen, WLAN einschalten. Steht verständlich da, dass nicht gespeichert wurde? Sind die Pfeile noch da?</td><td></td></tr>
+<tr><td class="k">☐</td><td>Bildschirm sperren und wieder öffnen. Es geht an derselben Stelle weiter.</td><td></td></tr>
+<tr><td class="k">☐</td><td>Zwei Geräte öffnen dieselbe Scheibe und ändern denselben Schützen. Das zweite bekommt eine Meldung, nichts geht verloren.</td><td></td></tr>
+<tr><td class="k">☐</td><td>Am Laptop den Zettel dieser Scheibe erfassen, danach am Tablet etwas ändern. Das Tablet lehnt ab und sagt, warum.</td><td></td></tr>
+<tr><td class="k">☐</td><td>Am Tablet die Adresse ohne <code>/eingabe</code> öffnen. Es erscheint der Hinweis, dass das nur am Laptop geht.</td><td></td></tr>
+<tr><td class="k">☐</td><td>Monitor auf dem Fernseher und auf dem Handy öffnen. Neue Ergebnisse erscheinen nach wenigen Sekunden.</td><td></td></tr>
+<tr><td class="k">☐</td><td>Ein Finalmatch am Tablet eintippen, wenn es ein Finale gibt. Stand und Sieger stimmen.</td><td></td></tr>
+</table>
+
+<h2 class="neu">Teil 2: Person ohne Vorwissen</h2>
+<p>Die Person sitzt am Laptop, eine zweite schaut zu und schreibt mit. Bitte nicht helfen und nichts erklären. Erst nach drei Minuten ohne Fortschritt einen Hinweis geben und das notieren. Die Aufgabe wörtlich vorlesen.</p>
+<table>
+<tr><th>Aufgabe zum Vorlesen</th><th style="width:16mm">Minuten</th><th style="width:16mm">Hilfe nötig?</th><th class="n">Wo zögerte die Person?</th></tr>
+<tr><td>„Dein Verein richtet am nächsten Samstag ein Turnier in der Halle aus. Es gibt 10 Scheiben. Lege es an.“</td><td></td><td></td><td></td></tr>
+<tr><td>„Hier ist eine Datei mit den Meldungen. Nimm sie auf.“</td><td></td><td></td><td></td></tr>
+<tr><td>„Eva Muster aus deinem Verein hat sich noch per Telefon gemeldet, geboren am 3. Mai 1990, Recurve. Trage sie ein.“</td><td></td><td></td><td></td></tr>
+<tr><td>„Verteile alle auf die Scheiben.“</td><td></td><td></td><td></td></tr>
+<tr><td>„Zwei Schützen möchten nebeneinander stehen. Tausche sie um.“</td><td></td><td></td><td></td></tr>
+<tr><td>„Drucke, was du am Turniertag brauchst.“</td><td></td><td></td><td></td></tr>
+<tr><td>„Hier sind drei ausgefüllte Schießzettel. Gib sie ein.“</td><td></td><td></td><td></td></tr>
+<tr><td>„Auf einem Zettel war eine Zahl falsch. Berichtige das Ergebnis.“</td><td></td><td></td><td></td></tr>
+<tr><td>„Hänge die Ergebnisliste aus.“</td><td></td><td></td><td></td></tr>
+<tr><td>„Das Turnier ist vorbei. Bereite die Siegerehrung vor und schließe es ab.“</td><td></td><td></td><td></td></tr>
+<tr><td>„Speichere alles auf diesen USB-Stick.“</td><td></td><td></td><td></td></tr>
+</table>
+
+<h2>Danach fragen</h2>
+<p>Welches Wort hast du nicht verstanden?</p><div class="platz"></div>
+<p>Wo warst du unsicher, ob es geklappt hat?</p><div class="platz"></div>
+<p>Was hat gefehlt?</p><div class="platz"></div>
+</body></html>
