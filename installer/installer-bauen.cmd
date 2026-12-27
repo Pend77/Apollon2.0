@@ -6,7 +6,8 @@ rem  Ergebnis: installer\ausgabe\ApollonNeu-<Version>-Windows.zip
 rem    ApollonNeu\        Programm mit eingebautem Java (kein Java auf dem Laptop noetig)
 rem    installieren.cmd   kopiert das Programm, legt Verknuepfungen an, gibt Port 8080 frei
 rem    deinstallieren.cmd entfernt das Programm, die Turnierdaten bleiben
-rem    LIESMICH.txt
+rem    LIESMICH.txt, LICENSE.txt
+rem    ApollonNeu\lizenzen  Lizenztexte der Bibliotheken
 rem
 rem  Voraussetzung zum Bauen: JDK 21 (mit jpackage). Node laedt der Maven-Build selbst.
 rem ============================================================================
@@ -61,6 +62,14 @@ if errorlevel 1 (
 copy /y "installer\vorlage\installieren.cmd" "%AUSGABE%\paket\" >nul
 copy /y "installer\vorlage\deinstallieren.cmd" "%AUSGABE%\paket\" >nul
 copy /y "installer\vorlage\LIESMICH.txt" "%AUSGABE%\paket\" >nul
+copy /y "LICENSE" "%AUSGABE%\paket\LICENSE.txt" >nul
+
+rem Lizenztexte der Bibliotheken neben das Programm legen, installieren.cmd kopiert sie mit
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0lizenzen-sammeln.ps1" -Jar "%AUSGABE%\staging\apollon-neu.jar" -Ziel "%AUSGABE%\paket\ApollonNeu\lizenzen"
+if errorlevel 1 (
+    echo Die Lizenztexte liessen sich nicht sammeln.
+    exit /b 1
+)
 
 echo 4/4 ZIP packen ...
 rem Virenscanner sperren frisch erzeugte Dateien kurz, deshalb mehrere Versuche. Ohne fertiges ZIP gilt das Bauen als gescheitert.

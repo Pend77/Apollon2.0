@@ -54,6 +54,13 @@ class HilfeTest {
     }
 
     @Test
+    void eigeneLizenzLiegtBei() throws Exception {
+        String text = mvc.perform(get("/anleitung/LICENSE")).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(text).startsWith("MIT No Attribution").contains("Die Mitwirkenden von Apollon Neu");
+    }
+
+    @Test
     void jedeMitgelieferteBibliothekStehtInDerListeDerLizenzen() throws Exception {
         String liste = Files.readString(Path.of("../apollon-web/public/anleitung/lizenzen.md"));
         List<String> fehlt = Stream.of(System.getProperty("java.class.path").split(Pattern.quote(java.io.File.pathSeparator)))

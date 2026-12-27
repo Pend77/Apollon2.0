@@ -1,6 +1,7 @@
 {
   "name": "apollon-web",
   "version": "0.0.0",
+  "license": "MIT-0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",

@@ -1215,3 +1215,13 @@ Auf leerer Datenbank, eigener Datenordner.
 - `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` aus Commit 53dfb8a (127 MB, Datenbank bis V60). Das vorige Paket liegt daneben mit dem Zusatz `alt-2026-12-27-abend`.
 - Gebaut in einer Kopie des Projekts, so blieben die alten Pakete erhalten. Tests dabei: Fachkern 368, Server 390 (davon 1 übersprungen, die Messung der Sicherung), Oberfläche 149. Auch der Test mit der echten `Apollon_11_4.mdb` lief mit.
 - Aus dem ZIP entpackt und mit leerem Datenordner gestartet: alle 60 Migrationen, Startseite, Hilfe und Liga antworten. `installieren.cmd` wurde nicht ausgeführt.
+
+## Offene Lizenz MIT-0 und Prüfung der fremden Teile (27.12.2026)
+
+- `LICENSE` mit dem Text der MIT No Attribution License (Vorlage von SPDX), Abschnitt „Lizenz und Mitmachen“ in der README, eigene Lizenz auf „Über Apollon“ und in `lizenzen.md`, Eintrag in `pom.xml` und `package.json`.
+- Installationspaket: `installer/lizenzen-sammeln.ps1` legt die Texte, die die Bibliotheken mitbringen, nach `ApollonNeu\lizenzen`, mit `UEBERSICHT.txt`. 61 von 78 Bibliotheken bringen eigene Texte mit, 17 nicht. `LICENSE.txt` liegt neben `installieren.cmd`.
+- Die Angaben in `lizenzen.md` stimmen mit den POM-Dateien der Bibliotheken überein. Falsch war nur Java: Dort stand OpenJDK mit GPL 2, im Paket liegt aber Oracle Java unter der NFTC. Die Zeile verweist jetzt auf den Text im Programmordner.
+- Ohne eigenen Text: antlr4-runtime, curvesapi, gson, h2, hibernate-commons-annotations, hibernate-core, hibernate-validator, HikariCP, istack-commons-runtime, jackcess, jakarta.validation-api, jandex, jboss-logging, logback-classic, logback-core, snakeyaml, SparseBitSet. Die Texte der LGPL 2.1, MPL 2.0 und Apache 2.0 liegen über andere Bibliotheken im Paket.
+- Schrift Liberation Sans (SIL OFL 1.1), Text liegt bei. Die Oberfläche nutzt nur Schriften des Geräts. Flaggen aus flag-icons (MIT), Text liegt bei. Bilder der Hilfe sind eigene Aufnahmen mit erfundenen Namen. `favicon.ico` ist unverändert das Logo von Angular.
+- `docs/05`, `docs/08` und `docs/19` wurden Wort für Wort mit den Originalen verglichen. Gelöscht wurde nichts, die Stellen hat der Anwender als Liste.
+- Tests: Fachkern 368, Server 391 (Messung übersprungen), Oberfläche 149. Gebaut in einer Kopie, dort auch das Paket gebaut und das Programm daraus gestartet. `installer/ausgabe` im Projekt ist unverändert, das nächste Paket enthält die Lizenztexte.

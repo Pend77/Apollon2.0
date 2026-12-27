@@ -66,7 +66,12 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 - DBSV fragen, von welchem Pflock U10 im Feld schießt.
 - bogenfax.de und Detlev Ahlers.
 - Hälftenregel bestätigen: links A und C, rechts B und D (04 Nr. 56).
-- Lizenzen vor einer Weitergabe an andere Vereine prüfen lassen (Seite „Über Apollon“).
+- Lizenzen, geprüft am 27.12.2026 (Einzelheiten in `fortschritt.md`). Zu entscheiden oder zu klären:
+  - Java im Installationspaket: Gebaut wird hier mit dem Oracle JDK 21, also liegt Java unter der Oracle-Lizenz NFTC bei, nicht unter der GPL. Mit einem OpenJDK bauen oder klären, ob die Weitergabe so erlaubt ist.
+  - 17 Bibliotheken bringen keinen Lizenztext mit. Bei antlr4-runtime und curvesapi (BSD) fehlt damit auch der Urhebervermerk, den die Lizenz verlangt.
+  - Hinweis auf den Quelltext der Bibliotheken unter LGPL, EPL und MPL.
+  - `favicon.ico` ist das Logo von Angular. Durch ein eigenes ersetzen?
+  - Wörtliche Stellen aus den Sportordnungen kürzen oder umschreiben?
 
 ## Empfohlene Reihenfolge
 

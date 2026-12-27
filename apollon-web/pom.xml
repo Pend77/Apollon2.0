@@ -96,6 +96,13 @@
                                         <include>12_KI_Anbindung.md</include>
                                     </includes>
                                 </resource>
+                                <!-- Eigene Lizenz für die Seite „Über Apollon“ -->
+                                <resource>
+                                    <directory>${project.basedir}/..</directory>
+                                    <includes>
+                                        <include>LICENSE</include>
+                                    </includes>
+                                </resource>
                             </resources>
                         </configuration>
                     </execution>

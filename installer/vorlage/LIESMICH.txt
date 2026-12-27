@@ -47,3 +47,9 @@ Wird ein Turnier gelöscht, bleibt sein Änderungsprotokoll als PDF im Unterordn
 Entfernen
 ---------
 deinstallieren.cmd doppelklicken. Die Turnierdaten bleiben erhalten.
+
+Lizenz
+------
+Jeder darf Apollon Neu nutzen, ändern und weitergeben, ohne Gewähr (MIT-0, siehe LICENSE.txt).
+Bibliotheken, Schriften und andere fremde Teile behalten ihre eigenen Lizenzen.
+Die Texte dazu liegen im Ordner ApollonNeu\lizenzen, die für Java in ApollonNeu\runtime\legal.

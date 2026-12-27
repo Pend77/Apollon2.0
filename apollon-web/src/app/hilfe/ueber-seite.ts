@@ -7,7 +7,7 @@ import { markdownZuHtml } from '../shared/markdown';
 
 type Programm = { version: string; datenverzeichnis: string; sicherungen: string; java: string; datenbankstand: string };
 
-/** Über Apollon (07 J1): Version, Ort der Daten und Lizenzen der eingebundenen Bibliotheken. */
+/** Über Apollon (07 J1): Version, Ort der Daten und Lizenzen von Apollon und der eingebundenen Bibliotheken. */
 @Component({
   selector: 'app-ueber-seite',
   imports: [RouterLink],
@@ -38,7 +38,10 @@ type Programm = { version: string; datenverzeichnis: string; sicherungen: string
             <li><a class="ds-zeile" href="/3rdpartylicenses.txt" target="_blank" rel="noopener"><span class="ds-zeile-text">Lizenztexte der Oberfläche</span><span class="ds-icon i-weiter" aria-hidden="true"></span></a></li>
             <li><a class="ds-zeile" href="/flaggen/LIZENZ.txt" target="_blank" rel="noopener"><span class="ds-zeile-text">Lizenz der Flaggen</span><span class="ds-icon i-weiter" aria-hidden="true"></span></a></li>
           </ul></section>
-        <section class="ds-gruppe"><h2 class="ds-gruppe-titel">Lizenzen</h2>
+        <section class="ds-gruppe"><h2 class="ds-gruppe-titel">Lizenz von Apollon Neu</h2>
+          <div class="ds-karte"><p>Jeder darf Apollon Neu nutzen, ändern und weitergeben, ohne Gewähr. Es gilt die Lizenz MIT-0.</p>
+            @if (lizenz(); as l) { <details><summary>Lizenztext zeigen</summary><pre class="lizenztext">{{ l }}</pre></details> }</div></section>
+        <section class="ds-gruppe"><h2 class="ds-gruppe-titel">Lizenzen der fremden Teile</h2>
           <div class="ds-karte lizenzen" [innerHTML]="lizenzen()"></div></section>
       </div>
     </div>
@@ -46,6 +49,7 @@ type Programm = { version: string; datenverzeichnis: string; sicherungen: string
   styles: `
     .ueber .zusammenfassung { margin: 0; }
     .ueber .pfad { overflow-wrap: anywhere; }
+    .ueber .lizenztext { white-space: pre-wrap; font: var(--ds-unterzeile); }
     .ueber .lizenzen { overflow-x: auto; font: var(--ds-unterzeile); }
     .ueber .lizenzen { p { margin: 0 0 var(--ds-4); } table { border-collapse: collapse; width: 100%; } th, td { text-align: left; vertical-align: top; padding: var(--ds-2) var(--ds-3) var(--ds-2) 0; border-bottom: 1px solid var(--ds-trenner); } }
   `,
@@ -54,6 +58,7 @@ export class UeberSeite {
   private readonly http = inject(HttpClient);
   protected readonly programm = signal<Programm | null>(null);
   protected readonly lizenzen = signal('');
+  protected readonly lizenz = signal('');
   protected readonly fehler = signal<string | null>(null);
 
   constructor() {
@@ -64,6 +69,7 @@ export class UeberSeite {
     try {
       this.programm.set(await firstValueFrom(this.http.get<Programm>('/api/system/programm')));
       this.lizenzen.set(markdownZuHtml(await firstValueFrom(this.http.get('/anleitung/lizenzen.md', { responseType: 'text' }))));
+      this.lizenz.set(await firstValueFrom(this.http.get('/anleitung/LICENSE', { responseType: 'text' })));
     } catch (e) {
       this.fehler.set(fehlertext(e));
     }

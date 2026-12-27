@@ -17,6 +17,14 @@
     <packaging>pom</packaging>
     <name>Apollon Neu</name>
 
+    <licenses>
+        <license>
+            <name>MIT-0</name>
+            <url>https://spdx.org/licenses/MIT-0.html</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
     <properties>
         <java.version>21</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

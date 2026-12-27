@@ -155,6 +155,17 @@ Stand je Aufgabe in `docs/fortschritt.md`.
 - Erledigt (M21): Liga nach `docs/19_Liga.md`. Seit M24 nach der Ausschreibung des RSB, mit Meldezetteln und Startnummern.
 - Erledigt (M18): Hilfe im Programm unter `/hilfe`, „Über Apollon“ mit Lizenzen.
 
+## Lizenz und Mitmachen
+
+Apollon Neu ist offen und steht unter der Lizenz [MIT-0](LICENSE) (MIT No Attribution). Jeder darf das Programm nutzen,
+ändern und weitergeben, auch ohne Nennung der Urheber. Es gibt keine Gewähr.
+
+Wer mitmachen will, schickt seinen Beitrag als Pull Request. Beiträge stehen unter derselben Lizenz wie das Programm.
+
+Bibliotheken, Schriften und andere fremde Teile behalten ihre eigenen Lizenzen. Welche das sind, steht in
+`apollon-web/public/anleitung/lizenzen.md` und im Programm unter „Über Apollon“. Das Installationspaket enthält die
+Lizenztexte, die die Bibliotheken mitbringen, im Ordner `ApollonNeu\lizenzen`.
+
 ## Nächste Schritte
 
 1. Test auf einem echten Tablet und mit einer Person ohne Vorwissen (`docs/17_Checkliste_Probelauf.html`).

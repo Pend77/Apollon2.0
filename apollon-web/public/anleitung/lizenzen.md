@@ -1,10 +1,14 @@
+Apollon Neu selbst steht unter der Lizenz MIT-0 (MIT No Attribution), Copyright 2026 Die Mitwirkenden von Apollon Neu. Jeder darf das Programm nutzen, ändern und weitergeben, ohne Gewähr.
+
+Bibliotheken, Schriften und andere fremde Teile behalten ihre eigenen Lizenzen. Im Installationspaket liegen die Texte, die sie mitbringen, im Programmordner unter lizenzen.
+
 Apollon Neu benutzt freie Bibliotheken. Vielen Dank an alle, die daran arbeiten. Die Tabelle nennt die Lizenz, die jede Bibliothek selbst angibt.
 
 | Bibliothek | Wofür | Lizenz |
 |---|---|---|
 | Angular, RxJS, tslib | Oberfläche | MIT, Apache 2.0, 0BSD |
 | flag-icons | Flaggen der Länder | MIT |
-| OpenJDK | Java, im Installationspaket enthalten | GPL 2 mit Classpath-Ausnahme |
+| Java | im Installationspaket enthalten | Je nach Java, mit dem das Paket gebaut wurde. Der Text liegt im Programmordner unter runtime\legal |
 | angus-activation |  | EDL 1.0 |
 | antlr4-runtime |  | BSD |
 | aspectjweaver |  | EPL 2.0 |
