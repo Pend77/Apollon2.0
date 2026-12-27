@@ -465,4 +465,10 @@ public final class IfaaRegelwerk implements Regelwerksdefinition {
     public boolean weitermeldung() {
         return false;
     }
+
+    /** Verweis für die Ausschreibung (11 L3). */
+    @Override
+    public String regelverweis() {
+        return "die Sportordnung des DFBV und das Book of Rules der IFAA in der jeweils gültigen Fassung";
+    }
 }

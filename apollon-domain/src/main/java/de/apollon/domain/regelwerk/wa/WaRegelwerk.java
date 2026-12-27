@@ -483,4 +483,10 @@ public final class WaRegelwerk implements Regelwerksdefinition {
     public java.time.Duration aushangfrist() {
         return java.time.Duration.ofMinutes(5);
     }
+
+    /** Verweis für die Ausschreibung (11 L3). */
+    @Override
+    public String regelverweis() {
+        return "die Regeln von World Archery (Book 2 bis 4) in der jeweils gültigen Fassung";
+    }
 }

@@ -612,4 +612,10 @@ public final class DbsvRegelwerk implements Regelwerksdefinition {
     public java.time.Duration aushangfrist() {
         return java.time.Duration.ofMinutes(15);
     }
+
+    /** Verweis für die Ausschreibung (11 L3). */
+    @Override
+    public String regelverweis() {
+        return "die Wettkampfordnung des DBSV in der jeweils gültigen Fassung";
+    }
 }

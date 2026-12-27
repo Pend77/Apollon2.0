@@ -212,6 +212,28 @@ public final class DsbRegelwerk implements Regelwerksdefinition {
                 && (Bogenart.RECURVE.name().equals(k.bogenklasse()) || Bogenart.COMPOUND.name().equals(k.bogenklasse()));
     }
 
+    /** SpO 6.4.3.1: Halle 3 Pfeile in 2 Minuten. SpO 6.5.3.1: im Freien 6 Pfeile in 4 Minuten. */
+    @Override
+    public Optional<de.apollon.domain.regelwerk.Schiesszeit> schiesszeit(Runde runde) {
+        return switch (typ(runde)) {
+            case HALLE -> Optional.of(new de.apollon.domain.regelwerk.Schiesszeit(3, java.time.Duration.ofMinutes(2), "SpO 6.4.3.1"));
+            case FREILUFT -> Optional.of(new de.apollon.domain.regelwerk.Schiesszeit(6, java.time.Duration.ofMinutes(4), "SpO 6.5.3.1"));
+            default -> Optional.empty();
+        };
+    }
+
+    /** SpO 0.13: 50 Euro, soweit die Ausschreibung nichts anderes regelt. */
+    @Override
+    public Optional<java.math.BigDecimal> einspruchsgebuehr() {
+        return Optional.of(java.math.BigDecimal.valueOf(50));
+    }
+
+    /** SpO 0.7.6.1 Nr. 9. */
+    @Override
+    public String regelverweis() {
+        return "die Sportordnung des Deutschen Schützenbundes in der jeweils gültigen Fassung";
+    }
+
     /** Einzel nur Halle und im Freien (SpO 6.4.3.2, 6.5.3.2). Mannschaft und Mixed nur im Freien (6.5.3.3). */
     @Override
     public Optional<Finalregel> finale(Runde runde, Wettbewerb wettbewerb) {

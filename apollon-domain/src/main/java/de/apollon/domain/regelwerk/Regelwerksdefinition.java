@@ -230,6 +230,21 @@ public interface Regelwerksdefinition {
         return f.groessen().stream().mapToInt(Integer::intValue).min().orElse(wunsch);
     }
 
+    /** Schießzeit je Passe für die Ausschreibung, leer wenn das Regelwerk sie nicht mit Fundstelle nennt (11 L3). */
+    default Optional<Schiesszeit> schiesszeit(Runde runde) {
+        return Optional.empty();
+    }
+
+    /** Einspruchsgebühr, wenn die Ausschreibung nichts anderes sagt, leer ohne Vorgabe (11 L3). */
+    default Optional<java.math.BigDecimal> einspruchsgebuehr() {
+        return Optional.empty();
+    }
+
+    /** Verweis für die Ausschreibung, z. B. „die Sportordnung des DSB in der jeweils gültigen Fassung“ (SpO 0.7.6.1 Nr. 9). */
+    default String regelverweis() {
+        return "die Regeln des Regelwerks in der jeweils gültigen Fassung";
+    }
+
     /** Format der Matches einer Bogenklasse. */
     Matchformat matchformat(Runde runde, String bogenklasse, Wettbewerb wettbewerb);
 
