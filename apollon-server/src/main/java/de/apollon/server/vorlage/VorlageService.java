@@ -85,7 +85,8 @@ public class VorlageService {
                               List<RekordpruefungService.Angabe> rekordebenen, List<String> hinweise,
                               Turniervorlage vorlage, Long vorjahr,
                               de.apollon.domain.planung.Schiessleitung schiessleitung,
-                              Turniervorlage.Platzplanung plaetze, boolean nurMannschaften, Long logo) {
+                              Turniervorlage.Platzplanung plaetze, boolean nurMannschaften, Long logo,
+                              BigDecimal startgeldMannschaft) {
     }
 
     private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.yyyy");
@@ -164,7 +165,8 @@ public class VorlageService {
                 t.getBankverbindung(), t.getStartkartenText(), t.getMonitorTempo(), t.isMonitorNaechste(), klassen,
                 rekordpruefung.angaben(t.getId()), t.getSchiessleitung(),
                 new Turniervorlage.Platzplanung(t.getScheiben(), t.getSchuetzenJeScheibe(), t.isPlaetzeJeKlasse(),
-                        t.getMindestzahlKlasse()), ausschreibung.angaben(turnierId).ohneMeldeschluss(), t.isNurMannschaften(), t.getLogoId());
+                        t.getMindestzahlKlasse()), ausschreibung.angaben(turnierId).ohneMeldeschluss(), t.isNurMannschaften(), t.getLogoId(),
+                t.getStartgeldMannschaft());
     }
 
     // ------------------------------------------------------------------ Speichern, Datei, Löschen
@@ -304,7 +306,7 @@ public class VorlageService {
                 mitVorlage ? v : null, turnierId,
                 v.schiessleitung() == null ? null : de.apollon.domain.planung.Schiessleitung.fuer(runde, v.schiessleitung()),
                 platzplanung(v.plaetze(), runde, hinweise), v.mannschaften() && v.nurMannschaften(),
-                v.logo() != null && logos.vorhanden(v.logo()) ? v.logo() : null);
+                v.logo() != null && logos.vorhanden(v.logo()) ? v.logo() : null, v.startgeldMannschaft());
     }
 
     /** Scheiben und Plätze der Vorlage, höchstens so viele Scheiben, wie die Runde erlaubt (11 L1). */

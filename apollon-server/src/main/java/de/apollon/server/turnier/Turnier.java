@@ -125,6 +125,8 @@ public class Turnier {
     private String bankverbindung;
     @Column(name = "startkarten_text")
     private String startkartenText;
+    /** Startgeld je Mannschaft (14 M10), null = keins. */
+    private BigDecimal startgeldMannschaft;
 
     /** Wizard 4: abgehakte Drucksachen, kommagetrennt. */
     @Column(nullable = false)
@@ -386,6 +388,7 @@ public class Turnier {
     }
     public String getEinladungText() { return einladungText; }
     public String getBankverbindung() { return bankverbindung; }
+    public BigDecimal getStartgeldMannschaft() { return startgeldMannschaft; }
     public String getStartkartenText() { return startkartenText; }
     public int getVersion() { return version; }
     public int getWizardSchritt() { return wizardSchritt; }
@@ -651,6 +654,12 @@ public class Turnier {
         Klassengruppen.pruefeAlle(regeln(), runde(), gruppen, mannschaftsregel().gleicheKlasse(), meisterschaft)
                 .ifPresent(g -> { throw new IllegalArgumentException(g); });
         for (Klasse k : klassen) k.setMannschaftIn(klasse(gruppen.get(k.kennung())).orElseThrow().getNummer());
+    }
+
+    /** Nur bei Meisterschaften mit Mannschaften, sonst bleibt es leer (14 M10). */
+    public void setStartgeldMannschaft(BigDecimal betrag) {
+        if (betrag != null && betrag.signum() < 0) throw new IllegalArgumentException("Das Startgeld je Mannschaft darf nicht negativ sein.");
+        this.startgeldMannschaft = meisterschaft && mannschaften ? betrag : null;
     }
 
     public void setTexte(String einladung, String bank, String startkarte) {

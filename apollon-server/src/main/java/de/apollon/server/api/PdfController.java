@@ -29,6 +29,12 @@ class PdfController {
     private final de.apollon.server.abschluss.GemeldetenlistePdf gemeldete;
     private final de.apollon.server.rekord.RekordlistePdf rekordliste;
     private final de.apollon.server.druck.AuflagenplanPdf auflagenplan;
+    private final de.apollon.server.druck.SchiesszettelPdf schiesszettel;
+    private final de.apollon.server.druck.ListenPdf listen;
+    private final de.apollon.server.druck.VereinsunterlagenPdf vereine;
+    private final de.apollon.server.druck.QrCodesPdf qrcodes;
+    private final de.apollon.server.abschluss.SiegerehrungPdf siegerehrung;
+    private final de.apollon.server.druck.DruckpaketService paket;
 
     @org.springframework.beans.factory.annotation.Value("${server.port:8080}")
     private int port;
@@ -36,7 +42,17 @@ class PdfController {
     PdfController(ErgebnislistePdf ergebnisliste, AenderungsprotokollPdf aenderungen, FinalzettelPdf finalzettel,
                   de.apollon.server.abschluss.GemeldetenlistePdf gemeldete,
                   de.apollon.server.rekord.RekordlistePdf rekordliste,
-                  de.apollon.server.druck.AuflagenplanPdf auflagenplan) {
+                  de.apollon.server.druck.AuflagenplanPdf auflagenplan,
+                  de.apollon.server.druck.SchiesszettelPdf schiesszettel, de.apollon.server.druck.ListenPdf listen,
+                  de.apollon.server.druck.VereinsunterlagenPdf vereine, de.apollon.server.druck.QrCodesPdf qrcodes,
+                  de.apollon.server.abschluss.SiegerehrungPdf siegerehrung,
+                  de.apollon.server.druck.DruckpaketService paket) {
+        this.schiesszettel = schiesszettel;
+        this.listen = listen;
+        this.vereine = vereine;
+        this.qrcodes = qrcodes;
+        this.siegerehrung = siegerehrung;
+        this.paket = paket;
         this.auflagenplan = auflagenplan;
         this.rekordliste = rekordliste;
         this.gemeldete = gemeldete;
@@ -54,8 +70,9 @@ class PdfController {
      * @param klasse     nur FINALZETTEL: Nummer der Klasse, beim Gesamtfinale die erste Klasse
      * @param wettbewerb nur FINALZETTEL: Einzel, Mannschaft, Mixed oder Gesamt
      * @param runde      nur FINALZETTEL: eine Runde (0 = um Platz 3), sonst alle
-     * @param papier     nur FINALZETTEL: Ergebnisse nur auf Papier, dann zwei Exemplare je Match (07 D2)
-     * @param adresse    nur FINALZETTEL: Adresse des Laptops im WLAN für die QR-Codes (07 D5), sonst die erste
+     * @param papier     FINALZETTEL und SCHIESSZETTEL: Ergebnisse nur auf Papier, dann zwei Exemplare (07 D2, 14 M10)
+     * @param adresse    FINALZETTEL, SCHIESSZETTEL und QRCODES: Adresse des Laptops im WLAN (07 D5), sonst die erste
+     * @param bis        nur SIEGEREHRUNG: bis zu welchem Platz geehrt wird, sonst 3
      */
     @GetMapping("/api/turnier/{turnierId}/pdf/{dokument}")
     ResponseEntity<byte[]> pdf(@PathVariable long turnierId, @PathVariable String dokument,
@@ -66,7 +83,8 @@ class PdfController {
                                @RequestParam(defaultValue = "EINZEL") Wettbewerb wettbewerb,
                                @RequestParam(required = false) Integer runde,
                                @RequestParam(defaultValue = "false") boolean papier,
-                               @RequestParam(required = false) String adresse) {
+                               @RequestParam(required = false) String adresse,
+                               @RequestParam(required = false) Integer bis) {
         return switch (dokument) {
             case "ERGEBNISLISTE" -> antwort(ergebnisliste.erzeuge(turnierId, durchgang), ergebnisliste.dateiname(turnierId, durchgang));
             case "GEMELDETE" -> antwort(gemeldete.erzeuge(turnierId), gemeldete.dateiname(turnierId));
@@ -79,8 +97,35 @@ class PdfController {
                         de.apollon.server.web.Netzadressen.basis(adresse, port)),
                         finalzettel.dateiname(turnierId, klasse, wettbewerb, runde));
             }
+            case "SCHIESSZETTEL" -> antwort(schiesszettel.erzeuge(turnierId, papier, basis(adresse)), schiesszettel.dateiname(turnierId));
+            case "STARTLISTE" -> antwort(listen.startliste(turnierId), listen.dateiname("Startliste", turnierId));
+            case "ALPHABETISCH" -> antwort(listen.alphabetisch(turnierId), listen.dateiname("Teilnehmer alphabetisch", turnierId));
+            case "VEREINSLISTE" -> antwort(listen.vereinsliste(turnierId), listen.dateiname("Vereinsliste", turnierId));
+            case "MANNSCHAFTEN" -> antwort(listen.mannschaftsliste(turnierId), listen.dateiname("Mannschaften", turnierId));
+            case "VERBANDSLISTE" -> antwort(listen.verbandsliste(turnierId, null), listen.dateiname("Verbandsliste", turnierId));
+            case "QRCODES" -> antwort(qrcodes.erzeuge(turnierId, basis(adresse)), listen.dateiname("QR-Codes", turnierId));
+            case "STARTKARTEN" -> antwort(vereine.startkarten(turnierId, null), listen.dateiname("Startkarten", turnierId));
+            case "EINLADUNG" -> antwort(vereine.einladung(turnierId, null), listen.dateiname("Vereinseinladung", turnierId));
+            case "STARTGELD" -> antwort(vereine.startgeld(turnierId, null), listen.dateiname("Startgeld", turnierId));
+            case "ABRECHNUNG" -> antwort(vereine.abrechnung(turnierId, null), listen.dateiname("Abrechnung Landesverband", turnierId));
+            case "SIEGEREHRUNG" -> antwort(siegerehrung.erzeuge(turnierId, bis), siegerehrung.dateiname(turnierId));
             default -> throw new IllegalArgumentException("Diese Drucksache gibt es noch nicht als PDF.");
         };
+    }
+
+    /** Alle Unterlagen in einer ZIP-Datei (14 M10). */
+    @GetMapping("/api/turnier/{turnierId}/druckpaket")
+    ResponseEntity<byte[]> druckpaket(@PathVariable long turnierId, @RequestParam(defaultValue = "false") boolean papier,
+                                      @RequestParam(required = false) String adresse) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(paket.dateiname(turnierId), StandardCharsets.UTF_8).build().toString())
+                .contentType(MediaType.parseMediaType("application/zip"))
+                .body(paket.erzeuge(turnierId, papier, basis(adresse)));
+    }
+
+    private String basis(String adresse) {
+        return de.apollon.server.web.Netzadressen.basis(adresse, port);
     }
 
     private static ResponseEntity<byte[]> antwort(byte[] pdf, String dateiname) {

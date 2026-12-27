@@ -58,8 +58,7 @@ public final class PdfDokument {
 
     /** @param quer Querformat, für breite Tabellen wie das Änderungsprotokoll */
     public static byte[] erzeuge(Kopf kopf, boolean quer, Consumer<PdfDokument> inhalt) {
-        int seiten = setze(kopf, quer, true, inhalt, 0).seiten();
-        return setze(kopf, quer, true, inhalt, seiten).pdf();
+        return zweimal(kopf, new Format(quer, true, 42, 56), inhalt);
     }
 
     /**
@@ -67,23 +66,36 @@ public final class PdfDokument {
      * Titel im PDF und in der Fußzeile.
      */
     public static byte[] erzeugeBlaetter(Kopf kopf, Consumer<PdfDokument> inhalt) {
-        int seiten = setze(kopf, false, false, inhalt, 0).seiten();
-        return setze(kopf, false, false, inhalt, seiten).pdf();
+        return zweimal(kopf, new Format(false, false, 42, 56), inhalt);
+    }
+
+    /** Wie {@link #erzeugeBlaetter}, aber quer und mit schmalem Rand, damit ein Schießzettel auf ein Blatt passt (14 M10). */
+    public static byte[] erzeugeQuerblaetter(Kopf kopf, Consumer<PdfDokument> inhalt) {
+        return zweimal(kopf, new Format(true, false, 23, 38), inhalt);
+    }
+
+    /** @param rand links, rechts und oben in Punkt, unten steht die Fußzeile */
+    private record Format(boolean quer, boolean mitKopf, float rand, float unten) {
+    }
+
+    private static byte[] zweimal(Kopf kopf, Format format, Consumer<PdfDokument> inhalt) {
+        int seiten = setze(kopf, format, inhalt, 0).seiten();
+        return setze(kopf, format, inhalt, seiten).pdf();
     }
 
     private record Lauf(byte[] pdf, int seiten) {
     }
 
-    private static Lauf setze(Kopf kopf, boolean quer, boolean mitKopf, Consumer<PdfDokument> inhalt, int seitenGesamt) {
+    private static Lauf setze(Kopf kopf, Format f, Consumer<PdfDokument> inhalt, int seitenGesamt) {
         ByteArrayOutputStream puffer = new ByteArrayOutputStream();
-        Document d = new Document(quer ? PageSize.A4.rotate() : PageSize.A4, 42, 42, 42, 56);
+        Document d = new Document(f.quer() ? PageSize.A4.rotate() : PageSize.A4, f.rand(), f.rand(), f.rand(), f.unten());
         PdfWriter w = PdfWriter.getInstance(d, puffer);
         w.setPageEvent(new Fusszeile(kopf, seitenGesamt));
         d.addTitle(kopf.titel());
         d.addCreator("Apollon Neu");
         d.open();
         PdfDokument pdf = new PdfDokument(d, w);
-        if (mitKopf) pdf.kopf(kopf);
+        if (f.mitKopf()) pdf.kopf(kopf);
         inhalt.accept(pdf);
         int seiten = w.getPageNumber();
         d.close();
@@ -91,13 +103,17 @@ public final class PdfDokument {
     }
 
     private void kopf(Kopf kopf) {
+        kopf(kopf.titel(), kopf.untertitel(), kopf.standText(), kopf.logo());
+    }
+
+    private void kopf(String titel, String untertitel, String stand, byte[] logobild) {
         Paragraph text = new Paragraph();
-        text.add(new Paragraph(kopf.titel(), PdfSchrift.fett(16)));
-        if (kopf.untertitel() != null && !kopf.untertitel().isBlank()) {
-            text.add(new Paragraph(kopf.untertitel(), PdfSchrift.normal(11)));
+        text.add(new Paragraph(titel, PdfSchrift.fett(16)));
+        if (untertitel != null && !untertitel.isBlank()) {
+            text.add(new Paragraph(untertitel, PdfSchrift.normal(11)));
         }
-        text.add(new Paragraph(kopf.standText(), PdfSchrift.grau(8)));
-        if (kopf.logo() == null) {
+        if (stand != null) text.add(new Paragraph(stand, PdfSchrift.grau(8)));
+        if (logobild == null) {
             text.setSpacingAfter(10);
             hinzu(text);
             return;
@@ -107,7 +123,7 @@ public final class PdfDokument {
         t.setSpacingAfter(10);
         PdfPCell bild;
         try {
-            Image logo = Image.getInstance(kopf.logo());
+            Image logo = Image.getInstance(logobild);
             logo.scaleToFit(56, 56);
             bild = new PdfPCell(logo, false);
         } catch (IOException e) {
@@ -121,6 +137,11 @@ public final class PdfDokument {
         t.addCell(bild);
         t.addCell(rechts);
         hinzu(t);
+    }
+
+    /** Kopf eines einzelnen Blattes mit Titel, Untertitel und Logo, z. B. je Verein (14 M10). */
+    public void blattkopf(String titel, String untertitel, byte[] logo) {
+        kopf(titel, untertitel, null, logo);
     }
 
     /** Zwischenüberschrift, z. B. eine Klasse ohne eigene Tabelle. */
@@ -146,10 +167,29 @@ public final class PdfDokument {
         hinzu(tabelle.element());
     }
 
+    /** Kurze Tabelle, die nicht über zwei Seiten gehen soll. Ist sie länger als eine Seite, wird sie doch geteilt. */
+    public void zusammen(PdfTabelle tabelle) {
+        PdfPTable t = tabelle.element();
+        t.setKeepTogether(true);
+        hinzu(t);
+    }
+
     /** Schema einer Scheibe mit ihren Auflagen als Bild, z. B. für eine Tabellenzelle (07 K3). Kante in Millimetern. */
     public org.openpdf.text.Image auflagenschema(java.util.List<de.apollon.server.planung.ScheibenplanService.Figur> figuren,
                                                  float kanteMm) {
         return PdfAuflagenschema.bild(writer.getDirectContent(), figuren, kanteMm * 72f / 25.4f);
+    }
+
+    /**
+     * QR-Code als Tabellenzelle ohne Rahmen, Kante in Millimetern. Als Zelle, weil OpenPDF ein Bild im Text einer Zelle
+     * auf deren volle Breite zieht und es weglässt, wenn es dann zu hoch ist.
+     */
+    public PdfPCell qrZelle(String text, float kanteMm) {
+        PdfPCell c = new PdfPCell(PdfQr.bild(writer.getDirectContent(), text, kanteMm * 72f / 25.4f), false);
+        c.setBorder(Rectangle.NO_BORDER);
+        c.setPadding(0);
+        c.setHorizontalAlignment(Element.ALIGN_CENTER);
+        return c;
     }
 
     /** QR-Code im Textfluss, Kantenlänge in Millimetern. */
@@ -204,7 +244,7 @@ public final class PdfDokument {
 
         @Override
         public void onEndPage(PdfWriter writer, Document document) {
-            float y = document.bottom() - 24;
+            float y = document.bottom() - Math.min(24, document.bottomMargin() - 18);
             int seite = writer.getPageNumber();
             String rechts = "Seite " + seite + " von " + (seitenGesamt > 0 ? seitenGesamt : seite) + ", " + kopf.standText();
             ColumnText.showTextAligned(writer.getDirectContent(), Element.ALIGN_LEFT,

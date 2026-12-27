@@ -69,7 +69,8 @@ public class TurnierAenderungService {
     }
 
     /** Aus W1 Schritt 7. Die Limitzahlen ändert nur Station 8. */
-    public record Meisterschaftstexte(BigDecimal startgeld, String einladung, String bankverbindung, String startkarte) {
+    public record Meisterschaftstexte(BigDecimal startgeld, String einladung, String bankverbindung, String startkarte,
+                                       BigDecimal startgeldMannschaft) {
     }
 
     /** @param version zuletzt gelesene Version, damit zwei offene Fenster sich nicht überschreiben */
@@ -258,7 +259,8 @@ public class TurnierAenderungService {
         boolean s = merke(log, "Text auf der Startkarte", t.getStartkartenText(), text(m.startkarte()));
         if (e || b || s) t.setTexte(text(m.einladung()), text(m.bankverbindung()), text(m.startkarte()));
         if (s) betroffen.add(DruckService.Dokument.STARTKARTEN);
-        if (b) betroffen.add(DruckService.Dokument.STARTGELD);
+        if (b) betroffen.addAll(List.of(DruckService.Dokument.STARTGELD, DruckService.Dokument.ABRECHNUNG));
+        if (e || b) betroffen.add(DruckService.Dokument.EINLADUNG);
     }
 
     /** Regelwerk, Runde, Durchgänge je Startgruppe, Meisterschaft und Ebene. */
@@ -396,8 +398,13 @@ public class TurnierAenderungService {
             BigDecimal neu = w.meisterschaftsdaten().startgeld();
             if (merke(log, "Startgeld", euro(startgeldAlt), euro(neu))) {
                 t.getKlassen().forEach(k -> k.setStartgeld(neu));
-                betroffen.add(DruckService.Dokument.STARTGELD);
-                betroffen.add(DruckService.Dokument.STARTKARTEN);
+                betroffen.addAll(List.of(DruckService.Dokument.STARTGELD, DruckService.Dokument.STARTKARTEN,
+                        DruckService.Dokument.EINLADUNG, DruckService.Dokument.ABRECHNUNG));
+            }
+            BigDecimal jeTeam = t.isMannschaften() ? w.meisterschaftsdaten().startgeldMannschaft() : null;
+            if (merke(log, "Startgeld je Mannschaft", euro(t.getStartgeldMannschaft()), euro(jeTeam))) {
+                t.setStartgeldMannschaft(jeTeam);
+                betroffen.addAll(List.of(DruckService.Dokument.STARTGELD, DruckService.Dokument.EINLADUNG, DruckService.Dokument.ABRECHNUNG));
             }
         }
     }

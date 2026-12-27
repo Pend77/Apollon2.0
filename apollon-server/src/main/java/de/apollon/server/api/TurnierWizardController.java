@@ -108,7 +108,8 @@ class TurnierWizardController {
     }
 
     record MeisterschaftsVorschlag(boolean vorhanden, String ausTurnier, BigDecimal startgeld, Integer qualiRinge,
-                                   Integer qualiAnzahl, String einladung, String bankverbindung, String startkarte) {
+                                   Integer qualiAnzahl, String einladung, String bankverbindung, String startkarte,
+                                   BigDecimal startgeldMannschaft) {
     }
 
     /** Eine gewählte Klasse über die Schlüssel des Katalogs. Ältere Aufrufer schicken bogenart und altersklasse. */
@@ -128,7 +129,8 @@ class TurnierWizardController {
     }
 
     record Meisterschaftsdaten(BigDecimal startgeld, Integer qualiRinge, Integer qualiAnzahl,
-                               String einladung, String bankverbindung, String startkarte) {
+                               String einladung, String bankverbindung, String startkarte,
+                               BigDecimal startgeldMannschaft) {
     }
 
     record AnlageAnfrage(@NotBlank(message = "Wie soll das Turnier heißen?") String name,
@@ -334,8 +336,8 @@ class TurnierWizardController {
             Klasse k = t.getKlassen().isEmpty() ? null : t.getKlassen().get(0);
             return new MeisterschaftsVorschlag(true, t.getName(), k == null ? null : k.getStartgeld(),
                     k == null ? null : k.getQualiRinge(), k == null ? null : k.getQualiAnzahl(),
-                    t.getEinladungText(), t.getBankverbindung(), t.getStartkartenText());
-        }).orElse(new MeisterschaftsVorschlag(false, null, null, null, null, null, null, null));
+                    t.getEinladungText(), t.getBankverbindung(), t.getStartkartenText(), t.getStartgeldMannschaft());
+        }).orElse(new MeisterschaftsVorschlag(false, null, null, null, null, null, null, null, null));
     }
 
     /** Schritt 8: "Turnier anlegen". Was nicht angegeben ist, wird mit dem Vorschlag gefüllt. */
@@ -402,6 +404,7 @@ class TurnierWizardController {
         if (m != null) {
             t.setMeisterschaftsdaten(m.startgeld(), m.qualiRinge(), m.qualiAnzahl(),
                     leerZuNull(m.einladung()), leerZuNull(m.bankverbindung()), leerZuNull(m.startkarte()));
+            t.setStartgeldMannschaft(m.startgeldMannschaft());
         }
         // 07 G1: was W1 nicht fragt, kommt aus der Vorlage. Das Vorjahr merkt sich das Turnier für W2.
         vorlagen.anwenden(t, a.vorlage(), a.vorjahr());

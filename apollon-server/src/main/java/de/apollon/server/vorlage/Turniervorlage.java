@@ -22,6 +22,7 @@ import java.util.List;
  * @param ausschreibung Anschrift, Gebühren und Texte der Ausschreibung ohne Meldeschluss (11 L3), fehlt in alten Vorlagen
  * @param nurMannschaften reines Mannschaftsturnier (07 H2), fehlt in alten Vorlagen
  * @param logo   Logo aus dem eigenen Stamm (14 M13), nie in der Datei für andere Vereine, dort wäre es ein fremdes
+ * @param startgeldMannschaft Startgeld je Mannschaft (14 M10), fehlt in alten Vorlagen
  * @param datum  Tag des Turniers, aus dem die Vorlage stammt, nur für den Namensvorschlag
  */
 public record Turniervorlage(String art, int format, String name, String turniername, LocalDate datum, Regelwerk regelwerk,
@@ -35,7 +36,7 @@ public record Turniervorlage(String art, int format, String name, String turnier
                              List<RekordpruefungService.Angabe> rekordebenen,
                              de.apollon.domain.planung.Schiessleitung schiessleitung, Platzplanung plaetze,
                              de.apollon.server.ausschreibung.AusschreibungAngaben ausschreibung, boolean nurMannschaften,
-                             Long logo) {
+                             Long logo, java.math.BigDecimal startgeldMannschaft) {
 
     public static final String ART = "apollon-turniervorlage";
     public static final int FORMAT = 1;
@@ -46,7 +47,7 @@ public record Turniervorlage(String art, int format, String name, String turnier
                 startgruppen, meisterschaft, finale, rekorde, mannschaften, ebene, international, aushangfrist,
                 mannschaftsregel, vereinsmannschaften, eroeffnungMindestens, eroeffnungMindestensJugend, limitScheiben,
                 limitJeScheibe, einladung, bankverbindung, startkarte, monitorTempo, monitorNaechste, klassen, rekordebenen,
-                schiessleitung, plaetze, ausschreibung, nurMannschaften, logo);
+                schiessleitung, plaetze, ausschreibung, nurMannschaften, logo, startgeldMannschaft);
     }
 
     /** Für die Datei an andere Vereine: Die Nummer des Logos gilt nur in der eigenen Datenbank. */
@@ -55,7 +56,7 @@ public record Turniervorlage(String art, int format, String name, String turnier
                 startgruppen, meisterschaft, finale, rekorde, mannschaften, ebene, international, aushangfrist,
                 mannschaftsregel, vereinsmannschaften, eroeffnungMindestens, eroeffnungMindestensJugend, limitScheiben,
                 limitJeScheibe, einladung, bankverbindung, startkarte, monitorTempo, monitorNaechste, klassen, rekordebenen,
-                schiessleitung, plaetze, ausschreibung, nurMannschaften, null);
+                schiessleitung, plaetze, ausschreibung, nurMannschaften, null, startgeldMannschaft);
     }
 
     /**
