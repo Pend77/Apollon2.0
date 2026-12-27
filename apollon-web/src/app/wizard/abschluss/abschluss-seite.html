@@ -106,6 +106,7 @@
         <a class="knopf zweitrangig" target="_blank" rel="noopener" [href]="druckLink('ERGEBNISLISTE')">Ergebnisliste (Druck oder PDF)</a>
         <button type="button" class="knopf zweitrangig" (click)="htmlSpeichern()">HTML-Datei speichern</button>
         <a class="knopf zweitrangig" [href]="'/api/turnier/' + turnier() + '/ergebnisse.csv'" download>{{ e.nurMannschaften ? 'Excel-Datei der Mannschaften (CSV)' : 'Excel-Datei (CSV, alte Spalten)' }}</a>
+        <a class="knopf zweitrangig" [routerLink]="['/turnier', turnier(), 'export']">Export mit eigenen Spalten</a>
       </div>
       @if (e.nurMannschaften) {
         <p class="leise">Die CSV-Datei enthält jede Mannschaft mit Platz, Schützen und Ringen.</p>

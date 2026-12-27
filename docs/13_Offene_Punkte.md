@@ -20,8 +20,8 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 |---|---|---|
 | B1 | Teilnehmer aus Excel ohne KI | erledigt mit M5. Offen bleibt die alte Namentabelle `Namen_v10_1.xlsx`, dafür fehlt ein Muster |
 | B2 | Import der alten .mdb | fehlt, braucht Freigabe für Jackcess |
-| B3 | Export mit eigenen Spalten | Fachkern vorhanden, Oberfläche und Vorlagen fehlen. Fest eingebaut ist nur der alte Einzelexport als CSV |
-| B4 | Export als Excel, Mannschaften exportieren | fehlt |
+| B3 | Export mit eigenen Spalten | erledigt mit M12 |
+| B4 | Export als Excel, Mannschaften exportieren | erledigt mit M12 |
 | B5 | Urkunden nach alten Vorlagen | einfache Urkunde über den Browserdruck vorhanden, Vorlagen und PDF fehlen |
 | B6 | Übrige Drucksachen als Server-PDF | Startliste, Schießzettel, Startkarten, Startgeld nur über den Browserdruck |
 | B7 | Meisterschaftspaket | Verbandsliste, Vereinseinladung, Abrechnung mit dem Landesverband und ZIP fehlen |

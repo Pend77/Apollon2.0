@@ -1,7 +1,5 @@
 package de.apollon.server.abschluss;
 
-import de.apollon.domain.export.CsvExport;
-import de.apollon.domain.export.ExportVorlage;
 import de.apollon.domain.finale.Endplatzierung;
 import de.apollon.domain.finale.Wettbewerb;
 import de.apollon.server.ergebnis.Teamauswertung;
@@ -25,7 +23,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -424,66 +421,6 @@ public class ErgebnisService {
         if (o == null) return "";
         String s = String.valueOf(o);
         return s.contains(";") || s.contains("\"") || s.contains("\n") ? "\"" + s.replace("\"", "\"\"") + "\"" : s;
-    }
-
-    /** CSV mit den Spalten des alten Apollon-Excel-Exports (Handbuch 13.2.4), Windows-Zeichensatz für deutsches Excel. */
-    @Transactional(readOnly = true)
-    public byte[] csv(long turnierId) {
-        Turnier t = turnier(turnierId);
-        Ergebnisse e = ergebnisse(turnierId, null);
-        if (t.isNurMannschaften()) return mannschaftenCsv(e);
-        Map<Long, Auswertung.Stand> staende = auswertung.staende(turnierId);
-        List<Map<String, Object>> zeilen = new ArrayList<>();
-        for (KlassenListe k : e.klassen()) {
-            Klasse klasse = t.klasse(k.nummer());
-            for (Zeile z : k.zeilen()) {
-                Teilnehmer x = staende.get(z.teilnehmerId()).teilnehmer();
-                var s = x.getSchuetze();
-                Map<String, Object> m = new HashMap<>();
-                m.put("startplatz", x.startplatz() == null ? null : x.startplatz().toString());
-                m.put("startnummer", x.getStartnummer());
-                m.put("name", x.nachname() + ", " + x.vorname());
-                m.put("vorname", x.vorname());
-                m.put("nachname", x.nachname());
-                m.put("verein", x.vereinsname());
-                m.put("vereinsnummer", x.verein() == null ? null : x.verein().getVereinsnummer());
-                m.put("land", x.verein() == null ? null : x.verein().getLandesverband());
-                m.put("klasse_nr", klasse.getNummer());
-                m.put("klasse_name", klasse.getName());
-                m.put("spo_ziffer", klasse.getSpoZiffer());
-                m.put("passnummer", s.getPassnummer());
-                m.put("geburtsdatum", s.getGeburtsdatum());
-                for (int d = 1; d <= z.distanzen().size(); d++) m.put("ringe_" + d, z.distanzen().get(d - 1));
-                m.put("ringe_gesamt", z.ringe());
-                m.put("zaehler1_gesamt", z.zaehler1());
-                m.put("zaehler2_gesamt", z.zaehler2());
-                m.put("rang", z.platz());
-                zeilen.add(m);
-            }
-        }
-        ExportVorlage v = ExportVorlage.apollonEinzel();
-        return CsvExport.schreibe(v, zeilen).getBytes(Charset.forName(v.zeichensatz()));
-    }
-
-    /** Reines Mannschaftsturnier (07 H2): eine Zeile je Mannschaft, die Schützen nur mit Namen. */
-    private static byte[] mannschaftenCsv(Ergebnisse e) {
-        List<Map<String, Object>> zeilen = new ArrayList<>();
-        for (MannschaftListe l : e.mannschaften()) {
-            for (MannschaftZeile z : l.zeilen()) {
-                Map<String, Object> m = new HashMap<>();
-                m.put("rang", z.platz());
-                m.put("mannschaft", z.name());
-                m.put("verein", z.verein());
-                m.put("klasse_name", l.titel());
-                m.put("mitglieder", z.mitglieder().stream().map(Mitglied::name).collect(Collectors.joining(", ")));
-                m.put("ringe_gesamt", z.ringe());
-                m.put("zaehler1_gesamt", z.zaehler1());
-                m.put("zaehler2_gesamt", z.zaehler2());
-                zeilen.add(m);
-            }
-        }
-        ExportVorlage v = ExportVorlage.mannschaften();
-        return CsvExport.schreibe(v, zeilen).getBytes(Charset.forName(v.zeichensatz()));
     }
 
     /** Vollsicherung der ganzen Datenbank als ZIP (Funktionslandkarte 17). */

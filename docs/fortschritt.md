@@ -976,3 +976,14 @@ Nr. 66 beantwortet: alle 5 Minuten, wenn sich etwas geändert hat, sonst wie der
 - **Rekorde:** Anlegen, Ändern, Löschen und Einlesen stehen im Protokoll des Stamms (`stamm_aenderung`, Art `REKORD`). Die Seite `/rekorde` zeigt sie unter „Was wurde an den Rekorden geändert?“. Rekorde aus einem Turnier stehen weiter im Protokoll des Turniers.
 - **Datenschutz:** Beim ganzen Löschen eines Schützen verschwindet der Name auch aus diesem Protokoll. Er bleibt nur, wenn das Büro sagt, dass die Rekorde mit dem Namen jemand anderem gehören, oder wenn noch jemand so heißt.
 - Tests: je einer in `LimitrechnerTest`, `LimitzahlTest`, `RekordTest`, der Löschtest in `StammpflegeTest` ist erweitert.
+
+## M12: Export mit eigenen Spalten (27.12.2026)
+
+- Station 8, „Export mit eigenen Spalten“ (`/turnier/:id/export`). Mitgeliefert sind „Apollon Ergebnisse Einzel“ und „Apollon Ergebnisse Mannschaft“, jede als CSV oder Excel. Eigene Vorlagen (`export_vorlage`, V49) gelten für alle Turniere.
+- Assistent mit fünf Fragen: Zeile je Schütze oder Mannschaft, Art der Datei, Spalten, Vorschau mit fünf echten Zeilen, Name. Eine Beispieldatei des anderen Programms gibt die Spalten vor, Apollon schlägt je Überschrift das Feld vor.
+- „Apollon Einzel“ ist bitgleich geblieben. Der Test dazu entstand vor der Änderung, gegen den alten Code (`ExportControllerTest.apollonEinzelBleibtBitgleich`).
+- Mannschaftsexport mit den 30 Spalten der alten Datei. Die Namen stimmen mit der Tabelle `Exp_excel_mann` der alten Datenbank überein, auch `E_Teiln_4`. `M_k_Zif` ist die Ziffer der Klasse, eine eigene Ziffer für Mannschaften kennt Apollon Neu nicht.
+- Formelschutz: In CSV-Dateien eigener Vorlagen bekommt ein Text mit `=`, `+`, `-` oder `@` am Anfang ein Hochkomma. In Excel ist er immer eine Textzelle. **Ausnahme:** Die mitgelieferten Vorlagen als CSV haben keinen Schutz, weil sie bitgleich bleiben müssen.
+- Punkt 5: Geschlecht und Abmeldung Mannschaft blieben leer und sind jetzt gefüllt. Abgemeldete fehlen in jeder Ergebnisliste, sie kommen nur in die Datei, wenn sie die Spalte „Abmeldung Einzel“ hat. Ein Test prüft, dass jedes Feld des Katalogs gefüllt wird. Neu sind Startgruppe, Nation, Bogen und Zähler 3.
+- Buchstaben, die der Windows-Zeichensatz nicht kennt (z. B. Ş), werden dort zum Fragezeichen. Das war schon immer so, die Vorschau sagt es jetzt.
+- Tests: `ExportTest` (7), `ExportControllerTest` (8), `export-logik.spec`. Im Browser durchgeklickt.

@@ -27,9 +27,12 @@ class AbschlussController {
     private final ErgebnisService ergebnisse;
     private final de.apollon.server.abschluss.TurnierLoeschService loeschen;
     private final de.apollon.server.druck.AuflagenplanService auflagenplan;
+    private final de.apollon.server.export.ExportService export;
 
     AbschlussController(DruckService druck, ErgebnisService ergebnisse, de.apollon.server.abschluss.TurnierLoeschService loeschen,
-                        de.apollon.server.druck.AuflagenplanService auflagenplan) {
+                        de.apollon.server.druck.AuflagenplanService auflagenplan,
+                        de.apollon.server.export.ExportService export) {
+        this.export = export;
         this.auflagenplan = auflagenplan;
         this.druck = druck;
         this.ergebnisse = ergebnisse;
@@ -83,7 +86,7 @@ class AbschlussController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
                         .filename("ergebnisse-einzel-" + turnierId + ".csv").build().toString())
                 .contentType(new MediaType("text", "csv", java.nio.charset.Charset.forName("windows-1252")))
-                .body(ergebnisse.csv(turnierId));
+                .body(export.apollonCsv(turnierId));
     }
 
     /** Meldedatei für die nächste Meisterschaft mit Vorleistung und Weitermeldung (07 E3). */
