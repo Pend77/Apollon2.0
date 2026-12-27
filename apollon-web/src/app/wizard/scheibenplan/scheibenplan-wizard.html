@@ -80,6 +80,14 @@
 
       @case (2) {
         <div class="kacheln schmal" role="radiogroup" aria-label="Verteilung">
+          @if (p.zweiteRunde) {
+            <button type="button" class="kachel" role="radio" [attr.aria-checked]="art() === 'ERSTE_RUNDE'"
+                    [class.gewaehlt]="art() === 'ERSTE_RUNDE'" (click)="art.set('ERSTE_RUNDE')">
+              <span class="kachel-titel">Nach dem Ergebnis der ersten Runde</span>
+              <span class="kachel-text">Die Besten einer Klasse schießen zusammen. Die Startnummern bleiben.</span>
+              <span class="kachel-klein">Üblich am zweiten Tag</span>
+            </button>
+          }
           <button type="button" class="kachel" role="radio" [attr.aria-checked]="art() === 'AUSLOSEN'"
                   [class.gewaehlt]="art() === 'AUSLOSEN'" (click)="art.set('AUSLOSEN')">
             <span class="kachel-titel">Auslosen</span>

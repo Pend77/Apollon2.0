@@ -145,6 +145,18 @@ public class Klasse {
         this.finalEinzel = finalEinzel;
     }
 
+    /** Festlegungen des Büros aus der ersten Runde (14 M20), ohne Startgeld. */
+    void uebernehmen(Klasse k) {
+        this.nameMannschaft = k.nameMannschaft;
+        this.finalMannschaft = k.finalMannschaft;
+        this.qualiRinge = k.qualiRinge;
+        this.titelLimit = k.titelLimit;
+        this.qualiAnzahl = k.qualiAnzahl;
+        this.pflockFestgelegt = k.pflockFestgelegt;
+        this.weitermeldungAls = k.weitermeldungAls;
+        this.mannschaftIn = k.mannschaftIn;
+    }
+
     void setMeisterschaftsdaten(BigDecimal startgeld, Integer qualiRinge, Integer qualiAnzahl) {
         this.startgeld = startgeld;
         this.qualiRinge = qualiRinge;

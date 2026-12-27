@@ -5,7 +5,7 @@ import { PflockFarbe } from '../shared/pflock';
 import { Turniertyp } from './turnier-api';
 
 /** NUR_NEUE: Nachmeldungen auf freie Plätze, die bestehende Einteilung bleibt. */
-export type Verteilung = 'AUSLOSEN' | 'MELDEREIHENFOLGE' | 'NUR_NEUE';
+export type Verteilung = 'AUSLOSEN' | 'MELDEREIHENFOLGE' | 'NUR_NEUE' | 'ERSTE_RUNDE';
 
 export interface Platz {
   position: string;
@@ -81,6 +81,8 @@ export interface Scheibenplan {
   durchgaenge: DurchgangPlan[];
   /** "m" oder "yd". */
   entfernungEinheit?: string;
+  /** Zweite Runde (14 M20): die Gruppen lassen sich nach der ersten bilden. */
+  zweiteRunde?: boolean;
   /** LINKS (bei Scheibe 1) oder RECHTS (bei der letzten Scheibe), null = nicht sortiert (09 K6). */
   schiessleitung?: 'LINKS' | 'RECHTS' | null;
   /** Klassen, für die das Regelwerk keinen Pflock nennt (04 Nr. 68). */

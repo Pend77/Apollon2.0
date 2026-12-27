@@ -52,6 +52,9 @@ public class TurnierLoeschService {
         if (!t.isAbgeschlossen()) {
             throw new IllegalArgumentException("Nur abgeschlossene Turniere lassen sich löschen. Vorher in der Station Abschluss abschließen.");
         }
+        turniere.findByErsteRundeId(turnierId).ifPresent(z -> {
+            throw new IllegalArgumentException("Dieses Turnier zählt zu „" + z.getName() + "“. Bitte zuerst die zweite Runde löschen.");
+        });
         Path gesichert = protokollSichern(turnierId);
         em.flush();
         em.clear();

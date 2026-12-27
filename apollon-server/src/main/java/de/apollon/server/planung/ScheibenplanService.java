@@ -32,7 +32,8 @@ import java.util.TreeMap;
 public class ScheibenplanService {
 
     /** NUR_NEUE: Nachmeldungen auf freie Plätze, die bestehende Einteilung bleibt. */
-    public enum Verteilung { AUSLOSEN, MELDEREIHENFOLGE, NUR_NEUE }
+    /** ERSTE_RUNDE bildet die Gruppen der zweiten Runde nach dem Ergebnis der ersten (Handbuch Kapitel 20, 14 M20). */
+    public enum Verteilung { AUSLOSEN, MELDEREIHENFOLGE, NUR_NEUE, ERSTE_RUNDE }
 
     /** @param mannschaft nur im reinen Mannschaftsturnier (07 H2), sonst null */
     public record Platz(char position, long teilnehmerId, String name, String verein, String klasse, String auflage,
@@ -80,17 +81,20 @@ public class ScheibenplanService {
     /** @param schiessleitung LINKS, RECHTS oder null, wenn nicht sortiert wird (09 K6) */
     public record Plan(Turniertyp typ, String scheibenwort, int proScheibeVorschlag, int maxProScheibe, int maxScheiben,
                        List<DurchgangPlan> durchgaenge, String entfernungEinheit, String schiessleitung,
-                       List<KlassePflock> pflockOffen, List<Pflock> pflockWahl) {
+                       List<KlassePflock> pflockOffen, List<Pflock> pflockWahl, boolean zweiteRunde) {
     }
 
     private final TurnierRepository turniere;
     private final TeilnehmerRepository teilnehmer;
     private final de.apollon.server.protokoll.AenderungService protokoll;
     private final de.apollon.server.teilnehmer.MannschaftRepository mannschaften;
+    private final de.apollon.server.ergebnis.Auswertung auswertung;
 
     public ScheibenplanService(TurnierRepository turniere, TeilnehmerRepository teilnehmer,
                                de.apollon.server.protokoll.AenderungService protokoll,
-                               de.apollon.server.teilnehmer.MannschaftRepository mannschaften) {
+                               de.apollon.server.teilnehmer.MannschaftRepository mannschaften,
+                               de.apollon.server.ergebnis.Auswertung auswertung) {
+        this.auswertung = auswertung;
         this.mannschaften = mannschaften;
         this.turniere = turniere;
         this.teilnehmer = teilnehmer;
@@ -158,7 +162,7 @@ public class ScheibenplanService {
                 t.schiessleitung().sortiert() ? t.schiessleitung().name() : null,
                 t.getKlassen().stream().filter(Klasse::pflockWaehlbar).filter(k -> alle.stream().anyMatch(x -> x.getKlasse() == k))
                         .map(k -> new KlassePflock(k.getNummer(), k.getName(), k.getPflockFestgelegt())).toList(),
-                t.regeln().pflockWahl(t.runde()));
+                t.regeln().pflockWahl(t.runde()), t.getErsteRunde() != null);
     }
 
     private static int hoechsteScheibe(List<Teilnehmer> imDurchgang) {
@@ -302,6 +306,17 @@ public class ScheibenplanService {
                 neue.forEach(x -> x.setStartplatz(plaetze.get(String.valueOf(x.getId()))));
                 continue;
             }
+            if (verteilung == Verteilung.ERSTE_RUNDE) {
+                if (t.getErsteRunde() == null) throw new IllegalArgumentException("Dieses Turnier ist keine zweite Runde.");
+                var staende = auswertung.staende(turnierId);
+                Map<String, Startplatz> neu = de.apollon.domain.planung.Umgruppierung.nachErgebnis(imDurchgang.stream().map(x -> {
+                    var erste = staende.get(x.getId()).erste();
+                    return new de.apollon.domain.planung.Umgruppierung.Eintrag(String.valueOf(x.getId()), Auflagen.einheit(x), x.getKlasse().getName(),
+                            erste == null ? null : erste.summe());
+                }).toList(), proScheibe, 1);
+                imDurchgang.forEach(x -> x.setStartplatz(neu.get(String.valueOf(x.getId()))));
+                continue;
+            }
             List<Scheibenplan.Schuetze> liste = imDurchgang.stream().map(x -> new Scheibenplan.Schuetze(
                     String.valueOf(x.getId()), x.vereinsname(), Auflagen.einheit(x), belag(x), schluessel(x, teams))).toList();
             Scheibenplan.Plan p = Scheibenplan.erstelle(liste, proScheibe, 1,
@@ -403,6 +418,12 @@ public class ScheibenplanService {
                 .sorted(Comparator.comparingInt(Teilnehmer::getDurchgang).thenComparing(Teilnehmer::getScheibe)
                         .thenComparing(Teilnehmer::getPosition))
                 .toList();
+        if (turnier(turnierId).getErsteRunde() != null) {
+            // In der zweiten Runde behält jeder seine Startnummer, nur neue bekommen eine dazu (14 M20)
+            int hoechste = mitPlatz.stream().filter(x -> x.getStartnummer() != null).mapToInt(Teilnehmer::getStartnummer).max().orElse(0);
+            for (Teilnehmer x : mitPlatz) if (x.getStartnummer() == null) x.setStartnummer(++hoechste);
+            return;
+        }
         int n = 1;
         for (Teilnehmer x : mitPlatz) x.setStartnummer(n++);
     }

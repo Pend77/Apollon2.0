@@ -134,6 +134,7 @@ public class ErgebnisService {
      *                               „Vorläufige Ergebnisliste“ (07 D1 Punkt 6)
      * @param offeneFinals           Namen der Finals, die noch fehlen, für die Rückfrage beim Abschluss. Leer für Listen
      *                               einer Startgruppe
+     * @param ersteRunde             Name der ersten Runde, wenn beide Runden zusammengezählt sind (14 M20), sonst null
      */
     public record Ergebnisse(String turnier, String gesamttitel, String typBezeichnung, java.time.LocalDate datum, String ort,
                              String zaehler1, String zaehler2, int durchgaenge, boolean meisterschaft, boolean abgeschlossen,
@@ -141,7 +142,7 @@ public class ErgebnisService {
                              java.time.LocalDateTime geaendertNachAbschluss, String zaehler3,
                              Integer einspruchMinuten, java.time.LocalDateTime einspruchBis, List<GesamtPlatz> gesamtfinale,
                              boolean amtlich, String rekordlegende, boolean nurMannschaften, List<Titellimit> titellimits,
-                             List<String> offeneFinals) {
+                             List<String> offeneFinals, String ersteRunde) {
     }
 
     private final TurnierRepository turniere;
@@ -173,7 +174,13 @@ public class ErgebnisService {
     /** @param durchgang null = gesamt, sonst nur die Schützen dieses Durchgangs */
     @Transactional(readOnly = true)
     public Ergebnisse ergebnisse(long turnierId, Integer durchgang) {
-        return ergebnisse(turnierId, durchgang, null);
+        return ergebnisse(turnierId, durchgang, null, false);
+    }
+
+    /** @param nurRunde in der zweiten Runde ohne die erste, z. B. zum Aushang am Abend (04 Nr. 49) */
+    @Transactional(readOnly = true)
+    public Ergebnisse ergebnisse(long turnierId, Integer durchgang, boolean nurRunde) {
+        return ergebnisse(turnierId, durchgang, null, nurRunde);
     }
 
     /**
@@ -183,19 +190,21 @@ public class ErgebnisService {
     @Transactional(readOnly = true)
     public List<Rekordfund> rekordfunde(long turnierId) {
         List<Rekordfund> funde = new ArrayList<>();
-        ergebnisse(turnierId, null, funde);
+        ergebnisse(turnierId, null, funde, false);
         return funde;
     }
 
-    private Ergebnisse ergebnisse(long turnierId, Integer durchgang, List<Rekordfund> funde) {
+    private Ergebnisse ergebnisse(long turnierId, Integer durchgang, List<Rekordfund> funde, boolean nurRunde) {
         Turnier t = turnier(turnierId);
         Map<Long, Auswertung.Stand> staende = new HashMap<>(auswertung.staende(turnierId));
         if (durchgang != null) staende.values().removeIf(s -> s.teilnehmer().getDurchgang() != durchgang);
+        if (nurRunde) staende.replaceAll((id, s) -> s.nurEigene());
+        boolean gesamt = durchgang == null && !(nurRunde && t.getErsteRunde() != null);
 
         List<KlassenListe> klassen = new ArrayList<>();
         List<Quali> quali = new ArrayList<>();
         List<Titellimit> titellimits = new ArrayList<>();
-        List<FinaleService.OffenesFinale> offeneFinals = durchgang == null ? finale.offeneFinals(turnierId) : List.of();
+        List<FinaleService.OffenesFinale> offeneFinals = durchgang == null && !nurRunde ? finale.offeneFinals(turnierId) : List.of();
         // 07 F2: neue Rekorde markieren, nur vollständige Ergebnisse
         var rekorde = rekordpruefung.pruefer(t);
         // 04 Nr. 82: nur das beste Ergebnis des ganzen Turniers trägt das Kürzel, auch in der Liste einer Startgruppe.
@@ -209,7 +218,7 @@ public class ErgebnisService {
             if (rangliste.isEmpty()) continue;
             Map<String, Auswertung.Stand> nachId = rangliste.stream()
                     .collect(Collectors.toMap(r -> r.platzierung().eintrag().id(), Auswertung.Rang::stand));
-            boolean mitFinale = t.isFinale() && k.getFinalEinzel() > 0 && durchgang == null;
+            boolean mitFinale = t.isFinale() && k.getFinalEinzel() > 0 && gesamt;
             Map<String, Integer> finalPlaetze = new HashMap<>();
             if (mitFinale) finale.finalPlaetze(k).forEach((id, p) -> finalPlaetze.put(String.valueOf(id), p));
             List<Platzierung> platzierungen = rangliste.stream().map(Auswertung.Rang::platzierung).toList();
@@ -219,13 +228,13 @@ public class ErgebnisService {
                 Ergebnis summe = s.summe();
                 return new Zeile(z.platz(), x.getId(), x.vorname(), x.nachname(),
                         x.vereinsname(), x.getDurchgang(),
-                        s.distanzen().values().stream().map(Ergebnis::ringe).toList(), summe.ringe(), summe.zaehler1(),
+                        s.alleDurchgaenge().stream().map(Ergebnis::ringe).toList(), summe.ringe(), summe.zaehler1(),
                         summe.zaehler2(), z.quali().kennzeichen(), z.ausFinale(), s.vollstaendig(), summe.zaehler3(), x.isGaststarter(),
                         t.nation(x), de.apollon.domain.model.Nationen.flagge(t.nation(x)),
                         rekordtext(gefunden(funde, rekorde == null ? null : rekorde.einzel(s),
-                                x.vorname() + " " + x.nachname(), x.vereinsname(), summe.ringe()), summe.ringe(), beste));
+                                x.vorname() + " " + x.nachname(), x.vereinsname(), s.nurEigene().summe().ringe()), s.nurEigene().summe().ringe(), beste));
             }).toList();
-            Titellimit titel = durchgang == null ? titellimit(t, k, zeilen) : null;
+            Titellimit titel = gesamt ? titellimit(t, k, zeilen) : null;
             if (titel != null) titellimits.add(titel);
             klassen.add(new KlassenListe(k.getNummer(), k.getName(), k.getSpoZiffer(), !finalPlaetze.isEmpty(), zeilen,
                     titel == null || !Boolean.FALSE.equals(titel.titel()) ? null
@@ -239,14 +248,15 @@ public class ErgebnisService {
                 .allMatch(s -> s.beanstandet() || (s.vollstaendig() && !s.vorlaeufig()));
         // Finalmatches ohne unterschriebenen Zettel machen die Liste ebenfalls vorläufig (07 D3)
         amtlich = amtlich && finale.finalsAmtlich(t.getId());
-        List<MannschaftListe> teams = t.isMannschaften() ? mannschaftslisten(t, staende, durchgang == null, rekorde, beste, funde, offeneFinals) : List.of();
+        List<MannschaftListe> teams = t.isMannschaften() ? mannschaftslisten(t, staende, gesamt, t.getErsteRunde() == null ? rekorde : null, beste, funde, offeneFinals) : List.of();
         return new Ergebnisse(t.getName(), t.getGesamttitel(), t.runde().name(), t.getDatum(), t.getOrt(),
                 t.gleichstand().bezeichnung(1), t.gleichstand().bezeichnung(2), t.getDurchgaenge(), t.isMeisterschaft(),
                 t.isAbgeschlossen(), klassen, teams, quali,
                 t.getGeaendertNachAbschluss(), t.gleichstand().bezeichnung(3),
                 frist == null ? null : (int) frist.toMinutes(), einspruchBis(t, durchgang, frist),
-                durchgang == null ? gesamtfinale(t, staende) : List.of(), amtlich, rekordlegende(klassen, teams), t.isNurMannschaften(), titellimits,
-                offeneFinals.stream().map(FinaleService.OffenesFinale::name).toList());
+                gesamt ? gesamtfinale(t, staende) : List.of(), amtlich, rekordlegende(klassen, teams), t.isNurMannschaften(), titellimits,
+                offeneFinals.stream().map(FinaleService.OffenesFinale::name).toList(),
+                nurRunde || t.getErsteRunde() == null ? null : t.getErsteRunde().getName());
     }
 
     private static boolean offen(List<FinaleService.OffenesFinale> offeneFinals, Klasse k, Wettbewerb w) {

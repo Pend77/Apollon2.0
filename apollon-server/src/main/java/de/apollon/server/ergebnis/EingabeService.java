@@ -142,7 +142,7 @@ public class EingabeService {
                 }
             }
             List<ScheibeStatus> scheiben = jeScheibe.entrySet().stream().map(e -> new ScheibeStatus(e.getKey(),
-                    e.getValue().stream().allMatch(Auswertung.Stand::vollstaendig) ? Status.FERTIG
+                    e.getValue().stream().allMatch(Auswertung.Stand::eigeneVollstaendig) ? Status.FERTIG
                             : e.getValue().stream().anyMatch(Auswertung.Stand::begonnen) ? Status.TEIL : Status.LEER,
                     e.getValue().size())).toList();
             long fertig = scheiben.stream().filter(s -> s.status() == Status.FERTIG).count();

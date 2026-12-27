@@ -46,12 +46,19 @@ public class ErgebnislistePdf {
 
     /** @param durchgang null = Gesamtliste, sonst nur diese Startgruppe (Aushang nach der Startgruppe) */
     public byte[] erzeuge(long turnierId, Integer durchgang) {
+        return erzeuge(turnierId, durchgang, false);
+    }
+
+    /** @param nurRunde in der zweiten Runde ohne die erste (14 M20) */
+    public byte[] erzeuge(long turnierId, Integer durchgang, boolean nurRunde) {
         Turnier t = turniere.findById(turnierId).orElseThrow(() -> new IllegalArgumentException("Dieses Turnier gibt es nicht."));
-        ErgebnisService.Ergebnisse e = ergebnisse.ergebnisse(turnierId, durchgang);
+        ErgebnisService.Ergebnisse e = ergebnisse.ergebnisse(turnierId, durchgang, nurRunde);
         PdfDokument.Kopf kopf = new PdfDokument.Kopf(e.gesamttitel(), untertitel(t, e, durchgang), logos.bytes(turnierId), LocalDateTime.now());
         return PdfDokument.erzeuge(kopf, pdf -> {
             if (e.geaendertNachAbschluss() != null) pdf.absatz(vermerk(e.geaendertNachAbschluss()));
             if (e.einspruchMinuten() != null) pdf.absatz(einspruch(e.einspruchMinuten(), e.einspruchBis()));
+            if (e.ersteRunde() != null) pdf.absatz("Gesamtergebnis aus beiden Runden. Die Durchgänge beginnen mit denen der ersten Runde (" + e.ersteRunde() + ").");
+            else if (nurRunde) pdf.absatz("Nur diese Runde, ohne die Ergebnisse der ersten.");
             if (e.klassen().isEmpty() && e.mannschaften().isEmpty()) pdf.absatz("Es gibt noch keine Ergebnisse.");
             for (ErgebnisService.KlassenListe k : e.klassen()) {
                 // Dritter Zähler nur, wenn das Regelwerk ihn hat (07 B3). Dann wird der Name etwas schmaler.

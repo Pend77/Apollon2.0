@@ -113,7 +113,7 @@ public class AenderungService {
         Aenderungskontext.Daten k = Aenderungskontext.aktuell();
         if (pruefen) {
             Begruendungspflicht.pruefe(Begruendungspflicht.stufe(art, alt != null, ausgehaengt(t.getId(), startgruppe, art, objektId, betrifft),
-                    t.isAbgeschlossen()), k.grund(), k.bestaetigt());
+                    t.isAbgeschlossen() || zweiteAbgeschlossen(t, art)), k.grund(), k.bestaetigt());
         }
         // Einträge eines Turniers nacheinander, sonst hätten zwei gleichzeitige denselben Vorgänger
         jdbc.queryForObject("SELECT id FROM turnier WHERE id = ? FOR UPDATE", Long.class, t.getId());
@@ -126,6 +126,15 @@ public class AenderungService {
                 kurz(alt, 1000), kurz(neu, 1000), kurz(grund, 1000), vorgaenger));
         if (t.getAbgeschlossenAm() != null && art != Aenderungsart.ABSCHLUSS && art != Aenderungsart.REKORD
                 && art != Aenderungsart.DATENSCHUTZ) t.geaendertNachAbschluss(jetzt);
+        if (art.wirktAufErgebnisliste()) {
+            jdbc.update("UPDATE turnier SET geaendert_nach_abschluss = ? WHERE erste_runde_id = ? AND abgeschlossen_am IS NOT NULL", jetzt, t.getId());
+        }
+    }
+
+    /** Die erste Runde zählt in der zweiten mit. Ist die abgeschlossen, ändert eine Korrektur hier auch deren Endergebnis (14 M20). */
+    private boolean zweiteAbgeschlossen(Turnier t, Aenderungsart art) {
+        return art.wirktAufErgebnisliste() && Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT COUNT(*) > 0 FROM turnier WHERE erste_runde_id = ? AND abgeschlossen", Boolean.class, t.getId()));
     }
 
     // ---- Vorher-Nachher für Teilnehmer und Mannschaften

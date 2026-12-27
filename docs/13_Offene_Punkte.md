@@ -38,7 +38,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 | C1 | H1 Mixed-Teams von Hand | erledigt mit M7 |
 | C2 | H2 Reine Mannschaftsturniere | erledigt mit M8 |
 | C3 | Vereinsmannschaften mit wählbaren Klassen, Start in der Mannschaft einer höheren Klasse | erledigt mit M11 |
-| C4 | G2 Modulares Turnier | C1, C2 |
+| C4 | G2 Modulares Turnier | erledigt mit M20 als kleine Lösung: zweite Runde als verbundenes Turnier |
 | C5 | DSB Feld und 3D: Pflock je Klasse | erledigt mit M6 |
 | C6 | IFAA Mixed Mannschaft und Meistertitel | erledigt mit M19. Unklare Stellen im Regeltext stehen in `fortschritt.md` |
 | C7 | WA Mannschaft im Feld (je ein Schütze jeder Bogenart) | erledigt mit M19, auch im 3D |

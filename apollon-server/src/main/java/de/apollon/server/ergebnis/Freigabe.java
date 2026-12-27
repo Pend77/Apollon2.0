@@ -44,6 +44,15 @@ public class Freigabe {
             if (beteiligte.isEmpty()) return null;
             Set<Long> ids = beteiligte.stream().map(Teilnehmer::getId).collect(Collectors.toSet());
             Set<Integer> startgruppen = beteiligte.stream().map(Teilnehmer::getDurchgang).collect(Collectors.toSet());
+            if (turnier.getErsteRunde() != null) {
+                // Die erste Runde zählt mit, also müssen auch ihre Zettel amtlich sein (14 M20)
+                Set<Long> schuetzen = beteiligte.stream().map(x -> x.getSchuetze().getId()).collect(Collectors.toSet());
+                Turnier erste = turnier.getErsteRunde();
+                if (Freigabe.this.ergebnisse.imTurnier(erste.getId()).stream()
+                        .anyMatch(e -> schuetzen.contains(e.getTeilnehmer().getSchuetze().getId()) && !e.status().entschieden())) {
+                    return "In der ersten Runde („" + erste.getName() + "“) sind noch nicht alle Zettel amtlich. Bitte dort zuerst fertig erfassen.";
+                }
+            }
             boolean mehrereGruppen = startgruppen.size() > 1;
             String wort = turnier.runde().parcours() ? "Gruppe" : "Scheibe";
             Map<String, String> offen = new TreeMap<>();

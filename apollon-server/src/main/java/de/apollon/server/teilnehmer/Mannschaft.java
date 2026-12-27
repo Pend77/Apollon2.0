@@ -108,6 +108,14 @@ public class Mannschaft {
         return m;
     }
 
+    /** Dieselbe Mannschaft in der zweiten Runde (14 M20). */
+    public Mannschaft fuerZweiteRunde(Turnier zweite, Klasse k, List<Teilnehmer> mitglieder) {
+        Mannschaft m = new Mannschaft(zweite, k, name, verein, automatisch, mitglieder);
+        m.art = art;
+        m.jeKlasse = jeKlasse;
+        return m;
+    }
+
     public boolean isJeKlasse() { return jeKlasse; }
 
     /**

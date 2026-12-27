@@ -73,6 +73,9 @@ public final class DbsvRegelwerk implements Regelwerksdefinition {
     public static final String WALD = "WALD";
     public static final String FEWA = "FEWA";
     public static final String DREI_D = "DREI_D";
+    /** Wald- und Jagdrunde an zwei Tagen (14 M20), zusammen wie {@link #DREI_D}. */
+    public static final String DREI_D_WALD = "DREI_D_WALD";
+    public static final String DREI_D_JAGD = "DREI_D_JAGD";
 
     public static final String RC = "RC";
     public static final String CU = "CU";
@@ -121,7 +124,19 @@ public final class DbsvRegelwerk implements Regelwerksdefinition {
                     "Erst die 12 Feldziele eingeben (1. Durchgang), dann die 12 Waldziele (2. Durchgang)."),
             new Runde(DREI_D, "3D Wald- und Jagdrunde", Disziplin.DREI_D, Turniertyp.DREI_D, 2, 2, 28, 4,
                     Entfernungseinheit.METER, Eingabeart.TREFFER_NACH_PFEIL, 1, 6, Turniertyp.DREI_D.maxScheibenProDurchgang(), true,
-                    "1. Durchgang ist die Waldrunde, 2. Durchgang die Jagdrunde."));
+                    "1. Durchgang ist die Waldrunde, 2. Durchgang die Jagdrunde."),
+            dreiDTag(DREI_D_WALD, "3D nur Waldrunde (erster von zwei Tagen)", "Die Jagdrunde am zweiten Tag wird in Station 8 angelegt. Beide Runden zählen dann zusammen."),
+            dreiDTag(DREI_D_JAGD, "3D nur Jagdrunde (zweiter von zwei Tagen)", "Am besten in Station 8 der Waldrunde anlegen, dann zählen beide Runden zusammen."));
+
+    private static Runde dreiDTag(String schluessel, String name, String hinweis) {
+        return new Runde(schluessel, name, Disziplin.DREI_D, Turniertyp.DREI_D, 1, 1, 28, 4,
+                Entfernungseinheit.METER, Eingabeart.TREFFER_NACH_PFEIL, 1, 6, Turniertyp.DREI_D.maxScheibenProDurchgang(), true, hinweis);
+    }
+
+    @Override
+    public Optional<Runde> zweiteRunde(Runde runde) {
+        return DREI_D_WALD.equals(runde.schluessel()) ? Optional.of(runde(DREI_D_JAGD)) : Regelwerksdefinition.super.zweiteRunde(runde);
+    }
 
     /** WKO Teil 2. */
     private static final List<Bogenklasse> BOEGEN = List.of(
@@ -427,6 +442,8 @@ public final class DbsvRegelwerk implements Regelwerksdefinition {
             case FELD -> feldziele(2, g);
             case WALD -> treffer(14, 2, DbsvWertung.WALD, g);
             case FEWA -> Rundenvorgabe.jeDistanz(2, List.of(feldziele(2, g), treffer(12, 2, DbsvWertung.WALD, g)));
+            case DREI_D_WALD -> treffer(28, 1, DbsvWertung.DREI_D_WALD, g);
+            case DREI_D_JAGD -> treffer(28, 1, DbsvWertung.DREI_D_JAGD, g);
             default -> Rundenvorgabe.jeDistanz(2, List.of(treffer(28, 2, DbsvWertung.DREI_D_WALD, g),
                     treffer(28, 2, DbsvWertung.DREI_D_JAGD, g)));
         };
@@ -481,6 +498,8 @@ public final class DbsvRegelwerk implements Regelwerksdefinition {
             case WALD -> DbsvWertung.GLEICHSTAND_WALD;
             case FEWA -> GLEICHSTAND_FEWA;
             case DREI_D -> DbsvWertung.GLEICHSTAND_3D;
+            case DREI_D_WALD -> DbsvWertung.GLEICHSTAND_3D_WALD;
+            case DREI_D_JAGD -> DbsvWertung.GLEICHSTAND_3D_JAGD;
             default -> DbsvWertung.GLEICHSTAND_SCHEIBE;
         };
     }

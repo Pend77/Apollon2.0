@@ -138,7 +138,7 @@ public class MonitorService {
                 Platzverlauf.Wechsel w = wechsel.get(r.stand().teilnehmer().getId());
                 return new Zeile(r.platzierung().platz(), r.stand().teilnehmer().anzeigename(),
                         r.stand().teilnehmer().vereinsname(), s.ringe(), s.zaehler1(), s.zaehler2(),
-                        r.stand().distanzen().values().stream().map(Ergebnis::ringe).toList(), r.stand().vollstaendig(), s.zaehler3(),
+                        (r.stand().begonnen() ? r.stand().alleDurchgaenge() : List.<Ergebnis>of()).stream().map(Ergebnis::ringe).toList(), r.stand().vollstaendig(), s.zaehler3(),
                         w == null ? null : w.trend(), w == null ? 0 : w.plaetze(),
                         t.nation(r.stand().teilnehmer()), Nationen.flagge(t.nation(r.stand().teilnehmer())),
                         r.stand().vorlaeufig(), rekord(rekorde, beste, r.stand()));
@@ -210,7 +210,7 @@ public class MonitorService {
     private static String rekord(de.apollon.server.rekord.RekordpruefungService.Pruefer rekorde,
                                  Map<de.apollon.domain.rekord.Rekord.Schluessel, Integer> beste, Auswertung.Stand s) {
         var treffer = rekorde == null ? null : rekorde.einzel(s);
-        return treffer == null ? null : treffer.kuerzel(s.summe().ringe(), beste);
+        return treffer == null ? null : treffer.kuerzel(s.nurEigene().summe().ringe(), beste);
     }
 
     /** Laufleiste (07 C4): laufende Finals, die Meldung des Büros und auf Wunsch die nächste Startgruppe. */

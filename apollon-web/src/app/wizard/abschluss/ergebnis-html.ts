@@ -23,6 +23,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.3rem .4
 td.z,th.z{text-align:right;font-variant-numeric:tabular-nums}.s{text-decoration:line-through;color:#777}
 </style></head><body>`);
   teile.push(`<h1>${esc(e.gesamttitel)}</h1><p>Ergebnisliste, ${esc(e.typBezeichnung)}, ${esc(datum(e.datum))}${e.ort ? ', ' + esc(e.ort) : ''}</p>`);
+  if (e.ersteRunde) teile.push(`<p>Gesamtergebnis aus beiden Runden, zuerst stehen die Durchgänge aus ${esc(e.ersteRunde)}.</p>`);
   for (const k of e.klassen) {
     teile.push(`<h2>${esc(k.name)}</h2><table><thead><tr><th>Platz</th><th>Name</th><th>Verein</th><th class="z">Ringe</th>`
       + `<th class="z">${esc(e.zaehler1)}</th><th class="z">${esc(e.zaehler2)}</th>`

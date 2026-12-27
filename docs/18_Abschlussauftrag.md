@@ -36,7 +36,7 @@ Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 - [x] M10 Drucksachen als PDF und Paket. Jedes PDF als Bild ansehen, nicht nur den Text prüfen
 - [x] M14 Urkunden. Keine Unterschriften und Logos aus der alten Datei übernehmen
 - [x] M16 Ländervergleich und Upload. Apache Commons Net ist freigegeben, verschlüsselt (FTPS) ist die Vorgabe. Das Passwort steht nie in Datenbank, Sicherung oder Log. Tests nur gegen einen eigenen Testserver auf diesem Rechner
-- [ ] M20 Zweite Runde, kleine Lösung mit zwei verbundenen Turnieren (04 Nr. 48 bis 53 beachten)
+- [x] M20 Zweite Runde, kleine Lösung mit zwei verbundenen Turnieren (04 Nr. 48 bis 53 beachten)
 - [ ] M21 Liga nach `19`. Vorher alle PDF in `../Regelwerke/Ligaordnung` lesen und die Regeltabelle in `19` abgleichen. Bei Abweichungen gilt das PDF
 
 ### Block C: Oberfläche
@@ -99,3 +99,13 @@ Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 - Hochgeladen wird dieselbe Seite wie bei „HTML-Datei speichern“, als `ergebnisse-<datum>.html` und nur nach einer Bestätigung.
 - SFTP geht nicht, nur FTPS und auf ausdrücklichen Wunsch FTP ohne Verschlüsselung.
 - Nicht geprüft: der Webserver eines echten Anbieters. Manche Server verlangen für die Datenverbindung dieselbe TLS-Sitzung, das kann Commons Net nicht.
+
+**M20**
+
+- Eine zweite Runde gibt es beim Feld (DSB, World Archery, DBSV) und beim DBSV als 3D Jagdrunde nach der Waldrunde. Bei der IFAA gibt es sie nicht, weil dafür keine Regel vorliegt. Mehr als zwei Runden gehen nicht.
+- Dabei ist nur, wer in der ersten Runde ein vollständiges Ergebnis hat. Wer nachgemeldet wird, bleibt ohne Gesamtergebnis.
+- Bei gleicher Ringzahl zählen die Zähler beider Runden zusammen. Beim DBSV ergibt das genau WKO 10.7.4.
+- Das Finale wird bei der ersten Runde ausgeschaltet und kommt nach der zweiten. Ist es dort schon erstellt, gibt es keine zweite Runde mehr.
+- Einzelrekorde gelten nur für das Ergebnis einer Runde. Mannschaftsrekorde prüft Apollon in der zweiten Runde nicht.
+- Startgeld übernimmt die zweite Runde nicht, es ist schon bezahlt.
+- Eine Korrektur der ersten Runde verlangt eine Begründung und einen Vermerk, sobald die zweite abgeschlossen ist.

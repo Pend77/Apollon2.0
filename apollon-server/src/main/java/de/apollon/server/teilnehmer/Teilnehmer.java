@@ -128,6 +128,18 @@ public class Teilnehmer {
         setDurchgang(durchgang);
     }
 
+    /** Derselbe Start in der zweiten Runde (14 M20), noch ohne Startplatz. Die Startnummer bleibt. */
+    public Teilnehmer fuerZweiteRunde(Turnier zweite, Klasse k) {
+        Teilnehmer x = new Teilnehmer(zweite, schuetze, k, durchgang);
+        x.startnummer = startnummer;
+        x.auflage = auflage;
+        x.abmeldungMannschaft = abmeldungMannschaft;
+        x.gaststarter = gaststarter;
+        x.weitermeldung = weitermeldung;
+        x.vorleistung = vorleistung;
+        return x;
+    }
+
     public void setKlasse(Klasse klasse) {
         if (klasse == null) throw new IllegalArgumentException("In welcher Klasse startet der Schütze?");
         this.klasse = klasse;

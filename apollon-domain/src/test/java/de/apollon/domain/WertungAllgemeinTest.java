@@ -92,6 +92,20 @@ class WertungAllgemeinTest {
         assertEquals(0, DbsvWertung.GLEICHSTAND_3D.ergaenze(1, new Ergebnis(15, 0, 1)).zaehler1());
     }
 
+    /** 14 M20: Wald- und Jagdrunde an zwei Tagen ergeben zusammen dieselben Zähler wie an einem Tag (WKO 10.7.4). */
+    @Test
+    void dbsv3dAnZweiTagenZaehltWieAnEinem() {
+        Rundenvorgabe beide = treffer(2, DbsvWertung.GLEICHSTAND_3D, DbsvWertung.DREI_D_WALD, DbsvWertung.DREI_D_JAGD);
+        Rundenvorgabe wald = treffer(2, DbsvWertung.GLEICHSTAND_3D_WALD, DbsvWertung.DREI_D_WALD);
+        Rundenvorgabe jagd = treffer(2, DbsvWertung.GLEICHSTAND_3D_JAGD, DbsvWertung.DREI_D_JAGD);
+        List<String> w = List.of("15", "5");
+        List<String> j = List.of("15", "7");
+        assertEquals(Pfeilwertung.werte(beide, 1, w).ergebnis().plus(Pfeilwertung.werte(beide, 2, j).ergebnis()),
+                Pfeilwertung.werte(wald, 1, w).ergebnis().plus(Pfeilwertung.werte(jagd, 1, j).ergebnis()));
+        assertEquals(new Ergebnis(22, 22, 0), DbsvWertung.GLEICHSTAND_3D_JAGD.ergaenze(1, new Ergebnis(22, 0, 1)), "15er der Jagdrunde zählen nicht");
+        assertEquals(new Ergebnis(20, 0, 1), DbsvWertung.GLEICHSTAND_3D_WALD.ergaenze(1, new Ergebnis(20, 9, 1)));
+    }
+
     @Test
     void ifaaHalleMehrTrefferGewinnt() {
         Gleichstandsregel g = IfaaWertung.GLEICHSTAND_SCHEIBE;

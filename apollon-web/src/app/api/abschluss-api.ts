@@ -111,6 +111,8 @@ export interface Ergebnisse {
   }[];
   /** Finals, die noch fehlen, für die Rückfrage beim Abschluss. */
   offeneFinals?: string[];
+  /** Name der ersten Runde, wenn beide zusammengezählt sind (14 M20). */
+  ersteRunde?: string | null;
   /** Einzelstarter, für die ein Limit für den Meistertitel gilt (14 M19) */
   titellimits?: { nummer: number; klasse: string; name: string; ringe: number; limit: number | null; titel: boolean | null }[];
   qualifikation: Quali[];
@@ -307,6 +309,14 @@ export class AbschlussApi {
     return this.http.put<Ergebnisse>(`/api/turnier/${turnier}/titellimit`, { klasse, limit });
   }
 
+  zweiteRunde(turnier: number): Observable<ZweiteRundeLage> {
+    return this.http.get<ZweiteRundeLage>(`/api/turnier/${turnier}/zweite-runde`);
+  }
+
+  zweiteRundeAnlegen(turnier: number, name: string, datum: string | null): Observable<{ id: number; schuetzen: number; mannschaften: number; ohneErgebnis: string[] }> {
+    return this.http.post<{ id: number; schuetzen: number; mannschaften: number; ohneErgebnis: string[] }>(`/api/turnier/${turnier}/zweite-runde`, { name, datum });
+  }
+
   /** Ländervergleich (14 M16). Anzahl leer = Vorschlag, 0 = alle. */
   laendervergleich(turnier: number, anzahl: string): Observable<Laendervergleich> {
     return this.http.get<Laendervergleich>(`/api/turnier/${turnier}/laendervergleich`, { params: anzahl ? { anzahl } : {} });
@@ -315,6 +325,17 @@ export class AbschlussApi {
   abschliessen(turnier: number, abgeschlossen: boolean): Observable<void> {
     return this.http.post<void>(`/api/turnier/${turnier}/abschliessen`, null, { params: { abgeschlossen } });
   }
+}
+
+/** Zweite Runde an einem weiteren Tag (14 M20). */
+export interface ZweiteRundeLage {
+  moeglich: boolean;
+  runde: string | null;
+  name: string;
+  datum: string;
+  mitFinale: boolean;
+  zweite: { id: number; name: string } | null;
+  erste: { id: number; name: string } | null;
 }
 
 export interface Laendervergleich {

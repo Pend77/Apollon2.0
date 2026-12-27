@@ -79,6 +79,7 @@ class PdfController {
      * @param adresse    FINALZETTEL, SCHIESSZETTEL und QRCODES: Adresse des Laptops im WLAN (07 D5), sonst die erste
      * @param bis        SIEGEREHRUNG und URKUNDEN: bis zu welchem Platz geehrt wird, sonst 3
      * @param vorlage    nur URKUNDEN: Schlüssel der Vorlage, sonst Schlicht (14 M14)
+     * @param nurRunde   nur ERGEBNISLISTE einer zweiten Runde: ohne die erste (14 M20)
      * @param anzahl     nur LAENDERVERGLEICH: wie viele Schützen je Klasse zählen, 0 = alle, sonst der Vorschlag (14 M16)
      * @param jeMitglied nur URKUNDEN: eine je Mannschaftsmitglied statt einer je Mannschaft
      */
@@ -95,9 +96,10 @@ class PdfController {
                                @RequestParam(required = false) Integer bis,
                                @RequestParam(required = false) String vorlage,
                                @RequestParam(defaultValue = "false") boolean jeMitglied,
-                               @RequestParam(required = false) Integer anzahl) {
+                               @RequestParam(required = false) Integer anzahl,
+                               @RequestParam(defaultValue = "false") boolean nurRunde) {
         return switch (dokument) {
-            case "ERGEBNISLISTE" -> antwort(ergebnisliste.erzeuge(turnierId, durchgang), ergebnisliste.dateiname(turnierId, durchgang));
+            case "ERGEBNISLISTE" -> antwort(ergebnisliste.erzeuge(turnierId, durchgang, nurRunde), ergebnisliste.dateiname(turnierId, durchgang));
             case "LAENDERVERGLEICH" -> antwort(laender.pdf(turnierId, anzahl), listen.dateiname("Ländervergleich", turnierId));
             case "GEMELDETE" -> antwort(gemeldete.erzeuge(turnierId), gemeldete.dateiname(turnierId));
             case "REKORDE" -> antwort(rekordliste.erzeuge(turnierId), rekordliste.dateiname(turnierId));

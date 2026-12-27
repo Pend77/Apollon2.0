@@ -31,6 +31,15 @@ public interface Regelwerksdefinition {
                         + regelwerk().bezeichnung() + " nicht."));
     }
 
+    /**
+     * Runde, die an einem weiteren Tag folgt und mit dieser zusammengezählt wird (04 Nr. 52): Feld an zwei Tagen, beim DBSV
+     * die 3D Jagdrunde nach der Waldrunde. Die Ergebnisse beider Runden werden mit {@code Ergebnis.plus} addiert, dann gilt
+     * die Gleichstandsregel der zweiten Runde. Leer, wenn es das nicht gibt.
+     */
+    default Optional<Runde> zweiteRunde(Runde runde) {
+        return "FELD".equals(runde.schluessel()) && regelwerk() != Regelwerk.IFAA ? Optional.of(runde) : Optional.empty();
+    }
+
     /** Bogenklassen, die in dieser Runde ausgeschrieben werden. */
     List<Bogenklasse> bogenklassen(Runde runde);
 

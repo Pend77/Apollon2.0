@@ -257,6 +257,7 @@
               </p>
               <p class="klein">Stand {{ jetzt }}</p>
             </header>
+            @if (e.ersteRunde) { <p>Gesamtergebnis aus beiden Runden. Die Durchgänge beginnen mit denen der ersten Runde ({{ e.ersteRunde }}).</p> }
             @if (e.geaendertNachAbschluss) { <p class="vermerk">{{ vermerk(e.geaendertNachAbschluss) }}</p> }
             @if (e.einspruchMinuten) { <p class="vermerk">{{ einspruch(e.einspruchMinuten, e.einspruchBis ?? null) }}</p> }
             @for (k of e.klassen; track k.nummer) {

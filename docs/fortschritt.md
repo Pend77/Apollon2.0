@@ -1122,3 +1122,11 @@ Checkliste für den Test mit einem echten Tablet und einer Person ohne Vorwissen
 - Unter Einstellungen steht der Zugang zur Internetseite, Station 8 lädt die Ergebnisse dorthin hoch. Verschlüsselt (FTPS) ist die Vorgabe.
 - Geprüft: V57 an einer Kopie der echten Datenbank, im Browser gegen einen eigenen Testserver hochgeladen, PDF als Bild angesehen, Passwort nicht im Log. Nicht geprüft: ein echter Webserver.
 - Tests: Fachkern 347, Server 363 (davon 1 übersprungen), Oberfläche 129.
+
+## M20: Zweite Runde (27.12.2026)
+
+- Station 8 legt für Feld und für die DBSV Waldrunde eine zweite Runde an einem weiteren Tag an. Schützen, Klassen, Mannschaften, Startnummern und Einstellungen kommen mit, das Endergebnis steht in der zweiten Runde als Summe.
+- Station 3 bildet die Gruppen auf Wunsch nach dem Ergebnis der ersten Runde. Die Ergebnisliste gibt es zusätzlich nur für die zweite Runde.
+- Neu beim DBSV: „3D nur Waldrunde“ und „3D nur Jagdrunde“. Die bisherige Runde mit beiden an einem Tag bleibt.
+- Geprüft: V58 an einer Kopie der echten Datenbank, im Browser angelegt, umgruppiert, erfasst, Monitor und PDF angesehen.
+- Tests: Fachkern 348, Server 367 (davon 1 übersprungen), Oberfläche 129.

@@ -45,6 +45,14 @@ final class TestTurnier {
         return tt;
     }
 
+    /** Ein schon vorhandenes Turnier, z. B. die zweite Runde (14 M20). */
+    static TestTurnier vorhanden(MockMvc mvc, long id) throws Exception {
+        TestTurnier tt = new TestTurnier(mvc, "/api/turnier/" + id);
+        List<Map<String, Object>> zeilen = JsonPath.read(tt.json(tt.basis + "/teilnehmer"), "$.teilnehmer");
+        for (Map<String, Object> z : zeilen) tt.ids.put((String) z.get("vorname"), ((Number) z.get("id")).longValue());
+        return tt;
+    }
+
     String json(String pfad) throws Exception {
         return mvc.perform(get(pfad)).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
     }

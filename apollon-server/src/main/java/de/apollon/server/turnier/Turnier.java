@@ -165,6 +165,11 @@ public class Turnier {
     @Column(name = "vorjahr_id")
     private Long vorjahrId;
 
+    /** Erste Runde, wenn dieses Turnier die zweite ist (14 M20). Gewertet wird die Summe beider. */
+    @jakarta.persistence.ManyToOne(fetch = jakarta.persistence.FetchType.LAZY)
+    @jakarta.persistence.JoinColumn(name = "erste_runde_id")
+    private Turnier ersteRunde;
+
     @Column(name = "wizard_schritt")
     private int wizardSchritt = 1;
 
@@ -203,6 +208,47 @@ public class Turnier {
         this.mannschaften = true;
         this.gesamttitel = name;
     }
+
+    /**
+     * Zweite Runde mit denselben Einstellungen, Klassen und Startgruppen (14 M20). Nicht übernommen wird, was es nur
+     * einmal gibt: Startgeld und die Texte für Einladung und Startkarte.
+     */
+    static Turnier zweiteRunde(Turnier e, Runde runde, String name, LocalDate datum) {
+        Turnier t = new Turnier(name, e.regelwerk, runde, datum);
+        t.ersteRunde = e;
+        t.ort = e.ort;
+        t.veranstalter = e.veranstalter;
+        t.logoId = e.logoId;
+        t.meisterschaft = e.meisterschaft;
+        t.finale = e.finale;
+        t.rekorde = e.rekorde;
+        t.weitermeldungSportjahr = e.weitermeldungSportjahr;
+        t.folgendesSportjahr = e.folgendesSportjahr;
+        t.ebene = e.ebene;
+        t.international = e.international;
+        t.schiessleitung = e.schiessleitung;
+        t.aushangfrist = e.aushangfrist;
+        t.mannschaften = e.mannschaften;
+        t.mannschaftsregel = e.mannschaftsregel;
+        t.vereinsmannschaften = e.vereinsmannschaften;
+        t.nurMannschaften = e.nurMannschaften;
+        t.eroeffnungMindestens = e.eroeffnungMindestens;
+        t.eroeffnungMindestensJugend = e.eroeffnungMindestensJugend;
+        t.scheiben = e.scheiben;
+        t.schuetzenJeScheibe = e.schuetzenJeScheibe;
+        t.monitorTempo = e.monitorTempo;
+        t.monitorNaechste = e.monitorNaechste;
+        t.wizardSchritt = 8;
+        t.setAblauf(e.durchgaenge, Math.min(e.distanzen, runde.maxDistanzen()));
+        for (Klasse k : e.klassen) {
+            Klasse neu = new Klasse(t, k.getNummer(), t.regeln().klasse(runde, k.kennung()), e.finale ? k.getFinalEinzel() : 0, k.getDurchgang());
+            neu.uebernehmen(k);
+            t.klassen.add(neu);
+        }
+        return t;
+    }
+
+    public Turnier getErsteRunde() { return ersteRunde; }
 
     public Long getId() { return id; }
     public String getName() { return name; }
