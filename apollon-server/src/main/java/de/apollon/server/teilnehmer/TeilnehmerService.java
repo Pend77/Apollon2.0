@@ -684,7 +684,8 @@ public class TeilnehmerService {
         String bogen = gewaehlt;
         // Der Bogen aus dem Stamm kann aus einem anderen Regelwerk stammen
         if (bogen != null && t.regeln().bogenklassen(t.runde()).stream().noneMatch(b -> b.schluessel().equals(gewaehlt))) {
-            if (a.bogen() != null) throw new IllegalArgumentException("Den Bogen " + bogen + " gibt es bei " + t.runde().name() + " nicht.");
+            if (a.bogen() != null) throw new IllegalArgumentException("Den Bogen " + VorjahrService.bogenName(t, bogen)
+                    + " gibt es bei der Turnierart „" + t.runde().name() + "“ nicht.");
             // z. B. Blankbogen aus dem Stamm ist bei World Archery Barebow
             bogen = t.regeln().bogenklasseAusText(gewaehlt)
                     .filter(b -> t.regeln().bogenklassen(t.runde()).contains(b)).map(b -> b.schluessel()).orElse(null);

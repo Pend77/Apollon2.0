@@ -42,7 +42,7 @@
             <p class="finalzettel"><a [href]="zettelLink(k)" target="_blank" rel="noopener">Leere Finalzettel für alle Runden drucken</a></p>
           }
         } @else {
-          <div class="finalbaum">
+          <div class="finalrunden">
             @for (r of k.runden; track r.runde) {
               <div class="finalrunde" [class.bronze]="r.runde === 0">
                 <h3>{{ r.name }}</h3>

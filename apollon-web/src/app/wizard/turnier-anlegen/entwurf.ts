@@ -188,6 +188,21 @@ export function plaetzeSetzen(e: Entwurf, vorschlag: Record<string, number>): En
   return { ...e, klassen: e.klassen.map((k, i) => (String(i) in vorschlag ? { ...k, plaetze: vorschlag[String(i)] } : k)) };
 }
 
+/** „1 Klasse“, „2 Klassen“ */
+export function anzahl(n: number, einzahl: string, mehrzahl: string): string {
+  return `${n} ${n === 1 ? einzahl : mehrzahl}`;
+}
+
+/** Plätze in der Zusammenfassung. Verteilt heißt es nur, wenn wirklich Plätze bei den Klassen stehen (14 M22 Fund P9). */
+export function plaetzeText(p: { gesamt: number | null; verteilt: number }, jeKlasse: boolean): string {
+  const gesamt = p.gesamt ?? 0;
+  const text = anzahl(gesamt, 'Platz', 'Plätze');
+  if (!jeKlasse) return text;
+  if (!p.verteilt) return `${text}, noch keiner auf die Klassen verteilt`;
+  if (p.verteilt === gesamt) return `${text}, alle auf die Klassen verteilt`;
+  return `${text}, ${p.verteilt > gesamt ? 'aber' : 'davon'} ${p.verteilt} auf die Klassen verteilt`;
+}
+
 /** Gibt es Meldungen aus der Vorlage, nach denen sich die Plätze verteilen lassen (04 Nr. 62)? */
 export function meldungenBekannt(e: Entwurf): boolean {
   return e.klassen.some((k) => k.gewaehlt && (k.meldungen ?? 0) > 0);

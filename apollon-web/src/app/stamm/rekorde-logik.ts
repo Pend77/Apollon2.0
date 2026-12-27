@@ -1,4 +1,4 @@
-import { RekordAlter, RekordAuswahl, RekordEintrag, RekordFilter, RekordZeile } from '../api/rekord-api';
+import { RekordAlter, RekordAuswahl, RekordEintrag, RekordFilter, RekordVorschau, RekordZeile } from '../api/rekord-api';
 
 /** Reine Hilfen der Seite „Rekorde“ (07 F1). Fachregeln stehen im Server. */
 
@@ -17,6 +17,14 @@ export function filterParameter(f: RekordFilter): Record<string, string> {
     }
   }
   return p;
+}
+
+/** Satz über der Vorschau beim Einlesen. */
+export function vorschauText(v: Pick<RekordVorschau, 'lesbar' | 'vorhanden' | 'fehler'>): string {
+  const teile = [v.lesbar === 1 ? '1 Rekord gelesen' : `${v.lesbar} Rekorde gelesen`];
+  if (v.vorhanden) teile.push(v.vorhanden === 1 ? '1 steht schon im Stamm' : `${v.vorhanden} stehen schon im Stamm`);
+  if (v.fehler) teile.push(v.fehler === 1 ? '1 Zeile lässt sich nicht lesen' : `${v.fehler} Zeilen lassen sich nicht lesen`);
+  return teile.join(', ') + '.';
 }
 
 /** Vorschlag für einen neuen Rekord: wie der zuletzt eingetragene, sonst das erste Regelwerk und Landesrekord. */

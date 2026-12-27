@@ -27,11 +27,11 @@ export function vorjahrFrage(v: Vorjahresvorschlag): string {
     @if (v(); as v) {
       @if (v.vorjahr && v.schuetzen.length) {
         <details class="karte" [open]="offen().length > 0">
-          <summary><strong>{{ frage() }}</strong> <span class="leise">aus {{ v.vorjahr }}</span></summary>
+          <summary><strong>{{ frage() }}</strong>&ngsp;<span class="leise">aus {{ v.vorjahr }}</span></summary>
           @if (offen().length) {
             <p class="knopfreihe">
-              <button type="button" class="knopf link" (click)="alle(true)">Alle wählen</button>
-              <button type="button" class="knopf link" (click)="alle(false)">Keinen wählen</button>
+              <button type="button" class="knopf zweitrangig klein" (click)="alle(true)">Alle wählen</button>
+              <button type="button" class="knopf zweitrangig klein" (click)="alle(false)">Keinen wählen</button>
             </p>
             <table class="tabelle vorjahr-liste">
               <tbody>

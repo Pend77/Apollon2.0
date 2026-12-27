@@ -190,6 +190,7 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
 .formular.breit { max-width: 760px; }
 .zweispaltig { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
 .knopfreihe { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; align-items: center; }
+.knopfreihe.siegerehrung-knoepfe { margin-top: 1rem; }
 .knopf.klein { min-height: 40px; padding: 0 0.8rem; font-size: 0.9rem; }
 .knopf.datei { position: relative; overflow: hidden; align-self: flex-start; }
 .knopf.datei input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
@@ -399,7 +400,7 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
 
 /* ---- Wizard 7 Finale ---- */
 .seite.breit { max-width: 1240px; }
-.finalbaum { display: flex; gap: 1rem; overflow-x: auto; padding-bottom: 0.5rem; }
+.finalrunden { display: flex; gap: 1rem; overflow-x: auto; padding-bottom: 0.5rem; margin-bottom: 1.5rem; }
 .finalrunde { display: flex; flex-direction: column; justify-content: space-around; gap: 0.75rem; min-width: 220px; }
 .finalrunde h3 { font-size: 0.95rem; color: var(--farbe-leise); margin: 0; text-align: center; }
 .finalrunde.bronze { border-left: 2px dashed var(--farbe-rand); padding-left: 1rem; }
@@ -721,7 +722,7 @@ select.klein { min-height: 40px; width: auto; font-size: 0.85rem; }
 .finalbaum-zeile.sieger .name { font-weight: 700; }
 .finalbaum-zeile.verlierer .name, .finalbaum-zeile.verlierer .punkte { color: var(--fb-leise); }
 .finalbaum-plaetze { list-style: none; padding: 0; margin: 0.25rem 0 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; }
-.finalbaum-plaetze .platz { font-weight: 700; }
+.finalbaum-plaetze .rang { font-weight: 700; }
 .finalbaum-legende { font-size: 0.85rem; }
 .monitor .finalbaum {
   --fb-text: #f2f5fa; --fb-leise: #a9b6c9; --fb-rand: #33445e; --fb-flaeche: #16243a; --fb-kopf: #8fc1ff;
@@ -749,6 +750,7 @@ small.fehler { color: var(--farbe-fehler, #b42318); }
 .rekorde > .knopfreihe { margin: 1rem 0; }
 .rekordliste tr.abgeloest td { color: var(--farbe-leise); }
 .rekordliste td.knoepfe { white-space: nowrap; text-align: right; }
+.rekordliste td.knoepfe .knopf + .knopf { margin-left: 1rem; }
 
 /* W1 Schritt 4: Welche Rekorde zählen hier? (07 F2) */
 .rekordebenen { margin: 0.5rem 0 1rem; }

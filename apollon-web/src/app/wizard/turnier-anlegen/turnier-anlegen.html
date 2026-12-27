@@ -452,9 +452,9 @@
               </p>
               <p class="knopfreihe">
                 @if (meldungenBekannt()) {
-                  <button type="button" (click)="plaetzeVerteilen('meldungen')">Vorschlag nach dem Vorjahr wiederherstellen</button>
+                  <button type="button" class="knopf zweitrangig" (click)="plaetzeVerteilen('meldungen')">Vorschlag nach dem Vorjahr wiederherstellen</button>
                 }
-                <button type="button" (click)="plaetzeVerteilen('gleich')">Gleichmäßig verteilen</button>
+                <button type="button" class="knopf zweitrangig" (click)="plaetzeVerteilen('gleich')">Gleichmäßig verteilen</button>
               </p>
             }
           </div>
@@ -680,7 +680,7 @@
           <dd>{{ e().meisterschaft ? (ebeneText() ?? 'ja') : 'nein' }}@if (e().meisterschaft && e().folgendesSportjahr && sportjahr(); as sj) {, Klassen von {{ sj.folgendes }}}</dd>
           @if (typ()?.finaleMoeglich) { <dt>Finale</dt><dd>{{ e().finale ? 'ja' : 'nein' }}</dd> }
           @if (e().scheiben) {
-            <dt>{{ scheibenwort() }}</dt><dd>{{ e().scheiben }} mit je {{ e().schuetzenJeScheibe ?? 4 }} Schützen@if (platz()?.gesamt) {, {{ platz()!.gesamt }} Plätze}@if (e().plaetzeJeKlasse) {, je Klasse verteilt}</dd>
+            <dt>{{ scheibenwort() }}</dt><dd>{{ e().scheiben }} mit je {{ e().schuetzenJeScheibe ?? 4 }} Schützen@if (platz(); as p) {@if (p.gesamt) {, {{ plaetzeText(p, !!e().plaetzeJeKlasse) }}}}</dd>
           }
           <dt>Rekorde prüfen</dt><dd>{{ e().rekorde ? (rekordText() || 'ja') : 'nein' }}</dd>
           <dt>Länder</dt><dd>{{ e().international ? 'mit Flaggen' : 'nein' }}</dd>
@@ -697,12 +697,12 @@
           </dd>
           <dt>Klassen</dt>
           <dd>
-            {{ gewaehlteKlassen().length }} Klassen
+            {{ anzahl(gewaehlteKlassen().length, 'Klasse', 'Klassen') }}
             <details>
               <summary>anzeigen</summary>
               <ul class="klassenliste">
                 @for (k of gewaehlteKlassen(); track k.vorschlag.bezeichnung) {
-                  <li>{{ k.vorschlag.bezeichnung }}@if (e().durchgaenge > 1 && k.durchgang) {, {{ k.durchgang }}. Startgruppe}@if (e().finale && !nurMannschaft() && k.finalgroesse) {, Finale mit {{ k.finalgroesse === 32 ? 'so vielen wie passen' : 'höchstens ' + k.finalgroesse }}}@if (e().scheiben && e().plaetzeJeKlasse && k.plaetze != null) {, {{ k.plaetze }} Plätze}</li>
+                  <li>{{ k.vorschlag.bezeichnung }}@if (e().durchgaenge > 1 && k.durchgang) {, {{ k.durchgang }}. Startgruppe}@if (e().finale && !nurMannschaft() && k.finalgroesse) {, Finale mit {{ k.finalgroesse === 32 ? 'so vielen wie passen' : 'höchstens ' + k.finalgroesse }}}@if (e().scheiben && e().plaetzeJeKlasse && k.plaetze != null) {, {{ anzahl(k.plaetze, 'Platz', 'Plätze') }}}</li>
                 }
               </ul>
             </details>

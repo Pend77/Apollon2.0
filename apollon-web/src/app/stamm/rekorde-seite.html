@@ -261,7 +261,7 @@
 
         @if (vorschau(); as v) {
           <h3>Stimmt die Vorschau?</h3>
-          <p>{{ v.lesbar }} Rekorde gelesen@if (v.vorhanden) {, {{ v.vorhanden }} stehen schon im Stamm}@if (v.fehler) {, {{ v.fehler }} Zeilen lassen sich nicht lesen}.</p>
+          <p>{{ vorschauText(v) }}</p>
           <div class="zeile spaltenwahl">
             @for (s of v.spaltenNamen; track s.schluessel) {
               <label class="feld">
@@ -325,7 +325,7 @@
               @for (r of liste; track r.id) {
                 <tr [class.abgeloest]="r.abgeloestDurch !== null">
                   <td><strong>{{ r.kuerzel }}</strong> {{ r.gebiet ?? '' }}</td>
-                  <td>{{ r.rundeName }}@if (r.distanzen) { <small class="leise">, {{ r.distanzen }} Durchgänge</small> }
+                  <td>{{ r.rundeName }}@if (r.distanzen) { <small class="leise">, {{ r.distanzen }} {{ r.distanzen === 1 ? 'Durchgang' : 'Durchgänge' }}</small> }
                     <br /><small class="leise">{{ r.regelwerkName }}</small></td>
                   <td>{{ r.klasseName }}@if (r.mannschaft) { <br /><small class="leise">Mannschaft</small> }</td>
                   <td class="zahl">{{ r.ringe }}</td>

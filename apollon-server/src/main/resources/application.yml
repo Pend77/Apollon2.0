@@ -34,3 +34,9 @@ spring:
       # Sicherungen zum Zurückspielen (14 M1). PDF und Fotos für die KI prüft Dokument selbst (höchstens 20 MB je PDF)
       max-file-size: 500MB
       max-request-size: 510MB
+
+logging:
+  level:
+    # Schließt jemand den Monitor, räumt Tomcat die Verbindung auf und schreibt dazu als INFO eine Ausnahme mit
+    # Stacktrace ins Log. Das ist kein Fehler und verdeckt echte (14 M22 Fund P14). Warnungen und Fehler bleiben.
+    org.apache.catalina.connector.CoyoteAdapter: WARN

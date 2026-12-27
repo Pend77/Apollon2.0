@@ -2,6 +2,8 @@ import { KlassenVorschlag, TypVorschlag } from '../../api/turnier-api';
 import { Vorbelegung } from '../../api/vorlage-api';
 import {
   anfrage,
+  anzahl,
+  plaetzeText,
   entwurfAusTurnier,
   sperrenSetzen,
   datumSetzen,
@@ -299,5 +301,22 @@ describe('Turnier ändern (14 M3)', () => {
       vorschlag: { bogenart: 'RECURVE', altersklasse, geschlecht: 'MAENNLICH' } as never });
     const e = sperrenSetzen({ ...neuerEntwurf(), klassen: [k('HERREN'), k('MASTER')] }, [sperre]);
     expect(alleMitFinale(e, 16).klassen.map((x) => x.finalgroesse)).toEqual([0, 16]);
+  });
+});
+
+/** 14 M22 Fund P9 und „1 Klassen“ */
+describe('Zusammenfassung', () => {
+  it('sagt nur, was verteilt ist', () => {
+    expect(plaetzeText({ gesamt: 48, verteilt: 0 }, true)).toBe('48 Plätze, noch keiner auf die Klassen verteilt');
+    expect(plaetzeText({ gesamt: 48, verteilt: 30 }, true)).toBe('48 Plätze, davon 30 auf die Klassen verteilt');
+    expect(plaetzeText({ gesamt: 48, verteilt: 48 }, true)).toBe('48 Plätze, alle auf die Klassen verteilt');
+    expect(plaetzeText({ gesamt: 48, verteilt: 60 }, true)).toBe('48 Plätze, aber 60 auf die Klassen verteilt');
+    expect(plaetzeText({ gesamt: 48, verteilt: 0 }, false)).toBe('48 Plätze');
+  });
+
+  it('trifft Einzahl und Mehrzahl', () => {
+    expect(anzahl(1, 'Klasse', 'Klassen')).toBe('1 Klasse');
+    expect(anzahl(0, 'Klasse', 'Klassen')).toBe('0 Klassen');
+    expect(anzahl(2, 'Klasse', 'Klassen')).toBe('2 Klassen');
   });
 });

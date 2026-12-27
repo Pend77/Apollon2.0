@@ -13,6 +13,7 @@ import { KiApi, KiStatus } from '../../api/ki-api';
 import { KI_STATUS_FEHLT, frischerStatus, kiGesperrt, zustimmungsfrage } from '../../shared/ki';
 import {
   anfrage,
+  anzahl,
   datumSetzen,
   durchgaengeSetzen,
   Entwurf,
@@ -29,6 +30,7 @@ import {
   meldungenBekannt,
   platzAnfrage,
   plaetzeSetzen,
+  plaetzeText,
   namensvorschlag,
   naechsterSchritt,
   nurMannschaft,
@@ -102,6 +104,8 @@ export class TurnierAnlegen implements OnInit {
   protected readonly klassenHinweise = signal<string[]>([]);
   protected readonly finalgroessen = signal<number[]>([4, 8, 16, 32]);
   /** Plätze aus Scheiben und Startgruppen und Stand der Verteilung, vom Server gerechnet (11 L1). */
+  protected readonly anzahl = anzahl;
+  protected readonly plaetzeText = plaetzeText;
   protected readonly platz = signal<PlatzAntwort | null>(null);
   private platzAnfrageNummer = 0;
   /** Was die Platzrechnung braucht. Ändert es sich, rechnet der Server neu. */

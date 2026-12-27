@@ -116,7 +116,8 @@ public class VorjahrService {
                 .map(Schuetzenstart::name).findFirst().orElse("Schütze " + schuetzeId);
     }
 
-    private static String bogenName(Turnier t, String bogen) {
+    /** Name des Bogens im Regelwerk des Turniers, sonst der Schlüssel. */
+    static String bogenName(Turnier t, String bogen) {
         try {
             return t.regeln().bogenklasse(bogen).name();
         } catch (RuntimeException e) {

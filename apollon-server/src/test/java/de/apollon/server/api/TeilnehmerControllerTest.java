@@ -128,6 +128,21 @@ class TeilnehmerControllerTest {
                 .andExpect(jsonPath("$.klassen[0].anzahl").value(1));
     }
 
+    /** 14 M22 Fund P8: Die Vorschau nennt den Bogen mit Namen, nicht mit dem Schlüssel aus der Datenbank. */
+    @Test
+    void importNenntDenBogenMitNamen() throws Exception {
+        String freiluft = "/api/turnier/" + turnierAnlegen("""
+                {"name":"Freiluft","typ":"FREILUFT","datum":"2027-06-12",
+                 "klassen":[{"bogenart":"RECURVE","altersklasse":"HERREN","geschlecht":"MAENNLICH"}]}
+                """);
+        mvc.perform(post(freiluft + "/teilnehmer/import?nurPruefen=true").contentType(MediaType.TEXT_PLAIN).content("""
+                        Nachname;Vorname;Verein;Bogen;Geschlecht;Geburtsdatum
+                        Lang;Lea;SV Ost;Langbogen;w;01.02.1980
+                        """))
+                .andExpect(jsonPath("$[0].status").value("FEHLER"))
+                .andExpect(jsonPath("$[0].meldung").value("Den Bogen Langbogen gibt es bei der Turnierart „Im Freien“ nicht."));
+    }
+
     /** SpO 0.7.2.2: drei Schützen desselben Vereins und derselben Klasse. */
     @Test
     void mannschaftNachSportordnung() throws Exception {

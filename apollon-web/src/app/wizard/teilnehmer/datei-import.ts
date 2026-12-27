@@ -44,6 +44,10 @@ import { Info } from '../shared/info';
         @if (liest()) { <p class="hinweis" role="status">Die KI liest die Meldung. Das kann eine Minute dauern.</p> }
       </details>
 
+      @if (arbeit() === 'pruefen' && !liest()) {
+        <p class="hinweis" role="status">Die Datei wird geprüft. Bei vielen Zeilen dauert das einige Sekunden.</p>
+      }
+
       @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
 
       @if (gelesen(); as g) {
@@ -98,6 +102,9 @@ import { Info } from '../shared/info';
           <button type="button" class="knopf haupt" [disabled]="!anzahlOk() || beschaeftigt()" (click)="anlegen()">
             {{ anzahlOk() }} Teilnehmer anlegen
           </button>
+          @if (arbeit() === 'anlegen') {
+            <p class="hinweis" role="status">Die Teilnehmer werden angelegt. Bei vielen Zeilen dauert das einige Sekunden.</p>
+          }
         }
       }
     </div>
@@ -117,7 +124,9 @@ export class DateiImport implements OnInit {
   protected readonly vorschau = computed<ImportZeile[]>(() => this.gelesen()?.zeilen ?? []);
   protected readonly fehler = signal<string | null>(null);
   protected readonly fertig = signal(false);
-  protected readonly beschaeftigt = signal(false);
+  /** Was gerade läuft. Bei 500 Zeilen dauert es einige Sekunden (14 M22 Fund P12). */
+  protected readonly arbeit = signal<'pruefen' | 'anlegen' | null>(null);
+  protected readonly beschaeftigt = computed(() => this.arbeit() !== null);
   protected readonly anzahlOk = computed(() => this.vorschau().filter((z) => z.status === 'OK').length);
   private readonly kiStatus = signal<KiStatus | null>(null);
   protected readonly gesperrt = computed(() => kiGesperrt(this.kiStatus()));
@@ -160,7 +169,7 @@ export class DateiImport implements OnInit {
 
   private async lesen(nurPruefen: boolean): Promise<boolean> {
     if (!this.datei) return false;
-    this.beschaeftigt.set(true);
+    this.arbeit.set(nurPruefen ? 'pruefen' : 'anlegen');
     this.fehler.set(null);
     try {
       this.gelesen.set(await firstValueFrom(this.api.importieren(this.turnier(), this.datei, this.spalten, this.zweistellig(), nurPruefen)));
@@ -169,7 +178,7 @@ export class DateiImport implements OnInit {
       this.fehler.set(fehlertext(e));
       return false;
     } finally {
-      this.beschaeftigt.set(false);
+      this.arbeit.set(null);
     }
   }
 

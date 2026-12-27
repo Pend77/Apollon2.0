@@ -1019,7 +1019,7 @@ Mit `beispieldaten/teilnehmer_national_dsb.csv` im Browser: „Winterpokal 2027�
 
 Zum ersten Mal im Browser geprüft und in Ordnung: Rekorde eintragen, ändern, aus CSV einlesen, markieren, nach dem Abschluss übernehmen (F1 bis F3). Turnier als Vorlage speichern, Turnier wie letztes Jahr, Schützen des Vorjahres (G1). Tablet nach erfasstem Zettel: Der Server lehnt die Änderung mit verständlichem Text ab.
 
-**Funde, noch nicht behoben. Der Anwender entscheidet, welche dran sind.**
+**Funde. Alle bis auf P4 sind behoben, siehe unten „Funde behoben“. P4 entscheidet der Anwender.**
 
 | Nr. | Gewicht | Was passiert | Nachstellen |
 |---|---|---|---|
@@ -1038,7 +1038,17 @@ Zum ersten Mal im Browser geprüft und in Ordnung: Rekorde eintragen, ändern, a
 | P13 | klein | „1 Zeilen lassen sich nicht lesen“ beim Einlesen der Rekorde | CSV mit einer falschen Zeile |
 | P14 | klein | Schließt jemand den Monitor, steht im Log ein langer Fehler. Ohne Folgen, erschwert aber die Suche nach echten Fehlern | Monitor öffnen und schließen, `server.log` |
 
-Aus früheren Aufgaben dazu: `/rekorde` ohne Abstand zwischen „Ändern“ und „Löschen“, Station 1 „1 Klassen“, Knöpfe der Stammdaten auf der Startseite ohne Abstand, „Liste für die Siegerehrung“ klebt am Auswahlfeld. Das lässt sich mit M17 zusammen erledigen.
+Aus früheren Aufgaben dazu: `/rekorde` ohne Abstand zwischen „Ändern“ und „Löschen“, Station 1 „1 Klassen“, Knöpfe der Stammdaten auf der Startseite ohne Abstand, „Liste für die Siegerehrung“ klebt am Auswahlfeld. Alles erledigt, die Startseite schon mit M17.
+
+**Funde behoben (27.12.2026), je Fund mit Test:**
+
+- **P1:** Station 8 nennt vor dem Abschluss die Finals, die nicht zu Ende geschossen sind, und fragt nach. Auch die Listen für Siegerehrung und Urkunden sagen es. Der Server sperrt den Abschluss nicht, wer will, schließt trotzdem ab.
+- **P2:** Import und „Schützen des Vorjahres“ verteilen Schützen ohne feste Startgruppe gleichmäßig auf alle Startgruppen (`domain/planung/Startgruppenverteilung`). Reine Mannschaftsturniere sind ausgenommen, damit keine Mannschaft getrennt wird. Eine einzelne Meldung ohne Angabe kommt weiter in Startgruppe 1.
+- **P3:** Das Tablet zeigt nach erfasstem Zettel dessen Ringe mit Hinweis und nimmt nichts mehr an. Das gilt auch für Zettel, die ohne Tablet erfasst wurden.
+- **P5:** Eine leere Startgruppe sagt „In dieser Startgruppe schießt noch niemand“.
+- **P6:** Station 3 öffnet bei der ersten Startgruppe mit Schützen ohne Platz und nennt die Zahl auch bei der letzten Frage.
+- **P7 bis P14 und die kleinen Punkte:** Abstände, Namen statt Schlüssel, Einzahl und Mehrzahl, Knöpfe, Finalbaum mit den Plätzen darunter, Hinweis beim Prüfen und Anlegen einer Datei. Zu P14: Die Ausnahme schrieb Tomcat selbst beim Aufräumen, der Logger `CoyoteAdapter` meldet jetzt nur noch Warnungen und Fehler.
+- Tests: Fachkern 321, Server 328, Oberfläche 126. Alle Funde im Browser nachgestellt, mit eigenem Datenordner. Nicht am echten Tablet geprüft.
 
 Checkliste für den Test mit einem echten Tablet und einer Person ohne Vorwissen: `docs/17_Checkliste_Probelauf.html` (im Browser öffnen und drucken).
 

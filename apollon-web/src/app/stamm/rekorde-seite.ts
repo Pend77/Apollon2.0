@@ -16,7 +16,7 @@ import { fehlertext } from '../api/turnier-api';
 import { KiApi, KiStatus } from '../api/ki-api';
 import { KI_STATUS_FEHLT, frischerStatus, kiGesperrt, zustimmungsfrage } from '../shared/ki';
 import { Info } from '../wizard/shared/info';
-import { alsEintrag, filterParameter, geschlechter, LEERER_FILTER, neuerEintrag, regelwerkWechseln, tag } from './rekorde-logik';
+import { alsEintrag, filterParameter, geschlechter, LEERER_FILTER, neuerEintrag, regelwerkWechseln, tag, vorschauText } from './rekorde-logik';
 
 /**
  * Stammdaten-Seite „Rekorde“ (07 Aufgabe F1). Rekorde gehören zu keinem Turnier. Liste mit Filter, Eintragen und
@@ -54,6 +54,7 @@ export class RekordeSeite {
   private datei: File | null = null;
 
   protected readonly tag = tag;
+  protected readonly vorschauText = vorschauText;
 
   /** Regelwerk des Filters, für Runde, Bogen und Altersklasse. */
   protected readonly filterRegelwerk = computed(() => this.regelwerk(this.filter().regelwerk));
