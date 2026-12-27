@@ -145,6 +145,61 @@ Weil die Formate der Zielsysteme nicht bekannt sind, legt der Benutzer sie einma
 Hat man eine Beispieldatei des Zielsystems, kann man sie in Schritt 3 hochladen. Der Wizard liest die Kopfzeile und schlägt passende Felder vor.
 Derselbe Wizard dient umgekehrt in W2 zum **Import** von Teilnehmerlisten aus fremden Dateien.
 
+## Entwurf: Meldekette (14 Aufgabe M9, wartet auf Freigabe)
+
+Stand 27.12.2026. Noch nichts gebaut. Heute liest W2 eine `meldung.csv` ein, mehrere nacheinander gehen auch. Es fehlt der Überblick, woher wer kommt, und ein zweites Einlesen derselben Datei behandelt alle als neu.
+
+### Ansicht „Meldungen der unteren Meisterschaften“ in W2
+
+Nur bei Meisterschaften über der Vereinsebene. Je Datei eine Zeile:
+
+| Herkunft | Stand der Datei | Gemeldet | Davon nicht gestartet | |
+|---|---|---|---|---|
+| Kreis Hamm | 12.01.2027, 18:40 | 42 | 1 | Neue Datei einlesen, Entfernen |
+
+Die Herkunft fragt Apollon beim ersten Einlesen: „Von welcher Meisterschaft kommt diese Datei?“. Vorschlag ist der Name des Turniers. Dafür bekommt `meldung.csv` drei Spalten am Ende (Herkunft, Turnier, Stand). Alte Dateien und Excel-Listen ohne diese Spalten gehen weiter, dann trägt das Büro die Herkunft ein.
+
+### Beispiel 1: Kreise an den Bezirk
+
+Zum Bezirk gehören die Kreise Hamm und Unna.
+
+1. Das Büro liest die Datei aus Hamm ein: 42 Schützen, alle neu.
+2. Es liest die Datei aus Unna ein: 35 Schützen. Anna Beispiel steht in beiden Dateien, gleicher Bogen, gleiche Klasse, gleicher Pass. Hamm meldet 512 Ringe, Unna 524.
+3. Apollon fragt: „Anna Beispiel ist zweimal gemeldet. Welche Meldung gilt?“ Vorgewählt ist Unna mit 524 Ringen. Dazu der Hinweis, dass ein Schütze nicht bei zwei Meisterschaften derselben Stufe starten darf (SpO 0.7.4.1). Das Büro entscheidet, Apollon sperrt niemanden.
+4. Ergebnis: 76 Teilnehmer. Der Limitrechner und die Plätze je Klasse rechnen mit diesen 76.
+
+Kreis Hamm schickt danach eine berichtigte Datei. Beim Einlesen mit derselben Herkunft zeigt Apollon nur den Unterschied:
+
+| Was | Schütze | Vorher | Nachher |
+|---|---|---|---|
+| Neu | Carl Neu, Recurve Herren | | 498 Ringe |
+| Geändert | Dora Muster, Recurve Damen | 501 Ringe | 511 Ringe |
+| Fällt weg | Emil Probe, Compound Herren | gemeldet | nicht mehr in der Datei |
+| Von Hand geändert | Fritz Test, Klasse Master | Büro: Herren | Datei: Master |
+
+Vorgewählt sind „Neu“ und „Geändert“. „Fällt weg“ braucht einen eigenen Haken, weil der Teilnehmer dabei gelöscht wird. „Von Hand geändert“ bleibt, wie das Büro es eingetragen hat, bis jemand die Datei ausdrücklich wählt. Wer schon ein Ergebnis hat, wird nie gelöscht.
+
+### Beispiel 2: Bezirk an das Land
+
+Die Bezirksmeisterschaft im November 2026 läuft nach dem Sportjahr 2026, die Landesmeisterschaft im Februar 2027 nach 2027.
+
+1. Der Bezirk legt in W8 je Klasse fest, in welcher Klasse weitergemeldet wird. Vorschlag ist dieselbe. Ist sie beim Land nicht ausgeschrieben, wählt das Büro eine andere, vorgeschlagen nach SpO 0.7.1.1 die nächsthöhere, sonst Herren oder Damen. Beispiel: Compound Senioren wird als Compound Master gemeldet.
+2. Das Sportjahr wechselt. Apollon rechnet die Altersklasse für 2027 neu. Ein Jugendlicher, der 2027 Junior ist, wird als Junior vorgeschlagen und in der Liste gekennzeichnet: „wechselt mit dem Sportjahr von Jugend zu Junioren“.
+3. Die Vorleistung bleibt immer das geschossene Ergebnis. War die Entfernung oder die Auflage eine andere als in der neuen Klasse, steht ein Hinweis daneben, denn die Ringe sind dann nicht vergleichbar.
+4. Das Land liest die Dateien aller Bezirke ein wie in Beispiel 1.
+
+### Umsetzung
+
+- Tabelle `meldung_herkunft` (Turnier, Name, Stand, eingelesen am) und am Teilnehmer die Herkunft mit den zuletzt eingelesenen Werten. Nur so lässt sich erkennen, was von Hand geändert wurde.
+- Vergleich im Fachkern (`domain/meldung/Meldeabgleich`), gleiche Person über Passnummer, sonst Name, Verein und Geburtsdatum.
+- `klasse.weitermeldung_als` für die Klasse der nächsten Meisterschaft.
+
+### Fragen
+
+1. Passt der Ablauf in beiden Beispielen?
+2. Soll die höhere Vorleistung vorgeschlagen werden, auch wenn sie aus der älteren Datei kommt? Vorschlag: ja.
+3. Die Klasse der nächsten Meisterschaft: Legt sie die meldende Stufe fest (W8) oder die empfangende (W2)? Vorschlag: die meldende, W2 warnt nur bei nicht angebotenen Klassen.
+
 ## Bewusste Vereinfachungen gegenüber Apollon (bitte prüfen)
 
 1. **Sortierung bei Gleichstand** nach SpO: Ringe, Stechen (nur an der Finalgrenze), dann Halle 10er und 9er, im Freien X und dann 10er inklusive X, Feld 6er und 5er, 3D 11er und 10er. Danach gleichwertig. Gelost wird nur für die Setzliste und zwar automatisch. In Apollon musste man Loswerte selbst eintragen, auch für Schützen mit mehr Zehnern (Beispiel 73B im Handbuch).

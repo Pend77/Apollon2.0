@@ -182,6 +182,21 @@ Aus `14_Phase_M_Offene_Punkte_Anweisungen.md`. Werden zu Beginn der jeweiligen A
 | 72 | M15 | Darf Jackcess (Apache-Lizenz 2.0) für den Import der .mdb eingebunden werden? | Ja | Ja, freigegeben (27.12.2026) |
 | 73 | M17 | Ist der Entwurf unter `/entwurf` freigegeben? | | Ja, freigegeben. Nach der ersten Seite ein Bildschirmfoto zeigen (27.12.2026) |
 
+## Offene Fragen der zwölften Runde (Phase M, 27.12.2026)
+
+Befund und Vorschläge stehen in `16_Freigaben_Phase_M.md`, M9 in `02_Wizards.md`, M15 in `15_Import_mdb.md`.
+
+| Nr. | Aufgabe | Frage | Vorschlag | Antwort |
+|---|---|---|---|---|
+| 74 | M9 | Passt der Ablauf der Meldekette in beiden Beispielen? | Ja, die meldende Stufe legt die Klasse der nächsten Meisterschaft fest | offen, siehe `16` |
+| 75 | M10 | In welcher Reihenfolge kommen die Drucksachen? | Wie in der Liste unten | offen, siehe `16` |
+| 76 | M11 | Welche Klassen bilden zusammen eine Vereinsmannschaft? | Gruppen wie in der Datei der DM 2026, änderbar | offen, siehe `16` |
+| 77 | M14 | Welche Urkunden werden gebraucht? | „Schlicht“, „Vordruck“ und eigene Vorlagen | offen, siehe `16` |
+| 78 | M15 | Passt die Zuordnung, und gibt es ein Archiv zum Testen? | | offen, siehe `16` |
+| 79 | M16 | Wie wird der Ländervergleich gerechnet? | Beste n je Klasse und Verband | offen, siehe `16` |
+| 80 | M16 | Darf für den Upload Apache Commons Net eingebunden werden? | Ja, sonst geht das Passwort unverschlüsselt über das Netz | offen, siehe `16` |
+| 81 | M20 | Kleine Lösung für die zweite Runde oder Umbau auf Bausteine? | Kleine Lösung | offen, siehe `16` |
+
 ## Entscheidung zu L5 Punkt 11 (26.12.2026)
 
 Die Sicherung lässt die Schlüssel der KI weg. Beim Zurückspielen bleibt der Schlüssel des Laptops (14 M1 Punkt 6).
