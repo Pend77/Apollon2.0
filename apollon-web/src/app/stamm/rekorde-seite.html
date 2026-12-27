@@ -1,5 +1,5 @@
 <div class="seite breit rekorde">
-  <a routerLink="/" class="zurueck-link">Zur Turnierliste</a>
+  <a routerLink="/" class="zurueck-link">Zur Startseite</a>
   <h1>Rekorde
     <app-info text="Rekorde gehören zu keinem Turnier und bleiben erhalten, auch wenn ein Turnier gelöscht wird. Ein neuer Rekord löst den bisherigen derselben Ebene, Runde und Klasse ab. Der alte bleibt sichtbar." />
   </h1>
@@ -307,7 +307,7 @@
             </table>
           </div>
           <div class="knopfreihe">
-            <button type="button" class="knopf link" (click)="vorschau.set(null)">Verwerfen</button>
+            <button type="button" class="knopf link gefahr" (click)="vorschau.set(null)">Verwerfen</button>
             <button type="button" class="knopf haupt" [disabled]="!anzahlGewaehlt()" (click)="uebernehmen()">{{ anzahlGewaehlt() }} Rekorde übernehmen</button>
           </div>
         }
@@ -334,7 +334,7 @@
                     @if (r.abgeloestText; as t) { <br /><small class="leise">{{ t }}</small> }</td>
                   <td class="knoepfe">
                     <button type="button" class="knopf link" (click)="aendern(r)">Ändern</button>
-                    <button type="button" class="knopf link" (click)="loeschen(r)">Löschen</button>
+                    <button type="button" class="knopf link gefahr" (click)="loeschen(r)">Löschen</button>
                   </td>
                 </tr>
               }
