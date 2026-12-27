@@ -67,9 +67,9 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 - DBSV fragen, von welchem Pflock U10 im Feld schießt.
 - bogenfax.de und Detlev Ahlers.
 - Lizenzen, geprüft am 27.12.2026 (Einzelheiten in `fortschritt.md`). Zu entscheiden oder zu klären:
-  - Java im Installationspaket: Gebaut wird hier mit dem Oracle JDK 21, also liegt Java unter der Oracle-Lizenz NFTC bei, nicht unter der GPL. Mit einem OpenJDK bauen oder klären, ob die Weitergabe so erlaubt ist.
-  - 17 Bibliotheken bringen keinen Lizenztext mit. Bei antlr4-runtime und curvesapi (BSD) fehlt damit auch der Urhebervermerk, den die Lizenz verlangt.
-  - Hinweis auf den Quelltext der Bibliotheken unter LGPL, EPL und MPL.
+  - Erledigt am 27.12.2026: Im Paket liegt Java von Eclipse Temurin 25 (GPL 2 mit Classpath-Ausnahme) statt Oracle Java.
+  - Erledigt am 27.12.2026: Alle Bibliotheken haben ihren Lizenztext im Paket, 13 davon aus dem Quellprojekt geholt (`installer/lizenztexte`).
+  - Erledigt am 27.12.2026: `QUELLTEXTE.txt` im Paket nennt die Quelltexte von Java und den Bibliotheken unter LGPL, EPL und MPL.
   - Erledigt am 27.12.2026: Eigenes Logo statt des Logos von Angular (`installer/apollon.ico`, `installer/apollon-logo.svg`).
   - Wörtliche Stellen aus den Sportordnungen kürzen oder umschreiben?
 

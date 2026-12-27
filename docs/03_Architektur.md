@@ -27,7 +27,7 @@
 | Modul | Inhalt | Abhängigkeiten |
 |---|---|---|
 | `apollon-domain` | Fachlogik: Turniertypen, Klassenermittlung, Plausibilität, Rangliste, Stechen/Los, Mannschaften, Scheibenplan, Umgruppieren | nur Java 25 |
-| `apollon-server` | Spring Boot: REST-API, Persistenz, PDF, Excel, Import/Export, Live-Updates | Spring Boot 3, H2, Flyway, OpenPDF, Apache POI |
+| `apollon-server` | Spring Boot: REST-API, Persistenz, PDF, Excel, Import/Export, Live-Updates | Spring Boot 4, H2, Flyway, OpenPDF, Apache POI |
 | `apollon-web` | Angular: Ablaufleiste, Wizards, Eingabe für Tablets, Monitoransicht | Angular, wird in das Server-JAR eingebettet |
 
 Der Fachkern ist bewusst frei von Spring. So ist er schnell testbar und die Regeln aus der Sportordnung liegen an genau einer Stelle.
@@ -37,6 +37,7 @@ Der Fachkern ist bewusst frei von Spring. So ist er schnell testbar und die Rege
 | Thema | Entscheidung | Begründung |
 |---|---|---|
 | Datenbank | H2 im Dateimodus | Keine Installation. Eine Datei pro Installation. Automatische Sicherung alle 5 Minuten nach einer Änderung und beim Beenden in den Unterordner `sicherungen`, wahlweise zusätzlich auf einen USB-Stick (04 Nr. 66). Zurückspielen über die Seite Sicherung (14 M1). |
+| Version der Datenbank | H2 fest auf 2.2.224 | Vorhandene Datenbanken und Sicherungen sind damit geschrieben. Eine neuere Version könnte sie so ändern, dass ein älteres Paket sie nicht mehr öffnet. |
 | Schema | Flyway | Updates der Software migrieren die Daten selbst. |
 | Gleichzeitige Eingabe | Optimistic Locking je Scheibe (`@Version`) | Zwei Tablets auf derselben Scheibe bekommen eine verständliche Meldung statt stillem Überschreiben. |
 | Live-Anzeige | Server-Sent Events | Monitor und Fortschrittsanzeige aktualisieren sich ohne Neuladen. Einfacher als WebSockets. |
@@ -44,7 +45,7 @@ Der Fachkern ist bewusst frei von Spring. So ist er schnell testbar und die Rege
 | Excel | Apache POI | Export im alten Spaltenformat, Import der Namentabelle. |
 | Migration Altbestand | Jackcess liest die .mdb direkt, außerdem Import der Archiv-XML | Klassen, Rekorde, Verbände, Namentabelle ohne Access übernehmen. |
 | Rollen | Vorbereiter mit PIN, Helfer ohne Anmeldung nur Eingabe | Einfach genug für den Turniertag. |
-| Auslieferung | Ein Windows-Installer mit eingebauter Java-Laufzeit (`jpackage`) | Anfänger müssen kein Java installieren. |
+| Auslieferung | Ein Windows-Paket mit eingebauter Java-Laufzeit (`jpackage`), Java 25 von Eclipse Temurin | Anfänger müssen kein Java installieren. Temurin steht unter GPL 2 mit Classpath-Ausnahme und darf weitergegeben werden. |
 | Build | Jenkins mit Maven. Angular wird über das `frontend-maven-plugin` mitgebaut | Passt zur bestehenden Pipeline. Der Build braucht Zugriff auf Maven- und npm-Repository (z. B. Nexus), das fertige Programm nicht. |
 
 ## Datenmodell (Kern)

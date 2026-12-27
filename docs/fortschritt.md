@@ -1256,3 +1256,33 @@ Auf leerer Datenbank, eigener Datenordner.
 
 - `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` aus Commit 42fff3a (127 MB, Datenbank bis V60, erstmals mit den Lizenztexten). Gebaut in einer Kopie, das vorige Paket liegt daneben mit dem Zusatz `alt-2026-12-27-spaetabend`.
 - Aus dem ZIP entpackt und mit leerem Datenordner gestartet: alle 60 Migrationen, W2 und W3 wie oben und eine Liga mit 4 Mannschaften bis zum ersten amtlichen Match. `installieren.cmd` wurde nicht ausgeführt.
+
+## Logo, Java 25, Spring Boot 4.2.1 und Lizenzen (27.12.2026, Branch java25)
+
+### Umstellung
+
+- Eigenes Logo für Programm, Verknüpfungen, Browser und „Über Apollon“.
+- Zwischenschritt Spring Boot 3.5.16, danach 4.2.1 mit den neuen Startern für Web MVC, Flyway und Tests. `MigrationTest` beweist, dass eine leere Datenbank alle 60 Migrationen bekommt.
+- Jackson 3 mit den Vorgaben von Jackson 2 (`use-jackson2-defaults`). `api/Fehlerantwort` ergänzt `type` und `instance`, die Spring 7 sonst weglässt. `AlterStandTest` liest Sicherung, Turniervorlagen, Meldedatei und Prüfsummen aus dem alten Stand.
+- H2 bleibt auf 2.2.224 und läuft mit Hibernate 7.4 und Flyway 12.11.
+- Java 25 als Ziel. `start.cmd` lehnt älteres Java mit klarer Meldung ab, `installer-bauen.cmd` jedes JDK außer Temurin 25. Temurin bringt keine `jmods` mit, die Module stehen deshalb im Skript und werden nach dem Bau geprüft.
+
+### Lizenzen
+
+- 88 fremde Bibliotheken im JAR. 75 bringen ihren Lizenztext mit, für 13 liegt er aus dem Quellprojekt genau zur Version in `installer/lizenztexte` (Herkunft und Prüfsumme in `HERKUNFT.txt`). Logback legt nur einen Hinweis bei, die vollen Texte stammen von der Eclipse Foundation und von GNU.
+- `QUELLTEXTE.txt` im Paket nennt Java und 9 Bibliotheken unter LGPL, MPL oder EPL. Alle Adressen am 27.12.2026 aufgerufen, die Quellpakete auf Maven Central enthalten wirklich Quelltext.
+- `MitgelieferteBibliothekenTest` vergleicht das fertige JAR mit `lizenzen.md`, `lizenztexte` und `QUELLTEXTE.txt`, in beide Richtungen und mit Versionen. Mit vier absichtlichen Fehlern erprobt.
+
+### Geprüft
+
+- Tests: Fachkern 372, Server 407 (vorher 394), Oberfläche 156 (vorher 154). Übersprungen ist nur die Messung der Sicherung, sie lief einzeln und ist grün. Der Test mit der echten `Apollon_11_4.mdb` lief mit.
+- Vergleich altes gegen neues Programm mit erfundenen Turnieren, Finale und Liga: 341 von 341 Antworten gleich (JSON, CSV, Text aller PDF). Bild der 160 PDF-Seiten: anders sind nur Uhrzeit und QR-Codes, weil der Test einen anderen Port benutzt.
+- Kopie der echten Datenbank: altes Programm, neues Programm, danach dieselbe Kopie wieder im alten. Je 214 Antworten, alle gleich. Das Original ist unverändert (Prüfsumme).
+- Mit dem neuen Paket: alte Sicherung zurückgespielt (Neustart in 2 Sekunden, auch mit offenem Monitor), neue Sicherung, `.mdb`, Excel, CSV, Hochladen gegen den Testserver, „Verbindung testen“ gegen eine nachgebaute API und mit ungültigem Schlüssel gegen die echte Adresse, Eingabe im Browser in Tabletgröße mit offenem Monitor.
+- Kleine Unterschiede: Der Titel bei zu großen Dateien heißt „Content Too Large“, die Oberfläche zeigt ihn nicht. Der Ersatzname einer Datei im Kopf `filename=` ist jetzt reines ASCII, der richtige Name in `filename*` ist gleich.
+- Nicht geprüft: echtes Tablet, echter Drucker, echter Webserver, KI mit gültigem Schlüssel, `installieren.cmd`.
+
+### Installationspaket
+
+- `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` aus Commit 8b8f7cc, gebaut in einer Kopie. Das vorige Paket liegt daneben mit dem Zusatz `alt-2026-12-27-java21`.
+- 118 MB statt 127 MB, eingebautes Java 117 MB statt 150 MB. Start im Mittel 6,9 statt 10,8 Sekunden (je drei Starts am selben Rechner).
