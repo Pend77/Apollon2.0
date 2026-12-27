@@ -3,3 +3,6 @@ installer/ausgabe/
 
 # Build-Ausgaben von Maven (Jars, Testberichte, Testdaten)
 target/
+
+# Ausgabe der Java-Erweiterung von VS Code (Profil "ide" im Wurzel-POM)
+target-ide/

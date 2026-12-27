@@ -1184,3 +1184,9 @@ Auf leerer Datenbank, eigener Datenordner.
 - `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` neu gebaut (127 MB, Datenbank bis V59, mit Hilfe). Das Paket vom Mittag liegt daneben mit dem Zusatz `alt-2026-12-27-mittag`.
 - Aus dem ZIP entpackt und mit eigenem Datenordner gestartet: alle 59 Migrationen, Startseite, Hilfe, Liga, Kreismeisterschaft mit 36 Matches und Liga mit 56 Begegnungen laufen. „Verbindung testen“ erreicht den Anbieter und meldet den fehlenden Schlüssel.
 - `installieren.cmd` lehnte ab, weil auf Port 8080 ein Apollon lief. Kopieren, Verknüpfungen und Firewall sind mit diesem Paket nicht geprüft.
+
+## Build scheitert neben VS Code (27.12.2026)
+
+- `mvn clean install` brach mit 52 gescheiterten Servertests ab (`NoClassDefFoundError`, z. B. `AnthropicAnbieter$1`). Ursache sehr wahrscheinlich: Die Java-Erweiterung von VS Code schrieb während des Builds nach demselben `target/classes`. Derselbe Stand lief kurz danach zweimal ohne Fehler durch, der Fehler hängt also am Zeitpunkt.
+- Profil `ide` im Wurzel-POM: Die IDE übersetzt jetzt nach `target-ide`, Maven bleibt bei `target`.
+- Tests: Fachkern 362, Server 382 (davon 1 übersprungen), Oberfläche 147.
