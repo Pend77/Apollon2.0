@@ -28,6 +28,8 @@ describe('Eingabe nach erfasstem Zettel', () => {
   let backend: HttpTestingController;
   const seite = () => fixture.nativeElement as HTMLElement;
   const text = () => seite().textContent!.replace(/\s+/g, ' ');
+  // jsdom kennt scrollIntoView nicht, die Pfeil-Eingabe ruft es verzögert auf
+  beforeAll(() => (Element.prototype.scrollIntoView ??= () => {}));
   const warten = async () => {
     for (let i = 0; i < 4; i++) {
       await fixture.whenStable();
