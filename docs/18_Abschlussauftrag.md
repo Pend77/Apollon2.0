@@ -49,8 +49,8 @@ Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 - [x] Zweiter Probelauf wie M22 auf leerer Datenbank, diesmal auch mit Stechen und Los, Mannschaften nach SpO, Mixed-Finals und den neuen Teilen aus Block B, dazu eine Liga mit 8 Mannschaften und zwei Wettkampftagen. Fehler mit Gewicht hoch oder mittel gleich beheben, kleine nur aufschreiben
 - [x] Kopie der echten Datenbank auf den neuen Stand anheben und alle Turniere öffnen. Das Original bleibt unberührt
 - [x] README, `CLAUDE.md` („Nächste Schritte“), `13` und `17` auf den Endstand bringen
-- [ ] Installationspaket neu bauen und prüfen wie in L7. Das bisherige Paket mit Datum im Namen aufheben
-- [ ] Schlussbericht: was fertig ist, was nicht geprüft wurde, welche Annahmen gelten. Dann fragen, ob `phase-l` nach `main` zusammengeführt wird
+- [x] Installationspaket neu bauen und prüfen wie in L7. Das bisherige Paket mit Datum im Namen aufheben
+- [x] Schlussbericht: was fertig ist, was nicht geprüft wurde, welche Annahmen gelten. Dann fragen, ob `phase-l` nach `main` zusammengeführt wird
 
 ## Nicht in diesem Lauf
 
@@ -145,3 +145,21 @@ Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 
 - Ist ein Finale zu Ende geschossen und die Startgruppe fertig, bleibt der Monitor beim Finalbaum stehen. 07 C1 sagt dazu nichts. In Station 5 lässt sich „Ergebnisse“ fest einstellen.
 - Die Masse der Ergebnisse, Zettel und Matches kam über die Schnittstelle. Im Browser bedient: Stechen, Los, Finalbäume, Einlesen der Meldung, Seiten der Liga.
+
+## Schlussbericht (27.12.2026)
+
+**Fertig:** P4, M9, M10, M11, M14, M16, M17, M18 mit J1, M20, M21, zweiter Probelauf, Doku, Installationspaket.
+
+**Nicht fertig, weil Dateien fehlen:** Abgleich der Liga mit der Ausschreibung des RSB, alte Namentabelle (M5).
+
+**Ungeprüft:**
+
+- echtes Tablet, echter Fernseher und Drucker, Person ohne Vorwissen
+- altes Apollon mit einem echten Ordner `Archivfiles`
+- Hochladen auf einen echten Webserver, KI mit echtem Schlüssel
+- Urkunden auf Vordruckpapier
+- Installationsskript mit Kopieren, Verknüpfungen und Firewall. Es lehnte wie vorgesehen ab, weil Apollon auf Port 8080 lief. Das Programm aus dem Paket wurde direkt gestartet und geprüft
+
+**Annahmen:** oben je Aufgabe.
+
+**Offen für den Anwender:** Soll `phase-l` nach `main` zusammengeführt werden?
