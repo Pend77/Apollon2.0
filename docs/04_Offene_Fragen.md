@@ -61,8 +61,8 @@ Ohne Änderung bestätigt: 5, 7, 9, 17. Die übrigen stehen in der Tabelle.
 | 19 | Freiluft-Zettel und Tablet: Summe je Reihe | erledigt (Σ und Ges. je Reihe) |
 | 3 | Import und Export für die Meldekette Kreis, Bezirk, Land, DSB mit Qualifikationsringzahl je Klasse | erledigt. Meldedatei, Import mit Vorleistung und Limitrechner seit Phase E, Zusammenführen mehrerer Meisterschaften und Klasse der nächsten Meisterschaft mit M9 |
 | 6 | Import der .mdb mit allen Turnieren (Jackcess) | erledigt mit M15 (27.12.2026), Seite `/altes-apollon`. Mit einem echten Archiv noch nicht geprüft |
-| 4 | Urkunden und Startkarten nach den Berichten der .mdb | offen, Aufgaben M14 (Urkunden) und M10 (Startkarten) |
-| 13 | Vereinsmannschaften: Klassen zusammenfassen einstellbar | offen, Aufgabe M11 |
+| 4 | Urkunden und Startkarten nach den Berichten der .mdb | erledigt mit M14 (Urkunden mit eigenen Vorlagen) und M10 (Startkarten), 27.12.2026 |
+| 13 | Vereinsmannschaften: Klassen zusammenfassen einstellbar | erledigt mit M11 (27.12.2026). Vorschlag nach den Gruppen der DM 2026, je Klasse änderbar (Nr. 76) |
 | 15 | Mannschafts- und Mixed-Finale | erledigt (`finale.Teamfinale`, `ergebnis/Teamauswertung`, Wettbewerb MANNSCHAFT und MIXED in W6 und W7). Mixed-Teams von Hand folgen in M7 |
 | 16 | Drucksachen als PDF mit OpenPDF | teilweise. Bausteine und Ergebnisliste erledigt (07 Aufgabe A1). Für die eingebettete Schrift ist zusätzlich `openpdf-fonts-extra` am 04.12.2026 freigegeben. Seitdem auch Änderungsprotokoll (A2), Finalzettel (D2), Gemeldetenliste (E3), Rekordliste (F3) und Auflagenplan (K3). Die übrigen folgen in M10 |
 | 1 | bogenfax.de: Format und Art der Anbindung klären | offen, wartet auf Klärung |
@@ -145,7 +145,7 @@ Auflagen je Scheibenhälfte und Zettelkontrolle ohne Tablet (Phase K, `09_Phase_
 
 | Nr. | Aufgabe | Frage | Entscheidung |
 |---|---|---|---|
-| 56 | K1 | Dürfen auf einer Scheibe verschiedene Auflagen hängen? | Je Scheibenhälfte eine Auflage. Die Hälften dürfen sich unterscheiden, die Schützen einer Hälfte nicht untereinander. Berichtigt am 06.12.2026 nach SpO und WA: Die linke Hälfte gehört A und C, die rechte B und D (SpO 6.4.1.2.1 bis 6.4.1.2.3, WA Book 3 11.1.2, DBSV WKO 4.1.3, DFBV 6.7.2.5). A und B schießen gleichzeitig nebeneinander. Die Beschreibung „AB links, CD rechts“ in `09` war ein Versehen. |
+| 56 | K1 | Dürfen auf einer Scheibe verschiedene Auflagen hängen? | Je Scheibenhälfte eine Auflage. Die Hälften dürfen sich unterscheiden, die Schützen einer Hälfte nicht untereinander. Berichtigt am 06.12.2026 nach SpO und WA: Die linke Hälfte gehört A und C, die rechte B und D (SpO 6.4.1.2.1 bis 6.4.1.2.3, WA Book 3 11.1.2, DBSV WKO 4.1.3, DFBV 6.7.2.5). A und B schießen gleichzeitig nebeneinander. Die Beschreibung „AB links, CD rechts“ in `09` war ein Versehen. Vom Anwender bestätigt am 27.12.2026. |
 | 57 | K5 | Wie werden die Unterschriften bei der Zettelerfassung eingegeben? | Eigenes Tastaturfeld je Zeile, keine Haken oder Schalter. |
 | 58 | K4 | Was wird vom Zettel ohne Tablet abgetippt? | Summe und die Zähler des Regelwerks (z. B. 10er und X). Pfeil für Pfeil nur bei Bedarf. |
 | 59 | K1 | Wie werden Grenzfälle eingeordnet? | 60er Spot und 80er Spots: jeder Schütze eine eigene Auflage (SpO 6.4.1.2.3, vier im Quadrat). 80 cm in der Halle und im Freien: ganze Scheibe (SpO 6.6 „je eine pro Scheibe“). Eine Scheibe hat genau eine Entfernung. IFAA wie DSB je Hälfte eine Auflage. |

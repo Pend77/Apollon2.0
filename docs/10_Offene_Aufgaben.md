@@ -29,7 +29,7 @@ Jeder Block unten ist ein Befehl für Claude Code (in VS Code in das Eingabefeld
 - DBSV fragen, von welchem Pflock U10 im Feld schießt (Nr. 32).
 - bogenfax.de und Detlev Ahlers (Nr. 1 und 2).
 - Phase E auf dem eigenen Rechner testen, KI einmal mit echtem Schlüssel und echten Dokumenten probieren.
-- Prüfen: Nr. 56 wurde von Claude Code am 06.12.2026 berichtigt. Linke Hälfte A und C, rechte Hälfte B und D (A und B schießen gleichzeitig nebeneinander). Stimmt das mit der Praxis im Verein überein?
+- Prüfen: Nr. 56 wurde von Claude Code am 06.12.2026 berichtigt. Linke Hälfte A und C, rechte Hälfte B und D (A und B schießen gleichzeitig nebeneinander). Stimmt das mit der Praxis im Verein überein? Ja, vom Anwender bestätigt am 27.12.2026.
 
 ---
 

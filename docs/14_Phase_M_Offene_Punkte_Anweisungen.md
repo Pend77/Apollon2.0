@@ -475,6 +475,6 @@ Erstell mir eine Checkliste zum Ausdrucken für den Test auf einem echten Tablet
 | Entwurf `/entwurf` freigeben | M17, M18 |
 | Ligaordnung des DSB und des Landesverbands | M21 |
 | Muster einer Urkunde und der alten Namentabelle | M14, M5 |
-| Hälftenregel bestätigen (links A und C, rechts B und D) | Scheibenplan |
+| Hälftenregel bestätigen (links A und C, rechts B und D). Bestätigt am 27.12.2026 | Scheibenplan |
 | Schlüssel der KI eintragen und Text der Meldung nachliefern | L4 |
 | DBSV fragen, Pflock U10 | DBSV Feld |

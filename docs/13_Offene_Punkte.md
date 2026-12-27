@@ -51,13 +51,14 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 |---|---|
 | D1 | KI mit echtem Schlüssel und echten Dokumenten |
 | D2 | Rekorde (F1 bis F3) und Vorlagen (G1): erledigt mit M22. Funde P1 bis P14 in `fortschritt.md` behoben, auch P4 (das Kürzel trägt nur das beste Ergebnis, 04 Nr. 82) |
-| D3 | Eingabe auf einem echten Tablet und Probelauf mit einer Person ohne Vorwissen. Checkliste: `17_Checkliste_Probelauf.html` |
+| D3 | Eingabe auf einem echten Tablet und Probelauf mit einer Person ohne Vorwissen, dazu eine kleine Liga mit echtem Drucker. Checkliste: `17_Checkliste_Probelauf.html` |
 | D4 | Tablet, nachdem der Zettel schon erfasst wurde: erledigt mit M22, Fund P3 behoben |
 
 ## E. Kleinere bekannte Lücken
 
 - Erledigt mit M23: Limitzahlen und Rekorde werden protokolliert, eine Vorleistung lässt sich leeren.
 - Erledigt mit M17: Startbündel der Oberfläche 385 kB (vorher 816 kB).
+- Erledigt am 27.12.2026: W2 setzt eine Klasse unter der Mindestzahl geschlossen in die nächsthöhere (04 Nr. 63), der Limitrechner schlägt die Plätze aus W1 vor. Die Hälftenregel (links A und C, rechts B und D, 04 Nr. 56) hat der Anwender bestätigt.
 - Erledigt mit M0: README und `04_Offene_Fragen.md` führten Erledigtes noch als offen (z. B. Nr. 15 und Nr. 27).
 - Der Ordner `.claude/` ist nicht eingecheckt und nicht ignoriert. So gewollt (Anwender am 26.12.2026, M0).
 
@@ -65,7 +66,6 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 
 - DBSV fragen, von welchem Pflock U10 im Feld schießt.
 - bogenfax.de und Detlev Ahlers.
-- Hälftenregel bestätigen: links A und C, rechts B und D (04 Nr. 56).
 - Lizenzen, geprüft am 27.12.2026 (Einzelheiten in `fortschritt.md`). Zu entscheiden oder zu klären:
   - Java im Installationspaket: Gebaut wird hier mit dem Oracle JDK 21, also liegt Java unter der Oracle-Lizenz NFTC bei, nicht unter der GPL. Mit einem OpenJDK bauen oder klären, ob die Weitergabe so erlaubt ist.
   - 17 Bibliotheken bringen keinen Lizenztext mit. Bei antlr4-runtime und curvesapi (BSD) fehlt damit auch der Urhebervermerk, den die Lizenz verlangt.
