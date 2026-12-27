@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AusschreibungAngaben, AusschreibungApi, AusschreibungSeiteDaten } from '../../api/ausschreibung-api';
 import { fehlertext } from '../../api/turnier-api';
@@ -13,11 +12,10 @@ type Zahlfeld = 'startgeld' | 'einspruchsgebuehr' | 'ummeldegebuehr';
  */
 @Component({
   selector: 'app-ausschreibung-seite',
-  imports: [RouterLink, Info],
+  imports: [Info],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
-      <a [routerLink]="['/turnier', turnier()]" class="zurueck-link">Zurück zur Übersicht</a>
       <h1>Was soll in der Ausschreibung stehen?
         <app-info text="Name, Tag, Ort, Klassen, Plätze und Finale kommen aus den Einstellungen des Turniers. Hier fehlt nur noch der Rest. Namen von Schützen stehen nie in der Ausschreibung." />
       </h1>
