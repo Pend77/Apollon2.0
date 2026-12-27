@@ -1,0 +1,62 @@
+# 18 Abschlussauftrag: alles Offene in einem Lauf
+
+Stand 27.12.2026. Alle Entscheidungen sind getroffen (04 Nr. 74 bis 83). Der Anwender will keinen Zwischenstopp. Dieser Auftrag geht den Haltepunkten in `14` und `16` vor („Freigabe abwarten“, „zeig mir“, „warte“, „eine eigene Sitzung“).
+
+## Arbeitsweise
+
+- Die Liste unten von oben nach unten abarbeiten. Nach jeder Zeile sofort mit der nächsten weitermachen.
+- Je Zeile: umsetzen mit Test, `mvnw clean verify`, im Browser durchklicken, committen, `docs/fortschritt.md`, `CLAUDE.md` und `docs/13_Offene_Punkte.md` nachziehen, hier abhaken, `phase-l` nach origin schieben.
+- Größere Aufgaben in mehrere Commits teilen. Nie mit roten Tests zur nächsten Zeile.
+- Wird die Sitzung unterbrochen oder zusammengefasst: diese Datei und `git status` lesen und bei der ersten offenen Zeile weitermachen.
+- Kleine Unklarheiten selbst entscheiden, die einfachere Lösung nehmen und unten unter „Annahmen“ eintragen. Regeln einer Sportordnung nie erfinden, immer mit Fundstelle.
+- Nur anhalten, wenn Daten verloren gehen könnten, eine weitere Fremdbibliothek nötig wäre oder ein Fehler sich nicht beheben lässt. Lässt sich nur eine Zeile nicht fertigstellen, den Grund eintragen und mit der nächsten weitermachen.
+- Nie an der echten Datenbank testen, immer mit eigenem `apollon.datenverzeichnis`. Vorhandene Migrationen nie ändern.
+- Was sich nur auf echten Geräten oder mit echten Daten prüfen lässt, als „nicht geprüft“ eintragen, nicht als erledigt melden.
+
+## Liste
+
+### Block A: Fehler aus dem Probelauf (`docs/fortschritt.md`, Abschnitt M22)
+
+Je Fund zuerst ein Test, der den Fehler zeigt, dann die Korrektur.
+
+- [x] Die geänderten Dokumente committen (02, 04, 16, 18, 19)
+- [x] P1: Abschluss fragt nach, wenn Finals fehlen, und nennt die Klassen. Siegerehrung und Urkunden dieser Klassen sagen, dass die Qualifikation gilt
+- [x] P2: Ohne feste Startgruppe verteilt der Import die Schützen auf alle Startgruppen, höchstens die Plätze je Startgruppe. Steht eine Startgruppe in der Datei, gilt die. Station 3 rät nur dann zu einer weiteren Startgruppe, wenn die vorhandenen voll sind
+- [x] P3: Das Tablet zeigt nach erfasstem Zettel einen klaren Hinweis und sperrt die Eingabe
+- [x] P5 und P6
+- [ ] P4: Je Rekord trägt nur das beste Ergebnis das Kürzel, bei gleichen Ringen alle Besten. Gilt für Ergebnisliste, PDF und Monitor, Einzel und Mannschaft (04 Nr. 82)
+- [x] P7 bis P14 und die kleinen Punkte darunter
+
+### Block B: Fehlende Funktionen
+
+Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
+
+- [ ] M9 Meldekette, mit Test für erneutes Einlesen derselben Herkunft
+- [ ] M11 Vereinsmannschaften und Start in höherer Klasse
+- [ ] M10 Drucksachen als PDF und Paket. Jedes PDF als Bild ansehen, nicht nur den Text prüfen
+- [ ] M14 Urkunden. Keine Unterschriften und Logos aus der alten Datei übernehmen
+- [ ] M16 Ländervergleich und Upload. Apache Commons Net ist freigegeben, verschlüsselt (FTPS) ist die Vorgabe. Das Passwort steht nie in Datenbank, Sicherung oder Log. Tests nur gegen einen eigenen Testserver auf diesem Rechner
+- [ ] M20 Zweite Runde, kleine Lösung mit zwei verbundenen Turnieren (04 Nr. 48 bis 53 beachten)
+- [ ] M21 Liga nach `19`. Vorher alle PDF in `../Regelwerke/Ligaordnung` lesen und die Regeltabelle in `19` abgleichen. Bei Abweichungen gilt das PDF
+
+### Block C: Oberfläche
+
+- [ ] M17 Neues Design auf allen übrigen Seiten, je Seite ein Commit. Tablet und Monitor in passender Fenstergröße prüfen, der Test auf echten Geräten steht in `17`. Startbündel unter 500 kB. Danach `/entwurf` entfernen, das ist freigegeben
+- [ ] M18 Hilfe im Programm mit J1 aus `07`. Markdown mit dem vorhandenen Umwandler `shared/markdown.ts`. Knopfnamen am laufenden Programm prüfen
+
+### Block D: Abschluss
+
+- [ ] Zweiter Probelauf wie M22 auf leerer Datenbank, diesmal auch mit Stechen und Los, Mannschaften nach SpO, Mixed-Finals und den neuen Teilen aus Block B, dazu eine Liga mit 8 Mannschaften und zwei Wettkampftagen. Fehler mit Gewicht hoch oder mittel gleich beheben, kleine nur aufschreiben
+- [ ] Kopie der echten Datenbank auf den neuen Stand anheben und alle Turniere öffnen. Das Original bleibt unberührt
+- [ ] README, `CLAUDE.md` („Nächste Schritte“), `13` und `17` auf den Endstand bringen
+- [ ] Installationspaket neu bauen und prüfen wie in L7. Das bisherige Paket mit Datum im Namen aufheben
+- [ ] Schlussbericht: was fertig ist, was nicht geprüft wurde, welche Annahmen gelten. Dann fragen, ob `phase-l` nach `main` zusammengeführt wird
+
+## Nicht in diesem Lauf
+
+- M15 mit echtem Archiv, M5 mit der alten Namentabelle: Es fehlen die Dateien
+- KI mit echtem Schlüssel, echtes Tablet, Person ohne Vorwissen: Das macht der Anwender
+
+## Annahmen
+
+(trägt Claude Code hier ein)

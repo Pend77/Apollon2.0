@@ -84,7 +84,7 @@ Grundlage ist `07_Neue_Anforderungen.md`. Die Spalte Aufgabe verweist auf die Au
 | 27 | E2 | Apache POI | Freigegeben für Import und Export von Excel. |
 | 28 | F2 | Gleichstand bei Kreis-, Bezirks- und Landesrekorden | Einstellbar je Ebene („Gleichstand zählt als Rekord“ ja oder nein). |
 | 29 | G2 | Modulares Turnier | Erst nach Phase B und H bauen, wenn klar ist, welche Bausteine gebraucht werden. Vorher Entwurf in `02_Wizards.md` mit dem Anwender abstimmen. |
-| 30 | H3 | Liga | Noch offen. Erst die Ligaordnungen des DSB und des eigenen Landesverbands beschaffen und lesen, dann entscheiden. |
+| 30 | H3 | Liga | Entschieden am 27.12.2026. Die Ligaordnung des RSB liegt in `../Regelwerke/Ligaordnung`, der Bauplan in `19_Liga.md` ist freigegeben und geht `07` H3 vor. |
 | 31 | J1 | Format der Hilfe | Markdown-Dateien mit eigenem kleinen Umwandler, keine neue Bibliothek. |
 | 32 | B5 | DBSV Feld, Pflock für U10 | Gelb, im Javadoc als Annahme markiert. Beim DBSV nachfragen. |
 | 33 | A2 | Wann gilt eine Ergebnisliste als ausgehängt? | Beim Drucken und beim Öffnen des PDFs der Ergebnisliste fragt Apollon „Wird diese Liste ausgehängt?“. Ja merkt sich Zeitpunkt und Startgruppe (Tabelle `aushang`), ohne Startgruppe gilt es für die Gesamtliste. |
@@ -98,7 +98,7 @@ Grundlage ist `07_Neue_Anforderungen.md`. Die Spalte Aufgabe verweist auf die Au
 |---|---|---|
 | 26 | Lizenzhinweis für `flag-icons` auf der Seite „Über Apollon“ (J1) | offen |
 | 27 | Apache POI in `apollon-server/pom.xml` aufnehmen, wenn E2 gebaut wird | erledigt mit E2 (`poi-ooxml` 5.5.1, `datei/Tabellendatei`) |
-| 30 | Ligaordnung des DSB und des Landesverbands beschaffen | offen, Aufgabe des Anwenders |
+| 30 | Ligaordnung des DSB und des Landesverbands beschaffen | Ligaordnung des RSB liegt vor (27.12.2026). Es fehlen die Ausschreibungen von RSB und DSB als Datei |
 | 32 | DBSV fragen, von welchem Pflock U10 im Feld schießt | offen, Aufgabe des Anwenders |
 
 ## Entscheidungen der sechsten Runde (05.12.2026)
@@ -137,7 +137,7 @@ Modulares Turnier (G2): Entwurf in `02_Wizards.md`, Abschnitt „Entwurf: Modula
 | 52 | G2 | Welche Turniere außer DBSV 3D Wald und Jagd und Feld an zwei Tagen brauchen zwei Runden? | Keine weiteren. |
 | 53 | G2 | Bausteine nachträglich hinzufügen, auch nach dem ersten Ergebnis? | Nur bis zum ersten Ergebnis, danach nur Finale nach Rückfrage. |
 | 54 | D3 | Gelten die Annahmen aus D3 (`fortschritt.md`, Abschnitt D3, Punkte 1 bis 6)? | Ja, alle bestätigt. |
-| 55 | H3 | Welche Art von Liga zuerst? | Zurückgestellt, bis die Ligaordnungen vorliegen (Nr. 30). |
+| 55 | H3 | Welche Art von Liga zuerst? | Rheinlandliga, Landesoberliga und Landesliga Bogen des RSB mit Matches und Satzsystem nach DSB (`19_Liga.md`, 27.12.2026). |
 
 ## Entscheidungen der neunten Runde (05.12.2026)
 
@@ -182,20 +182,22 @@ Aus `14_Phase_M_Offene_Punkte_Anweisungen.md`. Werden zu Beginn der jeweiligen A
 | 72 | M15 | Darf Jackcess (Apache-Lizenz 2.0) für den Import der .mdb eingebunden werden? | Ja | Ja, freigegeben (27.12.2026) |
 | 73 | M17 | Ist der Entwurf unter `/entwurf` freigegeben? | | Ja, freigegeben. Nach der ersten Seite ein Bildschirmfoto zeigen (27.12.2026) |
 
-## Offene Fragen der zwölften Runde (Phase M, 27.12.2026)
+## Entscheidungen der zwölften Runde (Phase M, 27.12.2026)
 
 Befund und Vorschläge stehen in `16_Freigaben_Phase_M.md`, M9 in `02_Wizards.md`, M15 in `15_Import_mdb.md`.
 
 | Nr. | Aufgabe | Frage | Vorschlag | Antwort |
 |---|---|---|---|---|
-| 74 | M9 | Passt der Ablauf der Meldekette in beiden Beispielen? | Ja, die meldende Stufe legt die Klasse der nächsten Meisterschaft fest | offen, siehe `16` |
-| 75 | M10 | In welcher Reihenfolge kommen die Drucksachen? | Wie in der Liste unten | offen, siehe `16` |
-| 76 | M11 | Welche Klassen bilden zusammen eine Vereinsmannschaft? | Gruppen wie in der Datei der DM 2026, änderbar | offen, siehe `16` |
-| 77 | M14 | Welche Urkunden werden gebraucht? | „Schlicht“, „Vordruck“ und eigene Vorlagen | offen, siehe `16` |
+| 74 | M9 | Passt der Ablauf der Meldekette in beiden Beispielen? | Ja, die meldende Stufe legt die Klasse der nächsten Meisterschaft fest | Ja, wie vorgeschlagen. Die höhere Vorleistung wird vorgeschlagen, auch wenn sie aus der älteren Datei kommt (27.12.2026) |
+| 75 | M10 | In welcher Reihenfolge kommen die Drucksachen? | Wie in der Liste unten | Wie vorgeschlagen, Schießzettel zuerst (27.12.2026) |
+| 76 | M11 | Welche Klassen bilden zusammen eine Vereinsmannschaft? | Gruppen wie in der Datei der DM 2026, änderbar | Wie vorgeschlagen (27.12.2026) |
+| 77 | M14 | Welche Urkunden werden gebraucht? | „Schlicht“, „Vordruck“ und eigene Vorlagen | Wie vorgeschlagen (27.12.2026) |
 | 78 | M15 | Passt die Zuordnung, und gibt es ein Archiv zum Testen? | | Zuordnung: Ja (27.12.2026). Ein Archiv zum Testen fehlt noch |
-| 79 | M16 | Wie wird der Ländervergleich gerechnet? | Beste n je Klasse und Verband | offen, siehe `16` |
-| 80 | M16 | Darf für den Upload Apache Commons Net eingebunden werden? | Ja, sonst geht das Passwort unverschlüsselt über das Netz | offen, siehe `16` |
-| 81 | M20 | Kleine Lösung für die zweite Runde oder Umbau auf Bausteine? | Kleine Lösung | offen, siehe `16` |
+| 79 | M16 | Wie wird der Ländervergleich gerechnet? | Beste n je Klasse und Verband | Wie vorgeschlagen (27.12.2026) |
+| 80 | M16 | Darf für den Upload Apache Commons Net eingebunden werden? | Ja, sonst geht das Passwort unverschlüsselt über das Netz | Ja, freigegeben (27.12.2026) |
+| 81 | M20 | Kleine Lösung für die zweite Runde oder Umbau auf Bausteine? | Kleine Lösung | Kleine Lösung (27.12.2026) |
+| 82 | M22 Fund P4 | Wer trägt das Rekordkürzel, wenn mehrere über dem alten Rekord liegen? | Nur das beste Ergebnis | Nur das beste Ergebnis, bei gleichen Ringen alle Besten (27.12.2026) |
+| 83 | M17 | Passt die Startseite im neuen Design? | | Ja, die übrigen Seiten folgen (27.12.2026) |
 
 ## Entscheidung zu L5 Punkt 11 (26.12.2026)
 

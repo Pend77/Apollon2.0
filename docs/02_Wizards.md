@@ -145,7 +145,7 @@ Weil die Formate der Zielsysteme nicht bekannt sind, legt der Benutzer sie einma
 Hat man eine Beispieldatei des Zielsystems, kann man sie in Schritt 3 hochladen. Der Wizard liest die Kopfzeile und schlägt passende Felder vor.
 Derselbe Wizard dient umgekehrt in W2 zum **Import** von Teilnehmerlisten aus fremden Dateien.
 
-## Entwurf: Meldekette (14 Aufgabe M9, wartet auf Freigabe)
+## Entwurf: Meldekette (14 Aufgabe M9, freigegeben am 27.12.2026)
 
 Stand 27.12.2026. Noch nichts gebaut. Heute liest W2 eine `meldung.csv` ein, mehrere nacheinander gehen auch. Es fehlt der Überblick, woher wer kommt, und ein zweites Einlesen derselben Datei behandelt alle als neu.
 

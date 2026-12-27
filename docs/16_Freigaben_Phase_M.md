@@ -1,6 +1,6 @@
 # 16 Vorlagen zur Freigabe (Phase M)
 
-Stand 27.12.2026. Diese Aufgaben aus `14` warten auf eine Entscheidung. Zu jeder steht hier der Befund und ein Vorschlag. M9 (Meldekette) steht in `02_Wizards.md`, M15 (altes Apollon einlesen) in `15_Import_mdb.md`.
+Stand 27.12.2026. **Alle Vorschläge sind am 27.12.2026 freigegeben** (04 Nr. 74 bis 77 und 79 bis 81). Zu jeder steht hier der Befund und ein Vorschlag. M9 (Meldekette) steht in `02_Wizards.md`, M15 (altes Apollon einlesen) in `15_Import_mdb.md`.
 
 ## Übersicht der Fragen
 
