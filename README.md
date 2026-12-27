@@ -11,19 +11,25 @@ Jeder Interessierte Mensch ist eingeladen an diesem Projekt gerne weiter zu Arbe
 | `docs/01_Funktionslandkarte.md` | Jede Apollon-Funktion mit ihrem neuen Platz | Entwurf |
 | `docs/02_Wizards.md` | Die 8 Wizards Schritt für Schritt | entspricht dem gebauten Stand |
 | `docs/03_Architektur.md` | Betriebsbild, Module, Technikentscheidungen, Datenmodell | Entwurf |
-| `docs/04_Offene_Fragen.md` | Entscheidungen und daraus folgende Aufgaben | Nr. 1 bis 60 entschieden, Nr. 61 bis 70 offen (Phase L und M) |
+| `docs/04_Offene_Fragen.md` | Entscheidungen und daraus folgende Aufgaben | entschieden, offen sind nur Rückfragen nach außen (bogenfax.de, Detlev Ahlers, DBSV) |
 | `docs/05_SpO_Regeln.md` | Alle für Apollon relevanten Regeln der SpO 2027 mit Fundstellen | Referenz |
 | `docs/06_Umsetzung_Review.md` | Anweisungen zur Umsetzung der Reviews gegen die SpO | Aufgaben 1 bis 12 erledigt |
 | `docs/07_Neue_Anforderungen.md` | Neue Anforderungen vom 04.12.2026 als Aufgaben in den Phasen A bis J | erledigt, G2 als kleine Lösung (zweite Runde) |
 | `docs/08_Regelwerke.md` | Regeln von World Archery, DBSV und IFAA (DFBV) mit Fundstellen | Referenz |
 | `docs/09_Phase_K_Auflagen_und_Zettel.md` | Phase K: Auflagen je Scheibenhälfte, Auflagenplan, Zettel ohne Tablet | erledigt |
-| `docs/11_Phase_L_Scheiben_Finale_Ausschreibung_KI.md` | Phase L: Scheiben und Plätze je Klasse, Finalklassen, Ausschreibung, KI-Verbindung | in Arbeit, L4 gebaut |
+| `docs/11_Phase_L_Scheiben_Finale_Ausschreibung_KI.md` | Phase L: Scheiben und Plätze je Klasse, Finalklassen, Ausschreibung, KI-Verbindung | erledigt |
 | `docs/12_KI_Anbindung.md` | KI-Anbindung für Anwender und Entwickler | Referenz |
 | `docs/13_Offene_Punkte.md` | Was noch nicht umgesetzt ist, mit Reihenfolge | Stand 27.12.2026 |
-| `docs/14_Phase_M_Offene_Punkte_Anweisungen.md` | Phase M: Anweisungen zu den offenen Punkten | M0 bis M2 erledigt |
-| `apollon-domain/` | Fachkern ohne Framework: Klassen, Plausibilität, Rangliste nach SpO-Gleichstandsregeln, Stechen, Los per Zufall für die Setzliste, Mannschaften, Finalmatches und Finaltabelle nach SpO-Anhang, Entfernung und Auflage je Klasse, Scheibenplan, Umgruppieren Feld, CSV-Export nach Vorlage, QR-Kodierer, Begründungspflicht und Prüfkette des Änderungsprotokolls, Regelwerke DSB, WA, DBSV und IFAA, Ansicht des Monitors, Status und Aushangfrist der Papierzettel, Aufbau der Finalzettel, Auflagen je Scheibenhälfte und ihr Schema, Bedarf und Umbau der Auflagen, Entfernungen zur Schießleitung hin sortiert | kompiliert, 261 Tests grün |
-| `apollon-server/` | Spring Boot: H2-Datei-DB, Flyway V1 bis V59, alle Wizard-APIs, Zettelkontrolle mit Papierzettel als führendem Ergebnis, Monitor, CSV-Export, Vollsicherung, Löschen, QR-Codes, Einzel-, Mannschafts- und Mixed-Finale, Ergebnisliste, Änderungsprotokoll und Finalzettel als PDF mit OpenPDF, Änderungshistorie mit Prüfsummen, Monitor mit Server-Sent Events, Weitermeldung, Rekorde, Vorlagen, KI-Dienst, Auflagenplan als PDF, Zettelkontrolle ohne Tablet, Schießleitung, Diagnose der KI-Verbindung, Sicherung zurückspielen, automatische Sicherung | kompiliert, 207 Tests grün |
-| `apollon-web/` | Angular: Startseite, Ablaufleiste, Wizards W1 bis W8, Helfer-Eingabe, Monitor, Druckansichten, Änderungsprotokoll, Begründungsdialog, Monitor mit Vorlauf, Countdown, Positionswechsel, ruhigem Laufen und Laufleiste, Landesflaggen, Zugriff nur am Laptop, Rekorde, Vorlagen, Einstellungen, Schema der Auflagen, Schießleitung, Sicherung | 87 Tests grün |
+| `docs/14_Phase_M_Offene_Punkte_Anweisungen.md` | Phase M: Anweisungen zu den offenen Punkten | erledigt, M0 bis M24 |
+| `docs/15_Import_mdb.md` | Was die alte `.mdb` enthält und wie sie zugeordnet wird | gebaut, mit echtem Archiv noch nicht geprüft |
+| `docs/16_Freigaben_Phase_M.md` | Vorlagen zur Freigabe für Phase M | erledigt |
+| `docs/17_Checkliste_Probelauf.html` | Checkliste zum Ausdrucken: Tablet, Person ohne Vorwissen, Liga | Probelauf steht aus |
+| `docs/18_Abschlussauftrag.md` | Auftrag und Bericht des Abschlusslaufs mit allen Annahmen | erledigt |
+| `docs/19_Liga.md` | Regeln und Bauplan der Liga nach RSB und DSB | gebaut |
+| `docs/fortschritt.md` | Verlauf mit Einzelheiten und Annahmen je Aufgabe | laufend |
+| `apollon-domain/` | Fachkern ohne Framework: Klassen, Plausibilität, Rangliste nach SpO-Gleichstandsregeln, Stechen, Los per Zufall für die Setzliste, Mannschaften, Finalmatches und Finaltabelle nach SpO-Anhang, Entfernung und Auflage je Klasse, Scheibenplan, Umgruppieren Feld, CSV-Export nach Vorlage, QR-Kodierer, Begründungspflicht und Prüfkette des Änderungsprotokolls, Regelwerke DSB, WA, DBSV und IFAA, Ansicht des Monitors, Status und Aushangfrist der Papierzettel, Aufbau der Finalzettel, Auflagen je Scheibenhälfte und ihr Schema, Bedarf und Umbau der Auflagen, Entfernungen zur Schießleitung hin sortiert, Plätze und Limits je Klasse, Ausschreibung, Exportvorlagen, Urkunden, Ligaregeln | 372 Tests grün |
+| `apollon-server/` | Spring Boot: H2-Datei-DB, Flyway V1 bis V60, alle Wizard-APIs, Zettelkontrolle mit Papierzettel als führendem Ergebnis, Monitor, CSV-Export, Vollsicherung, Löschen, QR-Codes, Einzel-, Mannschafts- und Mixed-Finale, Ergebnisliste, Änderungsprotokoll und Finalzettel als PDF mit OpenPDF, Änderungshistorie mit Prüfsummen, Monitor mit Server-Sent Events, Weitermeldung, Rekorde, Vorlagen, KI-Dienst, Auflagenplan als PDF, Zettelkontrolle ohne Tablet, Schießleitung, Diagnose der KI-Verbindung, Sicherung zurückspielen, automatische Sicherung, alle Drucksachen und Urkunden als PDF, Druckpaket, Export mit eigenen Spalten, Logos, Import der alten `.mdb`, Meldekette, Hochladen per FTPS, zweite Runde, Liga | 394 Tests, 393 grün, eine Messung läuft nur auf Wunsch |
+| `apollon-web/` | Angular: Startseite, Ablaufleiste, Wizards W1 bis W8, Helfer-Eingabe, Monitor, Druckansichten, Änderungsprotokoll, Begründungsdialog, Monitor mit Vorlauf, Countdown, Positionswechsel, ruhigem Laufen und Laufleiste, Landesflaggen, Zugriff nur am Laptop, Rekorde, Vorlagen, Einstellungen, Schema der Auflagen, Schießleitung, Sicherung, Hilfe, Schützen und Vereine, Urkunden, Logos, altes Apollon, Export, Liga | 154 Tests grün |
 
 ## Starten
 
@@ -61,11 +67,19 @@ java -jar apollon-server/target/apollon-neu.jar
 
 ## Stand
 
-Alle drei Module bauen mit `mvnw clean verify`, alle Tests sind grün. Die Wizards W1 bis W8 sind gebaut und durchgeklickt.
+Alle drei Module bauen mit `mvnw clean verify`, alle Tests sind grün. Die Wizards W1 bis W8 und die Liga sind gebaut und durchgeklickt. Die Phasen A bis M sind fertig (Stand 27.12.2026).
+
+Noch nicht geprüft: echtes Tablet, echter Drucker, eine Person ohne Vorwissen, ein echtes Archiv des alten Apollon, ein echter Webserver zum Hochladen und die KI mit echtem Schlüssel.
 
 Die Ordner `target/` sind seit Commit 2cea615 nicht mehr eingecheckt und stehen in der `.gitignore`. `start.cmd` baut beim ersten Start selbst.
 
-## Todo
+## Was gebaut ist
+
+### Phase L und M (`docs/11`, `docs/14`)
+
+- Erledigt L1 bis L5: Scheibenzahl und Plätze je Klasse, Vorauswahl der Finalklassen, Ausschreibung als Text und Word, Diagnose der KI-Verbindung, mehrere KI-Anbieter.
+- Erledigt M0 bis M24: Sicherung, Turnier nachträglich ändern, Schützen und Vereine pflegen, Import aus Excel und der alten `.mdb`, Pflock, Mixed-Teams von Hand, Mannschaftsturniere, Meldekette, Drucksachen, Vereinsmannschaften mit wählbaren Klassen, Export, Logos, Urkunden, Hochladen, neues Design, Hilfe, zweite Runde und Liga.
+- Klassen unter der Mindestzahl lassen sich in W2 geschlossen in die nächsthöhere Klasse setzen, mit Vorschau (04 Nr. 63). Der Limitrechner in W3 schlägt die Plätze je Klasse aus W1 vor.
 
 ### Phase K: Auflagen je Scheibenhälfte und Zettel ohne Tablet (`docs/09_Phase_K_Auflagen_und_Zettel.md`)
 
@@ -88,9 +102,10 @@ Erledigt aus dem zweiten Review (`docs/06_Umsetzung_Review.md`, Aufgaben 8 bis 1
 - Ebene der Meisterschaft am Turnier (V15). "Klassen des folgenden Sportjahres" nur unterhalb der Landesmeisterschaft von Oktober bis Dezember.
 - Hinweistext "Ein Ergebnis wurde nach Stechen oder Los geändert. Bitte neu klären." Mixed-Teams und Vereinsmannschaften nach Vereins-ID.
 
-Noch offen aus SpO 0.7.1.1 (Aufgabe M11): Starten Schützen in einer Mannschaft einer leistungsstärkeren Klasse, wird ihr Einzelergebnis in ihrer eigenen Klasse gewertet.
+Erledigt mit Phase M:
 
-- Feld und 3D beim DSB: Pflockfarbe je Klasse aus der SpO übernehmen (Aufgabe M6, Tabelle am 26.12.2026 abgelesen). Grundlage für die Gruppenbildung (04_Offene_Fragen Nr. 10).
+- M11, SpO 0.7.1.1: Starten Schützen in einer Mannschaft einer leistungsstärkeren Klasse, zählt ihr Einzelergebnis in ihrer eigenen Klasse.
+- M6: Pflock je Klasse bei Feld und 3D des DSB aus der SpO. Gleicher Pflock heißt gleiche Gruppe (04 Nr. 10). Nennt die SpO keinen, legt ihn das Büro in W3 fest.
 
 Erledigt (06_Umsetzung_Review Aufgaben 2 bis 7):
 
@@ -106,8 +121,9 @@ Erledigt (06_Umsetzung_Review Aufgaben 2 bis 7):
 - Erledigt: Freie Regel (2 bis 4 Schützen, beste 3 zählen, Zweier zählen beide) platzt erst, wenn weniger Ergebnisse da sind, als gewertet werden.
 - Regel nach SpO 0.7.2.2 bleibt wählbar: 3 Schützen, alle zählen, nur komplette Mannschaften.
 - Erledigt: Mannschafts- und Mixed-Finale im Freien mit Setzliste, Gleichstand in W6 und Stechen nach SpO 6.5.3.3.8. Mixed-Teams bildet W6 aus der besten Frau und dem besten Mann je Verein, Bogen und Altersklasse.
-- Offen (Aufgabe M7): Mixed-Teams von Hand zusammenstellen, falls der Verein anders meldet.
-- Vereinsmannschaften: einstellbar, welche Klassen zusammen gewertet werden.
+- Erledigt (M7): Mixed-Teams von Hand zusammenstellen, falls der Verein anders meldet.
+- Erledigt (M11): Einstellbar, welche Klassen zusammen eine Vereinsmannschaft bilden. Vorschlag nach den Gruppen der DM 2026.
+- Erledigt (M8): reine Mannschaftsturniere.
 
 ### Sicherheit: Turnierleitung nur am Laptop
 
@@ -128,23 +144,23 @@ Regeln:
 
 - A3 (neues Design) ist auf allen Seiten umgesetzt (14 M17). Token und Bausteine in `apollon-web/src/design.css`, gemeinsame Klassen in `styles.css`.
 - Einheitliche Abstände, Schriftgrößen und Knöpfe in allen Wizards, Darstellung auf Tablet und Handy, Druckansichten.
-- Wappen einbinden, wahlweise von Verein, Kreis, Bezirk und Landesverband (Startseite, Monitor, Drucksachen, Urkunden).
+- Logos und Wappen je Turnier (M13), im Programm unter `/logos`.
 
 ### Regelwerke (07_Neue_Anforderungen Phase B)
 
 Stand je Aufgabe in `docs/fortschritt.md`.
 
-- Erledigt B1: Regelwerk als Begriff im Fachkern (`domain/regelwerk`), der Server fragt alle Regeln über `Regelwerksdefinition`. Bisher nur DSB.
+- Erledigt B1: Regelwerk als Begriff im Fachkern (`domain/regelwerk`), der Server fragt alle Regeln über `Regelwerksdefinition`.
 - Erledigt B2: Runden, Bogenklassen und Altersgruppen als Daten. Turnier und Klasse speichern Regelwerk, Runde, Bogenklasse und Altersgruppe als Schlüssel (V19). W1 und W2 arbeiten mit den Schlüsseln.
 - Erledigt B3: Wertung und Gleichstand allgemein über die Rundenvorgabe. Zähler nach der Gleichstandsregel des Regelwerks, bis zu drei (V20). Eingabe „Treffer nach Pfeil“ mit Zonentabelle, K.O.-Runde in W6.
 - Erledigt B4: World Archery mit 18 m, 72 Pfeilen, 1440 Runde (frei), Feld und 3D. Klassen nach dem Jahr des Geburtstags, Kürzel wie `RU18W`, Pflöcke im Feld und 3D, Finale bis 104 mit Freilosen, Feld- und 3D-Finale über Ziele.
 - Erledigt B5: DBSV mit 144er, 720er, 900er, Halle, Feld, Wald, FeWa und 3D. Vorgaben je Durchgang (FeWa), Klasseneröffnung in W3, Finale im Parcours über alle Bogenklassen nach Bogenfaktor, Einspruchsfrist auf der Ergebnisliste, Mannschaften nach Altersstufe.
-- Erledigt B6: IFAA nach der DFBV-Sportordnung mit Halle, Flint, Feld, Jagd, Tierbild, 3D Drei-Pfeil, Hunter, Doppelhunter, Field Hunter mixed und International. Alter am ersten Wettkampftag, ältere Klasse wählbar, Entfernungen in Yards, Gleichstand nach Treffern, Mixed Mannschaft mit Multiplikator und Limit für den Meistertitel im Fachkern, Kennzeichen Gaststarter.
+- Erledigt B6: IFAA nach der DFBV-Sportordnung mit Halle, Flint, Feld, Jagd, Tierbild, 3D Drei-Pfeil, Hunter, Doppelhunter, Field Hunter mixed und International. Alter am ersten Wettkampftag, ältere Klasse wählbar, Entfernungen in Yards, Gleichstand nach Treffern, Mixed Mannschaft und Limit für den Meistertitel (seit M19 auch in der Oberfläche), Kennzeichen Gaststarter.
 - Erledigt B7: W1 fragt zuerst nach dem Regelwerk, dann nach der Runde. Klassen, Finalgrößen, Mannschaftsregel und Sportjahr kommen mit dem Regelwerk vom Server. Höhermeldung nur beim DSB, ältere Klasse bei DBSV und IFAA je Start.
 
 ### Weitere Bausteine (aus 04_Offene_Fragen)
 
-- Erledigt (07_Neue_Anforderungen A1): Der Server erzeugt PDF mit OpenPDF, die Schrift Liberation Sans ist eingebettet. Bausteine in `server/pdf` (Kopf, Fußzeile mit Seite x von y, Tabellen, QR-Code als Vektor). Bisher nur die Ergebnisliste (`/api/turnier/{id}/pdf/ERGEBNISLISTE`, Knopf in der Druckansicht).
+- Erledigt (07_Neue_Anforderungen A1): Der Server erzeugt PDF mit OpenPDF, die Schrift Liberation Sans ist eingebettet. Bausteine in `server/pdf` (Kopf, Fußzeile mit Seite x von y, Tabellen, QR-Code als Vektor). Seit M10 gibt es alle Drucksachen als PDF.
 - Erledigt (07_Neue_Anforderungen A2): Änderungshistorie ab dem ersten Ergebnis mit Prüfsummenkette, Seite „Änderungen“ in W8 mit Filter nach Art und Schütze und als PDF. Beim Drucken der Ergebnisliste fragt Apollon nach dem Aushang, danach brauchen Korrekturen eine Begründung, nach dem Abschluss zusätzlich eine Bestätigung. Beim Löschen eines Turniers bleibt das Protokoll als PDF im Datenordner.
 - Änderungen am Schützenstamm werden seit M4 und M23 protokolliert. Offen zu A2: Das Löschen des letzten Eintrags direkt in der Datenbank erkennt die Prüfkette nicht.
 - Erledigt (M10): alle Drucksachen als PDF, dazu das Paket als ZIP. Vorher schon: Finalzettel (D2) aus W7, Gemeldetenliste (E3) aus W8, Rekordliste (F3), Auflagenplan (K3).
@@ -168,7 +184,7 @@ Lizenztexte, die die Bibliotheken mitbringen, im Ordner `ApollonNeu\lizenzen`.
 
 ## Nächste Schritte
 
-1. Test auf einem echten Tablet und mit einer Person ohne Vorwissen (`docs/17_Checkliste_Probelauf.html`).
+1. Test auf einem echten Tablet, mit einer Person ohne Vorwissen und mit einer kleinen Liga (`docs/17_Checkliste_Probelauf.html`).
 2. Erster Test im eigenen Verein.
 3. Danach Detlev Ahlers einbinden. Mit ihm wird auch die Anbindung an bogenfax.de geklärt (Format und Art).
 

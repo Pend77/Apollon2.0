@@ -1244,3 +1244,10 @@ Auf leerer Datenbank, eigener Datenordner.
 ### Checkliste zum Probelauf mit Liga
 
 - `17_Checkliste_Probelauf.html` hat einen Teil 3: Startnummern, Meldezettel drucken, ausschneiden und ausfüllen, Matchzettel je Verein, Eingabe am Tablet, Tabelle auf dem Fernseher. Als PDF gedruckt sind es genau 3 Seiten.
+
+### Geprüft
+
+- README auf dem Endstand, 04 Nr. 4 und 13 erledigt, Nr. 56 vom Anwender bestätigt.
+- Tests: Fachkern 372, Server 394 (Messung übersprungen), Oberfläche 154.
+- Im Browser mit eigenem Datenordner: Bezirksmeisterschaft mit vier Klassen. Vorschau, Abbrechen, Escape, Umsetzen, Klasse ohne höhere Klasse. Im Limitrechner Plätze aus W1, bestätigtes Limit, eigene Zahl und zurück.
+- Nicht geprüft: echtes Tablet und echter Drucker.
