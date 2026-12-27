@@ -54,6 +54,11 @@ public class Zugriffsschutz extends OncePerRequestFilter {
             f("GET", "/api/turnier/\\d+/logo"),
             // Öffentlicher Finalbaum (07 D4)
             f("GET", "/api/turnier/\\d+/finalbaum"),
+            // Liga (14 M21): laufender Wettkampftag, Eingabe eines Matches
+            f("GET", "/api/liga"),
+            f("GET", "/api/liga/\\d+/anzeige"),
+            f("GET", "/api/liga/\\d+/eingabe/\\d+"),
+            f("PUT", "/api/liga/\\d+/eingabe/\\d+"),
             f("GET", "/api/system/zugriff"));
 
     @Override

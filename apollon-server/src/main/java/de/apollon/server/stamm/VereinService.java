@@ -114,6 +114,7 @@ public class VereinService {
             wirkung.schreiben();
             jdbc.update("UPDATE schuetze SET verein_id = ? WHERE verein_id = ?", bleibt, weg);
             jdbc.update("UPDATE mannschaft SET verein_id = ? WHERE verein_id = ?", bleibt, weg);
+            jdbc.update("UPDATE liga_mannschaft SET verein_id = ? WHERE verein_id = ?", bleibt, weg);
             jdbc.update("UPDATE teilnehmer SET fest_verein_id = ? WHERE fest_verein_id = ?", bleibt, weg);
             jdbc.update("DELETE FROM verein WHERE id = ?", weg);
         });
@@ -131,7 +132,11 @@ public class VereinService {
         if (zahl("SELECT COUNT(*) FROM mannschaft m JOIN turnier t ON t.id = m.turnier_id WHERE m.verein_id = ? AND t.abgeschlossen = FALSE", id) > 0) {
             throw new IllegalArgumentException(v.getName() + " hat noch Mannschaften in einem offenen Turnier.");
         }
+        if (zahl("SELECT COUNT(*) FROM liga_mannschaft m JOIN liga l ON l.id = m.liga_id WHERE m.verein_id = ? AND l.abschluss IS NULL", id) > 0) {
+            throw new IllegalArgumentException(v.getName() + " hat noch eine Mannschaft in einer laufenden Liga.");
+        }
         jdbc.update("UPDATE mannschaft SET verein_id = NULL WHERE verein_id = ?", id);
+        jdbc.update("UPDATE liga_mannschaft SET verein_id = NULL WHERE verein_id = ?", id);
         protokoll.schreibe(Art.VEREIN, id, v.getName(), "Verein", v.getName(), "gelöscht");
         vereine.delete(v);
     }

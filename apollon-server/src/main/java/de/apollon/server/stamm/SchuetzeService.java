@@ -206,6 +206,11 @@ public class SchuetzeService {
                 + "JOIN turnier tu ON tu.id = x.turnier_id JOIN klasse k ON k.id = x.klasse_id WHERE x.schuetze_id = ?", String.class, weg, bleibt);
         String hindernis = doppelt.isEmpty() ? null : "Beide starten im selben Turnier in derselben Klasse: " + String.join(", ", doppelt)
                 + ". Sind es wirklich dieselben Personen, bitte dort zuerst einen Start löschen.";
+        // Dieselbe Person kann in einem Ligamatch nicht zweimal schießen (14 M21)
+        if (hindernis == null && !jdbc.queryForList("SELECT a.begegnung_id FROM liga_aufstellung a JOIN liga_meldung m ON m.id = a.meldung_id AND m.schuetze_id = ? "
+                + "JOIN liga_aufstellung b ON b.begegnung_id = a.begegnung_id JOIN liga_meldung n ON n.id = b.meldung_id AND n.schuetze_id = ?", Long.class, bleibt, weg).isEmpty()) {
+            hindernis = "Beide haben in der Liga im selben Match geschossen. Dann sind es zwei verschiedene Personen.";
+        }
         Map<Integer, String> jahre = new HashMap<>();
         for (Hoehermeldung h : hoehermeldungen.findAll()) {
             if (h.getSchuetze().getId() == bleibt) jahre.put(h.getSportjahr(), h.getAltersklasse().name());
@@ -244,6 +249,12 @@ public class SchuetzeService {
             laden(bleibt).ergaenzen(laden(weg));
             wirkung.schreiben();
             jdbc.update("UPDATE teilnehmer SET schuetze_id = ? WHERE schuetze_id = ?", bleibt, weg);
+            // Liga: Stehen beide auf derselben Meldeliste, bleibt eine Meldung mit den Einsätzen beider (14 M21)
+            jdbc.update("UPDATE liga_aufstellung a SET meldung_id = (SELECT n.id FROM liga_meldung m JOIN liga_meldung n ON n.mannschaft_id = m.mannschaft_id "
+                    + "AND n.schuetze_id = ? WHERE m.id = a.meldung_id) WHERE meldung_id IN (SELECT m.id FROM liga_meldung m JOIN liga_meldung n "
+                    + "ON n.mannschaft_id = m.mannschaft_id AND n.schuetze_id = ? WHERE m.schuetze_id = ?)", bleibt, bleibt, weg);
+            jdbc.update("DELETE FROM liga_meldung WHERE schuetze_id = ? AND mannschaft_id IN (SELECT mannschaft_id FROM liga_meldung WHERE schuetze_id = ?)", weg, bleibt);
+            jdbc.update("UPDATE liga_meldung SET schuetze_id = ? WHERE schuetze_id = ?", bleibt, weg);
             jdbc.update("DELETE FROM hoehermeldung WHERE schuetze_id = ? AND sportjahr IN (SELECT sportjahr FROM hoehermeldung WHERE schuetze_id = ?)", weg, bleibt);
             jdbc.update("UPDATE hoehermeldung SET schuetze_id = ? WHERE schuetze_id = ?", bleibt, weg);
             jdbc.update("UPDATE stamm_aenderung SET objekt_id = ? WHERE art = 'SCHUETZE' AND objekt_id = ?", bleibt, weg);
@@ -283,6 +294,9 @@ public class SchuetzeService {
         List<String> offen = jdbc.queryForList("SELECT DISTINCT tu.name FROM teilnehmer x JOIN turnier tu ON tu.id = x.turnier_id "
                 + "WHERE x.schuetze_id = ? AND tu.abgeschlossen = FALSE AND GREATEST(tu.datum, COALESCE((SELECT MAX(d.datum) FROM durchgang d "
                 + "WHERE d.turnier_id = tu.id), tu.datum)) >= ?", String.class, id, LocalDate.now());
+        offen = new ArrayList<>(offen);
+        offen.addAll(jdbc.queryForList("SELECT DISTINCT l.name FROM liga_meldung m JOIN liga_mannschaft t ON t.id = m.mannschaft_id "
+                + "JOIN liga l ON l.id = t.liga_id WHERE m.schuetze_id = ? AND l.abschluss IS NULL", String.class, id));
         String hindernis = offen.isEmpty() ? null : "Der Schütze ist noch gemeldet bei: " + String.join(", ", offen)
                 + ". Bitte dort zuerst löschen oder das Turnier abschließen.";
         return new LoeschVorschau(z, hindernis, teilnahmen(id), rekorde(namen(id)).stream().map(Rekordzeile::text).toList());
@@ -370,7 +384,10 @@ public class SchuetzeService {
             }
         }
         protokoll.schreibe(Art.SCHUETZE, id, ersatz, "Schütze", "vorhanden", "gelöscht");
-        if (starts.isEmpty()) schuetzen.delete(s);
+        if (!namensgleich) sortiert.forEach(n -> protokoll.nameInLigenErsetzen(n, ersatz));
+        // In abgeschlossenen Ligen steht danach „Gelöschter Schütze“, Aufstellungen bleiben vollständig (14 M21)
+        boolean inLiga = !jdbc.queryForList("SELECT id FROM liga_meldung WHERE schuetze_id = ?", Long.class, id).isEmpty();
+        if (starts.isEmpty() && !inLiga) schuetzen.delete(s);
         else s.loeschen();
     }
 
@@ -397,6 +414,12 @@ public class SchuetzeService {
             jdbc.query("SELECT distanz, ringe, pfeile FROM ergebnis WHERE teilnehmer_id = ? ORDER BY distanz", r -> {
                 zeile(sb, "   " + r.getInt(1) + ". Durchgang: " + r.getInt(2) + " Ringe" + (r.getString(3) == null ? "" : ", Pfeile " + r.getString(3)));
             }, rs.getLong(1));
+        }, id);
+        abschnitt(sb, "Ligen");
+        jdbc.query("SELECT l.name, l.saison, t.name AS mannschaft, m.startnummer, m.gemeldet_am, (SELECT COUNT(*) FROM liga_aufstellung a WHERE a.meldung_id = m.id) AS n "
+                + "FROM liga_meldung m JOIN liga_mannschaft t ON t.id = m.mannschaft_id JOIN liga l ON l.id = t.liga_id WHERE m.schuetze_id = ? ORDER BY l.saison, l.id", rs -> {
+            zeile(sb, rs.getString(1) + ", Saison " + rs.getInt(2) + ", für " + rs.getString(3) + ", Startnummer " + rs.getInt(4)
+                    + (rs.getObject(5, LocalDate.class) == null ? "" : ", gemeldet am " + tag(rs.getObject(5, LocalDate.class))) + ", " + rs.getInt(6) + " Matches");
         }, id);
         abschnitt(sb, "Höhermeldungen");
         jdbc.query("SELECT sportjahr, altersklasse FROM hoehermeldung WHERE schuetze_id = ? ORDER BY sportjahr", rs -> {

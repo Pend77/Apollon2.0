@@ -12,9 +12,9 @@ import java.util.Objects;
 @Component
 public class StammProtokoll {
 
-    public enum Art { SCHUETZE, VEREIN, REKORD }
+    public enum Art { SCHUETZE, VEREIN, REKORD, LIGA }
 
-    public record Eintrag(LocalDateTime zeitpunkt, String geraet, Art art, String betrifft, String feld, String alt, String neu) {
+    public record Eintrag(LocalDateTime zeitpunkt, String geraet, Art art, String betrifft, String feld, String alt, String neu, String grund) {
     }
 
     private final JdbcTemplate jdbc;
@@ -24,18 +24,23 @@ public class StammProtokoll {
     }
 
     public void schreibe(Art art, long objektId, String betrifft, String feld, Object alt, Object neu) {
+        schreibe(art, objektId, betrifft, feld, alt, neu, null);
+    }
+
+    /** @param grund Begründung, z. B. zu einem amtlichen Match der Liga (14 M21) */
+    public void schreibe(Art art, long objektId, String betrifft, String feld, Object alt, Object neu, String grund) {
         String a = text(alt);
         String n = text(neu);
         if (Objects.equals(a, n)) return;
-        jdbc.update("INSERT INTO stamm_aenderung (zeitpunkt, geraet, art, objekt_id, betrifft, feld, alt, neu) VALUES (?,?,?,?,?,?,?,?)",
-                LocalDateTime.now(), Aenderungskontext.aktuell().geraet(), art.name(), objektId, betrifft, feld, a, n);
+        jdbc.update("INSERT INTO stamm_aenderung (zeitpunkt, geraet, art, objekt_id, betrifft, feld, alt, neu, grund) VALUES (?,?,?,?,?,?,?,?,?)",
+                LocalDateTime.now(), Aenderungskontext.aktuell().geraet(), art.name(), objektId, betrifft, feld, a, n, text(grund));
     }
 
     /** @param art null = alle */
     public List<Eintrag> lies(Art art, Long objektId) {
         return jdbc.query("SELECT * FROM stamm_aenderung WHERE (? IS NULL OR art = ?) AND (? IS NULL OR objekt_id = ?) ORDER BY id DESC LIMIT 500",
                 (rs, i) -> new Eintrag(rs.getTimestamp("zeitpunkt").toLocalDateTime(), rs.getString("geraet"),
-                        Art.valueOf(rs.getString("art")), rs.getString("betrifft"), rs.getString("feld"), rs.getString("alt"), rs.getString("neu")),
+                        Art.valueOf(rs.getString("art")), rs.getString("betrifft"), rs.getString("feld"), rs.getString("alt"), rs.getString("neu"), rs.getString("grund")),
                 art == null ? null : art.name(), art == null ? null : art.name(), objektId, objektId);
     }
 
@@ -53,6 +58,12 @@ public class StammProtokoll {
     void nameInRekordenErsetzen(String name, String ersatz, Long rekordId) {
         jdbc.update("UPDATE stamm_aenderung SET alt = REPLACE(alt, ?, ?), neu = REPLACE(neu, ?, ?) WHERE art = 'REKORD' "
                 + "AND (? IS NULL OR objekt_id = ?)", name, ersatz, name, ersatz, rekordId, rekordId);
+    }
+
+    /** Ersetzt einen Namen in den Einträgen der Ligen, er kann dort nur in einer Begründung oder im Grund einer Streichung stehen. */
+    void nameInLigenErsetzen(String name, String ersatz) {
+        jdbc.update("UPDATE stamm_aenderung SET alt = REPLACE(alt, ?, ?), neu = REPLACE(neu, ?, ?), grund = REPLACE(grund, ?, ?) WHERE art = 'LIGA'",
+                name, ersatz, name, ersatz, name, ersatz);
     }
 
     private static String text(Object o) {
