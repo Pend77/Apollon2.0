@@ -1190,3 +1190,9 @@ Auf leerer Datenbank, eigener Datenordner.
 - `mvn clean install` brach mit 52 gescheiterten Servertests ab (`NoClassDefFoundError`, z. B. `AnthropicAnbieter$1`). Ursache sehr wahrscheinlich: Die Java-Erweiterung von VS Code schrieb während des Builds nach demselben `target/classes`. Derselbe Stand lief kurz danach zweimal ohne Fehler durch, der Fehler hängt also am Zeitpunkt.
 - Profil `ide` im Wurzel-POM: Die IDE übersetzt jetzt nach `target-ide`, Maven bleibt bei `target`.
 - Tests: Fachkern 362, Server 382 (davon 1 übersprungen), Oberfläche 147.
+
+## Installationspaket neu gebaut (27.12.2026, abends)
+
+- `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` aus Commit ec58fe2 (127 MB, Datenbank bis V59). Das vorige Paket liegt daneben mit dem Zusatz `alt-2026-12-27-nachmittag`.
+- Aus dem ZIP entpackt und mit leerem Datenordner gestartet: alle 59 Migrationen, Startseite, Hilfe und Liga antworten. `installieren.cmd` wurde nicht ausgeführt.
+- Achtung: `installer-bauen.cmd` löscht vorher den ganzen Ordner `installer/ausgabe`, auch die alten Pakete.
