@@ -70,6 +70,12 @@ class Fehlerbehandlung {
         return p;
     }
 
+    /** Das Hochladen ins Internet ging nicht (14 M16). */
+    @ExceptionHandler(de.apollon.server.upload.UploadFehler.class)
+    ProblemDetail upload(de.apollon.server.upload.UploadFehler e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+    }
+
     @ExceptionHandler(NichtGefunden.class)
     ProblemDetail nichtGefunden(NichtGefunden e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());

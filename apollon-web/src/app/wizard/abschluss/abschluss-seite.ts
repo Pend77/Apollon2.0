@@ -7,6 +7,8 @@ import { UrkundeApi, UrkundeEintrag } from '../../api/urkunde-api';
 import { Info } from '../shared/info';
 import { FINALE_OFFEN, abschlussFrage } from './abschluss-logik';
 import { ergebnisHtml } from './ergebnis-html';
+import { Hochladen } from './hochladen';
+import { LaendervergleichAnzeige } from './laendervergleich';
 import { Limitzahlen } from './limitzahlen';
 import { Meldeklassen } from './meldeklassen';
 import { NeueRekorde } from './neue-rekorde';
@@ -25,7 +27,7 @@ type Art = 'EINZEL' | 'MANNSCHAFT';
 /** Wizard 8 "Abschluss" (docs/02_Wizards.md W8). */
 @Component({
   selector: 'app-abschluss-seite',
-  imports: [RouterLink, Info, Limitzahlen, Meldeklassen, NeueRekorde, Titellimit],
+  imports: [RouterLink, Info, Hochladen, LaendervergleichAnzeige, Limitzahlen, Meldeklassen, NeueRekorde, Titellimit],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './abschluss-seite.html',
 })

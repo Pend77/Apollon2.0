@@ -36,6 +36,7 @@ class PdfController {
     private final de.apollon.server.abschluss.SiegerehrungPdf siegerehrung;
     private final de.apollon.server.druck.DruckpaketService paket;
     private final de.apollon.server.urkunde.UrkundenPdf urkunden;
+    private final de.apollon.server.abschluss.LaendervergleichService laender;
 
     @org.springframework.beans.factory.annotation.Value("${server.port:8080}")
     private int port;
@@ -47,7 +48,9 @@ class PdfController {
                   de.apollon.server.druck.SchiesszettelPdf schiesszettel, de.apollon.server.druck.ListenPdf listen,
                   de.apollon.server.druck.VereinsunterlagenPdf vereine, de.apollon.server.druck.QrCodesPdf qrcodes,
                   de.apollon.server.abschluss.SiegerehrungPdf siegerehrung,
-                  de.apollon.server.druck.DruckpaketService paket, de.apollon.server.urkunde.UrkundenPdf urkunden) {
+                  de.apollon.server.druck.DruckpaketService paket, de.apollon.server.urkunde.UrkundenPdf urkunden,
+                  de.apollon.server.abschluss.LaendervergleichService laender) {
+        this.laender = laender;
         this.urkunden = urkunden;
         this.schiesszettel = schiesszettel;
         this.listen = listen;
@@ -76,6 +79,7 @@ class PdfController {
      * @param adresse    FINALZETTEL, SCHIESSZETTEL und QRCODES: Adresse des Laptops im WLAN (07 D5), sonst die erste
      * @param bis        SIEGEREHRUNG und URKUNDEN: bis zu welchem Platz geehrt wird, sonst 3
      * @param vorlage    nur URKUNDEN: Schlüssel der Vorlage, sonst Schlicht (14 M14)
+     * @param anzahl     nur LAENDERVERGLEICH: wie viele Schützen je Klasse zählen, 0 = alle, sonst der Vorschlag (14 M16)
      * @param jeMitglied nur URKUNDEN: eine je Mannschaftsmitglied statt einer je Mannschaft
      */
     @GetMapping("/api/turnier/{turnierId}/pdf/{dokument}")
@@ -90,9 +94,11 @@ class PdfController {
                                @RequestParam(required = false) String adresse,
                                @RequestParam(required = false) Integer bis,
                                @RequestParam(required = false) String vorlage,
-                               @RequestParam(defaultValue = "false") boolean jeMitglied) {
+                               @RequestParam(defaultValue = "false") boolean jeMitglied,
+                               @RequestParam(required = false) Integer anzahl) {
         return switch (dokument) {
             case "ERGEBNISLISTE" -> antwort(ergebnisliste.erzeuge(turnierId, durchgang), ergebnisliste.dateiname(turnierId, durchgang));
+            case "LAENDERVERGLEICH" -> antwort(laender.pdf(turnierId, anzahl), listen.dateiname("Ländervergleich", turnierId));
             case "GEMELDETE" -> antwort(gemeldete.erzeuge(turnierId), gemeldete.dateiname(turnierId));
             case "REKORDE" -> antwort(rekordliste.erzeuge(turnierId), rekordliste.dateiname(turnierId));
             case "AUFLAGENPLAN" -> antwort(auflagenplan.erzeuge(turnierId), auflagenplan.dateiname(turnierId));

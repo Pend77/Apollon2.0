@@ -27,9 +27,9 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 | B7 | Meisterschaftspaket | erledigt mit M10 |
 | B8 | Meldekette | erledigt mit M9 |
 | B9 | Klassen der nächsten Meisterschaft | erledigt mit M9 (W8) |
-| B10 | Ländervergleich | fehlt |
+| B10 | Ländervergleich | erledigt mit M16 |
 | B11 | Logos und Wappen | erledigt mit M13 |
-| B12 | Upload der Ergebnisse per FTP | fehlt, HTML-Datei gibt es |
+| B12 | Upload der Ergebnisse per FTP | erledigt mit M16, an einem echten Webserver noch nicht geprüft |
 
 ## C. Geplante Aufgaben
 

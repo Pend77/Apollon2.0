@@ -1115,3 +1115,10 @@ Checkliste für den Test mit einem echten Tablet und einer Person ohne Vorwissen
 - Geprüft: V56 an einer Kopie der echten Datenbank, im Browser angelegt, geändert, mit Hintergrund gedruckt, drei PDF als Bild angesehen. Nicht geprüft: Druck auf echtes Vordruckpapier.
 - Tests: Fachkern 342, Server 357, Oberfläche 129.
 - Berichtigung zu M10: Geprüft waren Schießzettel für 28 Runden und das Hallenturnier. Nicht erzeugt wurden drei Runden, darunter DFBV Flint und Flint kurz.
+
+## M16: Ländervergleich und Hochladen (27.12.2026)
+
+- Station 8 zeigt den Ländervergleich, auch als PDF. Die Zahl der gewerteten Schützen ist wählbar.
+- Unter Einstellungen steht der Zugang zur Internetseite, Station 8 lädt die Ergebnisse dorthin hoch. Verschlüsselt (FTPS) ist die Vorgabe.
+- Geprüft: V57 an einer Kopie der echten Datenbank, im Browser gegen einen eigenen Testserver hochgeladen, PDF als Bild angesehen, Passwort nicht im Log. Nicht geprüft: ein echter Webserver.
+- Tests: Fachkern 347, Server 363 (davon 1 übersprungen), Oberfläche 129.

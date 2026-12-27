@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { KiAenderung, KiAnbieter, KiAnbieterEintrag, KiApi, KiEinstellung, KiStatus, Verbindungstest } from '../api/ki-api';
 import { fehlertext } from '../api/turnier-api';
 import { Info } from '../wizard/shared/info';
+import { UploadEinstellungKarte } from './upload-einstellung';
 
 /**
  * Einstellungen am Laptop (07 Aufgabe I1 Punkt 2, 11 L5 Punkt 3): Anbieter als Kacheln, je Anbieter eigener
@@ -12,7 +13,7 @@ import { Info } from '../wizard/shared/info';
  */
 @Component({
   selector: 'app-einstellungen-seite',
-  imports: [RouterLink, Info],
+  imports: [RouterLink, Info, UploadEinstellungKarte],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.6rem; margin: 0.8rem 0; }
@@ -126,6 +127,8 @@ import { Info } from '../wizard/shared/info';
           @if (t.bereit) { <p class="hinweis erfolg">Die KI ist bereit.</p> }
         }
       </section>
+
+      <app-upload-einstellung />
     </div>
   `,
 })

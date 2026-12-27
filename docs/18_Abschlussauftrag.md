@@ -35,7 +35,7 @@ Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 - [x] M11 Vereinsmannschaften und Start in höherer Klasse
 - [x] M10 Drucksachen als PDF und Paket. Jedes PDF als Bild ansehen, nicht nur den Text prüfen
 - [x] M14 Urkunden. Keine Unterschriften und Logos aus der alten Datei übernehmen
-- [ ] M16 Ländervergleich und Upload. Apache Commons Net ist freigegeben, verschlüsselt (FTPS) ist die Vorgabe. Das Passwort steht nie in Datenbank, Sicherung oder Log. Tests nur gegen einen eigenen Testserver auf diesem Rechner
+- [x] M16 Ländervergleich und Upload. Apache Commons Net ist freigegeben, verschlüsselt (FTPS) ist die Vorgabe. Das Passwort steht nie in Datenbank, Sicherung oder Log. Tests nur gegen einen eigenen Testserver auf diesem Rechner
 - [ ] M20 Zweite Runde, kleine Lösung mit zwei verbundenen Turnieren (04 Nr. 48 bis 53 beachten)
 - [ ] M21 Liga nach `19`. Vorher alle PDF in `../Regelwerke/Ligaordnung` lesen und die Regeltabelle in `19` abgleichen. Bei Abweichungen gilt das PDF
 
@@ -92,3 +92,10 @@ Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 - Auf den Urkunden der Mitglieder steht unter dem Namen die Mannschaft.
 - Unterschriften und Logos aus der alten Datei sind nicht übernommen.
 - Der Test „Diese Drucksache gibt es noch nicht als PDF“ fragte nach URKUNDEN. Weil es sie jetzt gibt, fragt er nach einem unbekannten Dokument. Die geprüfte Meldung ist dieselbe.
+
+**M16**
+
+- Ländervergleich: Ohne eigene Zahl zählen je Klasse so viele Schützen, wie Apollon für diese Klasse vorschlägt. Gaststarter und unvollständige Ergebnisse zählen nicht. Vereine ohne Landesverband werden genannt, aber nicht gezählt.
+- Hochgeladen wird dieselbe Seite wie bei „HTML-Datei speichern“, als `ergebnisse-<datum>.html` und nur nach einer Bestätigung.
+- SFTP geht nicht, nur FTPS und auf ausdrücklichen Wunsch FTP ohne Verschlüsselung.
+- Nicht geprüft: der Webserver eines echten Anbieters. Manche Server verlangen für die Datenverbindung dieselbe TLS-Sitzung, das kann Commons Net nicht.

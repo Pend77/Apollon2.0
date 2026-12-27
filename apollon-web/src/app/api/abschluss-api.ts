@@ -307,9 +307,30 @@ export class AbschlussApi {
     return this.http.put<Ergebnisse>(`/api/turnier/${turnier}/titellimit`, { klasse, limit });
   }
 
+  /** Ländervergleich (14 M16). Anzahl leer = Vorschlag, 0 = alle. */
+  laendervergleich(turnier: number, anzahl: string): Observable<Laendervergleich> {
+    return this.http.get<Laendervergleich>(`/api/turnier/${turnier}/laendervergleich`, { params: anzahl ? { anzahl } : {} });
+  }
+
   abschliessen(turnier: number, abgeschlossen: boolean): Observable<void> {
     return this.http.post<void>(`/api/turnier/${turnier}/abschliessen`, null, { params: { abgeschlossen } });
   }
+}
+
+export interface Laendervergleich {
+  international: boolean;
+  hoechstens: number;
+  zaehler1: string;
+  zaehler2: string;
+  zaehler3: string | null;
+  klassen: {
+    nummer: number;
+    name: string;
+    /** null = alle zählen */
+    gezaehlt: number | null;
+    zeilen: { platz: number | null; verband: string; name: string; flagge: string | null; schuetzen: number; gewertet: number; ringe: number; zaehler1: number; zaehler2: number; zaehler3: number }[];
+  }[];
+  ohneVerband: string[];
 }
 
 /** Ein Eintrag im Änderungsprotokoll (07 A2). Werte als Text, null heißt leer. */
