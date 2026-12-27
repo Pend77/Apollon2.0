@@ -1209,3 +1209,9 @@ Auf leerer Datenbank, eigener Datenordner.
 - Meldezettel, Startnummern und Matchzettel als Bild angesehen, auch mit sehr langen Namen.
 - Tests: Fachkern 368, Server 390, Oberfläche 149.
 - Nicht geprüft: echter Drucker und echtes Tablet.
+
+## Installationspaket mit M24 (27.12.2026, spät abends)
+
+- `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` aus Commit 53dfb8a (127 MB, Datenbank bis V60). Das vorige Paket liegt daneben mit dem Zusatz `alt-2026-12-27-abend`.
+- Gebaut in einer Kopie des Projekts, so blieben die alten Pakete erhalten. Tests dabei: Fachkern 368, Server 390 (davon 1 übersprungen, die Messung der Sicherung), Oberfläche 149. Auch der Test mit der echten `Apollon_11_4.mdb` lief mit.
+- Aus dem ZIP entpackt und mit leerem Datenordner gestartet: alle 60 Migrationen, Startseite, Hilfe und Liga antworten. `installieren.cmd` wurde nicht ausgeführt.
