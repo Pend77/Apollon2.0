@@ -9,7 +9,11 @@
       <p class="hinweis warnung">Nach dem Abschluss geändert am {{ vermerk(e.geaendertNachAbschluss) }} Uhr. Die Ergebnisliste trägt dazu einen Vermerk.
         <a [routerLink]="['/turnier', turnier(), 'aenderungen']">Was wurde geändert?</a></p>
     }
-    @if (fehlend()) { <p class="hinweis warnung">Es fehlen noch {{ fehlend() }} Ergebnisse.</p> }
+    @if (fehlend()) { <p class="hinweis warnung">{{ fehlend() === 1 ? 'Es fehlt noch 1 Ergebnis.' : 'Es fehlen noch ' + fehlend() + ' Ergebnisse.' }}</p> }
+    @if (e.offeneFinals?.length) {
+      <p class="hinweis warnung">Nicht zu Ende geschossene Finals: {{ e.offeneFinals!.join(', ') }}. Dort gelten bei Siegerehrung und Urkunden die Plätze der Qualifikation.
+        <a [routerLink]="['/turnier', turnier(), 'finale']">Zu den Finals</a></p>
+    }
 
     <!-- 1 Ergebnislisten prüfen -->
     <section class="karte">

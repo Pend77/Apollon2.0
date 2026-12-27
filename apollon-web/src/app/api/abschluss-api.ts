@@ -92,7 +92,9 @@ export interface Ergebnisse {
   nurMannschaften?: boolean;
   klassen: { nummer: number; name: string; spoZiffer: string | null; mitFinale: boolean; zeilen: ErgebnisZeile[];
     /** Einzelstarter ohne Limit, kein Meistertitel (DFBV 8.1.2) */
-    ohneTitel?: string | null }[];
+    ohneTitel?: string | null;
+    /** Finale vorgesehen, aber nicht zu Ende geschossen: Es sind die Plätze der Qualifikation (14 M22 P1) */
+    finaleOffen?: boolean }[];
   mannschaften: {
     titel: string;
     zeilen: { platz: number | null; name: string; verein: string | null; mitglieder: Mannschaftsmitglied[];
@@ -101,7 +103,10 @@ export interface Ergebnisse {
       punkte?: string | null }[];
     /** Zu wenige Mannschaften für eine Ehrung (DFBV 8.2.2) */
     ohneEhrung?: string | null;
+    finaleOffen?: boolean;
   }[];
+  /** Finals, die noch fehlen, für die Rückfrage beim Abschluss. */
+  offeneFinals?: string[];
   /** Einzelstarter, für die ein Limit für den Meistertitel gilt (14 M19) */
   titellimits?: { nummer: number; klasse: string; name: string; ringe: number; limit: number | null; titel: boolean | null }[];
   qualifikation: Quali[];

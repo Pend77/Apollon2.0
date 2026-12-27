@@ -306,6 +306,7 @@
             @for (k of e.klassen; track k.nummer) {
               @if (bisZum(k.zeilen).length) {
                 <h2>{{ k.name }}</h2>
+                @if (k.finaleOffen) { <p class="drucktext klein">{{ finaleOffen }}</p> }
                 <ol class="siegerliste">
                   @for (z of bisZum(k.zeilen).slice().reverse(); track z.teilnehmerId) {
                     <li><strong>{{ z.platz }}.</strong> {{ z.vorname }} {{ z.nachname }}, {{ z.verein }}@if (!z.ausFinale) {, {{ z.ringe }} Ringe}</li>
@@ -318,6 +319,7 @@
               @if (geehrteTeams(m); as teams) {
                 @if (teams.length) {
                   <h2>{{ e.nurMannschaften ? '' : 'Mannschaft ' }}{{ m.titel }}</h2>
+                  @if (m.finaleOffen) { <p class="drucktext klein">{{ finaleOffen }}</p> }
                   <ol class="siegerliste">
                     @for (z of teams; track $index) {
                       <li><strong>{{ z.platz }}.</strong> {{ z.name }}, {{ wert(z) }} ({{ namen(z.mitglieder) }})</li>

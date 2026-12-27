@@ -4,10 +4,17 @@ import { firstValueFrom } from 'rxjs';
 import { AbschlussApi, Ergebnisse, Meldezeile } from '../../api/abschluss-api';
 import { fehlertext } from '../../api/turnier-api';
 import { Info } from '../shared/info';
+import { FINALE_OFFEN, abschlussFrage } from './abschluss-logik';
 import { ergebnisHtml } from './ergebnis-html';
 import { Limitzahlen } from './limitzahlen';
 import { NeueRekorde } from './neue-rekorde';
 import { Titellimit } from './titellimit';
+
+function fehlendeErgebnisse(e: Ergebnisse | null): number {
+  if (!e) return 0;
+  return e.klassen.reduce((s, k) => s + k.zeilen.filter((z) => !z.vollstaendig).length, 0)
+    + (e.nurMannschaften ? e.mannschaften.flatMap((m) => m.zeilen).flatMap((z) => z.mitglieder).filter((x) => x.ringe === null).length : 0);
+}
 
 type Art = 'EINZEL' | 'MANNSCHAFT';
 
@@ -36,9 +43,9 @@ export class AbschlussSeite {
 
   protected readonly klassen = computed(() =>
     (this.e()?.klassen ?? []).filter((k) => this.klasse() === null || k.nummer === this.klasse()));
-  protected readonly fehlend = computed(() =>
-    (this.e()?.klassen ?? []).reduce((s, k) => s + k.zeilen.filter((z) => !z.vollstaendig).length, 0)
-    + (this.e()?.nurMannschaften ? this.e()!.mannschaften.flatMap((m) => m.zeilen).flatMap((z) => z.mitglieder).filter((x) => x.ringe === null).length : 0));
+  protected readonly fehlend = computed(() => fehlendeErgebnisse(this.e()));
+
+  protected readonly finaleOffen = FINALE_OFFEN;
 
   protected artSetzen(a: Art): void {
     this.artWahl.set(a);
@@ -97,8 +104,13 @@ export class AbschlussSeite {
   }
 
   protected async abschliessen(ja: boolean): Promise<void> {
-    if (ja && this.fehlend() && !confirm(`Es fehlen noch ${this.fehlend()} Ergebnisse. Trotzdem abschließen?`)) return;
     try {
+      if (ja) {
+        // Frisch und immer für das ganze Turnier fragen: Die Seite kann offen stehen, während Finals noch laufen
+        const e = await firstValueFrom(this.api.ergebnisse(this.turnier()));
+        const frage = abschlussFrage(fehlendeErgebnisse(e), e.offeneFinals ?? []);
+        if (frage && !confirm(frage)) return;
+      }
       await firstValueFrom(this.api.abschliessen(this.turnier(), ja));
       await this.laden(this.turnier(), this.durchgang());
     } catch (e) {

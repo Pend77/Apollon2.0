@@ -223,6 +223,23 @@ public class FinaleService {
         return out;
     }
 
+    /** Ein Finale, das vorgesehen, aber nicht zu Ende geschossen ist. */
+    public record OffenesFinale(int klasse, Wettbewerb wettbewerb, String name) {
+    }
+
+    /**
+     * Finals, die beim Abschluss fehlen (14 M22 Fund P1): Dort gelten die Plätze der Qualifikation. Klassen ohne
+     * Schützen und Klassen, in denen das Büro kein Finale will, fehlen hier.
+     */
+    @Transactional(readOnly = true)
+    public List<OffenesFinale> offeneFinals(long turnierId) {
+        Map<String, Integer> schuetzen = new HashMap<>();
+        gleichstaende.uebersicht(turnierId).klassen().forEach(k -> schuetzen.put(schluessel(k.nummer(), k.wettbewerb()), k.schuetzen()));
+        return uebersicht(turnierId).stream()
+                .filter(f -> !f.fertig() && (f.erstellt() || schuetzen.getOrDefault(schluessel(f.nummer(), f.wettbewerb()), 0) > 0))
+                .map(f -> new OffenesFinale(f.nummer(), f.wettbewerb(), f.name())).toList();
+    }
+
     /** Einzelfinale erstellen. */
     public List<KlassenFinale> erstellen(long turnierId, int klasseNummer) {
         return erstellen(turnierId, klasseNummer, Wettbewerb.EINZEL);

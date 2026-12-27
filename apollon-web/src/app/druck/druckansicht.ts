@@ -7,6 +7,7 @@ import { fehlertext } from '../api/turnier-api';
 import { TurnierLogo } from '../shared/turnier-logo';
 import { Flagge } from '../shared/flagge';
 import { Pflock } from '../shared/pflock';
+import { FINALE_OFFEN } from '../wizard/abschluss/abschluss-logik';
 
 export const DOKUMENT_TITEL: Record<string, string> = {
   STARTLISTE: 'Startliste',
@@ -86,6 +87,7 @@ export class Druckansicht {
   protected readonly e = signal<Ergebnisse | null>(null);
   protected readonly fehler = signal<string | null>(null);
   protected readonly datum = datumLesbar;
+  protected readonly finaleOffen = FINALE_OFFEN;
   protected readonly jetzt = new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
   protected readonly titel = computed(() => DOKUMENT_TITEL[this.dokument()] ?? 'Druck');
   protected readonly bisPlatz = computed(() => Math.max(1, Number(this.bis()) || 3));
@@ -339,15 +341,16 @@ export class Druckansicht {
       if (k.ohneTitel) continue;
       for (const z of this.bisZum(k.zeilen)) {
         out.push({ name: `${z.vorname} ${z.nachname}`, verein: z.verein, platz: z.platz!, klasse: k.name,
-          wert: z.ausFinale ? 'im Finale' : `mit ${z.ringe} Ringen` });
+          wert: z.ausFinale ? 'im Finale' : `${k.finaleOffen ? 'in der Qualifikation ' : ''}mit ${z.ringe} Ringen` });
       }
     }
     for (const m of e.mannschaften) {
+      const quali = m.finaleOffen ? 'in der Qualifikation ' : '';
       for (const z of this.geehrteTeams(m).reverse()) {
         if (this.jeMitglied() === '1') {
-          for (const mg of z.mitglieder) out.push({ name: mg.name, verein: z.name, platz: z.platz!, klasse: m.titel, wert: `mit der Mannschaft ${z.name}` });
+          for (const mg of z.mitglieder) out.push({ name: mg.name, verein: z.name, platz: z.platz!, klasse: m.titel, wert: `${quali}mit der Mannschaft ${z.name}` });
         } else {
-          out.push({ name: z.name, verein: z.verein === z.name ? null : z.verein, platz: z.platz!, klasse: m.titel, wert: `mit ${this.wert(z, true)}` });
+          out.push({ name: z.name, verein: z.verein === z.name ? null : z.verein, platz: z.platz!, klasse: m.titel, wert: `${quali}mit ${this.wert(z, true)}` });
         }
       }
     }

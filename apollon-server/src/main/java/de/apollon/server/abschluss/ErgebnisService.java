@@ -47,9 +47,13 @@ public class ErgebnisService {
                         String nation, String flagge, String rekord) {
     }
 
-    /** @param ohneTitel warum der Erste den Meistertitel nicht bekommt (14 M19, DFBV 8.1.2), sonst null */
+    /**
+     * @param ohneTitel   warum der Erste den Meistertitel nicht bekommt (14 M19, DFBV 8.1.2), sonst null
+     * @param finaleOffen true, wenn ein Finale vorgesehen, aber nicht zu Ende geschossen ist. Dann sind es die Plätze
+     *                    der Qualifikation (14 M22 Fund P1)
+     */
     public record KlassenListe(int nummer, String name, String spoZiffer, boolean mitFinale, List<Zeile> zeilen,
-                               String ohneTitel) {
+                               String ohneTitel, boolean finaleOffen) {
     }
 
     /** @param rechnung Multiplikator und gewichtetes Ergebnis, z. B. „× 1,12 = 560,00“ (DFBV 7.1.2.6), sonst null */
@@ -81,9 +85,10 @@ public class ErgebnisService {
     }
 
     /**
-     * @param ohneEhrung warum hier niemand geehrt wird (DFBV 8.2.2: erst ab zwei Mannschaften), sonst null
+     * @param ohneEhrung  warum hier niemand geehrt wird (DFBV 8.2.2: erst ab zwei Mannschaften), sonst null
+     * @param finaleOffen wie bei {@link KlassenListe}
      */
-    public record MannschaftListe(String titel, List<MannschaftZeile> zeilen, String ohneEhrung) {
+    public record MannschaftListe(String titel, List<MannschaftZeile> zeilen, String ohneEhrung, boolean finaleOffen) {
     }
 
     /**
@@ -118,13 +123,16 @@ public class ErgebnisService {
      * @param gesamtfinale           Plätze im Finale aller Bogenklassen, leer ohne dieses Finale
      * @param amtlich                true, wenn alle Ergebnisse der Liste da und amtlich sind. Sonst heißt sie
      *                               „Vorläufige Ergebnisliste“ (07 D1 Punkt 6)
+     * @param offeneFinals           Namen der Finals, die noch fehlen, für die Rückfrage beim Abschluss. Leer für Listen
+     *                               einer Startgruppe
      */
     public record Ergebnisse(String turnier, String gesamttitel, String typBezeichnung, java.time.LocalDate datum, String ort,
                              String zaehler1, String zaehler2, int durchgaenge, boolean meisterschaft, boolean abgeschlossen,
                              List<KlassenListe> klassen, List<MannschaftListe> mannschaften, List<Quali> qualifikation,
                              java.time.LocalDateTime geaendertNachAbschluss, String zaehler3,
                              Integer einspruchMinuten, java.time.LocalDateTime einspruchBis, List<GesamtPlatz> gesamtfinale,
-                             boolean amtlich, String rekordlegende, boolean nurMannschaften, List<Titellimit> titellimits) {
+                             boolean amtlich, String rekordlegende, boolean nurMannschaften, List<Titellimit> titellimits,
+                             List<String> offeneFinals) {
     }
 
     private final TurnierRepository turniere;
@@ -178,6 +186,7 @@ public class ErgebnisService {
         List<KlassenListe> klassen = new ArrayList<>();
         List<Quali> quali = new ArrayList<>();
         List<Titellimit> titellimits = new ArrayList<>();
+        List<FinaleService.OffenesFinale> offeneFinals = durchgang == null ? finale.offeneFinals(turnierId) : List.of();
         // 07 F2: neue Rekorde markieren, nur vollständige Ergebnisse
         var rekorde = rekordpruefung.pruefer(t);
         // Reines Mannschaftsturnier (07 H2): keine Einzelplätze, damit auch keine Urkunden, Weitermeldung und Einzelrekorde
@@ -206,7 +215,8 @@ public class ErgebnisService {
             if (titel != null) titellimits.add(titel);
             klassen.add(new KlassenListe(k.getNummer(), k.getName(), k.getSpoZiffer(), !finalPlaetze.isEmpty(), zeilen,
                     titel == null || !Boolean.FALSE.equals(titel.titel()) ? null
-                            : "Kein Meistertitel, das Limit von " + titel.limit() + " Ringen ist nicht erreicht."));
+                            : "Kein Meistertitel, das Limit von " + titel.limit() + " Ringen ist nicht erreicht.",
+                    offen(offeneFinals, k, Wettbewerb.EINZEL)));
             if (durchgang == null && de.apollon.server.teilnehmer.TeilnehmerService.weitermeldungFragen(t)) quali.add(quali(k, zeilen, staende));
         }
         // Frist auf der Liste, wenn das Regelwerk sie verlangt (DBSV WKO 1.10.4). Das Büro kann sie ändern (07 D1).
@@ -215,13 +225,18 @@ public class ErgebnisService {
                 .allMatch(s -> s.beanstandet() || (s.vollstaendig() && !s.vorlaeufig()));
         // Finalmatches ohne unterschriebenen Zettel machen die Liste ebenfalls vorläufig (07 D3)
         amtlich = amtlich && finale.finalsAmtlich(t.getId());
-        List<MannschaftListe> teams = t.isMannschaften() ? mannschaftslisten(t, staende, durchgang == null, rekorde, funde) : List.of();
+        List<MannschaftListe> teams = t.isMannschaften() ? mannschaftslisten(t, staende, durchgang == null, rekorde, funde, offeneFinals) : List.of();
         return new Ergebnisse(t.getName(), t.getGesamttitel(), t.runde().name(), t.getDatum(), t.getOrt(),
                 t.gleichstand().bezeichnung(1), t.gleichstand().bezeichnung(2), t.getDurchgaenge(), t.isMeisterschaft(),
                 t.isAbgeschlossen(), klassen, teams, quali,
                 t.getGeaendertNachAbschluss(), t.gleichstand().bezeichnung(3),
                 frist == null ? null : (int) frist.toMinutes(), einspruchBis(t, durchgang, frist),
-                durchgang == null ? gesamtfinale(t, staende) : List.of(), amtlich, rekordlegende(klassen, teams), t.isNurMannschaften(), titellimits);
+                durchgang == null ? gesamtfinale(t, staende) : List.of(), amtlich, rekordlegende(klassen, teams), t.isNurMannschaften(), titellimits,
+                offeneFinals.stream().map(FinaleService.OffenesFinale::name).toList());
+    }
+
+    private static boolean offen(List<FinaleService.OffenesFinale> offeneFinals, Klasse k, Wettbewerb w) {
+        return offeneFinals.stream().anyMatch(f -> f.klasse() == k.getNummer() && f.wettbewerb() == w);
     }
 
     /** DFBV 8.1.2: Bei Deutschen Meisterschaften braucht ein Einzelstarter das Limit. Null, wenn hier keines gilt. */
@@ -336,7 +351,7 @@ public class ErgebnisService {
      */
     private List<MannschaftListe> mannschaftslisten(Turnier t, Map<Long, Auswertung.Stand> staende, boolean mitFinale,
                                                     de.apollon.server.rekord.RekordpruefungService.Pruefer rekorde,
-                                                    List<Rekordfund> funde) {
+                                                    List<Rekordfund> funde, List<FinaleService.OffenesFinale> offeneFinals) {
         var schema = t.gleichstand();
         Map<String, Gruppe> gruppen = new LinkedHashMap<>();
         List<Mannschaft> alle = new ArrayList<>(mannschaften.alleImTurnier(t.getId()));
@@ -412,7 +427,7 @@ public class ErgebnisService {
             Map<Long, Integer> finalPlaetze = mitFinale && g.wettbewerb() != null && Teamauswertung.aktiv(t)
                     ? finale.finalPlaetze(g.klasse(), g.wettbewerb()) : Map.of();
             out.add(new MannschaftListe(name, finalPlaetze.isEmpty() ? mitPlatz : mitFinalplaetzen(mitPlatz, finalPlaetze),
-                    ohneEhrung(t, gewertet)));
+                    ohneEhrung(t, gewertet), g.wettbewerb() != null && offen(offeneFinals, g.klasse(), g.wettbewerb())));
         });
         // Die Multiplikatoren brauchen alle Klassen, eine einzelne Startgruppe reicht nicht
         if (mitFinale) out.addAll(fuenferlisten(t, staende));
@@ -483,7 +498,7 @@ public class ErgebnisService {
                 mitPlatz.add(z.zeile().mitPlatz(platz, false));
             }
             out.add(new MannschaftListe(jugend ? "Mixed Schüler und Junioren" : "Mixed", mitPlatz,
-                    ohneEhrung(t, (int) zeilen.stream().filter(z -> z.punkte() != null).count())));
+                    ohneEhrung(t, (int) zeilen.stream().filter(z -> z.punkte() != null).count()), false));
         }
         return out;
     }
