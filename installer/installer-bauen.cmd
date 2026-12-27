@@ -46,6 +46,7 @@ echo 3/4 Programmordner mit eingebautem Java erzeugen (jpackage) ...
     --app-version %VERSION% ^
     --vendor "Apollon Neu" ^
     --description "Auswertung von Bogenturnieren" ^
+    --icon "installer\apollon.ico" ^
     --input "%AUSGABE%\staging" ^
     --main-jar apollon-neu.jar ^
     --win-console ^

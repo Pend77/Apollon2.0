@@ -70,7 +70,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
   - Java im Installationspaket: Gebaut wird hier mit dem Oracle JDK 21, also liegt Java unter der Oracle-Lizenz NFTC bei, nicht unter der GPL. Mit einem OpenJDK bauen oder klären, ob die Weitergabe so erlaubt ist.
   - 17 Bibliotheken bringen keinen Lizenztext mit. Bei antlr4-runtime und curvesapi (BSD) fehlt damit auch der Urhebervermerk, den die Lizenz verlangt.
   - Hinweis auf den Quelltext der Bibliotheken unter LGPL, EPL und MPL.
-  - `favicon.ico` ist das Logo von Angular. Durch ein eigenes ersetzen?
+  - Erledigt am 27.12.2026: Eigenes Logo statt des Logos von Angular (`installer/apollon.ico`, `installer/apollon-logo.svg`).
   - Wörtliche Stellen aus den Sportordnungen kürzen oder umschreiben?
 
 ## Empfohlene Reihenfolge

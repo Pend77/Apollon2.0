@@ -1,4 +1,4 @@
-Apollon Neu selbst steht unter der Lizenz MIT-0 (MIT No Attribution), Copyright 2026 Die Mitwirkenden von Apollon Neu. Jeder darf das Programm nutzen, ändern und weitergeben, ohne Gewähr.
+Apollon Neu selbst steht unter der Lizenz MIT-0 (MIT No Attribution), Copyright 2026 Die Mitwirkenden von Apollon Neu. Jeder darf das Programm nutzen, ändern und weitergeben, ohne Gewähr. Das Logo gehört zu Apollon Neu und steht ebenfalls unter MIT-0.
 
 Bibliotheken, Schriften und andere fremde Teile behalten ihre eigenen Lizenzen. Im Installationspaket liegen die Texte, die sie mitbringen, im Programmordner unter lizenzen.
 

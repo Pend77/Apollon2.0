@@ -18,7 +18,7 @@ type Programm = { version: string; datenverzeichnis: string; sicherungen: string
     <div class="ds" data-thema="hell">
       <div class="ds-seite ueber">
         <a routerLink="/" class="ds-zurueck"><span class="ds-icon i-zurueck" aria-hidden="true"></span>Zur Startseite</a>
-        <header class="ds-seitenkopf"><h1 class="ds-grosser-titel">Über Apollon</h1>
+        <header class="ds-seitenkopf"><img class="programm-logo" src="/apollon-logo.svg" alt="Logo von Apollon Neu" width="96" height="96"><h1 class="ds-grosser-titel">Über Apollon</h1>
           <p class="ds-unterzeile">Auswertung von Bogenturnieren, läuft ohne Internet auf diesem Laptop.</p></header>
         @if (fehler(); as f) { <div class="ds-hinweis fehler" role="alert"><span class="ds-icon i-info" aria-hidden="true"></span><span>{{ f }}</span></div> }
         @if (programm(); as p) {
@@ -47,6 +47,7 @@ type Programm = { version: string; datenverzeichnis: string; sicherungen: string
     </div>
   `,
   styles: `
+    .ueber .programm-logo { display: block; margin-bottom: var(--ds-3); }
     .ueber .zusammenfassung { margin: 0; }
     .ueber .pfad { overflow-wrap: anywhere; }
     .ueber .lizenztext { white-space: pre-wrap; font: var(--ds-unterzeile); }
