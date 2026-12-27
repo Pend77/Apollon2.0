@@ -26,7 +26,7 @@ async function text(e: unknown): Promise<string> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
-      <p><a routerLink="/">Zur Startseite</a></p>
+      <a routerLink="/" class="zurueck-link">Zur Startseite</a>
       <h1>Wie sollen die Urkunden aussehen?</h1>
       <p class="leise">Gedruckt werden sie in Station 8. „Vordruck“ setzt nur den Text, für Papier, auf dem Rahmen und Wappen schon stehen.</p>
       @if (fehler()) { <p class="hinweis fehler" role="alert">{{ fehler() }}</p> }
@@ -40,7 +40,7 @@ async function text(e: unknown): Promise<string> {
             </select></label>
           <div class="knopfreihe">
             <button type="button" class="knopf zweitrangig" (click)="kopieren()" [disabled]="laeuft()">Als eigene Vorlage kopieren</button>
-            @if (gewaehlt()?.eigene) { <button type="button" class="knopf link" (click)="loeschen()">Vorlage löschen</button> }
+            @if (gewaehlt()?.eigene) { <button type="button" class="knopf link gefahr" (click)="loeschen()">Vorlage löschen</button> }
           </div>
           @if (!gewaehlt()?.eigene) { <p class="leise">Mitgelieferte Vorlagen lassen sich nicht ändern. Zum Ändern zuerst kopieren.</p> }
         </section>
@@ -59,7 +59,7 @@ async function text(e: unknown): Promise<string> {
                   <label class="feld"><span>Größe</span><input type="number" min="6" max="80" [value]="z.groesse" (input)="zeile(i, { groesse: +$any($event.target).value })" /></label>
                   <label class="feld"><span>Abstand darüber (mm)</span><input type="number" min="0" max="150" [value]="z.abstandMm" (input)="zeile(i, { abstandMm: +$any($event.target).value })" /></label>
                   <label class="haken klein"><input type="checkbox" [checked]="z.fett" (change)="zeile(i, { fett: $any($event.target).checked })" /> fett</label>
-                  <button type="button" class="knopf link" [attr.aria-label]="'Zeile ' + (i + 1) + ' entfernen'" (click)="entfernen(i)">Entfernen</button>
+                  <button type="button" class="knopf link gefahr" [attr.aria-label]="'Zeile ' + (i + 1) + ' entfernen'" (click)="entfernen(i)">Entfernen</button>
                 </fieldset>
               }
               <button type="button" class="knopf zweitrangig klein" (click)="hinzu()">Zeile hinzufügen</button>
@@ -89,7 +89,7 @@ async function text(e: unknown): Promise<string> {
                 <p class="knopfreihe">
                   <label class="knopf zweitrangig klein datei" [class.aus]="laeuft()">{{ hat(b.art) ? b.name + ' ersetzen' : b.name + ' hochladen' }}
                     <input type="file" accept="image/png,image/jpeg" [disabled]="laeuft()" (change)="bild(b.art, $event)" /></label>
-                  @if (hat(b.art)) { <button type="button" class="knopf link" (click)="bildWeg(b.art)">{{ b.name }} entfernen</button> }
+                  @if (hat(b.art)) { <button type="button" class="knopf link gefahr" (click)="bildWeg(b.art)">{{ b.name }} entfernen</button> }
                 </p>
               }
               <div class="knopfreihe">
