@@ -11,7 +11,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 |---|---|---|
 | A1 | Sicherung zurückspielen | erledigt mit M1 (Seite `/sicherung`, Tausch beim Neustart) |
 | A2 | Automatische Sicherung | erledigt mit M2 (alle 5 Minuten nach Änderung und beim Beenden, 04 Nr. 66) |
-| A3 | Turnier nach dem Anlegen ändern | Kein Endpunkt zum Ändern. Ein Tippfehler im Namen oder eine vergessene Klasse heißt neu anlegen |
+| A3 | Turnier nach dem Anlegen ändern | erledigt mit M3 (Station 1, „Einstellungen ändern“) |
 | A4 | Schützen und Vereine pflegen | Schützen lassen sich nur als Teilnehmer eines Turniers in W2 ändern. Es gibt keine Seite zum Pflegen, Zusammenführen oder Löschen, und der Landesverband eines Vereins lässt sich nirgends eintragen |
 
 ## B. Fehlt gegenüber dem alten Apollon

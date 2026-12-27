@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import type { Vorbelegung } from './vorlage-api';
 
 export type Turniertyp = 'HALLE' | 'FREILUFT' | 'FELD' | 'DREI_D';
 export type Ampel = 'GRAU' | 'GELB' | 'GRUEN';
@@ -127,6 +128,37 @@ export interface PlatzAntwort {
   vorschlag: Record<string, number>;
 }
 
+/** Angaben, die ein angelegtes Turnier sperren kann (14 M3). Gründe kommen vom Server. */
+export type Angabe = 'DATUM' | 'SCHIESSLEITUNG' | 'SCHEIBEN' | 'KLASSE_STARTGRUPPE' | 'FINALE' | 'MANNSCHAFTEN' | 'GRUNDLAGEN';
+
+/** Was an einer vorhandenen Klasse nicht geht, null = geht. */
+export interface KlasseSperre {
+  bogenklasse: string;
+  altersgruppe: string;
+  geschlecht: string;
+  entfernen: string | null;
+  finale: string | null;
+  startgruppe: string | null;
+}
+
+export interface Einstellungen {
+  version: number;
+  vorbelegung: Vorbelegung;
+  folgendesSportjahr: boolean;
+  sperren: Partial<Record<Angabe, string>>;
+  klassen: KlasseSperre[];
+  /** Warum sich die letzte Startgruppe nicht entfernen lässt, null = geht. */
+  letzteStartgruppe: string | null;
+  abgeschlossen: boolean;
+}
+
+export interface AenderungsErgebnis {
+  geaendert: string[];
+  wechsel: { name: string; von: string; nach: string }[];
+  hinweise: string[];
+  neuDrucken: string[];
+}
+
 export interface AnlageAnfrage {
   name: string;
   typ: Turniertyp;
@@ -239,6 +271,20 @@ const WIZARD = '/api/wizard/turnier';
 @Injectable({ providedIn: 'root' })
 export class TurnierApi {
   private readonly http = inject(HttpClient);
+
+  /** Einstellungen eines angelegten Turniers mit den Gründen, was nicht mehr geht (14 M3). */
+  einstellungen(id: number): Observable<Einstellungen> {
+    return this.http.get<Einstellungen>(`/api/turnier/${id}/einstellungen`);
+  }
+
+  /** Zeigt vor dem Speichern, was sich ändert und wer die Klasse wechselt. */
+  einstellungenVorschau(id: number, a: AnlageAnfrage, version: number): Observable<AenderungsErgebnis> {
+    return this.http.post<AenderungsErgebnis>(`/api/turnier/${id}/einstellungen/vorschau`, { ...a, version });
+  }
+
+  einstellungenSpeichern(id: number, a: AnlageAnfrage, version: number): Observable<AenderungsErgebnis> {
+    return this.http.put<AenderungsErgebnis>(`/api/turnier/${id}/einstellungen`, { ...a, version });
+  }
 
   regelwerke(): Observable<RegelwerkWahl[]> {
     return this.http.get<RegelwerkWahl[]>(`${WIZARD}/regelwerke`);

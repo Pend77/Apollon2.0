@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
-  Ebene, EbeneWahl, fehlertext, RegelVorschlag, Regelwerk, RegelwerkWahl, RekordWahl, SportjahrVorschlag, TurnierApi, TypVorschlag, PlatzAntwort,
+  AenderungsErgebnis, Angabe, Ebene, EbeneWahl, Einstellungen, fehlertext, RegelVorschlag, Regelwerk, RegelwerkWahl, RekordWahl, SportjahrVorschlag, TurnierApi, TypVorschlag, PlatzAntwort,
 } from '../../api/turnier-api';
 import { Info } from '../shared/info';
 import { RekordApi, RekordAuswahl } from '../../api/rekord-api';
@@ -15,6 +15,7 @@ import {
   datumSetzen,
   durchgaengeSetzen,
   Entwurf,
+  entwurfAusTurnier,
   entwurfLaden,
   entwurfMerken,
   entwurfVerwerfen,
@@ -35,6 +36,7 @@ import {
   rekordebeneWaehlen,
   SCHRITTE,
   sichtbareSchritte,
+  sperrenSetzen,
   typWaehlen,
   vorherigerSchritt,
   vorbelegungUebernehmen,
@@ -48,7 +50,16 @@ const TYP_TEXT: Record<string, string> = {
   DREI_D: 'Im Gelände auf Tiere aus Schaumstoff.',
 };
 
-/** Wizard 1 "Turnier anlegen" nach docs/02_Wizards.md. */
+/** Kurze Namen der Schritte für den Sprung im Änderungsmodus. */
+const SCHRITT_KURZ: Record<number, string> = {
+  1: 'Regeln', 2: 'Name und Tag', 3: 'Ablauf', 4: 'Was dazugehört', 5: 'Klassen', 6: 'Mannschaften', 7: 'Meisterschaft',
+  8: 'Prüfen und speichern',
+};
+
+/**
+ * Wizard 1 "Turnier anlegen" nach docs/02_Wizards.md. Mit einer Turniernummer in der Adresse ändert er ein angelegtes
+ * Turnier (14 M3): Der Entwurf kommt dann vom Server und wird nicht im Browser gemerkt.
+ */
 @Component({
   selector: 'app-turnier-anlegen',
   imports: [WizardRahmen, Info],
@@ -60,6 +71,14 @@ export class TurnierAnlegen implements OnInit {
   private readonly router = inject(Router);
   private readonly rekordApi = inject(RekordApi);
   private readonly vorlageApi = inject(VorlageApi);
+
+  /** Aus der Route /turnier/:id/einstellungen, fehlt beim Anlegen. */
+  readonly id = input<string>();
+  protected readonly aendern = computed(() => this.id() !== undefined);
+  protected readonly einstellungen = signal<Einstellungen | null>(null);
+  protected readonly aenderungen = signal<AenderungsErgebnis | null>(null);
+  protected readonly bereit = computed(() => !this.aendern() || this.einstellungen() !== null);
+  protected readonly schrittKurz = SCHRITT_KURZ;
 
   /** Schritt 1: gespeicherte Vorlagen und frühere Turniere (07 G1). */
   protected readonly quellen = signal<VorlageQuellen | null>(null);
@@ -86,7 +105,7 @@ export class TurnierAnlegen implements OnInit {
   /** Was die Platzrechnung braucht. Ändert es sich, rechnet der Server neu. */
   private readonly platzSchluessel = computed(() => {
     const e = this.e();
-    return e.schritt === 3 || e.schritt === 5 ? JSON.stringify(platzAnfrage(e)) : '';
+    return this.bereit() && (e.schritt === 3 || e.schritt === 5) ? JSON.stringify(platzAnfrage(e)) : '';
   });
   protected readonly meldungenBekannt = computed(() => meldungenBekannt(this.e()));
   /** „Scheiben“ oder bei Feld und 3D „Ziele“, das Wort kommt vom Server (11 L1 Punkt 3). */
@@ -139,7 +158,11 @@ export class TurnierAnlegen implements OnInit {
   });
 
   constructor() {
-    effect(() => entwurfMerken(this.e()));
+    effect(() => {
+      // Beim Ändern bleibt der gemerkte Entwurf für ein neues Turnier unberührt
+      const e = this.e();
+      if (!this.aendern()) entwurfMerken(e);
+    });
     effect(() => {
       const schluessel = this.platzSchluessel();
       if (schluessel) void this.platzRechnen();
@@ -147,7 +170,7 @@ export class TurnierAnlegen implements OnInit {
     // Vorschlag neu holen, wenn sich Datum, Meisterschaft oder Ebene ändern
     effect(() => {
       const [datum, ebene, regelwerk, runde] = this.sportjahrFrage().split('|');
-      if (!datum) return;
+      if (!datum || !this.bereit()) return;
       void this.sportjahrHolen(datum, (ebene || null) as Ebene | null, regelwerk as Regelwerk, runde || null);
     });
   }
@@ -155,15 +178,47 @@ export class TurnierAnlegen implements OnInit {
   async ngOnInit(): Promise<void> {
     void firstValueFrom(this.ki.status()).then((st) => this.kiStatus.set(st), () => this.kiStatus.set(KI_STATUS_FEHLT));
     try {
+      if (this.aendern()) {
+        const s = await firstValueFrom(this.api.einstellungen(Number(this.id())));
+        this.e.set(entwurfAusTurnier(s));
+        this.einstellungen.set(s);
+      }
       this.regelwerke.set(await firstValueFrom(this.api.regelwerke()));
       await this.rundenLaden();
       this.ebenen.set(await firstValueFrom(this.api.ebenen()));
       this.rekordAuswahl.set(await firstValueFrom(this.rekordApi.auswahl()));
-      this.quellen.set(await firstValueFrom(this.vorlageApi.quellen()));
+      if (!this.aendern()) this.quellen.set(await firstValueFrom(this.vorlageApi.quellen()));
       await this.schrittVorbereiten();
     } catch (err) {
       this.ladefehler.set(fehlertext(err));
     }
+  }
+
+  /** Grund, warum eine Angabe beim Ändern fest ist, sonst null. */
+  protected sperre(a: Angabe): string | null {
+    return this.einstellungen()?.sperren[a] ?? null;
+  }
+
+  /** Eine Startgruppe weniger geht nur, solange die letzte leer ist. */
+  protected startgruppenGesperrt(n: number): boolean {
+    const s = this.einstellungen();
+    return !!s?.letzteStartgruppe && n < s.vorbelegung.durchgaenge;
+  }
+
+  /** Beim Ändern direkt zu einem Schritt springen, beim Anlegen geht es der Reihe nach. */
+  protected async springen(schritt: number): Promise<void> {
+    const f = fehlerImSchritt(this.e());
+    this.fehler.set(f);
+    if (f.length) return;
+    this.setze('schritt', schritt);
+    await this.schrittVorbereiten();
+  }
+
+  /** Schritt 8 beim Ändern: Der Server spielt die Änderung durch, ohne zu speichern. */
+  private async vorschauHolen(): Promise<void> {
+    this.aenderungen.set(null);
+    const s = this.einstellungen()!;
+    this.aenderungen.set(await firstValueFrom(this.api.einstellungenVorschau(Number(this.id()), anfrage(this.e()), s.version)));
   }
 
   private async sportjahrHolen(datum: string, ebene: Ebene | null, regelwerk: Regelwerk, runde: string | null): Promise<void> {
@@ -417,7 +472,7 @@ export class TurnierAnlegen implements OnInit {
   protected altersklasseDurchgang(ak: string, durchgang: number | null): void {
     this.e.update((e) => ({
       ...e,
-      klassen: e.klassen.map((k) => (k.vorschlag.altersklasse === ak ? { ...k, durchgang } : k)),
+      klassen: e.klassen.map((k) => (k.vorschlag.altersklasse === ak && !k.sperre?.startgruppe ? { ...k, durchgang } : k)),
     }));
   }
 
@@ -430,7 +485,7 @@ export class TurnierAnlegen implements OnInit {
   protected gruppeDurchgang(bogen: string, durchgang: number | null): void {
     this.e.update((e) => ({
       ...e,
-      klassen: e.klassen.map((k) => (k.vorschlag.bogenartBezeichnung === bogen ? { ...k, durchgang } : k)),
+      klassen: e.klassen.map((k) => (k.vorschlag.bogenartBezeichnung === bogen && !k.sperre?.startgruppe ? { ...k, durchgang } : k)),
     }));
   }
 
@@ -469,7 +524,7 @@ export class TurnierAnlegen implements OnInit {
   protected gruppeWaehlen(bogen: string, gewaehlt: boolean): void {
     this.e.update((e) => ({
       ...e,
-      klassen: e.klassen.map((k) => (k.vorschlag.bogenartBezeichnung === bogen ? { ...k, gewaehlt } : k)),
+      klassen: e.klassen.map((k) => (k.vorschlag.bogenartBezeichnung === bogen ? { ...k, gewaehlt: gewaehlt || !!k.sperre?.entfernen } : k)),
     }));
     this.fehler.set([]);
   }
@@ -490,7 +545,7 @@ export class TurnierAnlegen implements OnInit {
       return;
     }
     if (this.e().schritt === 8) {
-      await this.anlegen();
+      await (this.aendern() ? this.aenderungenSpeichern() : this.anlegen());
       return;
     }
     this.setze('schritt', naechsterSchritt(this.e()));
@@ -499,7 +554,7 @@ export class TurnierAnlegen implements OnInit {
 
   /** Der Stand ist schon im Browser gemerkt. */
   protected verlassen(): void {
-    void this.router.navigate(['/']);
+    void this.router.navigate(this.aendern() ? ['/turnier', this.id()] : ['/']);
   }
 
   protected neuBeginnen(): void {
@@ -520,8 +575,10 @@ export class TurnierAnlegen implements OnInit {
         this.klassenHinweise.set(auswahl.hinweise ?? []);
         this.e.update((x) => klassenSetzen(x, klassenSchluessel(x), auswahl.klassen, auswahl.finalgroesseVorschlag));
         // Plätze nach den Meldungen des Vorjahres, wenn die Vorlage keine eigenen hat (04 Nr. 62)
+        const s = this.einstellungen();
+        if (s) this.e.update((y) => sperrenSetzen(y, s.klassen));
         const x = this.e();
-        if (x.scheiben && x.plaetzeJeKlasse && meldungenBekannt(x) && !x.klassen.some((k) => k.plaetze != null)) {
+        if (!s && x.scheiben && x.plaetzeJeKlasse && meldungenBekannt(x) && !x.klassen.some((k) => k.plaetze != null)) {
           await this.plaetzeVerteilen('meldungen');
         }
       }
@@ -532,6 +589,7 @@ export class TurnierAnlegen implements OnInit {
           this.setze('mannschaftsregel', regeln.find((r) => r.vorgeschlagen)?.schluessel ?? null);
         }
       }
+      if (e.schritt === 8 && this.aendern()) await this.vorschauHolen();
       if (e.schritt === 7 && !e.meisterschaftUebernommen) {
         const v = await firstValueFrom(this.api.meisterschaftsvorschlag());
         this.e.update((x) => ({
@@ -552,6 +610,25 @@ export class TurnierAnlegen implements OnInit {
   }
 
   protected readonly uebernommenAus = signal<string | null>(null);
+
+  private async aenderungenSpeichern(): Promise<void> {
+    // Ohne gelungene Vorschau wird nicht gespeichert, der Fehler steht dann schon da
+    if (!this.aenderungen()) {
+      await this.schrittVorbereiten();
+      return;
+    }
+    this.speichert.set(true);
+    try {
+      if (this.aenderungen()!.geaendert.length) {
+        await firstValueFrom(this.api.einstellungenSpeichern(Number(this.id()), anfrage(this.e()), this.einstellungen()!.version));
+      }
+      await this.router.navigate(['/turnier', this.id()]);
+    } catch (err) {
+      this.fehler.set([fehlertext(err)]);
+    } finally {
+      this.speichert.set(false);
+    }
+  }
 
   private async anlegen(): Promise<void> {
     this.speichert.set(true);

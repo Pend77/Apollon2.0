@@ -2,19 +2,31 @@
   <div class="seite">
     <div class="hinweis fehler" role="alert"><p>{{ lf }}</p></div>
   </div>
-} @else {
+} @else if (bereit()) {
   <app-wizard-rahmen
-    titel="Turnier anlegen"
+    [titel]="aendern() ? 'Einstellungen ändern' : 'Turnier anlegen'"
     [frage]="frage()"
     [schritte]="schritte()"
     [aktuell]="e().schritt"
     [fehler]="fehler()"
-    abschlussText="Turnier anlegen"
+    [abschlussText]="aendern() ? 'Änderungen speichern' : 'Turnier anlegen'"
+    [verlassenText]="aendern() ? 'Ohne Speichern verlassen' : 'Später weitermachen'"
     [beschaeftigt]="speichert()"
     (zurueck)="zurueck()"
     (weiter)="weiter()"
     (verlassen)="verlassen()"
   >
+    @if (aendern()) {
+      <nav class="schrittwahl" aria-label="Was soll geändert werden?">
+        @for (n of schritte(); track n) {
+          <button type="button" [class.an]="e().schritt === n" [attr.aria-current]="e().schritt === n ? 'step' : null"
+                  (click)="springen(n)">{{ schrittKurz[n] }}</button>
+        }
+      </nav>
+      @if (einstellungen()?.abgeschlossen) {
+        <p class="hinweis warnung">Das Turnier ist abgeschlossen. Beim Speichern fragt Apollon nach einer Begründung.</p>
+      }
+    }
     @switch (e().schritt) {
       <!-- Schritt 1: Turnierart -->
       @case (1) {
@@ -52,6 +64,7 @@
             </fieldset>
           }
         }
+        @if (!aendern()) {
         <details class="vorlage-wahl ki-ausschreibung">
           <summary>Gibt es eine Ausschreibung als PDF, Foto oder Text?
             <app-info text="Die KI liest die Ausschreibung und schlägt die Einstellungen vor. Gespeichert wird erst am Ende des Wizards." />
@@ -78,10 +91,12 @@
           }
           @if (kiFehler()) { <p class="hinweis fehler">{{ kiFehler() }}</p> }
         </details>
+        }
         @if (e().vorlageName) {
           <p class="leise">Die Einstellungen stammen aus „{{ e().vorlageName }}“.</p>
         }
-        <h3 class="unterfrage">Nach welchen Regeln wird geschossen?</h3>
+        <fieldset class="sperre" [disabled]="!!sperre('GRUNDLAGEN')">
+<h3 class="unterfrage">Nach welchen Regeln wird geschossen?</h3>
         <div class="kacheln regelwerke" role="radiogroup" aria-label="Regelwerk">
           @for (r of regelwerke(); track r.schluessel) {
             <button type="button" class="kachel" role="radio" [attr.aria-checked]="e().regelwerk === r.schluessel"
@@ -129,6 +144,8 @@
             </button>
           }
         </div>
+@if (sperre('GRUNDLAGEN'); as grund) { <p class="leise">{{ grund }}</p> }
+</fieldset>
         @if (typ()?.hinweis; as h) { <p class="hinweis">{{ h }}</p> }
       }
 
@@ -139,10 +156,14 @@
             <span>Name des Turniers</span>
             <input type="text" [value]="e().name" (input)="nameAendern($event)" required autocomplete="off" />
           </label>
-          <label class="feld">
+          <fieldset class="sperre" [disabled]="!!sperre('DATUM')">
+<label class="feld">
             <span>An welchem Tag?</span>
             <input type="date" [value]="e().datum" (input)="datumAendern($event)" required />
           </label>
+@if (sperre('DATUM'); as grund) { <p class="leise">{{ grund }}</p> }
+</fieldset>
+
           <label class="feld">
             <span>Wo? <small>(freiwillig)</small></span>
             <input type="text" [value]="e().ort" (input)="setze('ort', text($event))" placeholder="z. B. Sporthalle am Markt" />
@@ -163,7 +184,8 @@
       <!-- Schritt 3: Startgruppen (im Code durchgaenge), Durchgänge je Startgruppe (im Code distanzen), Termine -->
       @case (3) {
         <div class="formular">
-          <label class="feld">
+          <fieldset class="sperre" [disabled]="!!sperre('SCHEIBEN')">
+<label class="feld">
             <span>Wie viele {{ scheibenwort() }} stehen zur Verfügung?
               <app-info text="Die Zahl gilt für jede Startgruppe, weil dieselben Scheiben mehrfach benutzt werden. Daraus folgen die Plätze im Turnier. Leer lassen, wenn es noch nicht feststeht." />
             </span>
@@ -178,6 +200,8 @@
               }
             </select>
           </label>
+@if (sperre('SCHEIBEN'); as grund) { <p class="leise">{{ grund }}</p> }
+</fieldset>
           @if (e().scheiben && platz()?.gesamt) {
             <p class="hinweis">
               Das sind <strong>{{ platz()!.gesamt }} Plätze</strong>
@@ -190,11 +214,12 @@
             </span>
             <select (change)="durchgaengeAendern($event)">
               @for (n of [1, 2, 3, 4, 5, 6]; track n) {
-                <option [value]="n" [selected]="e().durchgaenge === n">{{ n }}</option>
+                <option [value]="n" [disabled]="startgruppenGesperrt(n)" [selected]="e().durchgaenge === n">{{ n }}</option>
               }
             </select>
           </label>
-          <label class="feld">
+          <fieldset class="sperre" [disabled]="!!sperre('GRUNDLAGEN')">
+<label class="feld">
             <span>Wie viele Durchgänge je Startgruppe?
               <app-info text="Ein Durchgang sind zum Beispiel 30 Pfeile. In der Halle gibt es meist zwei Durchgänge mit einer Pause dazwischen." />
             </span>
@@ -206,6 +231,9 @@
               }
             </select>
           </label>
+@if (sperre('GRUNDLAGEN'); as grund) { <p class="leise">{{ grund }}</p> }
+</fieldset>
+
           <fieldset class="feld">
             <legend>Wann schießt jede Startgruppe?
               <app-info text="Meisterschaften laufen oft über mehrere Tage, zum Beispiel Freitag Senioren, Samstag Junioren und Sonntag Damen und Herren mit Finale. Die Uhrzeit ist freiwillig." />
@@ -223,7 +251,8 @@
           </fieldset>
           <p class="hinweis">Je Startgruppe sind bis zu {{ typ()?.maxScheiben }} {{ scheibenwort() }} möglich.</p>
           @if (typ()?.schiessleitung?.length) {
-            <div class="janein">
+            <fieldset class="sperre" [disabled]="!!sperre('SCHIESSLEITUNG')">
+<div class="janein">
               <span>Wo steht die Schießleitung?
                 <app-info text="Die Schießleitung muss das ganze Feld sehen. Deshalb liegt die größte Entfernung auf ihrer Seite und die Entfernungen werden zu ihr hin sortiert." />
               </span>
@@ -233,6 +262,9 @@
                 }
               </div>
             </div>
+@if (sperre('SCHIESSLEITUNG'); as grund) { <p class="leise">{{ grund }}</p> }
+</fieldset>
+
           }
         </div>
       }
@@ -240,7 +272,8 @@
       <!-- Schritt 4: Optionen -->
       @case (4) {
         <div class="formular">
-          <div class="janein">
+          <fieldset class="sperre" [disabled]="!!sperre('GRUNDLAGEN')">
+<div class="janein">
             <span>Ist es eine Meisterschaft?
               <app-info text="Bei einer Meisterschaft gelten die Klassen und Mannschaften streng nach Sportordnung. Dazu kommen Startgeld und Quali-Ringzahl." />
             </span>
@@ -261,9 +294,12 @@
               </div>
             </div>
           }
+@if (sperre('GRUNDLAGEN'); as grund) { <p class="leise">{{ grund }}</p> }
+</fieldset>
           @if (e().meisterschaft && e().ebene && sportjahr(); as sj) {
             @if (sj.folgendesSportjahr) {
-              <div class="janein">
+              <fieldset class="sperre" [disabled]="!!sperre('DATUM')">
+<div class="janein">
                 <span>Gelten schon die Klassen von {{ sj.folgendes }}?
                   @if (sj.begruendung) { <app-info [text]="sj.begruendung" /> }
                 </span>
@@ -273,9 +309,13 @@
                 </div>
                 @if (!e().sportjahrGewaehlt) { <span class="leise">Vorschlag nach {{ regelwerkText() }}.</span> }
               </div>
+@if (sperre('DATUM'); as grund) { <p class="leise">{{ grund }}</p> }
+</fieldset>
+
             }
           }
-          <div class="janein">
+          <fieldset class="sperre" [disabled]="!!sperre('FINALE')">
+<div class="janein">
             <span>Wird ein Finale geschossen?
               <app-info text="Die Besten jeder Klasse schießen nach der Qualifikation im K.-o.-System gegeneinander." />
             </span>
@@ -288,6 +328,9 @@
               <span class="leise">Bei {{ typ()?.bezeichnung }} gibt es kein Finale.</span>
             }
           </div>
+@if (sperre('FINALE'); as grund) { <p class="leise">{{ grund }}</p> }
+</fieldset>
+
           <div class="janein">
             <span>Sollen Rekorde geprüft werden?
               <app-info text="Apollon vergleicht die Ergebnisse mit den bekannten Rekorden und markiert neue." />
@@ -339,24 +382,30 @@
               <button type="button" [class.an]="e().international" (click)="setze('international', true)">Ja</button>
             </div>
           </div>
-          <div class="janein">
+          <fieldset class="sperre" [disabled]="!!sperre('MANNSCHAFTEN')">
+<div class="janein">
             <span>Gibt es eine Mannschaftswertung?</span>
             <div class="umschalter">
               <button type="button" [class.an]="!e().mannschaften" (click)="setze('mannschaften', false)">Nein</button>
               <button type="button" [class.an]="e().mannschaften" (click)="setze('mannschaften', true)">Ja</button>
             </div>
           </div>
+@if (sperre('MANNSCHAFTEN'); as grund) { <p class="leise">{{ grund }}</p> }
+</fieldset>
+
         </div>
       }
 
       <!-- Schritt 5: Klassen -->
       @case (5) {
         <p class="hinweis">
-          Alle Klassen nach {{ regelwerkText() }} sind schon ausgewählt. Bitte nur abwählen, was nicht angeboten wird.
+          @if (aendern()) { Neue Klassen lassen sich immer dazunehmen. Abwählen geht nur, solange niemand dort gemeldet ist. }
+          @else { Alle Klassen nach {{ regelwerkText() }} sind schon ausgewählt. Bitte nur abwählen, was nicht angeboten wird. }
           Gewählt: <strong>{{ gewaehlteKlassen().length }}</strong> von {{ e().klassen.length }}.
         </p>
         @for (h of klassenHinweise(); track h) { <p class="hinweis">{{ h }}</p> }
-        @if (e().scheiben && platz()?.gesamt) {
+        <fieldset class="sperre" [disabled]="!!sperre('SCHEIBEN')">
+@if (e().scheiben && platz()?.gesamt) {
           <div class="hinweis plaetze">
             <div class="janein">
               <span>Sollen die {{ platz()!.gesamt }} Plätze auf die Klassen verteilt werden?
@@ -387,6 +436,8 @@
           </span>
           <input type="number" min="1" max="20" [value]="e().mindestzahl ?? ''" (input)="mindestzahlAendern($event)" placeholder="keine Grenze" />
         </label>
+@if (sperre('SCHEIBEN'); as grund) { <p class="leise">{{ grund }}</p> }
+</fieldset>
         @if (e().finale) {
           <div class="hinweis finalklassen">
             <p>
@@ -449,7 +500,7 @@
             @for (x of g.klassen; track x.index) {
               <div class="klassenzeile">
                 <label class="haken">
-                  <input type="checkbox" [checked]="x.k.gewaehlt"
+                  <input type="checkbox" [checked]="x.k.gewaehlt" [disabled]="!!x.k.sperre?.entfernen && x.k.gewaehlt" [title]="x.k.sperre?.entfernen ?? ''"
                          (change)="klasseAendern(x.index, { gewaehlt: haken($event) })" />
                   {{ x.k.vorschlag.bezeichnung }}
                 </label>
@@ -459,7 +510,7 @@
                 @if (e().durchgaenge > 1 && x.k.gewaehlt) {
                   <label class="finalgroesse">
                     <span>Startgruppe</span>
-                    <select (change)="klasseAendern(x.index, { durchgang: +text($event) || null })">
+                    <select [disabled]="!!x.k.sperre?.startgruppe" [title]="x.k.sperre?.startgruppe ?? ''" (change)="klasseAendern(x.index, { durchgang: +text($event) || null })">
                       <option value="" [selected]="x.k.durchgang === null">frei</option>
                       @for (n of durchgangNummern(); track n) {
                         <option [value]="n + 1" [selected]="x.k.durchgang === n + 1">{{ n + 1 }}.</option>
@@ -470,15 +521,15 @@
                 @if (e().scheiben && e().plaetzeJeKlasse && x.k.gewaehlt) {
                   <label class="finalgroesse">
                     <span>Plätze</span>
-                    <input type="number" min="0" class="plaetze-feld" [value]="x.k.plaetze ?? ''" (input)="plaetzeAendern(x.index, $event)"
+                    <input type="number" min="0" class="plaetze-feld" [disabled]="!!sperre('SCHEIBEN')" [value]="x.k.plaetze ?? ''" (input)="plaetzeAendern(x.index, $event)"
                            [attr.aria-label]="'Plätze ' + x.k.vorschlag.bezeichnung" />
                   </label>
                 }
                 @if (e().finale && x.k.gewaehlt) {
                   <label class="finalgroesse">
                     <span>Finale mit</span>
-                    <select (change)="klasseAendern(x.index, { finalgroesse: +text($event) })"
-                            title="Die genaue Größe schlägt das Programm nach den Ergebnissen vor (Station 6).">
+                    <select (change)="klasseAendern(x.index, { finalgroesse: +text($event) })" [disabled]="!!x.k.sperre?.finale"
+                            [title]="x.k.sperre?.finale ?? 'Die genaue Größe schlägt das Programm nach den Ergebnissen vor (Station 6).'">
                       @for (n of finalgroessen(); track n) {
                         <option [value]="n" [selected]="x.k.finalgroesse === n">{{ n === 32 ? 'so vielen wie passen' : 'höchstens ' + n }}</option>
                       }
@@ -495,6 +546,7 @@
       <!-- Schritt 6: Mannschaften -->
       @case (6) {
         <div class="formular">
+<fieldset class="sperre" [disabled]="!!sperre('MANNSCHAFTEN')">
           <div class="kacheln schmal" role="radiogroup" aria-label="Mannschaftsregel">
             @for (r of regeln(); track r.schluessel) {
               <button type="button" class="kachel" role="radio" [attr.aria-checked]="e().mannschaftsregel === r.schluessel"
@@ -515,6 +567,9 @@
               <button type="button" [class.an]="e().vereinsmannschaften" (click)="setze('vereinsmannschaften', true)">Ja</button>
             </div>
           </div>
+
+@if (sperre('MANNSCHAFTEN'); as grund) { <p class="leise">{{ grund }}</p> }
+</fieldset>
         </div>
       }
 
@@ -529,7 +584,8 @@
             <input type="number" min="0" step="0.5" inputmode="decimal" [value]="e().startgeld ?? ''"
                    (input)="setze('startgeld', zahl($event))" />
           </label>
-          <label class="feld">
+          @if (!aendern()) {
+<label class="feld">
             <span>Wie viele Ringe braucht man für die Qualifikation?
               <app-info text="Die Quali-Ringzahl ist das Mindestergebnis, mit dem ein Schütze zur nächsten Meisterschaft weitergemeldet werden kann." />
             </span>
@@ -541,6 +597,7 @@
             <input type="number" min="0" inputmode="numeric" [value]="e().qualiAnzahl ?? ''"
                    (input)="setze('qualiAnzahl', zahl($event))" />
           </label>
+} @else { <p class="leise">Die Limitzahlen der nächsten Meisterschaft stehen in Station 8.</p> }
           <label class="feld">
             <span>Text für die Einladung</span>
             <textarea rows="3" [value]="e().einladung" (input)="setze('einladung', text($event))"></textarea>
@@ -559,7 +616,22 @@
 
       <!-- Schritt 8: Zusammenfassung -->
       @case (8) {
-        <p>Das ist jetzt eingestellt:</p>
+        @if (aendern()) {
+          @if (aenderungen(); as a) {
+            @if (a.geaendert.length) {
+              <p>Das ändert sich beim Speichern:</p>
+              <ul>@for (g of a.geaendert; track $index) { <li>{{ g }}</li> }</ul>
+            } @else { <p class="hinweis">Es ist nichts geändert.</p> }
+            @if (a.wechsel.length) {
+              <div class="hinweis warnung">
+                <p>{{ a.wechsel.length === 1 ? '1 Schütze wechselt' : a.wechsel.length + ' Schützen wechseln' }} durch das neue Datum die Klasse:</p>
+                <ul>@for (w of a.wechsel; track $index) { <li>{{ w.name }}: von {{ w.von }} zu {{ w.nach }}</li> }</ul>
+              </div>
+            }
+            @for (x of a.hinweise; track $index) { <p class="hinweis warnung">{{ x }}</p> }
+            @if (a.neuDrucken.length) { <p class="hinweis warnung">Bitte neu drucken: {{ a.neuDrucken.join(', ') }}.</p> }
+          }
+        } @else { <p>Das ist jetzt eingestellt:</p> }
         <dl class="zusammenfassung">
           <dt>Regelwerk</dt><dd>{{ regelwerkText() }}</dd>
           <dt>Runde</dt><dd>{{ typ()?.bezeichnung }}</dd>
@@ -615,7 +687,7 @@
           }
         </dl>
         <p class="leise">Mit "Zurück" lässt sich jede Angabe noch ändern.</p>
-        <button type="button" class="knopf link" (click)="neuBeginnen()">Alles verwerfen und neu beginnen</button>
+        @if (!aendern()) { <button type="button" class="knopf link" (click)="neuBeginnen()">Alles verwerfen und neu beginnen</button> }
       }
     }
   </app-wizard-rahmen>

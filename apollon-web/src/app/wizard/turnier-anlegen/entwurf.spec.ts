@@ -2,6 +2,8 @@ import { KlassenVorschlag, TypVorschlag } from '../../api/turnier-api';
 import { Vorbelegung } from '../../api/vorlage-api';
 import {
   anfrage,
+  entwurfAusTurnier,
+  sperrenSetzen,
   datumSetzen,
   durchgaengeSetzen,
   fehlerImSchritt,
@@ -270,5 +272,32 @@ describe('Wizard 1 Entwurf', () => {
     e = klassenSetzen(e, "x", [RECURVE_HERREN], 32);
     expect([e.klassen[0].plaetze, e.klassen[0].meldungen]).toEqual([null, null]);
     expect(meldungenBekannt(e)).toBe(false);
+  });
+});
+
+describe('Turnier ändern (14 M3)', () => {
+  const vorbelegung = {
+    quelle: 'turnier:5', quelleName: 'Halle', regelwerk: 'DSB', runde: 'HALLE', typ: 'HALLE', name: 'Halle', datum: '2026-11-07', ort: null,
+    veranstalter: null, durchgaenge: 1, distanzen: 2, termine: [{ datum: '2026-11-07', uhrzeit: '10:00:00' }], meisterschaft: true, ebene: 'KREIS',
+    finale: true, rekorde: false, international: false, mannschaften: true, mannschaftsregel: 'SPO', vereinsmannschaften: false, klassen: [],
+    startgeld: null, qualiRinge: null, qualiAnzahl: null, einladung: null, bankverbindung: null, startkarte: null, vorlage: { a: 1 }, vorjahr: 5,
+  } as never;
+  const sperre = { bogenklasse: 'RECURVE', altersgruppe: 'HERREN', geschlecht: 'MAENNLICH', entfernen: 'belegt', finale: 'erstellt', startgruppe: null };
+
+  it('behält Sportjahr und Mindestzahl und schickt keine Vorlage', () => {
+    const e = entwurfAusTurnier({ version: 3, vorbelegung, folgendesSportjahr: true, sperren: {}, klassen: [], letzteStartgruppe: null, abgeschlossen: false });
+    const a = anfrage(e);
+    expect(a.folgendesSportjahr).toBe(true);
+    expect(e.sportjahrGewaehlt).toBe(true);
+    expect(a.mindestzahlKlasse).toBeNull();
+    expect(a.vorlage).toBeNull();
+    expect(a.termine).toEqual([{ datum: '2026-11-07', uhrzeit: '10:00' }]);
+  });
+
+  it('lässt gesperrte Finalgrößen beim Vorschlag für alle stehen', () => {
+    const k = (altersklasse: string) => ({ gewaehlt: true, finalgroesse: 0, durchgang: null,
+      vorschlag: { bogenart: 'RECURVE', altersklasse, geschlecht: 'MAENNLICH' } as never });
+    const e = sperrenSetzen({ ...neuerEntwurf(), klassen: [k('HERREN'), k('MASTER')] }, [sperre]);
+    expect(alleMitFinale(e, 16).klassen.map((x) => x.finalgroesse)).toEqual([0, 16]);
   });
 });

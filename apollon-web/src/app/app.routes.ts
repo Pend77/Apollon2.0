@@ -26,6 +26,8 @@ export const routes: Routes = [
   { path: '', component: TurnierListe, canActivate: [nurLaptop], title: 'Apollon Neu' },
   { path: 'turnier/neu', component: TurnierAnlegen, canActivate: [nurLaptop], title: 'Turnier anlegen' },
   { path: 'turnier/:id', component: Ablaufleiste, canActivate: [nurLaptop], title: 'Turnier' },
+  /** W1 im Änderungsmodus (14 M3) */
+  { path: 'turnier/:id/einstellungen', component: TurnierAnlegen, canActivate: [nurLaptop], title: 'Einstellungen ändern' },
   { path: 'turnier/:id/teilnehmer', component: TeilnehmerSeite, canActivate: [nurLaptop], title: 'Teilnehmer' },
   { path: 'turnier/:id/scheibenplan', component: ScheibenplanWizard, canActivate: [nurLaptop], title: 'Scheibenplan' },
   { path: 'turnier/:id/turniertag', component: TurniertagSeite, canActivate: [nurLaptop], title: 'Turniertag' },

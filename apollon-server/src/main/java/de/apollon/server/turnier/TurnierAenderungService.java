@@ -430,6 +430,8 @@ public class TurnierAenderungService {
 
     private void rekorde(Turnier t, Wunsch w, List<Eintrag> log) {
         List<RekordpruefungService.Angabe> neu = !w.rekorde() ? List.of() : w.rekordebenen() == null ? List.of() : w.rekordebenen();
+        // Turniere von vor 07 F2 prüfen Rekorde ohne Ebenen. Solange daran nichts geändert wird, bleibt das so
+        if (rekorde.angaben(t.getId()).isEmpty() && neu.isEmpty()) return;
         String alt = text(RekordpruefungService.beschreibung(rekorde.angaben(t.getId())));
         rekorde.speichern(t, neu);
         merke(log, "Rekordwertung", alt, text(RekordpruefungService.beschreibung(rekorde.angaben(t.getId()))));

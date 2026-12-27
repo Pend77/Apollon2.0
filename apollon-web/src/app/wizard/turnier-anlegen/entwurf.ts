@@ -1,4 +1,4 @@
-import { AnlageAnfrage, Ebene, KlassenVorschlag, Regelwerk, RekordWahl, Schiessleitung, Turniertyp, TypVorschlag, PlatzAnfrage } from '../../api/turnier-api';
+import { AnlageAnfrage, Ebene, Einstellungen, KlasseSperre, KlassenVorschlag, Regelwerk, RekordWahl, Schiessleitung, Turniertyp, TypVorschlag, PlatzAnfrage } from '../../api/turnier-api';
 import { VorgabeKlasse, Vorbelegung } from '../../api/vorlage-api';
 
 /**
@@ -16,6 +16,8 @@ export interface KlassenWahl {
   plaetze?: number | null;
   /** Meldungen im Turnier der Vorlage, Anteil für den Vorschlag (04 Nr. 62). */
   meldungen?: number | null;
+  /** Nur beim Ändern eines angelegten Turniers: was an dieser Klasse nicht mehr geht (14 M3). */
+  sperre?: KlasseSperre;
 }
 
 /** Tag und Uhrzeit eines Durchgangs. Meisterschaften laufen oft über mehrere Tage. */
@@ -265,12 +267,28 @@ export function klassenSetzen(e: Entwurf, schluessel: string, vorschlaege: Klass
 
 /** Finalgröße je Klasse wieder auf die Vorauswahl des Servers setzen (11 L2 Punkt 9). */
 export function finalVorauswahl(e: Entwurf, finalgroesse: number): Entwurf {
-  return { ...e, klassen: e.klassen.map((k) => ({ ...k, finalgroesse: k.vorschlag.finalgroesse ?? finalgroesse })) };
+  return { ...e, klassen: e.klassen.map((k) => (k.sperre?.finale ? k : { ...k, finalgroesse: k.vorschlag.finalgroesse ?? finalgroesse })) };
 }
 
 /** Allen Klassen ein Finale geben, Klassen ohne Finale bekommen die übliche Größe (11 L2 Punkt 9). */
 export function alleMitFinale(e: Entwurf, finalgroesse: number): Entwurf {
-  return { ...e, klassen: e.klassen.map((k) => (k.finalgroesse > 0 ? k : { ...k, finalgroesse })) };
+  return { ...e, klassen: e.klassen.map((k) => (k.finalgroesse > 0 || k.sperre?.finale ? k : { ...k, finalgroesse })) };
+}
+
+/**
+ * Einstellungen eines angelegten Turniers als Entwurf (14 M3). Anders als bei einer Vorlage bleiben Datum und Sportjahr,
+ * wie sie sind, und das Sportjahr gilt als selbst gewählt, damit der Vorschlag es nicht überschreibt.
+ */
+export function entwurfAusTurnier(s: Einstellungen): Entwurf {
+  const e = vorbelegungUebernehmen(neuerEntwurf(), s.vorbelegung);
+  return { ...e, folgendesSportjahr: s.folgendesSportjahr, sportjahrGewaehlt: true, vorlage: null, vorlageName: null, vorjahr: null,
+    mindestzahl: s.vorbelegung.plaetze?.mindestzahlKlasse ?? null };
+}
+
+/** Hängt die Sperren des Servers an die geladenen Klassen (14 M3). */
+export function sperrenSetzen(e: Entwurf, sperren: KlasseSperre[]): Entwurf {
+  return { ...e, klassen: e.klassen.map((k) => ({ ...k, sperre: sperren.find((s) => s.bogenklasse === (k.vorschlag.bogenklasse ?? k.vorschlag.bogenart)
+    && s.altersgruppe === (k.vorschlag.altersgruppe ?? k.vorschlag.altersklasse) && s.geschlecht === k.vorschlag.geschlecht) })) };
 }
 
 export function klassenSchluessel(e: Entwurf): string {

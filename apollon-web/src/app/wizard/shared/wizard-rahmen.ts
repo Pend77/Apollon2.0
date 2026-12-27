@@ -39,7 +39,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
         <button type="button" class="knopf zweitrangig" (click)="zurueck.emit()" [disabled]="position() === 0">
           Zurück
         </button>
-        <button type="button" class="knopf zweitrangig" (click)="verlassen.emit()">Später weitermachen</button>
+        <button type="button" class="knopf zweitrangig" (click)="verlassen.emit()">{{ verlassenText() }}</button>
         <button type="button" class="knopf haupt" (click)="weiter.emit()" [disabled]="beschaeftigt()">
           {{ letzter() ? abschlussText() : 'Weiter' }}
         </button>
@@ -55,6 +55,7 @@ export class WizardRahmen {
   readonly aktuell = input.required<number>();
   readonly fehler = input<string[]>([]);
   readonly abschlussText = input('Fertig');
+  readonly verlassenText = input('Später weitermachen');
   readonly beschaeftigt = input(false);
 
   readonly zurueck = output<void>();

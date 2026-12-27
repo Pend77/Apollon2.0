@@ -40,6 +40,9 @@ class TurnierAendernTest {
     @Autowired
     ObjectMapper mapper;
 
+    @Autowired
+    org.springframework.jdbc.core.JdbcTemplate jdbc;
+
     private static final String TURNIER = """
             {"name":"Hallenturnier","typ":"HALLE","datum":"2027-11-20","ort":"Hamm","veranstalter":"BSC Hamm",
              "durchgaenge":1,"distanzen":2,"termine":[{"datum":"2027-11-20","uhrzeit":"10:00"}],
@@ -286,6 +289,17 @@ class TurnierAendernTest {
                 .header("X-Apollon-Grund", URLEncoder.encode("Halle verlegt", StandardCharsets.UTF_8)).header("X-Apollon-Bestaetigt", "true"))
                 .andExpect(status().isOk());
         assertEquals("Unna", JsonPath.read(json(t.basis), "$.ort"));
+    }
+
+    /** Turniere von vor 07 F2 prüfen Rekorde, ohne dass eine Ebene gewählt ist. Sie müssen änderbar bleiben. */
+    @Test
+    void alteRekordeOhneEbenen() throws Exception {
+        String b = ohneTeilnehmer();
+        jdbc.update("UPDATE turnier SET rekorde = TRUE WHERE id = ?", Long.parseLong(b.substring(b.lastIndexOf('/') + 1)));
+        Map<String, Object> w = wunsch(b);
+        w.put("rekorde", true);
+        w.put("ort", "Unna");
+        senden(b, w).andExpect(status().isOk()).andExpect(jsonPath("$.geaendert.length()").value(1));
     }
 
     @Test

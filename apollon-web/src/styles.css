@@ -794,3 +794,10 @@ small.fehler { color: var(--farbe-fehler, #b42318); }
 .verbindungstest .schritt-ja { background: #e3f3e6; color: #1d5e2b; }
 .verbindungstest .schritt-nein { background: var(--farbe-fehler-hell); color: var(--farbe-fehler); }
 .verbindungstest .schritt-ausgelassen { color: #555; }
+
+/* W1 im Änderungsmodus (14 M3): gesperrte Angaben ohne eigenen Rahmen, dazu der Sprung zwischen den Schritten */
+fieldset.sperre { display: contents; }
+fieldset.sperre:disabled :is(button, input, select, textarea) { opacity: 0.55; cursor: not-allowed; }
+.schrittwahl { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+.schrittwahl button { min-height: 44px; padding: 0.4rem 0.8rem; border: 2px solid var(--farbe-haupt); border-radius: var(--radius); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.schrittwahl button.an { background: var(--farbe-haupt); color: #fff; }

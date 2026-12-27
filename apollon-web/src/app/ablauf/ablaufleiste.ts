@@ -45,7 +45,7 @@ const AMPEL_TEXT: Record<Ampel, string> = {
                 <span class="station-status">{{ ampelText[s.ampel] }}</span>
               </ng-template>
               @if (s.nummer === 1) {
-                <!-- Station 1 zeigt die Einstellungen. Ändern kommt mit einer späteren Version. -->
+                <!-- Station 1 zeigt die Einstellungen, „Einstellungen ändern“ öffnet W1 (14 M3). -->
                 <button type="button" [class]="'station ampel-' + s.ampel.toLowerCase()"
                         [class.vorgeschlagen]="a.naechster?.nummer === s.nummer"
                         [attr.aria-expanded]="zeigeEinstellungen()"
@@ -90,6 +90,7 @@ const AMPEL_TEXT: Record<Ampel, string> = {
               <dt>Mannschaften</dt><dd>{{ a.turnier.mannschaften ? 'ja' : 'nein' }}</dd>
               <dt>Klassen</dt><dd>{{ klassenText() }}</dd>
             </dl>
+            <a class="knopf" [routerLink]="['/turnier', a.turnier.id, 'einstellungen']">Einstellungen ändern</a>
           </section>
         }
       } @else {
