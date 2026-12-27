@@ -25,7 +25,7 @@ import { UploadEinstellungKarte } from './upload-einstellung';
   `,
   template: `
     <div class="seite">
-      <p><a routerLink="/">Zur Startseite</a></p>
+      <a routerLink="/" class="zurueck-link">Zur Startseite</a>
       <h1>Einstellungen</h1>
       @if (fehler()) { <p class="hinweis fehler" role="alert">{{ fehler() }}</p> }
       @if (meldung()) { <p class="hinweis erfolg">{{ meldung() }}</p> }
@@ -100,7 +100,7 @@ import { UploadEinstellungKarte } from './upload-einstellung';
                   {{ a.anbieter === e.anbieter ? 'Speichern und prüfen' : a.name + ' wählen, speichern und prüfen' }}
                 </button>
                 @if (a.schluesselGesetzt) {
-                  <button type="button" class="knopf link" (click)="schluesselLoeschen(a, modell.value, proxy.value, workspaceFeld().trim() || null, adresseFeld().trim() || null)">Schlüssel löschen</button>
+                  <button type="button" class="knopf link gefahr" (click)="schluesselLoeschen(a, modell.value, proxy.value, workspaceFeld().trim() || null, adresseFeld().trim() || null)">Schlüssel löschen</button>
                 }
               </p>
             </div>
