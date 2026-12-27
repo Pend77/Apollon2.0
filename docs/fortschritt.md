@@ -1251,3 +1251,8 @@ Auf leerer Datenbank, eigener Datenordner.
 - Tests: Fachkern 372, Server 394 (Messung übersprungen), Oberfläche 154.
 - Im Browser mit eigenem Datenordner: Bezirksmeisterschaft mit vier Klassen. Vorschau, Abbrechen, Escape, Umsetzen, Klasse ohne höhere Klasse. Im Limitrechner Plätze aus W1, bestätigtes Limit, eigene Zahl und zurück.
 - Nicht geprüft: echtes Tablet und echter Drucker.
+
+### Installationspaket
+
+- `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` aus Commit 42fff3a (127 MB, Datenbank bis V60, erstmals mit den Lizenztexten). Gebaut in einer Kopie, das vorige Paket liegt daneben mit dem Zusatz `alt-2026-12-27-spaetabend`.
+- Aus dem ZIP entpackt und mit leerem Datenordner gestartet: alle 60 Migrationen, W2 und W3 wie oben und eine Liga mit 4 Mannschaften bis zum ersten amtlichen Match. `installieren.cmd` wurde nicht ausgeführt.
