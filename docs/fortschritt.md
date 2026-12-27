@@ -968,3 +968,11 @@ Nr. 66 beantwortet: alle 5 Minuten, wenn sich etwas geändert hat, sonst wie der
 - Ergebnisliste, PDF, HTML, Urkunden, Export und Monitor zeigen nur Mannschaften. Der Monitor rechnet Zwischenstände aus den vorhandenen Ergebnissen.
 - Die Liste für die Siegerehrung nannte bisher nie Mannschaften, jetzt stehen sie in jedem Turnier darauf.
 - Tests: `MannschaftsturnierTest` (7), `NurMannschaftenTest` (5). Im Browser von W1 bis zur Urkunde durchgeklickt.
+
+## M23: Kleine Lücken (27.12.2026)
+
+- **Vorleistung leeren:** Das Feld in W2 darf leer werden (`vorleistungLeeren`). Der Limitrechner zählt den Schützen dann als „ohne Vorleistung“, er startet also und belegt einen Platz. Wer schon wegen des Limits abgemeldet war, kommt erst mit dem nächsten Bestätigen des Limits zurück.
+- **Limitzahlen:** Limit und Plätze der nächsten Meisterschaft stehen je Klasse mit altem und neuem Wert im Änderungsprotokoll, von Hand und aus einer Datei. Wie bei allen Änderungen erst ab dem ersten Ergebnis, nach dem Abschluss mit Begründung und Vermerk.
+- **Rekorde:** Anlegen, Ändern, Löschen und Einlesen stehen im Protokoll des Stamms (`stamm_aenderung`, Art `REKORD`). Die Seite `/rekorde` zeigt sie unter „Was wurde an den Rekorden geändert?“. Rekorde aus einem Turnier stehen weiter im Protokoll des Turniers.
+- **Datenschutz:** Beim ganzen Löschen eines Schützen verschwindet der Name auch aus diesem Protokoll. Er bleibt nur, wenn das Büro sagt, dass die Rekorde mit dem Namen jemand anderem gehören, oder wenn noch jemand so heißt.
+- Tests: je einer in `LimitrechnerTest`, `LimitzahlTest`, `RekordTest`, der Löschtest in `StammpflegeTest` ist erweitert.

@@ -350,7 +350,16 @@ public class SchuetzeService {
         } else {
             wirkung.alleTurniere().forEach(t -> aenderungen.namenLoeschen(t, sortiert, null, ersatz));
         }
-        for (Rekordzeile r : rekorde) jdbc.update("UPDATE rekord SET inhaber = ? WHERE id = ?", ersatz, r.id());
+        for (Rekordzeile r : rekorde) {
+            jdbc.update("UPDATE rekord SET inhaber = ? WHERE id = ?", ersatz, r.id());
+            protokoll.nameInRekordenErsetzen(r.inhaber(), ersatz, r.id());
+            sortiert.forEach(n -> protokoll.nameInRekordenErsetzen(n, ersatz, r.id()));
+        }
+        // Gelöschte oder umgeschriebene Rekorde nennen den Namen noch im Protokoll. Er bleibt nur, wenn das Büro sagt, dass
+        // die Rekorde mit diesem Namen jemand anderem gehören, oder wenn noch jemand so heißt.
+        if (!namensgleich && (mitRekorden || rekorde(namen).isEmpty())) {
+            sortiert.forEach(n -> protokoll.nameInRekordenErsetzen(n, ersatz, null));
+        }
 
         jdbc.update("DELETE FROM hoehermeldung WHERE schuetze_id = ?", id);
         protokoll.leeren(id, ersatz);

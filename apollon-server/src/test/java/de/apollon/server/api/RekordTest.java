@@ -180,4 +180,21 @@ class RekordTest {
         if (gebiet != null) anfrage.param("gebiet", gebiet);
         return mvc.perform(anfrage);
     }
+
+    /** 14 M23: Änderungen außerhalb eines Turniers stehen im Protokoll der Stammdaten. */
+    @Test
+    void aenderungenStehenImStammprotokoll() throws Exception {
+        jdbc.update("DELETE FROM stamm_aenderung");
+        long id = id(anlegen(rekord("LAND", "Westfalen", 570, "Alt A", "2019-01-20")).andExpect(status().isOk()));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/rekorde/" + id)
+                .contentType(MediaType.APPLICATION_JSON).content(rekord("LAND", "Westfalen", 575, "Alt A", "2019-01-20"))).andExpect(status().isOk());
+        mvc.perform(delete("/api/rekorde/" + id)).andExpect(status().isOk());
+        mvc.perform(get("/api/rekorde/aenderungen")).andExpect(jsonPath("$", hasSize(3)))
+                .andExpect(jsonPath("$[0].feld").value("Rekord gelöscht")).andExpect(jsonPath("$[0].alt").value("575 Ringe, Alt A, 20.01.2019"))
+                .andExpect(jsonPath("$[1].feld").value("Ringe")).andExpect(jsonPath("$[1].alt").value("570")).andExpect(jsonPath("$[1].neu").value("575"))
+                .andExpect(jsonPath("$[2].feld").value("Rekord angelegt"))
+                .andExpect(jsonPath("$[2].betrifft", containsString("Westfalen")));
+        // Tablets sehen das Protokoll nicht
+        mvc.perform(get("/api/rekorde/aenderungen").with(r -> { r.setRemoteAddr("192.168.178.50"); return r; })).andExpect(status().isForbidden());
+    }
 }

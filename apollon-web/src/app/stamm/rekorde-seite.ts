@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
+  RekordAenderung,
   RekordApi,
   RekordAuswahl,
   RekordEintrag,
@@ -91,6 +92,22 @@ export class RekordeSeite {
     try {
       this.rekorde.set(await firstValueFrom(this.api.liste(filterParameter(this.filter()))));
       this.fehler.set(null);
+    } catch (e) {
+      this.fehler.set(fehlertext(e));
+    }
+  }
+
+  protected readonly aenderungen = signal<RekordAenderung[] | null>(null);
+
+  protected zeitpunkt(iso: string): string {
+    return new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+  }
+
+  /** Wird beim Aufklappen geladen, so ist die Liste immer aktuell. */
+  protected async aenderungenZeigen(offen: boolean): Promise<void> {
+    if (!offen) return;
+    try {
+      this.aenderungen.set(await firstValueFrom(this.api.aenderungen()));
     } catch (e) {
       this.fehler.set(fehlertext(e));
     }

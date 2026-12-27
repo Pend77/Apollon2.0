@@ -57,8 +57,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 
 ## E. Kleinere bekannte Lücken
 
-- Änderungen an Limitzahlen und an Rekorden außerhalb eines Turniers werden nicht protokolliert.
-- Eine Vorleistung lässt sich ändern, aber nicht leeren.
+- Erledigt mit M23: Limitzahlen und Rekorde werden protokolliert, eine Vorleistung lässt sich leeren.
 - Startbündel der Oberfläche 675 kB, Warnung ab 500 kB (Stand G1).
 - Erledigt mit M0: README und `04_Offene_Fragen.md` führten Erledigtes noch als offen (z. B. Nr. 15 und Nr. 27).
 - Der Ordner `.claude/` ist nicht eingecheckt und nicht ignoriert. So gewollt (Anwender am 26.12.2026, M0).

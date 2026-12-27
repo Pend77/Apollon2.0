@@ -194,6 +194,9 @@ class StammpflegeTest {
         put_("/schuetzen/" + id, "{\"vorname\":\"Anton\",\"nachname\":\"Neumann\",\"geschlecht\":\"MAENNLICH\",\"passnummer\":\"123\",\"geburtsdatum\":\"1990-02-01\"}")
                 .andExpect(status().isOk());
         jdbc.update("INSERT INTO rekord (ringe, inhaber, inhaber_verein, ebene) VALUES (280, 'Anton Adler', 'BSC Hamm', 'VEREIN')");
+        // Auch ein längst gelöschter Rekord nennt den Inhaber noch im Protokoll (14 M23)
+        jdbc.update("INSERT INTO stamm_aenderung (zeitpunkt, art, objekt_id, betrifft, feld, alt) "
+                + "VALUES (CURRENT_TIMESTAMP, 'REKORD', 999, 'Vereinsrekord', 'Rekord gelöscht', '270 Ringe, Anton Adler')");
 
         String auskunft = json(P + "/schuetzen/" + id + "/auskunft.txt");
         for (String s : List.of("Anton Neumann", "01.02.1990", "123", "Altes Turnier", "259 Ringe", "280 Ringe", "Anton Adler zu Anton Neumann")) {

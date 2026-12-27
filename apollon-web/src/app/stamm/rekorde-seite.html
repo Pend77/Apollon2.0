@@ -345,6 +345,26 @@
         <p class="leise">Es gibt noch keine passenden Rekorde. Sie lassen sich von Hand eintragen oder aus einer Datei des Verbands einlesen.</p>
       }
     }
+    <details class="karte" (toggle)="aenderungenZeigen($any($event.target).open)">
+      <summary>Was wurde an den Rekorden geändert?</summary>
+      @if (aenderungen(); as l) {
+        @if (l.length) {
+          <div class="tabelle-rahmen">
+            <table class="tabelle">
+              <thead><tr><th>Wann</th><th>Rekord</th><th>Was</th><th>Vorher</th><th>Nachher</th></tr></thead>
+              <tbody>
+                @for (a of l; track $index) {
+                  <tr><td>{{ zeitpunkt(a.zeitpunkt) }}@if (a.geraet) { <br /><small class="leise">{{ a.geraet }}</small> }</td><td>{{ a.betrifft }}</td><td>{{ a.feld }}</td><td>{{ a.alt ?? '' }}</td><td>{{ a.neu ?? '' }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="leise">Noch keine Änderung.</p>
+        }
+      }
+      <p class="leise">Rekorde, die aus einem Turnier übernommen wurden, stehen im Änderungsprotokoll des Turniers.</p>
+    </details>
   } @else if (!fehler()) {
     <p class="leise">Wird geladen ...</p>
   }

@@ -17,6 +17,9 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import de.apollon.server.stamm.StammProtokoll;
+import de.apollon.server.stamm.StammProtokoll.Art;
+
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -106,9 +109,11 @@ public class RekordService {
     private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
     private final JdbcTemplate jdbc;
+    private final StammProtokoll protokoll;
 
-    public RekordService(JdbcTemplate jdbc) {
+    public RekordService(JdbcTemplate jdbc, StammProtokoll protokoll) {
         this.jdbc = jdbc;
+        this.protokoll = protokoll;
     }
 
     // ------------------------------------------------------------------ Lesen
@@ -172,12 +177,14 @@ public class RekordService {
         Rekord r = pruefe(e);
         long id = einfuegen(r);
         neuOrdnen();
+        protokolliere(id, null, anzeige(r));
         return einzeln(id);
     }
 
     @Transactional
     public Zeile aendern(long id, Eintrag e) {
         vorhanden(id);
+        Zeile vorher = gemerkt(id);
         Rekord r = pruefe(e);
         jdbc.update("""
                 UPDATE rekord SET regelwerk = ?, runde = ?, distanzen = ?, bogenklasse = ?, altersgruppe = ?, geschlecht = ?,
@@ -187,6 +194,7 @@ public class RekordService {
                 r.klasse().geschlecht().name(), r.mannschaft(), r.ebene().name(), r.gebiet(), r.ringe(), r.inhaber(),
                 r.inhaberVerein(), r.ort(), r.datum(), r.gueltigAb(), id);
         neuOrdnen();
+        protokolliere(id, vorher, anzeige(r));
         return einzeln(id);
     }
 
@@ -194,9 +202,58 @@ public class RekordService {
     @Transactional
     public void loeschen(long id) {
         vorhanden(id);
+        protokolliere(id, gemerkt(id), null);
         jdbc.update("UPDATE rekord SET abgeloest_durch = NULL WHERE abgeloest_durch = ?", id);
         jdbc.update("DELETE FROM rekord WHERE id = ?", id);
         neuOrdnen();
+    }
+
+    /** Der Rekord vor der Änderung, null bei alten Zeilen ohne Regelwerk. */
+    private Zeile gemerkt(long id) {
+        return alle().stream().map(Gespeichert::rekord).filter(r -> r.id() == id).findFirst().map(RekordService::anzeige).orElse(null);
+    }
+
+    /**
+     * Änderungen von Hand und aus Dateien stehen im Protokoll der Stammdaten (14 M23). Die Übernahme aus einem Turnier
+     * steht im Protokoll des Turniers.
+     */
+    private void protokolliere(long id, Zeile alt, Zeile neu) {
+        Zeile z = neu != null ? neu : alt;
+        if (z == null) return;
+        String wer = z.ebeneName() + (z.gebiet() == null ? "" : " " + z.gebiet()) + ", " + z.rundeName() + ", " + z.klasseName()
+                + (z.mannschaft() ? ", Mannschaft" : "");
+        if (wer.length() > 200) wer = wer.substring(0, 200);
+        if (alt == null || neu == null) {
+            protokoll.schreibe(Art.REKORD, id, wer, alt == null ? "Rekord angelegt" : "Rekord gelöscht", kurz(alt), kurz(neu));
+            return;
+        }
+        protokoll.schreibe(Art.REKORD, id, wer, "Regelwerk", alt.regelwerkName(), neu.regelwerkName());
+        protokoll.schreibe(Art.REKORD, id, wer, "Runde", alt.rundeName(), neu.rundeName());
+        protokoll.schreibe(Art.REKORD, id, wer, "Durchgänge", alt.distanzen(), neu.distanzen());
+        protokoll.schreibe(Art.REKORD, id, wer, "Klasse", alt.klasseName(), neu.klasseName());
+        protokoll.schreibe(Art.REKORD, id, wer, "Mannschaft", alt.mannschaft() ? "ja" : "nein", neu.mannschaft() ? "ja" : "nein");
+        protokoll.schreibe(Art.REKORD, id, wer, "Ebene", alt.ebeneName(), neu.ebeneName());
+        protokoll.schreibe(Art.REKORD, id, wer, "Gebiet", alt.gebiet(), neu.gebiet());
+        protokoll.schreibe(Art.REKORD, id, wer, "Ringe", alt.ringe(), neu.ringe());
+        protokoll.schreibe(Art.REKORD, id, wer, "Inhaber", alt.inhaber(), neu.inhaber());
+        protokoll.schreibe(Art.REKORD, id, wer, "Verein", alt.inhaberVerein(), neu.inhaberVerein());
+        protokoll.schreibe(Art.REKORD, id, wer, "Ort", alt.ort(), neu.ort());
+        protokoll.schreibe(Art.REKORD, id, wer, "Tag", tag(alt.datum()), tag(neu.datum()));
+        protokoll.schreibe(Art.REKORD, id, wer, "Gültig ab", tag(alt.gueltigAb()), tag(neu.gueltigAb()));
+    }
+
+    private static String kurz(Zeile z) {
+        return z == null ? null : z.ringe() + " Ringe, " + z.inhaber() + (z.datum() == null ? "" : ", " + tag(z.datum()));
+    }
+
+    private static String tag(LocalDate d) {
+        return d == null ? null : d.format(TAG);
+    }
+
+    /** Die letzten Änderungen an Rekorden, neueste zuerst. */
+    @Transactional(readOnly = true)
+    public List<StammProtokoll.Eintrag> aenderungen() {
+        return protokoll.lies(Art.REKORD, null);
     }
 
     private void vorhanden(long id) {
@@ -263,7 +320,7 @@ public class RekordService {
                 doppelt++;
                 continue;
             }
-            einfuegen(r);
+            protokolliere(einfuegen(r), null, anzeige(r));
             vorhanden.add(r);
             neu++;
         }

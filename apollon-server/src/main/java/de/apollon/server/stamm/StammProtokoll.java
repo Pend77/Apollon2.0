@@ -8,11 +8,11 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 
-/** Protokoll der Änderungen an Schützen und Vereinen (14 M4 Punkt 7). Es gehört zu keinem Turnier. */
+/** Protokoll der Änderungen an Schützen, Vereinen (14 M4 Punkt 7) und Rekorden (14 M23). Es gehört zu keinem Turnier. */
 @Component
 public class StammProtokoll {
 
-    public enum Art { SCHUETZE, VEREIN }
+    public enum Art { SCHUETZE, VEREIN, REKORD }
 
     public record Eintrag(LocalDateTime zeitpunkt, String geraet, Art art, String betrifft, String feld, String alt, String neu) {
     }
@@ -23,7 +23,7 @@ public class StammProtokoll {
         this.jdbc = jdbc;
     }
 
-    void schreibe(Art art, long objektId, String betrifft, String feld, Object alt, Object neu) {
+    public void schreibe(Art art, long objektId, String betrifft, String feld, Object alt, Object neu) {
         String a = text(alt);
         String n = text(neu);
         if (Objects.equals(a, n)) return;
@@ -32,7 +32,7 @@ public class StammProtokoll {
     }
 
     /** @param art null = alle */
-    List<Eintrag> lies(Art art, Long objektId) {
+    public List<Eintrag> lies(Art art, Long objektId) {
         return jdbc.query("SELECT * FROM stamm_aenderung WHERE (? IS NULL OR art = ?) AND (? IS NULL OR objekt_id = ?) ORDER BY id DESC LIMIT 500",
                 (rs, i) -> new Eintrag(rs.getTimestamp("zeitpunkt").toLocalDateTime(), rs.getString("geraet"),
                         Art.valueOf(rs.getString("art")), rs.getString("betrifft"), rs.getString("feld"), rs.getString("alt"), rs.getString("neu")),
@@ -42,6 +42,17 @@ public class StammProtokoll {
     /** Entfernt alles Persönliche aus den Einträgen eines gelöschten Schützen. Dass es sie gab, bleibt. */
     void leeren(long schuetzeId, String ersatz) {
         jdbc.update("UPDATE stamm_aenderung SET betrifft = ?, alt = NULL, neu = NULL WHERE art = 'SCHUETZE' AND objekt_id = ?", ersatz, schuetzeId);
+    }
+
+    /**
+     * Ersetzt einen Namen in den Einträgen der Rekorde (DSGVO, 04 Nr. 67). Auch gelöschte Rekorde nennen dort noch ihren
+     * Inhaber.
+     *
+     * @param rekordId nur dieser Rekord, null = alle
+     */
+    void nameInRekordenErsetzen(String name, String ersatz, Long rekordId) {
+        jdbc.update("UPDATE stamm_aenderung SET alt = REPLACE(alt, ?, ?), neu = REPLACE(neu, ?, ?) WHERE art = 'REKORD' "
+                + "AND (? IS NULL OR objekt_id = ?)", name, ersatz, name, ersatz, rekordId, rekordId);
     }
 
     private static String text(Object o) {
