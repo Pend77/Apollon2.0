@@ -1,7 +1,8 @@
 package de.apollon.server.ki;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -198,7 +199,7 @@ public class HttpKiDienst implements KiDienst {
         try {
             List<String> m = a.modelle(json.readTree(ab.antwort().body()));
             return !m.isEmpty() && !m.contains(z.modell());
-        } catch (IOException | RuntimeException ex) {
+        } catch (RuntimeException ex) {
             return false;
         }
     }
@@ -215,7 +216,7 @@ public class HttpKiDienst implements KiDienst {
         KiAnbieter.Fehlerangaben f;
         try {
             f = a.fehler(json.readTree(antwort.body() == null ? "" : antwort.body()));
-        } catch (IOException | RuntimeException ex) {
+        } catch (RuntimeException ex) {
             f = KiAnbieter.Fehlerangaben.LEER;
         }
         int code = antwort.statusCode();
@@ -298,14 +299,14 @@ public class HttpKiDienst implements KiDienst {
         JsonNode antwort;
         try {
             antwort = json.readTree(body);
-        } catch (IOException ex) {
+        } catch (JacksonException ex) {
             throw new KiFehler(KiFehler.KEINE_ANTWORT);
         }
         String text = a.ergebnis(antwort);
         JsonNode ergebnis;
         try {
             ergebnis = text == null ? null : json.readTree(text);
-        } catch (IOException ex) {
+        } catch (JacksonException ex) {
             ergebnis = null;
         }
         if (ergebnis == null || ergebnis.isMissingNode()) {
@@ -338,7 +339,7 @@ public class HttpKiDienst implements KiDienst {
         }
         try {
             return a.modelle(json.readTree(ab.antwort().body())).stream().sorted().toList();
-        } catch (IOException | RuntimeException ex) {
+        } catch (RuntimeException ex) {
             return List.of();
         }
     }

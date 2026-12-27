@@ -1,9 +1,9 @@
 package de.apollon.server.ki;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -92,7 +92,7 @@ public final class KiTabelle {
 
     private static String text(JsonNode w) {
         if (w == null || w.isNull()) return "";
-        String t = w.asText().trim().replace('\n', ' ');
+        String t = w.asString("").trim().replace('\n', ' ');
         if (t.matches("\\d{4}-\\d{2}-\\d{2}")) return t.substring(8) + "." + t.substring(5, 7) + "." + t.substring(0, 4);
         return t;
     }

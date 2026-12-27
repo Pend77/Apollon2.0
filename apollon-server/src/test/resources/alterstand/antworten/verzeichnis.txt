@@ -1,0 +1,14 @@
+/api/turnier/1	turnier-1.json
+/api/turnier/1/einstellungen	turnier-1-einstellungen.json
+/api/turnier/1/teilnehmer	turnier-1-teilnehmer.json
+/api/turnier/1/ergebnisse	turnier-1-ergebnisse.json
+/api/turnier/1/aenderungen	turnier-1-aenderungen.json
+/api/turnier/2/aenderungen	turnier-2-aenderungen.json
+/api/turnier/2/finale	turnier-2-finale.json
+/api/turnier/1/scheibenplan	turnier-1-scheibenplan.json
+/api/vorlagen	vorlagen.json
+/api/vorlagen/vorbelegung?quelle=vorlage:1&datum=2028-01-15	vorlagen-vorbelegung-quelle-vorlage-1-datum-2028-01-15.json
+/api/export	export.json
+/api/urkunden	urkunden.json
+/api/rekorde?abgeloeste=true	rekorde-abgeloeste-true.json
+/api/liga/1	liga-1.json

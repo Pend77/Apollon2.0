@@ -1,10 +1,10 @@
 package de.apollon.server.ki;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import org.openpdf.text.pdf.PdfReader;
 import org.openpdf.text.pdf.parser.PdfTextExtractor;
 
@@ -120,7 +120,7 @@ class AndereAnbieter implements KiAnbieter {
         }
         try {
             return json.writeValueAsString(a);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new IllegalStateException(ex);
         }
     }
@@ -135,14 +135,14 @@ class AndereAnbieter implements KiAnbieter {
     public String ergebnis(JsonNode antwort) {
         JsonNode wahl = antwort.path("choices").path(0);
         JsonNode nachricht = wahl.path("message");
-        String grund = wahl.path("finish_reason").asText("");
-        if (nachricht.hasNonNull("refusal") && !nachricht.get("refusal").asText().isBlank() || grund.equals("content_filter")) {
+        String grund = wahl.path("finish_reason").asString("");
+        if (nachricht.hasNonNull("refusal") && !nachricht.get("refusal").asString("").isBlank() || grund.equals("content_filter")) {
             throw new KiFehler("Die KI wertet dieses Dokument nicht aus. Bitte von Hand eingeben.");
         }
         if (grund.equals("length")) {
             throw new KiFehler("Das Dokument ist zu lang für die KI. Bitte in Teilen einlesen oder von Hand eingeben.");
         }
-        String text = nachricht.path("content").asText("");
+        String text = nachricht.path("content").asString("");
         int von = text.indexOf('{');
         int bis = text.lastIndexOf('}');
         return von >= 0 && bis > von ? text.substring(von, bis + 1) : text;
@@ -172,14 +172,14 @@ class AndereAnbieter implements KiAnbieter {
     @Override
     public List<String> modelle(JsonNode liste) {
         List<String> m = new ArrayList<>();
-        for (JsonNode e : liste.path("data")) if (e.hasNonNull("id")) m.add(e.get("id").asText());
+        for (JsonNode e : liste.path("data")) if (e.hasNonNull("id")) m.add(e.get("id").asString(""));
         return m;
     }
 
     @Override
     public Fehlerangaben fehler(JsonNode antwort) {
         JsonNode f = antwort.path("error");
-        if (f.isTextual()) return new Fehlerangaben(null, null, HttpKiDienst.ohneSchluessel(f.asText()));
+        if (f.isString()) return new Fehlerangaben(null, null, HttpKiDienst.ohneSchluessel(f.asString("")));
         return openai.fehler(antwort);
     }
 

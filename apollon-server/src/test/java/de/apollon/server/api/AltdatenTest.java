@@ -1,8 +1,8 @@
 package de.apollon.server.api;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import com.healthmarketscience.jackcess.ColumnBuilder;
 import com.healthmarketscience.jackcess.DataType;
 import com.healthmarketscience.jackcess.Database;
@@ -143,7 +143,7 @@ class AltdatenTest {
     }
 
     private ObjectNode angaben(JsonNode v) {
-        ObjectNode a = om.createObjectNode().put("kennung", v.get("kennung").asText());
+        ObjectNode a = om.createObjectNode().put("kennung", v.get("kennung").asString());
         a.set("turnier", v.at("/turnier/angabe"));
         return a;
     }
@@ -154,7 +154,7 @@ class AltdatenTest {
 
     private static boolean gemeldet(JsonNode v, String teil) {
         List<String> texte = new ArrayList<>();
-        v.get("meldungen").forEach(m -> texte.add(m.get("text").asText()));
+        v.get("meldungen").forEach(m -> texte.add(m.get("text").asString()));
         return texte.stream().anyMatch(t -> t.contains(teil));
     }
 
@@ -173,11 +173,11 @@ class AltdatenTest {
         assertEquals(2, v.get("vereineNeu").size());
         // Fünf Starter, Anton Adler steht auch in der Namenstabelle
         assertEquals(5, v.get("schuetzenNeu").size());
-        assertEquals("Gans Gustav", v.at("/ohneKomma/0").asText());
-        assertEquals("Hallenturnier 2026", v.at("/turnier/angabe/name").asText());
-        assertEquals("Musterstadt", v.at("/turnier/angabe/ort").asText());
-        assertEquals("2026-03-06", v.at("/turnier/angabe/datum").asText());
-        assertEquals("18:00:00", v.at("/turnier/startgruppen/0/uhrzeit").asText());
+        assertEquals("Gans Gustav", v.at("/ohneKomma/0").asString());
+        assertEquals("Hallenturnier 2026", v.at("/turnier/angabe/name").asString());
+        assertEquals("Musterstadt", v.at("/turnier/angabe/ort").asString());
+        assertEquals("2026-03-06", v.at("/turnier/angabe/datum").asString());
+        assertEquals("18:00:00", v.at("/turnier/startgruppen/0/uhrzeit").asString());
         v.at("/turnier/klassen").forEach(k -> assertEquals(0, k.get("abweichungen").size()));
         assertEquals(3, v.at("/rekorde/zeilen").size());
         assertTrue(v.at("/rekorde/zeilen/0/gewaehlt").asBoolean());
@@ -218,12 +218,12 @@ class AltdatenTest {
         int rekorde = anzahl("rekord");
 
         JsonNode v = pruefen("a.mdb", datei);
-        assertTrue(v.get("schonEingelesen").asText().contains("schon am"));
+        assertTrue(v.get("schonEingelesen").asString().contains("schon am"));
         assertFalse(v.get("neu").asBoolean());
-        assertTrue(v.at("/turnier/hindernis").asText().contains("schon eingelesen"));
+        assertTrue(v.at("/turnier/hindernis").asString().contains("schon eingelesen"));
         // Dasselbe Turnier aus dem Archiv ist auch dasselbe
         Map<String, List<Map<String, Object>>> nurTurnier = muster();
-        assertTrue(pruefen("Ergebnisse.xml", xml(nurTurnier)).at("/turnier/hindernis").asText().contains("schon eingelesen"));
+        assertTrue(pruefen("Ergebnisse.xml", xml(nurTurnier)).at("/turnier/hindernis").asString().contains("schon eingelesen"));
 
         ObjectNode a = angaben(pruefen("a.mdb", datei));
         ((ObjectNode) a.get("turnier")).put("uebernehmen", true);
@@ -250,7 +250,7 @@ class AltdatenTest {
         assertEquals(3, v.get("dateien").size());
         assertEquals(5, v.at("/turnier/teilnehmer").asInt());
         assertEquals(6, v.get("schuetzenNeu").size());
-        assertEquals("Hallenturnier 2026", v.at("/turnier/angabe/name").asText());
+        assertEquals("Hallenturnier 2026", v.at("/turnier/angabe/name").asString());
     }
 
     /** Fehlt einem von dreien das Ergebnis, ist die Mannschaft geplatzt, wie im alten Apollon. Ein falsches Kürzel verdrängt kein richtiges. */
@@ -270,7 +270,7 @@ class AltdatenTest {
         assertEquals("BL", jdbc.queryForObject("SELECT landesverband FROM verein WHERE name = 'SV Beispiel'", String.class));
         JsonNode e = om.readTree(mvc.perform(get("/api/turnier/" + id + "/ergebnisse")).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
         assertTrue(e.at("/mannschaften/0/zeilen/0/platz").isNull(), e.toString());
-        assertEquals("SV Beispiel 1", e.at("/mannschaften/0/zeilen/0/name").asText());
+        assertEquals("SV Beispiel 1", e.at("/mannschaften/0/zeilen/0/name").asString());
     }
 
     /** Scheitert das Turnier, bleiben auch Vereine, Schützen und Rekorde weg. */
@@ -295,7 +295,7 @@ class AltdatenTest {
         assertEquals(1, v.get("schuetzenVorhanden").asInt());
 
         ObjectNode a = angaben(v);
-        a.putArray("neueSchuetzen").add(v.at("/fragen/0/schluessel").asText());
+        a.putArray("neueSchuetzen").add(v.at("/fragen/0/schluessel").asString());
         assertEquals(5, senden("vorschau", a).get("schuetzenNeu").size());
         a.remove("neueSchuetzen");
         assertEquals(4, senden("uebernehmen", a).get("schuetzen").asInt());
@@ -313,7 +313,7 @@ class AltdatenTest {
                 .andExpect(status().is4xxClientError()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8).contains("Für welches Gebiet"));
         r.put("gebiet", "Berlin");
         r.putObject("runden").put("3", "HALLE");
-        assertTrue(senden("vorschau", a).at("/rekorde/zeilen/2/fehler").asText().contains("600"));
+        assertTrue(senden("vorschau", a).at("/rekorde/zeilen/2/fehler").asString().contains("600"));
         r.putObject("runden").put("3", "FREILUFT");
         assertEquals(1, senden("uebernehmen", a).get("rekorde").asInt());
         assertEquals("FREILUFT", jdbc.queryForObject("SELECT runde FROM rekord", String.class));

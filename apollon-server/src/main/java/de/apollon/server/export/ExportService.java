@@ -1,7 +1,7 @@
 package de.apollon.server.export;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import de.apollon.domain.export.CsvExport;
 import de.apollon.domain.export.ExportVorlage;
 import de.apollon.domain.export.ExportVorlage.Dateiart;
@@ -211,7 +211,7 @@ public class ExportService {
     private ExportVorlage lies(String inhalt) {
         try {
             return json.readValue(inhalt, ExportVorlage.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Export-Vorlage nicht lesbar", e);
         }
     }
@@ -219,7 +219,7 @@ public class ExportService {
     private String schreibe(ExportVorlage v) {
         try {
             return json.writeValueAsString(v);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Export-Vorlage nicht speicherbar", e);
         }
     }

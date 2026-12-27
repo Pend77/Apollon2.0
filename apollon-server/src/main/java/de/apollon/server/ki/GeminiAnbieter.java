@@ -1,10 +1,10 @@
 package de.apollon.server.ki;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.net.URI;
 import java.net.URLEncoder;
@@ -76,7 +76,7 @@ class GeminiAnbieter implements KiAnbieter {
         konfig.put("maxOutputTokens", MAX_TOKENS);
         try {
             return json.writeValueAsString(a);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new IllegalStateException(ex);
         }
     }
@@ -91,7 +91,7 @@ class GeminiAnbieter implements KiAnbieter {
             throw new KiFehler("Die KI wertet dieses Dokument nicht aus. Bitte von Hand eingeben.");
         }
         JsonNode kandidat = antwort.path("candidates").path(0);
-        String grund = kandidat.path("finishReason").asText("");
+        String grund = kandidat.path("finishReason").asString("");
         if (ABGELEHNT.contains(grund)) throw new KiFehler("Die KI wertet dieses Dokument nicht aus. Bitte von Hand eingeben.");
         if (grund.equals("MAX_TOKENS")) {
             throw new KiFehler("Das Dokument ist zu lang für die KI. Bitte in Teilen einlesen oder von Hand eingeben.");
@@ -99,7 +99,7 @@ class GeminiAnbieter implements KiAnbieter {
         StringBuilder text = new StringBuilder();
         for (JsonNode teil : kandidat.path("content").path("parts")) {
             if (teil.path("thought").asBoolean(false)) continue;
-            if (teil.hasNonNull("text")) text.append(teil.get("text").asText());
+            if (teil.hasNonNull("text")) text.append(teil.get("text").asString(""));
         }
         return text.toString();
     }
@@ -125,8 +125,8 @@ class GeminiAnbieter implements KiAnbieter {
         List<String> m = new ArrayList<>();
         for (JsonNode e : liste.path("models")) {
             boolean kann = false;
-            for (JsonNode x : e.path("supportedGenerationMethods")) kann |= x.asText().equals("generateContent");
-            if (kann && e.hasNonNull("name")) m.add(name(e.get("name").asText()));
+            for (JsonNode x : e.path("supportedGenerationMethods")) kann |= x.asString("").equals("generateContent");
+            if (kann && e.hasNonNull("name")) m.add(name(e.get("name").asString("")));
         }
         return m;
     }
@@ -134,7 +134,7 @@ class GeminiAnbieter implements KiAnbieter {
     @Override
     public Fehlerangaben fehler(JsonNode antwort) {
         JsonNode f = antwort.path("error");
-        return new Fehlerangaben(f.path("status").asText(null), null, HttpKiDienst.ohneSchluessel(f.path("message").asText(null)));
+        return new Fehlerangaben(f.path("status").asString(null), null, HttpKiDienst.ohneSchluessel(f.path("message").asString(null)));
     }
 
     @Override

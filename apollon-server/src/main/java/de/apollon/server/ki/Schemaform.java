@@ -1,8 +1,8 @@
 package de.apollon.server.ki;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.util.HashSet;
 import java.util.Map;
@@ -33,7 +33,7 @@ final class Schemaform {
         if (eig instanceof ObjectNode props) {
             s.put("additionalProperties", false);
             Set<String> pflicht = new HashSet<>();
-            if (s.get("required") instanceof ArrayNode r) r.forEach(x -> pflicht.add(x.asText()));
+            if (s.get("required") instanceof ArrayNode r) r.forEach(x -> pflicht.add(x.asString("")));
             ArrayNode alle = s.putArray("required");
             for (Map.Entry<String, JsonNode> e : props.properties()) {
                 alle.add(e.getKey());
@@ -58,15 +58,15 @@ final class Schemaform {
             if (!da) werte.addNull();
         }
         JsonNode typ = feld.get("type");
-        if (typ != null && typ.isTextual()) {
-            if (!typ.asText().equals("null")) feld.putArray("type").add(typ.asText()).add("null");
+        if (typ != null && typ.isString()) {
+            if (!typ.asString("").equals("null")) feld.putArray("type").add(typ.asString("")).add("null");
         } else if (typ instanceof ArrayNode a) {
             boolean da = false;
-            for (JsonNode x : a) da |= x.asText().equals("null");
+            for (JsonNode x : a) da |= x.asString("").equals("null");
             if (!da) a.add("null");
         } else if (feld.get("anyOf") instanceof ArrayNode zweige) {
             boolean da = false;
-            for (JsonNode z : zweige) da |= "null".equals(z.path("type").asText());
+            for (JsonNode z : zweige) da |= "null".equals(z.path("type").asString(""));
             if (!da) zweige.addObject().put("type", "null");
         }
     }

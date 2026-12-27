@@ -1,6 +1,6 @@
 package de.apollon.server.vorlage;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import de.apollon.domain.model.Ebene;
 import de.apollon.domain.model.Turniertyp;
 import de.apollon.domain.regelwerk.Runde;
@@ -184,7 +184,7 @@ public class VorlageService {
         Turniervorlage v;
         try {
             v = json.readValue(datei, Turniervorlage.class);
-        } catch (java.io.IOException e) {
+        } catch (tools.jackson.core.JacksonException e) {
             throw new IllegalArgumentException("Die Datei ist keine Vorlage von Apollon. Ist es die richtige Datei?");
         }
         if (v == null || !Turniervorlage.ART.equals(v.art())) {
@@ -417,7 +417,7 @@ public class VorlageService {
     private Turniervorlage lies(String inhalt) {
         try {
             return json.readValue(inhalt, Turniervorlage.class);
-        } catch (java.io.IOException e) {
+        } catch (tools.jackson.core.JacksonException e) {
             throw new IllegalStateException("Gespeicherte Vorlage ist nicht lesbar", e);
         }
     }
@@ -425,7 +425,7 @@ public class VorlageService {
     private String schreibe(Turniervorlage v) {
         try {
             return json.writerWithDefaultPrettyPrinter().writeValueAsString(v);
-        } catch (java.io.IOException e) {
+        } catch (tools.jackson.core.JacksonException e) {
             throw new IllegalStateException("Vorlage lässt sich nicht schreiben", e);
         }
     }

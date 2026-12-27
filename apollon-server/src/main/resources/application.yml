@@ -22,9 +22,10 @@ apollon:
       gemini: gemini-4-hydrogen
 
 spring:
-  http:
-    converters:
-      preferred-json-mapper: jackson2
+  jackson:
+    # Jackson 3 sortiert Felder sonst nach dem Alphabet und lehnt fehlende Zahlen und Schalter ab. Damit bleiben die
+    # Antworten wie bisher, und Vorlagen aus älteren Versionen lassen sich weiter lesen (AlterStandTest).
+    use-jackson2-defaults: true
   datasource:
     # WRITE_DELAY=0: jede bestätigte Eingabe steht sofort auf der Platte.
     # Ohne das gehen bei Absturz oder leerem Akku die letzten Eingaben verloren (getestet).

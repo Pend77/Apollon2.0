@@ -1,6 +1,6 @@
 package de.apollon.server.ki;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Liest Dokumente mit einer KI (07 Aufgabe I1). Apollon läuft vollständig ohne sie (04_Offene_Fragen Nr. 20). Die KI

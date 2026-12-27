@@ -1,6 +1,6 @@
 package de.apollon.server.ki;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -52,11 +52,11 @@ public final class Schemapruefung {
         if (wert.isObject()) {
             JsonNode eigenschaften = schema.path("properties");
             for (JsonNode r : schema.path("required")) {
-                if (!wert.has(r.asText())) fehler.add(pfad + "." + r.asText() + " fehlt");
+                if (!wert.has(r.asString(""))) fehler.add(pfad + "." + r.asString("") + " fehlt");
             }
             Set<String> bekannt = new HashSet<>();
-            eigenschaften.fieldNames().forEachRemaining(bekannt::add);
-            wert.fieldNames().forEachRemaining(f -> {
+            eigenschaften.propertyNames().forEach(bekannt::add);
+            wert.propertyNames().forEach(f -> {
                 if (bekannt.contains(f)) pruefe(eigenschaften.get(f), wert.get(f), pfad + "." + f, fehler);
                 else if (schema.path("additionalProperties").isBoolean() && !schema.get("additionalProperties").asBoolean()) {
                     fehler.add(pfad + "." + f + " ist nicht vorgesehen");
@@ -74,10 +74,10 @@ public final class Schemapruefung {
             for (JsonNode t : typ) if (typPasst(t, wert)) return true;
             return false;
         }
-        return switch (typ.asText()) {
+        return switch (typ.asString("")) {
             case "object" -> wert.isObject();
             case "array" -> wert.isArray();
-            case "string" -> wert.isTextual();
+            case "string" -> wert.isString();
             case "integer" -> wert.isIntegralNumber();
             case "number" -> wert.isNumber();
             case "boolean" -> wert.isBoolean();

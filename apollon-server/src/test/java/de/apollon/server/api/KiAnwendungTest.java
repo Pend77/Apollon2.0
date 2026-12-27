@@ -1,7 +1,7 @@
 package de.apollon.server.api;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import de.apollon.server.ki.Dokument;
 import de.apollon.server.ki.KiDienst;
 import de.apollon.server.ki.KiFehler;
@@ -58,7 +58,7 @@ class KiAnwendungTest {
                 JsonNode a = new ObjectMapper().readTree(antwort);
                 assertThat(Schemapruefung.pruefe(z.schema(), a)).isEmpty();
                 return a;
-            } catch (java.io.IOException e) {
+            } catch (tools.jackson.core.JacksonException e) {
                 throw new IllegalStateException(e);
             }
         }

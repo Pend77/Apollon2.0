@@ -1,6 +1,6 @@
 package de.apollon.server.api;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -176,10 +176,10 @@ class VorlageTest {
         // Alte Vorlage ohne die Felder
         String inhalt = json.writeValueAsString(json.readTree(text(get("/api/vorlagen/vorbelegung")
                 .param("quelle", "turnier:" + altId))).get("vorlage"));
-        com.fasterxml.jackson.databind.node.ObjectNode alt = (com.fasterxml.jackson.databind.node.ObjectNode) json.readTree(inhalt);
+        tools.jackson.databind.node.ObjectNode alt = (tools.jackson.databind.node.ObjectNode) json.readTree(inhalt);
         alt.remove("plaetze");
-        alt.withArray("klassen").forEach(k -> { ((com.fasterxml.jackson.databind.node.ObjectNode) k).remove("plaetze");
-            ((com.fasterxml.jackson.databind.node.ObjectNode) k).remove("meldungen"); });
+        alt.withArray("klassen").forEach(k -> { ((tools.jackson.databind.node.ObjectNode) k).remove("plaetze");
+            ((tools.jackson.databind.node.ObjectNode) k).remove("meldungen"); });
         alt.put("name", "Alte Vorlage ohne Plätze");
         String quelle = JsonPath.read(mvc.perform(multipart("/api/vorlagen/import")
                         .file(new MockMultipartFile("datei", "alt.json", "application/json",

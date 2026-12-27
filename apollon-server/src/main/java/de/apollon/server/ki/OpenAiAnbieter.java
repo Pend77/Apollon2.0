@@ -1,10 +1,10 @@
 package de.apollon.server.ki;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.net.URI;
 import java.net.URLEncoder;
@@ -72,7 +72,7 @@ class OpenAiAnbieter implements KiAnbieter {
         inhalt.addObject().put("type", "input_text").put("text", ziel.anweisung());
         try {
             return json.writeValueAsString(a);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new IllegalStateException(ex);
         }
     }
@@ -85,15 +85,15 @@ class OpenAiAnbieter implements KiAnbieter {
     public String ergebnis(JsonNode antwort) {
         StringBuilder text = new StringBuilder();
         for (JsonNode item : antwort.path("output")) {
-            if (!"message".equals(item.path("type").asText())) continue;
+            if (!"message".equals(item.path("type").asString(""))) continue;
             for (JsonNode teil : item.path("content")) {
-                String typ = teil.path("type").asText();
+                String typ = teil.path("type").asString("");
                 if (typ.equals("refusal")) throw new KiFehler("Die KI wertet dieses Dokument nicht aus. Bitte von Hand eingeben.");
-                if (typ.equals("output_text")) text.append(teil.path("text").asText());
+                if (typ.equals("output_text")) text.append(teil.path("text").asString(""));
             }
         }
-        if ("incomplete".equals(antwort.path("status").asText())) {
-            String grund = antwort.path("incomplete_details").path("reason").asText("");
+        if ("incomplete".equals(antwort.path("status").asString(""))) {
+            String grund = antwort.path("incomplete_details").path("reason").asString("");
             if (grund.equals("content_filter")) throw new KiFehler("Die KI wertet dieses Dokument nicht aus. Bitte von Hand eingeben.");
             throw new KiFehler("Das Dokument ist zu lang für die KI. Bitte in Teilen einlesen oder von Hand eingeben.");
         }
@@ -119,15 +119,15 @@ class OpenAiAnbieter implements KiAnbieter {
     @Override
     public List<String> modelle(JsonNode liste) {
         List<String> m = new ArrayList<>();
-        for (JsonNode e : liste.path("data")) if (e.hasNonNull("id")) m.add(e.get("id").asText());
+        for (JsonNode e : liste.path("data")) if (e.hasNonNull("id")) m.add(e.get("id").asString(""));
         return m;
     }
 
     @Override
     public Fehlerangaben fehler(JsonNode antwort) {
         JsonNode f = antwort.path("error");
-        return new Fehlerangaben(f.path("type").asText(null), f.path("code").asText(null),
-                HttpKiDienst.ohneSchluessel(f.path("message").asText(null)));
+        return new Fehlerangaben(f.path("type").asString(null), f.path("code").asString(null),
+                HttpKiDienst.ohneSchluessel(f.path("message").asString(null)));
     }
 
     /**

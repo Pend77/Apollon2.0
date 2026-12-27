@@ -1,9 +1,9 @@
 package de.apollon.server.ki;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import de.apollon.domain.meldung.Limitliste;
 import de.apollon.domain.model.Ebene;
 import de.apollon.domain.model.Geschlecht;
@@ -175,26 +175,26 @@ public class KiLesen {
         List<String> hinweise = new ArrayList<>();
         hinweise.add("Aus der Ausschreibung gelesen. Bitte jeden Schritt prüfen.");
 
-        Regelwerk regelwerk = enumWert(Regelwerk.class, a.path("regelwerk").asText(null));
+        Regelwerk regelwerk = enumWert(Regelwerk.class, a.path("regelwerk").asString(null));
         if (regelwerk == null) {
             regelwerk = Regelwerk.DSB;
             hinweise.add("Das Regelwerk steht nicht in der Ausschreibung, vorgeschlagen ist DSB.");
         }
         Regelwerksdefinition regeln = regelwerk.definition();
-        String rundeText = a.path("runde").asText(null);
+        String rundeText = a.path("runde").asString(null);
         Runde runde = regeln.runden().stream().filter(r -> r.schluessel().equals(rundeText)).findFirst().orElse(null);
         if (runde == null) {
             runde = regeln.runden().get(0);
             hinweise.add("Die Runde war nicht zu erkennen, vorgeschlagen ist " + runde.name() + ".");
         }
 
-        LocalDate datum = datum(a.path("datum").asText(null));
+        LocalDate datum = datum(a.path("datum").asString(null));
         List<Turniervorlage.Startgruppe> gruppen = new ArrayList<>();
         for (JsonNode g : a.path("startgruppen")) {
-            LocalDate tag = datum(g.path("datum").asText(null));
+            LocalDate tag = datum(g.path("datum").asString(null));
             if (datum == null) datum = tag;
             int abstand = tag == null || datum == null ? 0 : (int) Math.max(0, ChronoUnit.DAYS.between(datum, tag));
-            gruppen.add(new Turniervorlage.Startgruppe(abstand, uhrzeit(g.path("uhrzeit").asText(null))));
+            gruppen.add(new Turniervorlage.Startgruppe(abstand, uhrzeit(g.path("uhrzeit").asString(null))));
         }
         if (datum == null) hinweise.add("Das Datum steht nicht in der Ausschreibung.");
 
@@ -202,25 +202,25 @@ public class KiLesen {
         BigDecimal startgeld = a.path("startgeld").isNumber() ? a.path("startgeld").decimalValue() : null;
         List<Turniervorlage.KlasseVorlage> klassen = new ArrayList<>();
         for (JsonNode k : a.path("klassen")) {
-            Geschlecht g = enumWert(Geschlecht.class, k.path("geschlecht").asText(null));
+            Geschlecht g = enumWert(Geschlecht.class, k.path("geschlecht").asString(null));
             if (g == null) continue;
-            String bogen = k.path("bogenklasse").asText("");
-            String alter = k.path("altersgruppe").asText("");
+            String bogen = k.path("bogenklasse").asString("");
+            String alter = k.path("altersgruppe").asString("");
             // Vorauswahl der Finalklassen je Klasse (11 L2)
             int finalgroesse = finale && !bogen.isBlank() && !alter.isBlank()
                     ? regeln.finalgroesseVorschlag(runde, new Klassenkennung(bogen, alter, g)) : 0;
             // Plätze je Klasse, wenn die Ausschreibung sie nennt (11 L1 Punkt 9)
-            Integer plaetze = k.path("plaetze").isIntegralNumber() && k.path("plaetze").asInt() > 0 ? k.path("plaetze").asInt() : null;
+            Integer plaetze = k.path("plaetze").isIntegralNumber() && k.path("plaetze").asInt(0) > 0 ? k.path("plaetze").asInt(0) : null;
             klassen.add(new Turniervorlage.KlasseVorlage(bogen, alter,
                     g, finalgroesse, null, startgeld, null, null, null, null, plaetze, null, null, null, null));
         }
         if (klassen.isEmpty()) hinweise.add("In der Ausschreibung stehen keine Klassen, bitte in Schritt 6 wählen.");
 
         boolean meisterschaft = a.path("meisterschaft").asBoolean(false);
-        Ebene ebene = enumWert(Ebene.class, a.path("ebene").asText(null));
-        String name = a.path("name").asText(null);
+        Ebene ebene = enumWert(Ebene.class, a.path("ebene").asString(null));
+        String name = a.path("name").asString(null);
         Turniervorlage v = new Turniervorlage(Turniervorlage.ART, Turniervorlage.FORMAT, name, name, datum, regelwerk,
-                runde.schluessel(), a.path("ort").asText(null), a.path("veranstalter").asText(null),
+                runde.schluessel(), a.path("ort").asString(null), a.path("veranstalter").asString(null),
                 runde.standardDistanzen(), gruppen, meisterschaft, finale, false, a.path("mannschaften").asBoolean(false),
                 meisterschaft ? ebene : null, false, null, null, false, null, null, null, null, null, null, null, null,
                 null, klassen, List.of(), null, platzplanung(a, klassen), null, false, null, null);
@@ -230,7 +230,7 @@ public class KiLesen {
 
     /** Scheiben und Plätze, wenn die Ausschreibung sie nennt (11 L1 Punkt 9), sonst null. */
     private static Turniervorlage.Platzplanung platzplanung(JsonNode a, List<Turniervorlage.KlasseVorlage> klassen) {
-        Integer scheiben = a.path("scheiben").isIntegralNumber() && a.path("scheiben").asInt() > 0 ? a.path("scheiben").asInt() : null;
+        Integer scheiben = a.path("scheiben").isIntegralNumber() && a.path("scheiben").asInt(0) > 0 ? a.path("scheiben").asInt(0) : null;
         boolean jeKlasse = klassen.stream().anyMatch(k -> k.plaetze() != null);
         if (scheiben == null && !jeKlasse) return null;
         return new Turniervorlage.Platzplanung(scheiben, null, scheiben != null && jeKlasse, null);

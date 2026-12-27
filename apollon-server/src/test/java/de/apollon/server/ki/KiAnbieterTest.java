@@ -1,7 +1,7 @@
 package de.apollon.server.ki;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -92,25 +92,25 @@ class KiAnbieterTest {
         assertThat(api.letzterPfad).isEqualTo("/v1/responses");
         assertThat(api.letzteHeader.get("authorization")).isEqualTo("Bearer " + AnbieterFake.SCHLUESSEL);
         JsonNode a = json.readTree(api.letzteAnfrage);
-        assertThat(a.path("model").asText()).isEqualTo("gpt-test");
+        assertThat(a.path("model").asString()).isEqualTo("gpt-test");
         assertThat(a.path("store").asBoolean(true)).isFalse();
         JsonNode format = a.path("text").path("format");
-        assertThat(format.path("type").asText()).isEqualTo("json_schema");
+        assertThat(format.path("type").asString()).isEqualTo("json_schema");
         assertThat(format.path("strict").asBoolean()).isTrue();
         JsonNode datei = a.path("input").get(0).path("content").get(0);
-        assertThat(datei.path("type").asText()).isEqualTo("input_file");
-        assertThat(datei.path("filename").asText()).isEqualTo("limits.pdf");
-        assertThat(datei.path("file_data").asText()).isEqualTo("data:application/pdf;base64," + Base64.getEncoder().encodeToString(PDF));
+        assertThat(datei.path("type").asString()).isEqualTo("input_file");
+        assertThat(datei.path("filename").asString()).isEqualTo("limits.pdf");
+        assertThat(datei.path("file_data").asString()).isEqualTo("data:application/pdf;base64," + Base64.getEncoder().encodeToString(PDF));
 
         ki.lies(Dokument.aus(JPG, "foto.jpg"), ziel());
         JsonNode bild = json.readTree(api.letzteAnfrage).path("input").get(0).path("content").get(0);
-        assertThat(bild.path("type").asText()).isEqualTo("input_image");
-        assertThat(bild.path("image_url").asText()).startsWith("data:image/jpeg;base64,");
+        assertThat(bild.path("type").asString()).isEqualTo("input_image");
+        assertThat(bild.path("image_url").asString()).startsWith("data:image/jpeg;base64,");
 
         ki.lies(Dokument.text("Recurve Herren 560", "mail"), ziel());
         JsonNode text = json.readTree(api.letzteAnfrage).path("input").get(0).path("content").get(0);
-        assertThat(text.path("type").asText()).isEqualTo("input_text");
-        assertThat(text.path("text").asText()).contains("Recurve Herren 560");
+        assertThat(text.path("type").asString()).isEqualTo("input_text");
+        assertThat(text.path("text").asString()).contains("Recurve Herren 560");
     }
 
     /** Gemini: generateContent mit inlineData, Schlüssel im Header (nie in der Adresse) und responseJsonSchema. */
@@ -122,18 +122,18 @@ class KiAnbieterTest {
         assertThat(api.letzterPfad).isEqualTo("/v1beta/models/gemini-test:generateContent");
         assertThat(api.letzteHeader.get("x-goog-api-key")).isEqualTo(AnbieterFake.SCHLUESSEL);
         JsonNode a = json.readTree(api.letzteAnfrage);
-        assertThat(a.path("generationConfig").path("responseMimeType").asText()).isEqualTo("application/json");
+        assertThat(a.path("generationConfig").path("responseMimeType").asString()).isEqualTo("application/json");
         assertThat(a.path("generationConfig").path("responseJsonSchema")).isEqualTo(ziel().schema());
         JsonNode teil = a.path("contents").get(0).path("parts").get(0).path("inlineData");
-        assertThat(teil.path("mimeType").asText()).isEqualTo("application/pdf");
-        assertThat(Base64.getDecoder().decode(teil.path("data").asText())).isEqualTo(PDF);
-        assertThat(a.path("systemInstruction").path("parts").get(0).path("text").asText()).contains("Apollon");
+        assertThat(teil.path("mimeType").asString()).isEqualTo("application/pdf");
+        assertThat(Base64.getDecoder().decode(teil.path("data").asString())).isEqualTo(PDF);
+        assertThat(a.path("systemInstruction").path("parts").get(0).path("text").asString()).contains("Apollon");
 
         ki.lies(Dokument.aus(JPG, "foto.jpg"), ziel());
         assertThat(json.readTree(api.letzteAnfrage).path("contents").get(0).path("parts").get(0).path("inlineData")
-                .path("mimeType").asText()).isEqualTo("image/jpeg");
+                .path("mimeType").asString()).isEqualTo("image/jpeg");
         ki.lies(Dokument.text("Recurve Herren 560", "mail"), ziel());
-        assertThat(json.readTree(api.letzteAnfrage).path("contents").get(0).path("parts").get(0).path("text").asText())
+        assertThat(json.readTree(api.letzteAnfrage).path("contents").get(0).path("parts").get(0).path("text").asString())
                 .contains("Recurve Herren 560");
     }
 
@@ -148,8 +148,8 @@ class KiAnbieterTest {
         assertThat(ki.lies(Dokument.aus(PDF, "limits.pdf"), ziel()).path("zeilen").size()).isEqualTo(1);
         assertThat(api.letzterPfad).isEqualTo(AnbieterFake.ANDERE + "/chat/completions");
         JsonNode a = json.readTree(api.letzteAnfrage);
-        assertThat(a.path("messages").get(1).path("content").asText()).contains("Recurve Herren 560").doesNotContain("%PDF");
-        assertThat(a.path("response_format").path("type").asText()).isEqualTo("json_schema");
+        assertThat(a.path("messages").get(1).path("content").asString()).contains("Recurve Herren 560").doesNotContain("%PDF");
+        assertThat(a.path("response_format").path("type").asString()).isEqualTo("json_schema");
         assertThat(a.path("response_format").path("json_schema").path("strict").asBoolean()).isTrue();
 
         int vorher = api.anfragen;
@@ -161,14 +161,14 @@ class KiAnbieterTest {
         assertThat(ki.lies(Dokument.text("Recurve Herren 560", null), ziel()).path("zeilen").size()).isEqualTo(1);
         JsonNode zweite = json.readTree(api.letzteAnfrage);
         assertThat(zweite.has("response_format")).isFalse();
-        assertThat(zweite.path("messages").get(1).path("content").asText()).contains("JSON-Schema").contains("\"zeilen\"");
+        assertThat(zweite.path("messages").get(1).path("content").asString()).contains("JSON-Schema").contains("\"zeilen\"");
         assertThat(api.anfragen).isEqualTo(vorher + 2);
         assertThat(ki.verbindungTesten().bereit()).isTrue();
         api.strukturAblehnen = false;
 
         // Fotos als image_url
         ki.lies(Dokument.aus(JPG, "foto.jpg"), ziel());
-        assertThat(json.readTree(api.letzteAnfrage).path("messages").get(1).path("content").get(0).path("image_url").path("url").asText())
+        assertThat(json.readTree(api.letzteAnfrage).path("messages").get(1).path("content").get(0).path("image_url").path("url").asString())
                 .startsWith("data:image/jpeg;base64,");
 
         // Ein Modell, das der Anbieter nicht anbietet
@@ -234,7 +234,7 @@ class KiAnbieterTest {
         JsonNode st = Schemaform.streng(s);
         assertThat(st.path("additionalProperties").asBoolean(true)).isFalse();
         assertThat(st.path("required")).hasSize(4);
-        assertThat(st.path("properties").path("a").path("type").asText()).isEqualTo("string");
+        assertThat(st.path("properties").path("a").path("type").asString()).isEqualTo("string");
         assertThat(st.path("properties").path("b").path("type").toString()).isEqualTo("[\"integer\",\"null\"]");
         assertThat(st.path("properties").path("c").path("enum").toString()).isEqualTo("[\"x\",\"y\",null]");
         assertThat(st.path("properties").path("d").path("items").path("required").toString()).isEqualTo("[\"e\"]");

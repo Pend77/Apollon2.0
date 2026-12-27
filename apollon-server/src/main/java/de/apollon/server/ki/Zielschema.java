@@ -1,6 +1,6 @@
 package de.apollon.server.ki;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Was die KI aus einem Dokument lesen soll (07 Aufgabe I1).

@@ -133,7 +133,7 @@ class AusschreibungTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertEquals("Sporthalle Süd", JsonPath.read(vb, "$.vorlage.ausschreibung.sportstaette"));
         assertNull(JsonPath.read(vb, "$.vorlage.ausschreibung.meldeschluss"));
-        var vorlage = new com.fasterxml.jackson.databind.ObjectMapper().readTree(vb).get("vorlage").toString();
+        var vorlage = new tools.jackson.databind.ObjectMapper().readTree(vb).get("vorlage").toString();
         String neu = mvc.perform(post("/api/wizard/turnier").contentType(MediaType.APPLICATION_JSON)
                         .content(TURNIER.strip().replaceFirst("\\{", java.util.regex.Matcher.quoteReplacement("{\"vorlage\":" + vorlage + ","))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);

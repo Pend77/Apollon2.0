@@ -34,9 +34,6 @@ Apollon Neu benutzt freie Bibliotheken. Vielen Dank an alle, die daran arbeiten.
 | jackson-annotations |  | Apache 2.0 |
 | jackson-core |  | Apache 2.0 |
 | jackson-databind |  | Apache 2.0 |
-| jackson-datatype-jdk8 |  | Apache 2.0 |
-| jackson-datatype-jsr310 |  | Apache 2.0 |
-| jackson-module-parameter-names |  | Apache 2.0 |
 | jakarta.activation-api |  | EDL 1.0 |
 | jakarta.annotation-api |  | EPL 2.0 oder GPL 2 mit Classpath-Ausnahme |
 | jakarta.inject-api |  | Apache 2.0 |
@@ -74,7 +71,6 @@ Apollon Neu benutzt freie Bibliotheken. Vielen Dank an alle, die daran arbeiten.
 | spring-boot-hibernate |  | Apache 2.0 |
 | spring-boot-http-converter |  | Apache 2.0 |
 | spring-boot-jackson |  | Apache 2.0 |
-| spring-boot-jackson2 |  | Apache 2.0 |
 | spring-boot-jarmode-tools |  | Apache 2.0 |
 | spring-boot-jdbc |  | Apache 2.0 |
 | spring-boot-jpa |  | Apache 2.0 |

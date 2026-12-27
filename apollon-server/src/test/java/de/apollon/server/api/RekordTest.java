@@ -130,7 +130,7 @@ class RekordTest {
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         List<Map<String, Object>> eintraege = JsonPath.read(antwort, "$.zeilen[?(@.eintrag != null)].eintrag");
         mvc.perform(post("/api/rekorde/uebernehmen").contentType(MediaType.APPLICATION_JSON)
-                        .content(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(Map.of("eintraege", eintraege))))
+                        .content(new tools.jackson.databind.ObjectMapper().writeValueAsString(Map.of("eintraege", eintraege))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.neu").value(2));
         mvc.perform(get("/api/rekorde").param("ebene", "KREIS")).andExpect(jsonPath("$", hasSize(2)));

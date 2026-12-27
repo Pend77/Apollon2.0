@@ -1,10 +1,10 @@
 package de.apollon.server.ki;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.net.URI;
 import java.net.URLEncoder;
@@ -74,7 +74,7 @@ class AnthropicAnbieter implements KiAnbieter {
         inhalt.addObject().put("type", "text").put("text", ziel.anweisung());
         try {
             return json.writeValueAsString(a);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new IllegalStateException(ex);
         }
     }
@@ -105,7 +105,7 @@ class AnthropicAnbieter implements KiAnbieter {
 
     @Override
     public String ergebnis(JsonNode antwort) {
-        String grund = antwort.path("stop_reason").asText("");
+        String grund = antwort.path("stop_reason").asString("");
         if (grund.equals("refusal")) throw new KiFehler("Die KI wertet dieses Dokument nicht aus. Bitte von Hand eingeben.");
         if (grund.equals("max_tokens")) {
             throw new KiFehler("Das Dokument ist zu lang für die KI. Bitte in Teilen einlesen oder von Hand eingeben.");
@@ -113,9 +113,9 @@ class AnthropicAnbieter implements KiAnbieter {
         // Nach einem Ausweichen auf ein anderes Modell zählt nur, was danach kommt
         StringBuilder text = new StringBuilder();
         for (JsonNode block : antwort.path("content")) {
-            String typ = block.path("type").asText();
+            String typ = block.path("type").asString("");
             if (typ.equals("fallback")) text.setLength(0);
-            if (typ.equals("text")) text.append(block.path("text").asText());
+            if (typ.equals("text")) text.append(block.path("text").asString(""));
         }
         return text.toString();
     }
@@ -140,15 +140,15 @@ class AnthropicAnbieter implements KiAnbieter {
     @Override
     public List<String> modelle(JsonNode liste) {
         List<String> m = new ArrayList<>();
-        for (JsonNode e : liste.path("data")) if (e.hasNonNull("id")) m.add(e.get("id").asText());
+        for (JsonNode e : liste.path("data")) if (e.hasNonNull("id")) m.add(e.get("id").asString(""));
         return m;
     }
 
     @Override
     public Fehlerangaben fehler(JsonNode antwort) {
         JsonNode f = antwort.path("error");
-        return new Fehlerangaben(f.path("type").asText(null), f.path("details").path("error_code").asText(null),
-                HttpKiDienst.ohneSchluessel(f.path("message").asText(null)));
+        return new Fehlerangaben(f.path("type").asString(null), f.path("details").path("error_code").asString(null),
+                HttpKiDienst.ohneSchluessel(f.path("message").asString(null)));
     }
 
     /**

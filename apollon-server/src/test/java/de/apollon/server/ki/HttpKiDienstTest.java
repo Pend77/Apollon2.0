@@ -1,7 +1,7 @@
 package de.apollon.server.ki;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -73,15 +73,15 @@ class HttpKiDienstTest {
 
         assertThat(e.path("zeilen").get(0).path("ringe").asInt()).isEqualTo(560);
         JsonNode a = json.readTree(api.letzteAnfrage);
-        assertThat(a.path("model").asText()).isEqualTo("claude-opus-5-5");
-        assertThat(a.path("output_config").path("format").path("type").asText()).isEqualTo("json_schema");
+        assertThat(a.path("model").asString()).isEqualTo("claude-opus-5-5");
+        assertThat(a.path("output_config").path("format").path("type").asString()).isEqualTo("json_schema");
         assertThat(a.path("output_config").path("format").path("schema")).isEqualTo(ziel().schema());
-        assertThat(a.path("fallbacks").asText()).isEqualTo("default");
+        assertThat(a.path("fallbacks").asString()).isEqualTo("default");
         assertThat(a.has("tool_choice")).isFalse();
         JsonNode dok = a.path("messages").get(0).path("content").get(0);
-        assertThat(dok.path("type").asText()).isEqualTo("document");
-        assertThat(dok.path("source").path("media_type").asText()).isEqualTo("application/pdf");
-        assertThat(Base64.getDecoder().decode(dok.path("source").path("data").asText())).isEqualTo(pdf);
+        assertThat(dok.path("type").asString()).isEqualTo("document");
+        assertThat(dok.path("source").path("media_type").asString()).isEqualTo("application/pdf");
+        assertThat(Base64.getDecoder().decode(dok.path("source").path("data").asString())).isEqualTo(pdf);
         assertThat(api.letzteHeader.get("x-api-key")).isEqualTo(FakeApi.SCHLUESSEL);
         assertThat(api.letzteHeader.get("anthropic-version")).isEqualTo(AnthropicAnbieter.API_VERSION);
         assertThat(api.letzteHeader.get("anthropic-beta")).isEqualTo(AnthropicAnbieter.BETA_AUSWEICHEN);
@@ -96,15 +96,15 @@ class HttpKiDienstTest {
         byte[] jpg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 1, 2, 3};
         ki.lies(Dokument.aus(jpg, "foto.jpg"), ziel());
         JsonNode bild = json.readTree(api.letzteAnfrage).path("messages").get(0).path("content").get(0);
-        assertThat(bild.path("type").asText()).isEqualTo("image");
-        assertThat(bild.path("source").path("media_type").asText()).isEqualTo("image/jpeg");
+        assertThat(bild.path("type").asString()).isEqualTo("image");
+        assertThat(bild.path("source").path("media_type").asString()).isEqualTo("image/jpeg");
         assertThat(json.readTree(api.letzteAnfrage).has("fallbacks")).isFalse();
         assertThat(api.letzteHeader).doesNotContainKey("anthropic-beta");
 
         ki.lies(Dokument.text("Hallo Turnierleitung, wir melden Anna Bogen.", "mail"), ziel());
         JsonNode text = json.readTree(api.letzteAnfrage).path("messages").get(0).path("content").get(0);
-        assertThat(text.path("type").asText()).isEqualTo("text");
-        assertThat(text.path("text").asText()).contains("Anna Bogen");
+        assertThat(text.path("type").asString()).isEqualTo("text");
+        assertThat(text.path("text").asString()).contains("Anna Bogen");
     }
 
     /** Eine Antwort, die nicht zum Schema passt, wird abgewiesen (Punkt 5). */

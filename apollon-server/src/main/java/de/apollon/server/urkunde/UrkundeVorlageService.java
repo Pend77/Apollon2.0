@@ -1,7 +1,7 @@
 package de.apollon.server.urkunde;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import de.apollon.domain.urkunde.Urkundenvorlage;
 import de.apollon.server.logo.Logobild;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -138,7 +138,7 @@ public class UrkundeVorlageService {
     private String schreibe(Urkundenvorlage v) {
         try {
             return json.writeValueAsString(v);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException(e);
         }
     }
@@ -146,7 +146,7 @@ public class UrkundeVorlageService {
     private Urkundenvorlage lies(String s) {
         try {
             return json.readValue(s, Urkundenvorlage.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException(e);
         }
     }

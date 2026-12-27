@@ -1,6 +1,6 @@
 package de.apollon.server.ki;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 import java.net.http.HttpRequest;
 import java.util.List;
