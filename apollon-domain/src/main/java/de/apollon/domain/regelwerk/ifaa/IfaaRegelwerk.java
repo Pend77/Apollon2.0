@@ -277,6 +277,12 @@ public final class IfaaRegelwerk implements Regelwerksdefinition {
         return new Klassenvorschlag(ermittelt, Optional.empty(), false);
     }
 
+    /** DFBV 4.2 bis 4.6: die wählbaren Klassen außer der eigenen. Schüler und Profis haben keine. */
+    @Override
+    public List<String> aufstieg(String altersgruppe) {
+        return wahl(altersgruppe).stream().filter(a -> !a.equals(altersgruppe)).toList();
+    }
+
     /** Eine Höhermeldung wie beim DSB gibt es nicht, die Wahl der Klasse gilt je Turnier. */
     @Override
     public List<String> hoehermeldungen(String eigeneAltersgruppe) {

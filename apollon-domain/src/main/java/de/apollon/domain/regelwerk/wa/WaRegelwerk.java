@@ -264,6 +264,12 @@ public final class WaRegelwerk implements Regelwerksdefinition {
         };
     }
 
+    /** Book 2 4.2: die Klassen, in denen ein Schütze außer seiner eigenen starten darf. */
+    @Override
+    public List<String> aufstieg(String altersgruppe) {
+        return aufruecken(altersgruppe).stream().filter(a -> !a.equals(altersgruppe)).toList();
+    }
+
     /** World Archery kennt keine Höhermeldung. */
     @Override
     public List<String> hoehermeldungen(String eigeneAltersgruppe) {

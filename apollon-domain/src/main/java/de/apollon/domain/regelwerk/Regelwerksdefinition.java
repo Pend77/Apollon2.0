@@ -352,6 +352,15 @@ public interface Regelwerksdefinition {
         return List.of();
     }
 
+    /**
+     * Altersgruppen, in die eine Klasse mit zu wenigen Meldungen wechselt, die nächsthöhere zuerst (04 Nr. 63). Leer,
+     * wenn das Regelwerk für sie keine nennt. Bei World Archery und beim DFBV sind es die Klassen, in denen ein Schütze
+     * starten darf. {@link #naechsthoehere} bleibt dort leer, damit die Weitermeldung alle Klassen zur Wahl stellt.
+     */
+    default List<String> aufstieg(String altersgruppe) {
+        return naechsthoehere(altersgruppe);
+    }
+
     /** Ob die Klassen des folgenden Sportjahres erlaubt sind. */
     boolean folgendesSportjahrErlaubt(Runde runde, Ebene ebene, LocalDate datum);
 

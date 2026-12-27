@@ -22,6 +22,14 @@ Für die Vereine gibt es eine fertige Tabelle: **Leere Meldeliste für Vereine h
 
 In der Liste **Ändern** wählen. Dort stehen Klasse, Startgruppe, Auflage und Verein. Wer krank ist, bekommt den Haken bei **Abgemeldet (schießt nicht)**. Er bleibt dann in der Liste, schießt aber nicht mit.
 
+## Zu wenige Meldungen in einer Klasse
+
+Liegt eine Klasse unter der Mindestzahl aus Station 1, steht das unter **Teilnehmer je Klasse**. Mit **Alle in die nächsthöhere Klasse setzen** zeigt Apollon zuerst, wer wohin wechselt. Umgesetzt wird erst nach der Bestätigung.
+
+Wer schon ein Ergebnis hat oder in einer festen Mannschaft steht, bleibt. Der Grund steht daneben.
+
+Nicht jedes Regelwerk nennt eine höhere Klasse. Dann steht das dort. Bei Meisterschaften des DBSV werden kleine Klassen in Station 3 zusammengelegt.
+
 ## Mannschaften und Mixed-Teams
 
 Weiter unten auf der Seite: **Neue Mannschaft** wählen, Schützen anhaken, Namen prüfen. Bei einem reinen Mannschaftsturnier heißt der Knopf **Mannschaft anmelden**.

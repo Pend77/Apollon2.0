@@ -529,32 +529,45 @@ public class TeilnehmerService {
             vorhanden.ifPresentOrElse(h -> h.setAltersklasse(altersklasse),
                     () -> hoehermeldungen.save(new de.apollon.server.stamm.Hoehermeldung(s, sportjahr, altersklasse)));
         }
-        wechsel.forEach((x, neu) -> {
-            Klasse alt = x.getKlasse();
-            x.setKlasse(neu);
-            x.startplatzLoeschen();
-            if (neu.getDurchgang() != null) x.setDurchgang(neu.getDurchgang());
-            if (x.getAuflage() != null && !Auflagen.wahl(x).contains(x.getAuflage())) x.setAuflage(null);
-            // Stechen und Los galten für die alte Klasse, die Setzlisten beider Klassen stimmen nicht mehr
-            x.setStechen(0);
-            x.setLos(0);
-            x.gleichstandBezugSetzen(null);
-            setzungVerworfen(alt);
-            setzungVerworfen(neu);
-        });
+        wechsel.forEach(this::klasseWechseln);
+    }
+
+    /** Neue Klasse mit allem, was daran hängt. Vorher {@link #wechselHindernis} fragen, das Protokoll schreibt der Aufrufer. */
+    void klasseWechseln(Teilnehmer x, Klasse neu) {
+        Klasse alt = x.getKlasse();
+        x.setKlasse(neu);
+        x.startplatzLoeschen();
+        if (neu.getDurchgang() != null) x.setDurchgang(neu.getDurchgang());
+        if (x.getAuflage() != null && !Auflagen.wahl(x).contains(x.getAuflage())) x.setAuflage(null);
+        // Stechen und Los galten für die alte Klasse, die Setzlisten beider Klassen stimmen nicht mehr
+        x.setStechen(0);
+        x.setLos(0);
+        x.gleichstandBezugSetzen(null);
+        setzungVerworfen(alt);
+        setzungVerworfen(neu);
+    }
+
+    private void pruefeWechsel(Turnier t, Teilnehmer x, Klasse alt, Klasse neu) {
+        String grund = hindernis(t, x, alt, neu, "Die Höhermeldung");
+        if (grund != null) throw new IllegalArgumentException(grund);
+    }
+
+    /** Warum ein Schütze nicht in diese Klasse wechseln kann, null = er kann (04 Nr. 63). */
+    @Transactional(readOnly = true)
+    String wechselHindernis(Turnier t, Teilnehmer x, Klasse neu) {
+        String grund = hindernis(t, x, x.getKlasse(), neu, "Die Klasse");
+        return grund != null ? grund : dublette(t, x.getSchuetze(), neu, x.getId());
     }
 
     /** Ein Start darf die Klasse nur vor dem ersten Ergebnis, vor dem Finale und außerhalb fester Teams wechseln. */
-    private void pruefeWechsel(Turnier t, Teilnehmer x, Klasse alt, Klasse neu) {
+    private String hindernis(Turnier t, Teilnehmer x, Klasse alt, Klasse neu, String was) {
         String name = x.anzeigename();
         if (ergebnisse.countByTeilnehmerId(x.getId()) > 0) {
-            throw new IllegalArgumentException("Für " + name + " sind schon Ergebnisse erfasst. "
-                    + "Die Höhermeldung lässt sich nur vor dem ersten Ergebnis ändern.");
+            return "Für " + name + " sind schon Ergebnisse erfasst. " + was + " lässt sich nur vor dem ersten Ergebnis ändern.";
         }
         for (Klasse k : List.of(alt, neu)) {
             if (finaleBegonnen(t, k)) {
-                throw new IllegalArgumentException("Das Finale von " + k.getName()
-                        + " hat schon begonnen. Die Höhermeldung lässt sich nicht mehr ändern.");
+                return "Das Finale von " + k.getName() + " hat schon begonnen. " + was + " lässt sich nicht mehr ändern.";
             }
         }
         Mannschaftsregel regel = t.getMannschaftsregel() == null ? Mannschaftsregel.SPO
@@ -563,11 +576,12 @@ public class TeilnehmerService {
             if (m.isAutomatisch()) continue;
             boolean mixed = m.getArt() == Mannschaft.Art.MIXED;
             if (mixed || regel.gleicheKlasse()) {
-                throw new IllegalArgumentException(name + " steht in " + (mixed ? "dem Mixed-Team " : "der Mannschaft ")
+                return name + " steht in " + (mixed ? "dem Mixed-Team " : "der Mannschaft ")
                         + m.getName() + ". Bitte zuerst aus " + (mixed ? "dem Team" : "der Mannschaft") + " nehmen."
-                        + (mixed ? " Danach das Team neu zusammenstellen." : ""));
+                        + (mixed ? " Danach das Team neu zusammenstellen." : "");
             }
         }
+        return null;
     }
 
     /** Einzel, Mannschaft oder Mixed dieser Klasse begonnen. Mixed hängt an der Klasse der Männer. */
@@ -707,15 +721,22 @@ public class TeilnehmerService {
     }
 
     private void pruefeDublette(Turnier t, Schuetze s, Klasse k, Long ausser) {
+        String meldung = dublette(t, s, k, ausser);
+        if (meldung != null) throw new MoeglicheDublette(meldung);
+    }
+
+    /** Meldung, wenn der Schütze in der Klasse schon steht, sonst null. */
+    private String dublette(Turnier t, Schuetze s, Klasse k, Long ausser) {
         for (Teilnehmer tn : teilnehmer.alleImTurnier(t.getId())) {
             if (tn.getId().equals(ausser) || !tn.getKlasse().getId().equals(k.getId())) continue;
             boolean gleich = s.getId() != null ? tn.getSchuetze().getId().equals(s.getId())
                     : Dubletten.gleich(tn.getSchuetze().person(), s.person());
             if (gleich) {
-                throw new MoeglicheDublette(tn.anzeigename() + " ist in der Klasse " + tn.getKlasse().getName()
-                        + " schon gemeldet (" + tn.getDurchgang() + ". Startgruppe).");
+                return tn.anzeigename() + " ist in der Klasse " + tn.getKlasse().getName()
+                        + " schon gemeldet (" + tn.getDurchgang() + ". Startgruppe).";
             }
         }
+        return null;
     }
 
     private Klasse klasseWaehlen(Turnier t, Angaben a, Schuetze s) {

@@ -1225,3 +1225,12 @@ Auf leerer Datenbank, eigener Datenordner.
 - Schrift Liberation Sans (SIL OFL 1.1), Text liegt bei. Die Oberfläche nutzt nur Schriften des Geräts. Flaggen aus flag-icons (MIT), Text liegt bei. Bilder der Hilfe sind eigene Aufnahmen mit erfundenen Namen. `favicon.ico` ist unverändert das Logo von Angular.
 - `docs/05`, `docs/08` und `docs/19` wurden Wort für Wort mit den Originalen verglichen. Gelöscht wurde nichts, die Stellen hat der Anwender als Liste.
 - Tests: Fachkern 368, Server 391 (Messung übersprungen), Oberfläche 149. Gebaut in einer Kopie, dort auch das Paket gebaut und das Programm daraus gestartet. `installer/ausgabe` im Projekt ist unverändert, das nächste Paket enthält die Lizenztexte.
+
+## Reste nach M24 (27.12.2026, Branch reste-m24)
+
+### W2: Alle in die nächsthöhere Klasse setzen (04 Nr. 63)
+
+- Fachkern `klassen/Klassenaufstieg` sucht die nächsthöhere angebotene Klasse mit demselben Bogen. Die Reihenfolge kommt aus `Regelwerksdefinition.aufstieg`: DSB SpO 0.7.1.1, DBSV WKO 1.11.3, World Archery Book 2 4.2, DFBV 4.2 bis 4.6.
+- Server `teilnehmer/KlassenaufstiegService`, `GET` und `POST /api/turnier/{id}/klassen/{nummer}/aufstieg`. Die Bestätigung schickt mit, was die Vorschau gezeigt hat. Hat sich inzwischen etwas geändert, wird niemand umgesetzt.
+- Wer ein Ergebnis hat, in einer festen Mannschaft steht, dort schon gemeldet ist oder wessen Finale begonnen hat, bleibt. Der Grund steht in der Vorschau. Abgemeldete bleiben auch.
+- Kein Wechsel, sondern ein Hinweis: Das Regelwerk nennt keine höhere Klasse, sie wird nicht angeboten, oder es gilt die Klasseneröffnung des DBSV in W3. Beim DBSV ohne Meisterschaft gibt es die Klasseneröffnung nicht, dort bietet W2 den Wechsel an (Annahme).

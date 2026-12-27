@@ -2,6 +2,7 @@ package de.apollon.server.api;
 
 import de.apollon.domain.meldung.Platzverteilung;
 import de.apollon.domain.model.Geschlecht;
+import de.apollon.server.teilnehmer.KlassenaufstiegService;
 import de.apollon.server.teilnehmer.Mannschaft;
 import de.apollon.server.teilnehmer.MannschaftRepository;
 import de.apollon.server.teilnehmer.MannschaftService;
@@ -83,10 +84,11 @@ class TeilnehmerController {
      * @param plaetze   Plätze aus W1 (11 L1), null ohne Verteilung
      * @param voll      Plätze erreicht, nur eine Warnung (04 Nr. 64)
      * @param zuWenige  weniger Meldungen als die Mindestzahl (04 Nr. 63)
+     * @param aufstiegHinweis bei zu wenigen Meldungen: warum es keinen Wechsel in die nächsthöhere Klasse gibt, null = es gibt ihn
      * @param gemischt  Frauen und Männer in einer Klasse, dann fragt die Anmeldung einer Mannschaft nach dem Geschlecht
      */
     record KlassenZaehler(int nummer, String name, long anzahl, long gemeldet, Integer plaetze, boolean voll,
-                          boolean zuWenige, boolean gemischt, String mannschaftsgruppe) {
+                          boolean zuWenige, String aufstiegHinweis, boolean gemischt, String mannschaftsgruppe) {
     }
 
     record MannschaftZeile(long id, String name, String klasse, String verein, boolean automatisch,
@@ -136,8 +138,10 @@ class TeilnehmerController {
             List<Teilnehmer> in = alle.stream().filter(tn -> tn.getKlasse().getId().equals(k.getId())).toList();
             long gemeldet = in.stream().filter(tn -> !tn.isAbmeldungEinzel()).count();
             Integer plaetze = t.isPlaetzeJeKlasse() ? k.getPlaetze() : null;
+            boolean zuWenige = Platzverteilung.zuWenige(t.getMindestzahlKlasse(), (int) gemeldet);
             return new KlassenZaehler(k.getNummer(), k.getName(), in.size(), gemeldet, plaetze,
-                    Platzverteilung.voll(plaetze, (int) gemeldet), Platzverteilung.zuWenige(t.getMindestzahlKlasse(), (int) gemeldet),
+                    Platzverteilung.voll(plaetze, (int) gemeldet), zuWenige,
+                    zuWenige ? KlassenaufstiegService.hinweis(t, k) : null,
                     k.getGeschlecht() == Geschlecht.GEMISCHT,
                     t.mannschaftsgruppe(k));
         }).toList();

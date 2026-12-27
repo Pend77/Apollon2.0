@@ -71,10 +71,22 @@ export interface KlassenZaehler {
   voll?: boolean;
   /** weniger Meldungen als die Mindestzahl (04 Nr. 63) */
   zuWenige?: boolean;
+  /** Warum es bei zu wenigen Meldungen keinen Wechsel in die nächsthöhere Klasse gibt, null = es gibt ihn */
+  aufstiegHinweis?: string | null;
   /** Frauen und Männer in einer Klasse */
   gemischt?: boolean;
   /** Nur Klassen mit demselben Schlüssel bilden streng nach Regelwerk eine Mannschaft */
   mannschaftsgruppe?: string;
+}
+
+/** Vorschau: alle Schützen einer kleinen Klasse in die nächsthöhere (04 Nr. 63). */
+export interface Aufstieg {
+  klasseNummer: number;
+  klasse: string;
+  hinweis: string | null;
+  /** grund = warum er nicht wechseln kann, null = er wechselt */
+  wechsel: { teilnehmerId: number; name: string; verein: string | null; zielNummer: number | null; ziel: string | null; grund: string | null }[];
+  ziele: { nummer: number; klasse: string; vorher: number; nachher: number; plaetze: number | null; voll: boolean }[];
 }
 
 export interface MannschaftZeile {
@@ -223,6 +235,15 @@ export class TeilnehmerApi {
 
   hoehermeldung(turnier: number, id: number, altersklasse: string | null): Observable<TeilnehmerZeile> {
     return this.http.put<TeilnehmerZeile>(`/api/turnier/${turnier}/teilnehmer/${id}/hoehermeldung`, { altersklasse });
+  }
+
+  aufstieg(turnier: number, klasse: number): Observable<Aufstieg> {
+    return this.http.get<Aufstieg>(`/api/turnier/${turnier}/klassen/${klasse}/aufstieg`);
+  }
+
+  /** wechsel: Teilnehmer zu Nummer der neuen Klasse, wie in der Vorschau gezeigt */
+  aufstiegBestaetigen(turnier: number, klasse: number, wechsel: Record<number, number>): Observable<void> {
+    return this.http.post<void>(`/api/turnier/${turnier}/klassen/${klasse}/aufstieg`, { wechsel });
   }
 
   loeschen(turnier: number, id: number): Observable<void> {

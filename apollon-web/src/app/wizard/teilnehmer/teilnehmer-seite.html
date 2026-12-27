@@ -104,10 +104,15 @@
         <p class="hinweis warnung">{{ k.name }} ist voll ({{ k.gemeldet }} von {{ k.plaetze }} Plätzen). Gemeldet werden kann trotzdem.</p>
       }
       @for (k of kleineKlassen(); track k.nummer) {
-        <p class="hinweis warnung">
+        <div class="hinweis warnung">
           {{ k.name }} hat nur {{ k.gemeldet }} {{ k.gemeldet === 1 ? 'Meldung' : 'Meldungen' }}, angeboten wird eine Klasse ab {{ l.mindestzahl }}.
-          Sollen die Schützen in die nächsthöhere Klasse wechseln? Das geht je Schütze mit „Ändern“.
-        </p>
+          @if (k.aufstiegHinweis) {
+            {{ k.aufstiegHinweis }}
+          } @else {
+            Sollen die Schützen wechseln? Einzeln geht es mit „Ändern“.
+            <app-klassenaufstieg [turnier]="turnier()" [klasse]="k" (geaendert)="laden()" />
+          }
+        </div>
       }
       <ul class="klassenzaehler">
         @for (k of l.klassen; track k.nummer) {
