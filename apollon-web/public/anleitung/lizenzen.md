@@ -1,6 +1,6 @@
 Apollon Neu selbst steht unter der Lizenz MIT-0 (MIT No Attribution), Copyright 2026 Die Mitwirkenden von Apollon Neu. Jeder darf das Programm nutzen, ändern und weitergeben, ohne Gewähr. Das Logo gehört zu Apollon Neu und steht ebenfalls unter MIT-0.
 
-Bibliotheken, Schriften und andere fremde Teile behalten ihre eigenen Lizenzen. Im Installationspaket liegen die Texte, die sie mitbringen, im Programmordner unter lizenzen.
+Bibliotheken, Schriften und andere fremde Teile behalten ihre eigenen Lizenzen. Im Installationspaket liegen ihre Lizenztexte im Programmordner unter lizenzen. Dort nennt die Datei QUELLTEXTE.txt, wo die Quelltexte von Java und den Bibliotheken unter LGPL, MPL und EPL zu finden sind.
 
 Apollon Neu benutzt freie Bibliotheken. Vielen Dank an alle, die daran arbeiten. Die Tabelle nennt die Lizenz, die jede Bibliothek selbst angibt.
 
@@ -11,7 +11,7 @@ Apollon Neu benutzt freie Bibliotheken. Vielen Dank an alle, die daran arbeiten.
 | Java | im Installationspaket enthalten, Eclipse Temurin 25 | GPL 2 mit Classpath-Ausnahme, die Texte liegen im Programmordner unter runtime\legal |
 | angus-activation |  | EDL 1.0 |
 | antlr4-runtime |  | BSD |
-| aspectjweaver |  | EPL 2.0 |
+| aspectjweaver |  | EPL 2.0, Teile BSD und Apache 1.1 |
 | byte-buddy |  | Apache 2.0 |
 | classmate |  | Apache 2.0 |
 | commons-codec |  | Apache 2.0 |

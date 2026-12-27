@@ -98,6 +98,33 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>default-test</id>
+                        <configuration>
+                            <excludes>
+                                <exclude>**/MitgelieferteBibliothekenTest.java</exclude>
+                            </excludes>
+                        </configuration>
+                    </execution>
+                    <!-- Liest das fertige apollon-neu.jar, läuft deshalb erst nach dem Packen -->
+                    <execution>
+                        <id>fertiges-jar</id>
+                        <phase>integration-test</phase>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <includes>
+                                <include>**/MitgelieferteBibliothekenTest.java</include>
+                            </includes>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
 </project>

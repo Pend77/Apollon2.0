@@ -53,3 +53,4 @@ Lizenz
 Jeder darf Apollon Neu nutzen, ändern und weitergeben, ohne Gewähr (MIT-0, siehe LICENSE.txt).
 Bibliotheken, Schriften und andere fremde Teile behalten ihre eigenen Lizenzen.
 Die Texte dazu liegen im Ordner ApollonNeu\lizenzen, die für Java in ApollonNeu\runtime\legal.
+Wo die Quelltexte von Java und einigen Bibliotheken liegen, steht in QUELLTEXTE.txt.

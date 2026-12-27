@@ -180,7 +180,7 @@ Wer mitmachen will, schickt seinen Beitrag als Pull Request. Beiträge stehen un
 
 Bibliotheken, Schriften und andere fremde Teile behalten ihre eigenen Lizenzen. Welche das sind, steht in
 `apollon-web/public/anleitung/lizenzen.md` und im Programm unter „Über Apollon“. Das Installationspaket enthält die
-Lizenztexte, die die Bibliotheken mitbringen, im Ordner `ApollonNeu\lizenzen`.
+Lizenztexte aller Bibliotheken im Ordner `ApollonNeu\lizenzen` und in `QUELLTEXTE.txt` die Adressen der Quelltexte.
 
 ## Nächste Schritte
 

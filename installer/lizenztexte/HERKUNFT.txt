@@ -1,0 +1,72 @@
+Herkunft der Lizenztexte in diesem Ordner
+=========================================
+
+Diese Bibliotheken bringen in ihrer Datei keinen Lizenztext mit. Die Texte stammen aus dem Quellprojekt, genau zur
+verwendeten Version, und sind unverändert. Geholt am 27.12.2026.
+
+Logback legt nur seinen Lizenzhinweis bei. Die vollen Texte der beiden Lizenzen stammen von der Eclipse Foundation und
+von GNU, den Adressen aus der Projektdatei (POM) von Logback.
+
+antlr4-runtime-4.13.2/LICENSE.txt
+  https://raw.githubusercontent.com/antlr/antlr4/4.13.2/LICENSE.txt
+  SHA-256 3db1fb3ee79a4b4f9918fc4d0f6133bf18a3cf787f126cd22f8aa9b862281c0c
+curvesapi-1.08/license.txt
+  https://raw.githubusercontent.com/virtuald/curvesapi/1.08/license.txt
+  SHA-256 41d082bdc9a223799e90d6e0bf4da4cdc2da2babf361985ea7bfcdc587154f21
+h2-2.2.224/LICENSE.txt
+  https://raw.githubusercontent.com/h2database/h2database/version-2.2.224/LICENSE.txt
+  SHA-256 827b84bb8f84dbd60d1a8955cefab142d65cc17d267e32996db400138a1e0fcf
+HikariCP-7.1.0/LICENSE
+  https://raw.githubusercontent.com/brettwooldridge/HikariCP/HikariCP-7.1.0/LICENSE
+  SHA-256 73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68
+istack-commons-runtime-4.1.2/LICENSE.md
+  https://raw.githubusercontent.com/eclipse-ee4j/jaxb-istack-commons/4.1.2/LICENSE.md
+  SHA-256 525447f3da8d1e96f48760714de8b27fbc5c5452b5283c9d74dfde810d95f30a
+istack-commons-runtime-4.1.2/NOTICE.md
+  https://raw.githubusercontent.com/eclipse-ee4j/jaxb-istack-commons/4.1.2/NOTICE.md
+  SHA-256 47c2e638db178ecd17f586cc2ec464f4c886b2354b619b839d6b80d4ed0a1807
+jackcess-4.0.8/LICENSE.txt
+  https://svn.code.sf.net/p/jackcess/code/jackcess/tags/jackcess-4.0.8/LICENSE.txt
+  SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+jackcess-4.0.8/NOTICE.txt
+  https://svn.code.sf.net/p/jackcess/code/jackcess/tags/jackcess-4.0.8/NOTICE.txt
+  SHA-256 937c6d63028fe96f278ed40b000f889b602d9c411dd3c8be010f4a8ab7c3c641
+jakarta.validation-api-3.1.1/license.txt
+  https://raw.githubusercontent.com/jakartaee/validation/3.1.1/license.txt
+  SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+jakarta.validation-api-3.1.1/NOTICE.md
+  https://raw.githubusercontent.com/jakartaee/validation/3.1.1/NOTICE.md
+  SHA-256 ec537c7af98d652c6cd2da2d67b344f37c1bab1fb8ee98600b7d072856015d8d
+jboss-logging-3.6.3.Final/LICENSE.txt
+  https://raw.githubusercontent.com/jboss-logging/jboss-logging/v3.6.3.Final/LICENSE.txt
+  SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+jspecify-1.0.1/LICENSE
+  https://raw.githubusercontent.com/jspecify/jspecify/v1.0.1/LICENSE
+  SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+jspecify-1.0.1/AUTHORS
+  https://raw.githubusercontent.com/jspecify/jspecify/v1.0.1/AUTHORS
+  SHA-256 e70db5d4e0bd433a8b9357518dd8f8847c434826d9587cfc35eca1e1d5a57d3f
+logback-classic-1.6.8/LICENSE.txt
+  https://raw.githubusercontent.com/qos-ch/logback/v_1.6.8/LICENSE.txt
+  SHA-256 f1eedf4f2cb9e901d6ae549a06d0c20dcde0136d37e38b50adaf51d4673f66d2
+logback-core-1.6.8/LICENSE.txt
+  https://raw.githubusercontent.com/qos-ch/logback/v_1.6.8/LICENSE.txt
+  SHA-256 f1eedf4f2cb9e901d6ae549a06d0c20dcde0136d37e38b50adaf51d4673f66d2
+logback-classic-1.6.8/EPL-2.0.txt
+  https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.txt
+  SHA-256 0becf16567beb77fa252b7664631dd177c8f9a1889e48995b45379c7130e5303
+logback-classic-1.6.8/lgpl-2.1.txt
+  https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt
+  SHA-256 20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95
+logback-core-1.6.8/EPL-2.0.txt
+  https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.txt
+  SHA-256 0becf16567beb77fa252b7664631dd177c8f9a1889e48995b45379c7130e5303
+logback-core-1.6.8/lgpl-2.1.txt
+  https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt
+  SHA-256 20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95
+snakeyaml-2.7/LICENSE.txt
+  https://codeberg.org/snakeyaml/snakeyaml/raw/tag/snakeyaml-2.7/LICENSE.txt
+  SHA-256 a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9
+SparseBitSet-1.3/LICENSE
+  https://raw.githubusercontent.com/brettwooldridge/SparseBitSet/SparseBitSet-1.3/LICENSE
+  SHA-256 977abb22c66dec2147faca33904213ccf767e44c6c546c64ba9c00171a01fbc3

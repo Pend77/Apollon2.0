@@ -1,0 +1,57 @@
+Quelltexte zu fremden Teilen von Apollon Neu
+============================================
+
+Diese Teile stehen unter Lizenzen, bei denen der Quelltext erhältlich sein muss. Die Bibliotheken sind unverändert, Java ist auf die gebrauchten Module verkleinert.
+Unter den Adressen liegt der Quelltext genau der Version, die in diesem Paket steckt. Alle Adressen geprüft am 27.12.2026.
+
+
+Java (Eclipse Temurin) 25.0.5.1+2
+  Lizenz       GPL 2 mit Classpath-Ausnahme, Texte im Programmordner unter runtime\legal
+  Quelltext    https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk-sources_25.0.5.1_2.tar.gz
+  Projekt      https://github.com/adoptium/jdk25u/tree/jdk-25.0.5.1+2_adopt
+
+
+aspectjweaver 1.9.27
+  Lizenz       EPL 2.0
+  Quelltext    https://repo1.maven.org/maven2/org/aspectj/aspectjweaver/1.9.27/aspectjweaver-1.9.27-sources.jar
+  Projekt      https://github.com/eclipse-aspectj/aspectj/tree/V1_9_27
+
+h2 2.2.224
+  Lizenz       MPL 2.0 oder EPL 1.0
+  Quelltext    https://repo1.maven.org/maven2/com/h2database/h2/2.2.224/h2-2.2.224-sources.jar
+  Projekt      https://github.com/h2database/h2database/tree/version-2.2.224
+
+jakarta.annotation-api 3.0.0
+  Lizenz       EPL 2.0 oder GPL 2 mit Classpath-Ausnahme
+  Quelltext    https://repo1.maven.org/maven2/jakarta/annotation/jakarta.annotation-api/3.0.0/jakarta.annotation-api-3.0.0-sources.jar
+  Projekt      https://github.com/jakartaee/common-annotations-api/tree/3.0.0
+
+jakarta.persistence-api 3.2.0
+  Lizenz       EPL 2.0 oder EDL 1.0
+  Quelltext    https://repo1.maven.org/maven2/jakarta/persistence/jakarta.persistence-api/3.2.0/jakarta.persistence-api-3.2.0-sources.jar
+  Projekt      https://github.com/jakartaee/persistence/tree/3.2-3.2.0-RELEASE
+
+jakarta.transaction-api 2.0.1
+  Lizenz       EPL 2.0 oder GPL 2 mit Classpath-Ausnahme
+  Quelltext    https://repo1.maven.org/maven2/jakarta/transaction/jakarta.transaction-api/2.0.1/jakarta.transaction-api-2.0.1-sources.jar
+  Projekt      https://github.com/jakartaee/transactions/tree/2.0.1
+
+logback-classic 1.6.8
+  Lizenz       EPL 2.0 oder LGPL 2.1
+  Quelltext    https://repo1.maven.org/maven2/ch/qos/logback/logback-classic/1.6.8/logback-classic-1.6.8-sources.jar
+  Projekt      https://github.com/qos-ch/logback/tree/v_1.6.8
+
+logback-core 1.6.8
+  Lizenz       EPL 2.0 oder LGPL 2.1
+  Quelltext    https://repo1.maven.org/maven2/ch/qos/logback/logback-core/1.6.8/logback-core-1.6.8-sources.jar
+  Projekt      https://github.com/qos-ch/logback/tree/v_1.6.8
+
+openpdf 3.0.7
+  Lizenz       LGPL 2.1 oder MPL 2.0
+  Quelltext    https://repo1.maven.org/maven2/com/github/librepdf/openpdf/3.0.7/openpdf-3.0.7-sources.jar
+  Projekt      https://github.com/LibrePDF/OpenPDF/tree/3.0.7
+
+openpdf-fonts-extra 3.0.7
+  Lizenz       LGPL 2.1 oder MPL 2.0
+  Quelltext    https://repo1.maven.org/maven2/com/github/librepdf/openpdf-fonts-extra/3.0.7/openpdf-fonts-extra-3.0.7-sources.jar
+  Projekt      https://github.com/LibrePDF/OpenPDF/tree/3.0.7

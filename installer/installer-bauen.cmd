@@ -6,7 +6,7 @@ rem  Ergebnis: installer\ausgabe\ApollonNeu-<Version>-Windows.zip
 rem    ApollonNeu\        Programm mit eingebautem Java (kein Java auf dem Laptop noetig)
 rem    installieren.cmd   kopiert das Programm, legt Verknuepfungen an, gibt Port 8080 frei
 rem    deinstallieren.cmd entfernt das Programm, die Turnierdaten bleiben
-rem    LIESMICH.txt, LICENSE.txt
+rem    LIESMICH.txt, LICENSE.txt, QUELLTEXTE.txt (Adressen der Quelltexte von Java und von Bibliotheken unter LGPL, MPL, EPL)
 rem    ApollonNeu\lizenzen  Lizenztexte der Bibliotheken
 rem
 rem  Voraussetzung zum Bauen: JDK 25 von Eclipse Temurin, JAVA_HOME zeigt darauf. Node laedt der Maven-Build selbst.
@@ -44,6 +44,16 @@ if errorlevel 1 (
     echo "%JDK%" ist nicht das JDK 25 von Eclipse Temurin. Gefunden:
     findstr /b "IMPLEMENTOR= JAVA_VERSION=" "%JDK%\release"
     echo Bitte JAVA_HOME auf Temurin 25 setzen. Das Paket enthaelt dieses Java, und dessen Lizenz muss zu lizenzen.md passen.
+    exit /b 1
+)
+
+rem Die Adresse des Quelltextes gilt nur fuer genau diese Version von Java
+set "JAVA_GENAU="
+for /f "tokens=2 delims==" %%V in ('findstr /b "SEMANTIC_VERSION=" "%JDK%\release"') do set "JAVA_GENAU=%%~V"
+findstr /e /c:"Temurin) %JAVA_GENAU%" "installer\vorlage\QUELLTEXTE.txt" >nul
+if errorlevel 1 (
+    echo Gebaut wuerde mit Temurin %JAVA_GENAU%, installer\vorlage\QUELLTEXTE.txt nennt eine andere Version.
+    echo Bitte dort Version und Adressen von Java anpassen und die Adressen aufrufen.
     exit /b 1
 )
 
@@ -97,6 +107,7 @@ if not exist "%AUSGABE%\paket\ApollonNeu\runtime\legal\java.base\LICENSE" (
 copy /y "installer\vorlage\installieren.cmd" "%AUSGABE%\paket\" >nul
 copy /y "installer\vorlage\deinstallieren.cmd" "%AUSGABE%\paket\" >nul
 copy /y "installer\vorlage\LIESMICH.txt" "%AUSGABE%\paket\" >nul
+copy /y "installer\vorlage\QUELLTEXTE.txt" "%AUSGABE%\paket\" >nul
 copy /y "LICENSE" "%AUSGABE%\paket\LICENSE.txt" >nul
 
 rem Lizenztexte der Bibliotheken neben das Programm legen, installieren.cmd kopiert sie mit
