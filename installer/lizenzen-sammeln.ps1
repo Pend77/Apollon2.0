@@ -44,11 +44,11 @@ try {
             $texte = @($innen.Entries | Where-Object { $_.Name -and $_.Name -notmatch $KEIN_TEXT -and
                     ($_.Name -match $NAME -or $_.FullName -match '^META-INF/licen[sc]es?/') })
             if ($texte.Count -eq 0) {
-                $name = [IO.Path]::GetFileNameWithoutExtension($bibliothek.Name)
-                $ordner = Join-Path $GEHOLT $name
-                if (-not (Test-Path $ordner)) { throw "$name bringt keinen Lizenztext mit, und in installer\lizenztexte fehlt er auch." }
+                $kurz = [IO.Path]::GetFileNameWithoutExtension($bibliothek.Name)
+                $ordner = Join-Path $GEHOLT $kurz
+                if (-not (Test-Path $ordner)) { throw "$kurz bringt keinen Lizenztext mit, und in installer\lizenztexte fehlt er auch." }
                 foreach ($d in Get-ChildItem $ordner -File) {
-                    $datei = Join-Path $Ziel ("Bibliotheken\$name\" + $d.Name)
+                    $datei = Join-Path $Ziel ("Bibliotheken\$kurz\" + $d.Name)
                     if (-not $d.Extension) { $datei += '.txt' }
                     New-Item -ItemType Directory -Force (Split-Path $datei) | Out-Null
                     Copy-Item $d.FullName $datei -Force
