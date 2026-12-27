@@ -63,6 +63,25 @@ class AenderungsprotokollTest {
         assertEquals(-1, Pruefkette.ersterBruch(List.of()));
     }
 
+    /** 04 Nr. 67: Nach dem Löschen eines Namens ist die Kette heil, eine frühere Veränderung bleibt sichtbar. */
+    @Test
+    void ketteNachDemLoeschenNeuRechnen() {
+        List<Pruefkette.Glied> alt = new ArrayList<>(kette(4));
+        List<List<String>> neu = new ArrayList<>(alt.stream().map(Pruefkette.Glied::felder).toList());
+        neu.set(1, List.of("Gelöschter Schütze"));
+        assertEquals(-1, Pruefkette.ersterBruch(glieder(neu, Pruefkette.neuRechnen(alt, neu))));
+
+        alt.set(2, new Pruefkette.Glied(List.of("gefälscht"), alt.get(2).pruefsumme()));
+        neu.set(2, List.of("gefälscht"));
+        assertEquals(2, Pruefkette.ersterBruch(glieder(neu, Pruefkette.neuRechnen(alt, neu))));
+    }
+
+    private static List<Pruefkette.Glied> glieder(List<List<String>> felder, List<String> summen) {
+        List<Pruefkette.Glied> l = new ArrayList<>();
+        for (int i = 0; i < felder.size(); i++) l.add(new Pruefkette.Glied(felder.get(i), summen.get(i)));
+        return l;
+    }
+
     @Test
     void geaenderterEintragBrichtDieKette() {
         List<Pruefkette.Glied> k = new ArrayList<>(kette(4));

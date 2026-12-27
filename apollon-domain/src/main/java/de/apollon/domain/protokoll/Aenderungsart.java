@@ -25,7 +25,9 @@ public enum Aenderungsart {
     /** Einstellung des Turniers, z. B. Name oder Klassen (14 M3). Kein Ergebnis ändert sich dadurch. */
     TURNIER("Turnier", false),
     /** Neuer Rekord aus dem Turnier in den Stamm übernommen (07 F3). Ändert das Turnier nicht. */
-    REKORD("Rekord", false);
+    REKORD("Rekord", false),
+    /** Persönliche Daten eines Schützen gelöscht (14 M4, 04 Nr. 67). Ringe und Plätze ändern sich nicht. */
+    DATENSCHUTZ("Datenschutz", false);
 
     private final String bezeichnung;
     private final boolean wirktAufErgebnisliste;

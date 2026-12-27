@@ -37,6 +37,28 @@ public final class Pruefkette {
         }
     }
 
+    /**
+     * Rechnet die Kette nach dem Löschen persönlicher Daten neu (04 Nr. 67). Einträge, deren Prüfsumme schon vorher nicht
+     * stimmte, bleiben unstimmig: Das Löschen eines Schützen darf eine frühere Veränderung von außen nicht verdecken.
+     *
+     * @param alt  Kette vor dem Löschen
+     * @param neu  Felder nach dem Löschen, gleiche Reihenfolge
+     * @return neue Prüfsummen
+     */
+    public static List<String> neuRechnen(List<Glied> alt, List<List<String>> neu) {
+        List<String> summen = new java.util.ArrayList<>();
+        String vorAlt = null;
+        String vorNeu = null;
+        for (int i = 0; i < alt.size(); i++) {
+            Glied g = alt.get(i);
+            boolean heil = pruefsumme(vorAlt, g.felder()).equals(g.pruefsumme());
+            vorNeu = heil ? pruefsumme(vorNeu, neu.get(i)) : g.pruefsumme();
+            vorAlt = g.pruefsumme();
+            summen.add(vorNeu);
+        }
+        return summen;
+    }
+
     /** Index des ersten Eintrags, dessen Prüfsumme nicht stimmt, oder -1, wenn die Kette heil ist. */
     public static int ersterBruch(List<Glied> kette) {
         String vorgaenger = null;
