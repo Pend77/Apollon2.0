@@ -24,7 +24,7 @@ Je Fund zuerst ein Test, der den Fehler zeigt, dann die Korrektur.
 - [x] P2: Ohne feste Startgruppe verteilt der Import die Schützen auf alle Startgruppen, höchstens die Plätze je Startgruppe. Steht eine Startgruppe in der Datei, gilt die. Station 3 rät nur dann zu einer weiteren Startgruppe, wenn die vorhandenen voll sind
 - [x] P3: Das Tablet zeigt nach erfasstem Zettel einen klaren Hinweis und sperrt die Eingabe
 - [x] P5 und P6
-- [ ] P4: Je Rekord trägt nur das beste Ergebnis das Kürzel, bei gleichen Ringen alle Besten. Gilt für Ergebnisliste, PDF und Monitor, Einzel und Mannschaft (04 Nr. 82)
+- [x] P4: Je Rekord trägt nur das beste Ergebnis das Kürzel, bei gleichen Ringen alle Besten. Gilt für Ergebnisliste, PDF und Monitor, Einzel und Mannschaft (04 Nr. 82)
 - [x] P7 bis P14 und die kleinen Punkte darunter
 
 ### Block B: Fehlende Funktionen

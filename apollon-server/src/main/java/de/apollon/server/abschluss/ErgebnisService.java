@@ -189,6 +189,11 @@ public class ErgebnisService {
         List<FinaleService.OffenesFinale> offeneFinals = durchgang == null ? finale.offeneFinals(turnierId) : List.of();
         // 07 F2: neue Rekorde markieren, nur vollständige Ergebnisse
         var rekorde = rekordpruefung.pruefer(t);
+        // 04 Nr. 82: nur das beste Ergebnis des ganzen Turniers trägt das Kürzel, auch in der Liste einer Startgruppe.
+        // Beim Sammeln für die Übernahme bleiben alle dabei, W8 sagt dort, wer übertroffen wurde
+        var beste = rekorde == null || funde != null ? Map.<de.apollon.domain.rekord.Rekord.Schluessel, Integer>of()
+                : de.apollon.domain.rekord.Rekordpruefung.beste(rekordfunde(turnierId).stream()
+                .map(x -> new de.apollon.domain.rekord.Rekordpruefung.Fund(x.treffer().markierungen(), x.ringe())).toList());
         // Reines Mannschaftsturnier (07 H2): keine Einzelplätze, damit auch keine Urkunden, Weitermeldung und Einzelrekorde
         for (Klasse k : t.isNurMannschaften() ? List.<Klasse>of() : t.getKlassen()) {
             List<Auswertung.Rang> rangliste = auswertung.rangliste(t, k, staende, true);
@@ -209,7 +214,7 @@ public class ErgebnisService {
                         summe.zaehler2(), z.quali().kennzeichen(), z.ausFinale(), s.vollstaendig(), summe.zaehler3(), x.isGaststarter(),
                         t.nation(x), de.apollon.domain.model.Nationen.flagge(t.nation(x)),
                         rekordtext(gefunden(funde, rekorde == null ? null : rekorde.einzel(s),
-                                x.vorname() + " " + x.nachname(), x.vereinsname(), summe.ringe())));
+                                x.vorname() + " " + x.nachname(), x.vereinsname(), summe.ringe()), summe.ringe(), beste));
             }).toList();
             Titellimit titel = durchgang == null ? titellimit(t, k, zeilen) : null;
             if (titel != null) titellimits.add(titel);
@@ -225,7 +230,7 @@ public class ErgebnisService {
                 .allMatch(s -> s.beanstandet() || (s.vollstaendig() && !s.vorlaeufig()));
         // Finalmatches ohne unterschriebenen Zettel machen die Liste ebenfalls vorläufig (07 D3)
         amtlich = amtlich && finale.finalsAmtlich(t.getId());
-        List<MannschaftListe> teams = t.isMannschaften() ? mannschaftslisten(t, staende, durchgang == null, rekorde, funde, offeneFinals) : List.of();
+        List<MannschaftListe> teams = t.isMannschaften() ? mannschaftslisten(t, staende, durchgang == null, rekorde, beste, funde, offeneFinals) : List.of();
         return new Ergebnisse(t.getName(), t.getGesamttitel(), t.runde().name(), t.getDatum(), t.getOrt(),
                 t.gleichstand().bezeichnung(1), t.gleichstand().bezeichnung(2), t.getDurchgaenge(), t.isMeisterschaft(),
                 t.isAbgeschlossen(), klassen, teams, quali,
@@ -282,8 +287,9 @@ public class ErgebnisService {
                 + (andereKlasse ? " In Klammern die Klasse des Rekords, wenn sie nicht die eigene ist." : "");
     }
 
-    private static String rekordtext(de.apollon.server.rekord.RekordpruefungService.Treffer t) {
-        return t == null ? null : t.text();
+    private static String rekordtext(de.apollon.server.rekord.RekordpruefungService.Treffer t, int ringe,
+                                     Map<de.apollon.domain.rekord.Rekord.Schluessel, Integer> beste) {
+        return t == null ? null : t.kuerzel(ringe, beste);
     }
 
     /** Merkt einen neuen Rekord für die Übernahme, wenn gesammelt wird. Gibt den Treffer zurück. */
@@ -351,6 +357,7 @@ public class ErgebnisService {
      */
     private List<MannschaftListe> mannschaftslisten(Turnier t, Map<Long, Auswertung.Stand> staende, boolean mitFinale,
                                                     de.apollon.server.rekord.RekordpruefungService.Pruefer rekorde,
+                                                    Map<de.apollon.domain.rekord.Rekord.Schluessel, Integer> beste,
                                                     List<Rekordfund> funde, List<FinaleService.OffenesFinale> offeneFinals) {
         var schema = t.gleichstand();
         Map<String, Gruppe> gruppen = new LinkedHashMap<>();
@@ -395,7 +402,7 @@ public class ErgebnisService {
                         .map(x -> x.vorname() + " " + x.nachname())
                         .collect(Collectors.joining(", "));
                 rekord = rekordtext(gefunden(funde, rekorde.mannschaft(kennung, e.summe().ringe(), verein),
-                        m.getName() + " (" + namen + ")", verein, e.summe().ringe()));
+                        m.getName() + " (" + namen + ")", verein, e.summe().ringe()), e.summe().ringe(), beste);
             }
             gruppen.computeIfAbsent(titel, g -> new Gruppe(m.getKlasse(), w, new ArrayList<>())).zeilen().add(
                     new MannschaftZeile(null, m.getName(), m.vereinsname(), mz,

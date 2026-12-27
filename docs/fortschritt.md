@@ -1019,7 +1019,7 @@ Mit `beispieldaten/teilnehmer_national_dsb.csv` im Browser: „Winterpokal 2027�
 
 Zum ersten Mal im Browser geprüft und in Ordnung: Rekorde eintragen, ändern, aus CSV einlesen, markieren, nach dem Abschluss übernehmen (F1 bis F3). Turnier als Vorlage speichern, Turnier wie letztes Jahr, Schützen des Vorjahres (G1). Tablet nach erfasstem Zettel: Der Server lehnt die Änderung mit verständlichem Text ab.
 
-**Funde. Alle bis auf P4 sind behoben, siehe unten „Funde behoben“. P4 entscheidet der Anwender.**
+**Funde. Alle sind behoben, siehe unten „Funde behoben“. Zu P4 hat der Anwender am 27.12.2026 entschieden (04 Nr. 82).**
 
 | Nr. | Gewicht | Was passiert | Nachstellen |
 |---|---|---|---|
@@ -1045,10 +1045,11 @@ Aus früheren Aufgaben dazu: `/rekorde` ohne Abstand zwischen „Ändern“ und 
 - **P1:** Station 8 nennt vor dem Abschluss die Finals, die nicht zu Ende geschossen sind, und fragt nach. Auch die Listen für Siegerehrung und Urkunden sagen es. Der Server sperrt den Abschluss nicht, wer will, schließt trotzdem ab.
 - **P2:** Import und „Schützen des Vorjahres“ verteilen Schützen ohne feste Startgruppe gleichmäßig auf alle Startgruppen (`domain/planung/Startgruppenverteilung`). Reine Mannschaftsturniere sind ausgenommen, damit keine Mannschaft getrennt wird. Eine einzelne Meldung ohne Angabe kommt weiter in Startgruppe 1.
 - **P3:** Das Tablet zeigt nach erfasstem Zettel dessen Ringe mit Hinweis und nimmt nichts mehr an. Das gilt auch für Zettel, die ohne Tablet erfasst wurden.
+- **P4 (04 Nr. 82):** Je Rekord trägt nur das beste Ergebnis des Turniers das Kürzel, bei gleichen Ringen alle Besten. Das gilt für Ergebnisliste, PDF und Monitor, im Einzel und bei Mannschaften, auch in der Liste einer einzelnen Startgruppe. Station 8 zeigt vor der Übernahme weiter alle und nennt, wer übertroffen wurde.
 - **P5:** Eine leere Startgruppe sagt „In dieser Startgruppe schießt noch niemand“.
 - **P6:** Station 3 öffnet bei der ersten Startgruppe mit Schützen ohne Platz und nennt die Zahl auch bei der letzten Frage.
 - **P7 bis P14 und die kleinen Punkte:** Abstände, Namen statt Schlüssel, Einzahl und Mehrzahl, Knöpfe, Finalbaum mit den Plätzen darunter, Hinweis beim Prüfen und Anlegen einer Datei. Zu P14: Die Ausnahme schrieb Tomcat selbst beim Aufräumen, der Logger `CoyoteAdapter` meldet jetzt nur noch Warnungen und Fehler.
-- Tests: Fachkern 321, Server 328, Oberfläche 126. Alle Funde im Browser nachgestellt, mit eigenem Datenordner. Nicht am echten Tablet geprüft.
+- Tests: Fachkern 322, Server 329, Oberfläche 126. Alle Funde im Browser nachgestellt, mit eigenem Datenordner. Nicht am echten Tablet geprüft.
 
 Checkliste für den Test mit einem echten Tablet und einer Person ohne Vorwissen: `docs/17_Checkliste_Probelauf.html` (im Browser öffnen und drucken).
 

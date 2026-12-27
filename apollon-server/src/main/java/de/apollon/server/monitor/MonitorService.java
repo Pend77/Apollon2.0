@@ -103,10 +103,6 @@ public class MonitorService {
         this.finalmatches = finalmatches;
     }
 
-    private static String rekordtext(de.apollon.server.rekord.RekordpruefungService.Treffer t) {
-        return t == null ? null : t.text();
-    }
-
     public Turnier turnier(long id) {
         return turniere.findById(id).orElseThrow(() -> new IllegalArgumentException("Dieses Turnier gibt es nicht."));
     }
@@ -134,6 +130,8 @@ public class MonitorService {
         List<KlassenTabelle> klassen = new ArrayList<>();
         // 07 F2: Rekord nur bei vollständigem Ergebnis, Zwischenstände zeigen keinen „Rekord möglich“
         var rekorde = rekordpruefung.pruefer(t);
+        // Nur das beste Ergebnis im ganzen Turnier trägt das Kürzel (04 Nr. 82)
+        var beste = rekorde == null ? null : rekorde.beste(alle.values());
         ranglisten.forEach((k, rangliste) -> {
             List<Zeile> zeilen = rangliste.stream().map(r -> {
                 Ergebnis s = r.stand().summe();
@@ -143,7 +141,7 @@ public class MonitorService {
                         r.stand().distanzen().values().stream().map(Ergebnis::ringe).toList(), r.stand().vollstaendig(), s.zaehler3(),
                         w == null ? null : w.trend(), w == null ? 0 : w.plaetze(),
                         t.nation(r.stand().teilnehmer()), Nationen.flagge(t.nation(r.stand().teilnehmer())),
-                        r.stand().vorlaeufig(), rekorde == null ? null : rekordtext(rekorde.einzel(r.stand())));
+                        r.stand().vorlaeufig(), rekord(rekorde, beste, r.stand()));
             }).toList();
             // Klassen ohne jedes Ergebnis (z. B. die erst am nächsten Tag schießen) nicht anzeigen
             if (zeilen.stream().anyMatch(z -> !z.distanzen().isEmpty())) klassen.add(new KlassenTabelle(k.getName(), zeilen, k.getNummer()));
@@ -207,6 +205,12 @@ public class MonitorService {
             out.add(new KlassenTabelle(t.regeln().mannschaftsname(t.runde(), k.kennung(), k.getName()), zeilen, k.getNummer()));
         });
         return out;
+    }
+
+    private static String rekord(de.apollon.server.rekord.RekordpruefungService.Pruefer rekorde,
+                                 Map<de.apollon.domain.rekord.Rekord.Schluessel, Integer> beste, Auswertung.Stand s) {
+        var treffer = rekorde == null ? null : rekorde.einzel(s);
+        return treffer == null ? null : treffer.kuerzel(s.summe().ringe(), beste);
     }
 
     /** Laufleiste (07 C4): laufende Finals, die Meldung des Büros und auf Wunsch die nächste Startgruppe. */
