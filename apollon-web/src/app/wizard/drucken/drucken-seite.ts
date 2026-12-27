@@ -13,8 +13,7 @@ import { adresseMerken, gemerkteAdresse } from '../../shared/qr-adresse';
   imports: [RouterLink, Info],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="seite">
-      <a [routerLink]="['/turnier', turnier()]" class="zurueck-link">Zurück zur Übersicht</a>
+    <div class="seite">
       <h1>Was muss vor dem Turnier gedruckt werden?</h1>
       @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
 
