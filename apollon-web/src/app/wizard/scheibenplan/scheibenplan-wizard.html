@@ -217,8 +217,10 @@
         @for (d of p.durchgaenge; track d.nummer) {
           <section class="karte">
             @if (p.durchgaenge.length > 1) { <h2>{{ d.nummer }}. Startgruppe</h2> }
-            <p>{{ d.scheiben.length }} {{ p.scheibenwort }}n belegt.</p>
-            @if (d.material.length) {
+            @if (d.scheiben.length) { <p>{{ d.scheiben.length === 1 ? '1 ' + p.scheibenwort : d.scheiben.length + ' ' + p.scheibenwort + 'n' }} belegt.</p> }
+            @if (!d.scheiben.length) {
+              <p class="leise">{{ d.ohnePlatz.length ? 'In dieser Startgruppe hat noch niemand einen Platz.' : 'In dieser Startgruppe schießt noch niemand.' }}</p>
+            } @else if (d.material.length) {
               <table class="tabelle">
                 <thead><tr><th>Auflage</th><th class="zahl">Schützen</th><th class="zahl">{{ p.scheibenwort }}n</th><th class="zahl">Auflagen</th></tr></thead>
                 <tbody>
