@@ -153,10 +153,12 @@
         <h2>Soll es ein Mixed-Finale geben?
           <app-info text="Je Verein, Bogen und Altersklasse bilden die beste Frau und der beste Mann der Qualifikation ein Mixed-Team. Ab 4 Teams gibt es ein Finale." />
         </h2>
-        <p>{{ u.mixedGebildet ? u.mixedGebildet + ' Mixed-Teams sind gebildet.' : 'Noch keine gebildet.' }}</p>
+        <p>{{ u.mixedGebildet === 1 ? 'Ein Mixed-Team ist gebildet.' : u.mixedGebildet ? u.mixedGebildet + ' Mixed-Teams sind gebildet.' : 'Noch keine gebildet.' }}</p>
         <button type="button" class="knopf zweitrangig" (click)="mixed()">
           {{ u.mixedGebildet ? 'Neu bilden' : 'Mixed-Teams bilden' }}
         </button>
+        <p class="leise">Teams von Hand bleiben beim Bilden stehen.</p>
+        <app-mixed-teams [turnier]="turnier()" [stand]="u" (geaendert)="neuLaden()" />
       </section>
     }
 

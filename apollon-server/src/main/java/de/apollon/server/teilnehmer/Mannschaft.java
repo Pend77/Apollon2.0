@@ -43,7 +43,7 @@ public class Mannschaft {
     @jakarta.persistence.Column(name = "fest_verein")
     private String festVerein;
 
-    /** TEAM = gemeldete oder automatische Mannschaft, MIXED = in Wizard 6 gebildetes Mixed-Team (Frau und Mann). */
+    /** TEAM = gemeldete oder automatische Mannschaft, MIXED = Mixed-Team (Frau und Mann), automatisch oder von Hand. */
     public enum Art { TEAM, MIXED }
 
     @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
@@ -69,7 +69,7 @@ public class Mannschaft {
     @Column(name = "gleichstand_zaehler3")
     private Integer gleichstandZaehler3;
 
-    /** true, wenn in Wizard 6 als Vereinsmannschaft gebildet. */
+    /** true, wenn in Wizard 6 gebildet (Vereinsmannschaft oder Mixed-Team), false = von Hand. */
     @Column(nullable = false)
     private boolean automatisch;
 
@@ -93,9 +93,14 @@ public class Mannschaft {
         this.mitglieder = new ArrayList<>(mitglieder);
     }
 
-    /** Mixed-Team aus einer Frau und einem Mann (SpO 6.5.3.3.2), gebildet in Wizard 6. */
-    public static Mannschaft mixed(Turnier turnier, Klasse klasse, String name, Verein verein, List<Teilnehmer> paar) {
-        Mannschaft m = new Mannschaft(turnier, klasse, name, verein, true, paar);
+    /**
+     * Mixed-Team aus einer Frau und einem Mann (SpO 6.5.3.3.2).
+     *
+     * @param automatisch in Wizard 6 gebildet. Von Hand gebildete Teams bleiben beim Neubilden (07 H1)
+     */
+    public static Mannschaft mixed(Turnier turnier, Klasse klasse, String name, Verein verein, boolean automatisch,
+                                   List<Teilnehmer> paar) {
+        Mannschaft m = new Mannschaft(turnier, klasse, name, verein, automatisch, paar);
         m.art = Art.MIXED;
         return m;
     }

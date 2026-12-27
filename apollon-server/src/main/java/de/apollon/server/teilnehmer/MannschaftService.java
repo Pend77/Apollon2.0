@@ -2,6 +2,11 @@ package de.apollon.server.teilnehmer;
 
 import de.apollon.domain.mannschaft.Mannschaftsregel;
 import de.apollon.domain.mannschaft.Mannschaftswertung;
+import de.apollon.domain.mannschaft.Mixedbildung;
+import de.apollon.domain.finale.Wettbewerb;
+import de.apollon.domain.model.Geschlecht;
+import de.apollon.server.ergebnis.Teamauswertung;
+import de.apollon.server.finale.FinalmatchRepository;
 import de.apollon.server.turnier.Turnier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,9 +21,11 @@ public class MannschaftService {
     private final TeilnehmerService teilnehmerService;
     private final MannschaftRepository mannschaften;
     private final de.apollon.server.protokoll.AenderungService protokoll;
+    private final FinalmatchRepository finalmatches;
 
     public MannschaftService(TeilnehmerService teilnehmerService, MannschaftRepository mannschaften,
-                             de.apollon.server.protokoll.AenderungService protokoll) {
+                             de.apollon.server.protokoll.AenderungService protokoll, FinalmatchRepository finalmatches) {
+        this.finalmatches = finalmatches;
         this.teilnehmerService = teilnehmerService;
         this.mannschaften = mannschaften;
         this.protokoll = protokoll;
@@ -47,7 +54,7 @@ public class MannschaftService {
                 mitglieder.stream().map(m -> gruppe(t, m.getKlasse())).toList(), t.regeln().mannschaftsgruppeFehler()));
         for (Teilnehmer m : mitglieder) {
             if (m.isAbmeldungMannschaft()) fehler.add(m.anzeigename() + " ist für die Mannschaft abgemeldet.");
-            mannschaften.mitMitglied(m.getId()).stream().filter(x -> !x.isAutomatisch()).findFirst()
+            mannschaften.mitMitglied(m.getId()).stream().filter(x -> !x.isAutomatisch() && x.getArt() == Mannschaft.Art.TEAM).findFirst()
                     .ifPresent(x -> fehler.add(m.anzeigename() + " schießt schon in der Mannschaft " + x.getName() + "."));
         }
         if (!fehler.isEmpty()) throw new IllegalArgumentException(String.join(" ", fehler));
@@ -59,14 +66,83 @@ public class MannschaftService {
         return mannschaften.save(new Mannschaft(t, anker, name, erster.verein(), false, mitglieder));
     }
 
+    /**
+     * Mixed-Team von Hand (07 H1): eine Frau und ein Mann desselben Vereins, derselben Bogenart und Altersklasse. Steht
+     * jemand schon in einem automatisch gebildeten Team, wird dieses aufgelöst.
+     */
+    public Mannschaft mixedAnlegen(long turnierId, String name, List<Long> teilnehmerIds) {
+        var vorher = protokoll.bild(turnierId);
+        Turnier t = teilnehmerService.turnier(turnierId);
+        if (!Teamauswertung.aktiv(t)) {
+            throw new IllegalArgumentException("Mixed-Finale gibt es nur im Freien, wenn Finale und Mannschaften gewählt sind.");
+        }
+        List<Teilnehmer> paar = (teilnehmerIds == null ? List.<Long>of() : teilnehmerIds).stream().distinct()
+                .map(id -> teilnehmerService.laden(turnierId, id)).toList();
+        List<String> fehler = new java.util.ArrayList<>(Mixedbildung.pruefe(paar.stream().map(x -> new Mixedbildung.Partner(
+                x.anzeigename(), x.verein() == null ? null : String.valueOf(x.verein().getId()),
+                x.getKlasse().getBogenklasse() + "|" + x.getKlasse().getAltersgruppe(), geschlecht(x) == Geschlecht.WEIBLICH)).toList()));
+        for (Teilnehmer x : paar) {
+            if (x.isAbmeldungMannschaft()) fehler.add(x.anzeigename() + " ist für die Mannschaft abgemeldet.");
+            mannschaften.mitMitglied(x.getId()).stream().filter(m -> m.getArt() == Mannschaft.Art.MIXED && !m.isAutomatisch()).findFirst()
+                    .ifPresent(m -> fehler.add(x.anzeigename() + " schießt schon im Mixed-Team " + m.getName() + "."));
+        }
+        if (!fehler.isEmpty()) throw new IllegalArgumentException(String.join(" ", fehler));
+        de.apollon.server.turnier.Klasse eine = paar.get(0).getKlasse();
+        // Anker ist die Klasse der Männer, bei gemischten Klassen die Klasse selbst
+        de.apollon.server.turnier.Klasse anker = t.getKlassen().stream()
+                .filter(k -> k.gleicheGruppe(eine) && k.getGeschlecht() != Geschlecht.WEIBLICH).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Für dieses Team fehlt die Klasse der Männer."));
+        setzungVerwerfen(anker, Wettbewerb.MIXED);
+        List<Mannschaft> bisher = mannschaften.mixedImTurnier(turnierId);
+        List<Mannschaft> weg = bisher.stream().filter(Mannschaft::isAutomatisch)
+                .filter(m -> m.getMitglieder().stream().anyMatch(paar::contains)).toList();
+        mannschaften.deleteAll(weg);
+        mannschaften.flush();
+        java.util.Set<String> namen = bisher.stream().filter(m -> !weg.contains(m) && m.getKlasse() == anker).map(Mannschaft::getName)
+                .collect(java.util.stream.Collectors.toSet());
+        boolean eigener = name != null && !name.isBlank();
+        if (eigener && namen.contains(name.trim())) {
+            throw new IllegalArgumentException("Ein Mixed-Team mit dem Namen " + name.trim() + " gibt es schon.");
+        }
+        Mannschaft m = mannschaften.save(Mannschaft.mixed(t, anker, eigener ? name : mixedName(paar.get(0).vereinsname(), anker, namen),
+                paar.get(0).verein(), false, paar));
+        mannschaften.flush();
+        protokoll.vergleiche(t, vorher);
+        return m;
+    }
+
+    /** „SV A Recurve Mixed“, für ein weiteres Team des Vereins mit Nummer. */
+    public static String mixedName(String verein, de.apollon.server.turnier.Klasse anker, java.util.Set<String> vergeben) {
+        String name = verein + " " + Teamauswertung.mixedName(anker);
+        String frei = name;
+        for (int n = 2; vergeben.contains(frei); n++) frei = name + " " + n;
+        return frei;
+    }
+
+    private static Geschlecht geschlecht(Teilnehmer x) {
+        Geschlecht g = x.getKlasse().getGeschlecht();
+        return g == Geschlecht.GEMISCHT ? x.getSchuetze().getGeschlecht() : g;
+    }
+
+    /** Ein begonnenes Finale hält die Teams fest. Eine Setzliste ohne Ergebnisse wird verworfen, W7 erstellt sie neu. */
+    private void setzungVerwerfen(de.apollon.server.turnier.Klasse k, Wettbewerb w) {
+        if (finalmatches.begonnen(k.getId(), w)) {
+            throw new IllegalArgumentException("Das " + w.bezeichnung() + "-Finale von " + k.getName() + " hat schon begonnen. Die Teams bleiben.");
+        }
+        finalmatches.deleteAll(finalmatches.derKlasse(k.getId(), w));
+        finalmatches.flush();
+    }
+
     private static String gruppe(Turnier t, de.apollon.server.turnier.Klasse k) {
         return t.regeln().mannschaftsgruppe(t.runde(), k.kennung(), t.isMeisterschaft());
     }
 
     public void loeschen(long turnierId, long id) {
         var vorher = protokoll.bild(turnierId);
-        mannschaften.delete(mannschaften.findByIdAndTurnierId(id, turnierId)
-                .orElseThrow(() -> new IllegalArgumentException("Diese Mannschaft gibt es nicht.")));
+        Mannschaft m = mannschaften.findByIdAndTurnierId(id, turnierId)
+                .orElseThrow(() -> new IllegalArgumentException("Diese Mannschaft gibt es nicht."));
+        setzungVerwerfen(m.getKlasse(), m.getArt() == Mannschaft.Art.MIXED ? Wettbewerb.MIXED : Wettbewerb.MANNSCHAFT);
+        mannschaften.delete(m);
         mannschaften.flush();
         protokoll.vergleiche(teilnehmerService.turnier(turnierId), vorher);
     }

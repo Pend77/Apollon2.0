@@ -35,11 +35,11 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 
 | Nr. | Punkt | Wartet auf |
 |---|---|---|
-| C1 | H1 Mixed-Teams von Hand | nichts |
+| C1 | H1 Mixed-Teams von Hand | erledigt mit M7 |
 | C2 | H2 Reine Mannschaftsturniere | nichts |
 | C3 | Vereinsmannschaften mit wählbaren Klassen, Start in der Mannschaft einer höheren Klasse | deine Entscheidung |
 | C4 | G2 Modulares Turnier | C1, C2 |
-| C5 | DSB Feld und 3D: Pflock je Klasse | nichts mehr. Tabelle am 26.12.2026 in der SpO abgelesen, steht in `14`. Bei WA, DBSV und IFAA schon vorhanden |
+| C5 | DSB Feld und 3D: Pflock je Klasse | erledigt mit M6 |
 | C6 | IFAA Mixed Mannschaft und Meistertitel | nur im Fachkern, nicht in Server und Oberfläche |
 | C7 | WA Mannschaft im Feld (je ein Schütze jeder Bogenart) | fehlt |
 | C8 | J1 Hilfe im Programm, Seite „Über Apollon“ mit Lizenzen | am besten nach dem Design |

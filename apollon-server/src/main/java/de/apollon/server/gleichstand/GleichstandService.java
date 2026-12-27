@@ -21,6 +21,7 @@ import de.apollon.server.finale.Finalmatch;
 import de.apollon.server.finale.FinalmatchRepository;
 import de.apollon.server.teilnehmer.Mannschaft;
 import de.apollon.server.teilnehmer.MannschaftRepository;
+import de.apollon.server.teilnehmer.MannschaftService;
 import de.apollon.server.teilnehmer.Teilnehmer;
 import de.apollon.server.turnier.Klasse;
 import de.apollon.server.turnier.Turnier;
@@ -500,7 +501,8 @@ public class GleichstandService {
 
     /**
      * "Mixed-Teams bilden": je Verein, Bogenart und Altersklasse die beste Frau und der beste Mann der Qualifikation
-     * ({@link Mixedbildung}). Ersetzt die bisher gebildeten Teams, solange kein Mixed-Finale begonnen hat.
+     * ({@link Mixedbildung}). Ersetzt die bisher automatisch gebildeten Teams, solange kein Mixed-Finale begonnen hat. Von
+     * Hand gebildete bleiben, ihre Schützen kommen in kein weiteres Team (07 H1).
      */
     public Uebersicht mixedBilden(long turnierId) {
         return mitProtokoll(turnierId, () -> mixedBildenOhneProtokoll(turnierId));
@@ -520,8 +522,10 @@ public class GleichstandService {
             if (!alt.isEmpty()) finalmatches.deleteAll(alt);
         }
         finalmatches.flush();
-        mannschaften.deleteAll(bisher);
+        mannschaften.deleteAll(bisher.stream().filter(Mannschaft::isAutomatisch).toList());
         mannschaften.flush();
+        List<Mannschaft> vonHand = bisher.stream().filter(m -> !m.isAutomatisch()).toList();
+        Set<Long> vergeben = vonHand.stream().flatMap(m -> m.getMitglieder().stream()).map(Teilnehmer::getId).collect(Collectors.toSet());
         Map<Long, Auswertung.Stand> staende = auswertung.staende(turnierId);
         for (Klasse maenner : t.getKlassen()) {
             if (maenner.getGeschlecht() != Geschlecht.MAENNLICH) continue;
@@ -537,15 +541,17 @@ public class GleichstandService {
             }
             Map<String, Teilnehmer> nachId = kandidaten.stream()
                     .collect(Collectors.toMap(s -> String.valueOf(s.teilnehmer().getId()), Auswertung.Stand::teilnehmer));
+            Set<String> namen = vonHand.stream().filter(m -> m.getKlasse() == maenner).map(Mannschaft::getName).collect(Collectors.toSet());
             List<Mixedbildung.Paar> paare = Mixedbildung.bilde(kandidaten.stream()
+                    .filter(s -> !vergeben.contains(s.teilnehmer().getId()))
                     .map(s -> new Mixedbildung.Kandidat(String.valueOf(s.teilnehmer().getId()), vereinId(s.teilnehmer()),
                             s.teilnehmer().vereinsname(), s.teilnehmer().getKlasse() == frauen, s.summe()))
                     .toList(), t.gleichstand());
             for (Mixedbildung.Paar p : paare) {
                 Teilnehmer frau = nachId.get(p.frau());
                 Teilnehmer mann = nachId.get(p.mann());
-                mannschaften.save(Mannschaft.mixed(t, maenner, p.verein() + " " + Teamauswertung.mixedName(maenner),
-                        mann.verein(), List.of(frau, mann)));
+                mannschaften.save(Mannschaft.mixed(t, maenner, MannschaftService.mixedName(p.verein(), maenner, namen),
+                        mann.verein(), true, List.of(frau, mann)));
             }
         }
         return uebersicht(turnierId);

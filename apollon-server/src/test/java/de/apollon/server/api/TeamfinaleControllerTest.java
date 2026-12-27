@@ -173,6 +173,41 @@ class TeamfinaleControllerTest {
         assertEquals(0, JsonPath.<List<Object>>read(f, "$[?(@.wettbewerb == 'EINZEL')]").size());
     }
 
+    private org.springframework.test.web.servlet.ResultActions vonHand(String... wer) throws Exception {
+        String ids = java.util.Arrays.stream(wer).map(w -> String.valueOf(t.ids.get(w))).collect(java.util.stream.Collectors.joining(","));
+        return mvc.perform(post(t.basis + "/mannschaften/mixed").contentType(MediaType.APPLICATION_JSON).content("{\"teilnehmer\":[" + ids + "]}"));
+    }
+
+    /** 07 H1: Ein Team von Hand überlebt die automatische Bildung, seine Schützen kommen in kein zweites. */
+    @Test
+    void mixedVonHandBleibtBeimBilden() throws Exception {
+        vonHand("Aw", "A3").andExpect(status().isCreated()).andExpect(jsonPath("$.automatisch").value(false))
+                .andExpect(jsonPath("$.name").value("SV A Recurve Mixed"));
+        vonHand("Aw", "Bw").andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail", containsString("aus einer Frau und einem Mann")));
+        vonHand("Aw", "A2").andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail", containsString("schießt schon im Mixed-Team SV A")));
+        vonHand("Bw", "A2").andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail", containsString("denselben Verein")));
+
+        alleErgebnisse();
+        mvc.perform(post(t.basis + "/gleichstaende/mixed")).andExpect(status().isOk()).andExpect(jsonPath("$.mixedGebildet").value(4));
+        String l = t.json(t.basis + "/teilnehmer");
+        assertEquals(List.of(false), JsonPath.read(l, "$.mixed.teams[?(@.name=='SV A Recurve Mixed')].automatisch"));
+        assertEquals(List.of(List.of("A3 X", "Aw X")), JsonPath.read(l, "$.mixed.teams[?(@.name=='SV A Recurve Mixed')].namen"));
+
+        // Ein Team von Hand löst das automatische mit denselben Schützen auf, noch einmal bilden lässt es stehen
+        vonHand("Bw", "B3").andExpect(status().isCreated());
+        mvc.perform(post(t.basis + "/gleichstaende/mixed")).andExpect(jsonPath("$.mixedGebildet").value(4));
+        assertEquals(List.of(List.of("B3 X", "Bw X")), JsonPath.read(t.json(t.basis + "/teilnehmer"), "$.mixed.teams[?(@.name=='SV B Recurve Mixed')].namen"));
+
+        // Auflösen geht, bis das Finale begonnen hat. Die Liste hängt schon aus, also mit Begründung (04 Nr. 34)
+        int id = JsonPath.<List<Integer>>read(l, "$.mixed.teams[?(@.name=='SV A Recurve Mixed')].id").get(0);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(t.basis + "/mannschaften/" + id))
+                .andExpect(status().is(428));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(t.basis + "/mannschaften/" + id)
+                        .header("X-Apollon-Grund", "Falsch%20gemeldet"))
+                .andExpect(status().isNoContent());
+        mvc.perform(get(t.basis + "/teilnehmer")).andExpect(jsonPath("$.mixed.teams.length()").value(3));
+    }
+
     /**
      * Freie Regel mit Zweiermannschaft (06_Umsetzung_Review Aufgabe 8, SpO 6.5.3.3): E hat nur 2 Schützen. Sie ist
      * in der Ergebnisliste gewertet, nimmt aber nicht am Finale teil und sticht auch nicht mit D.

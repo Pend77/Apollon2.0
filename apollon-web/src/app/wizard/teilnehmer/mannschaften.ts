@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { firstValueFrom } from 'rxjs';
 import { fehlertext } from '../../api/turnier-api';
 import { TeilnehmerApi, TeilnehmerListe, TeilnehmerZeile } from '../../api/teilnehmer-api';
+import { MixedTeams } from '../shared/mixed-teams';
 
 /**
  * W2 Unterschritt Mannschaften. Nach dem ersten gewählten Schützen werden nur noch passende angeboten:
@@ -10,6 +11,7 @@ import { TeilnehmerApi, TeilnehmerListe, TeilnehmerZeile } from '../../api/teiln
  */
 @Component({
   selector: 'app-mannschaften',
+  imports: [MixedTeams],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="karte">
@@ -61,6 +63,12 @@ import { TeilnehmerApi, TeilnehmerListe, TeilnehmerZeile } from '../../api/teiln
             <button type="button" class="knopf haupt" (click)="anlegen()">Mannschaft anlegen</button>
           </div>
         </div>
+      }
+
+      @if (liste().mixed?.moeglich) {
+        <h3>Welche Mixed-Teams gibt es?</h3>
+        <p class="leise">Eine Frau und ein Mann desselben Vereins, mit gleichem Bogen und gleicher Altersklasse. Ohne Angabe bildet Apollon die Teams in Station 6 aus den Besten der Qualifikation.</p>
+        <app-mixed-teams [turnier]="turnier()" [stand]="liste()" />
       }
     </section>
   `,

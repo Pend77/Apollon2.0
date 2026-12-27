@@ -482,7 +482,7 @@ public class TeilnehmerService {
             if (mixed || regel.gleicheKlasse()) {
                 throw new IllegalArgumentException(name + " steht in " + (mixed ? "dem Mixed-Team " : "der Mannschaft ")
                         + m.getName() + ". Bitte zuerst aus " + (mixed ? "dem Team" : "der Mannschaft") + " nehmen."
-                        + (mixed ? " Die Mixed-Teams danach in Wizard 6 neu bilden." : ""));
+                        + (mixed ? " Danach das Team neu zusammenstellen." : ""));
             }
         }
     }
@@ -492,7 +492,7 @@ public class TeilnehmerService {
         if (finalmatches.begonnen(k.getId(), Wettbewerb.EINZEL) || finalmatches.begonnen(k.getId(), Wettbewerb.MANNSCHAFT)) {
             return true;
         }
-        return t.getKlassen().stream().filter(m -> m.gleicheGruppe(k) && m.getGeschlecht() == Geschlecht.MAENNLICH)
+        return t.getKlassen().stream().filter(m -> m.gleicheGruppe(k) && m.getGeschlecht() != Geschlecht.WEIBLICH)
                 .anyMatch(m -> finalmatches.begonnen(m.getId(), Wettbewerb.MIXED));
     }
 

@@ -939,3 +939,22 @@ Nr. 66 beantwortet: alle 5 Minuten, wenn sich etwas geändert hat, sonst wie der
 - Leere Meldeliste für Vereine: `GET /meldeliste.xlsx`, Auswahllisten für Bogen (nur die des Turniers), Geschlecht und Startgruppe.
 - Offen: die alte Namentabelle von Apollon. Dafür braucht es ein Muster vom Anwender.
 - Tests: `TabellendateiTest`, `DateiImportTest` (7). Im Browser durchgeklickt.
+
+## M6: Pflock beim DSB in Feld und 3D (27.12.2026)
+
+- Beide Tabellen der SpO im Seitenbild geprüft (6.6.1.1 und 6.7.1.1, 6.7.1.2), sie stimmen mit `14` überein und stehen jetzt in `05`.
+- `DsbRegelwerk.pflock`, gleicher Pflock heißt gleiche Gruppe. Recurve Herren und Compound Master schießen im Feld jetzt zusammen. „Auslosen“ mischt darin die Vereine.
+- Klassen, die in der Tabelle fehlen (04 Nr. 68), haben keinen Pflock. W3 Schritt 1 fragt „Von welchem Pflock schießen diese Klassen?“ (`klasse.pflock`, V47, geht in Vorlagen mit). Ohne Angabe bilden sie eigene Gruppen.
+- Pflock mit Farbe und Wort in W3, auf Startliste und Schießzettel, für alle Regelwerke (`shared/pflock.ts`).
+- Vorhandene Einteilungen bleiben, bis das Büro neu verteilt.
+- Umgruppieren für den zweiten Tag: volle Gruppen je Klasse nach Ergebnis wie bisher. Wer übrig bleibt, schießt mit Schützen vom selben Pflock statt in Kleingruppen.
+- Tests: `PflockDsbTest` (5), `PflockTest`.
+
+## M7: Mixed-Teams von Hand (27.12.2026)
+
+- Station 2 (Mannschaften) und Station 6 zeigen alle Mixed-Teams und stellen eins von Hand zusammen: erst die Frau, dann nur die Männer aus demselben Verein mit demselben Bogen.
+- Die Prüfung steht im Fachkern (`Mixedbildung.pruefe`, SpO 6.5.3.3): eine Frau und ein Mann, gleicher Verein, gleicher Bogen, gleiche Altersklasse (04 Nr. 71), niemand in zwei Teams von Hand.
+- „Mixed-Teams bilden“ ersetzt nur die automatischen. Teams von Hand (`mannschaft.automatisch = false`) bleiben, ihre Schützen werden nicht noch einmal eingeteilt.
+- Auflösen geht, bis das Finale begonnen hat, nach dem Aushang mit Begründung.
+- Tests: `MixedVonHandTest`, `TeamfinaleControllerTest.mixedVonHandBleibtBeimBilden`. Im Browser durchgeklickt.
+- **Sicherung, zweite Beobachtung:** `SicherungTest` fiel einmal unter Last um, das Turnier fehlte in der frischen Sicherung. Wie bei M2 lief der Test ohne `WRITE_DELAY=0`, das Programm läuft immer damit. Der Test ist angeglichen. Vermutung aus dem Bytecode von H2 2.2.224: Der Hintergrundschreiber gibt den letzten Block an einen eigenen Thread, `BACKUP TO` wartet nicht auf ihn. Mit `WRITE_DELAY=0` ist er aus. Nachstellen ließ sich der Fehler nicht, die Ursache ist also nicht bewiesen.

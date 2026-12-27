@@ -95,7 +95,11 @@ class TeilnehmerController {
     record Liste(List<TeilnehmerZeile> teilnehmer, List<KlassenZaehler> klassen, long ohneStartplatz,
                  boolean mannschaftenAktiv, String mannschaftsregel, List<MannschaftZeile> mannschaften,
                  int durchgaenge, boolean meisterschaft, int sportjahr, boolean international, boolean weitermeldungFragen,
-                 Integer plaetzeGesamt, long gemeldetGesamt, Integer mindestzahl) {
+                 Integer plaetzeGesamt, long gemeldetGesamt, Integer mindestzahl, Mixed mixed) {
+    }
+
+    /** @param moeglich Mixed-Finale gibt es nur im Freien mit Finale und Mannschaften (SpO 6.5.3.3) */
+    record Mixed(boolean moeglich, List<MannschaftZeile> teams) {
     }
 
     record AenderAnfrage(String vorname, String nachname, String verein, String bogen, Geschlecht geschlecht,
@@ -125,15 +129,13 @@ class TeilnehmerController {
                     Platzverteilung.voll(plaetze, (int) gemeldet), Platzverteilung.zuWenige(t.getMindestzahlKlasse(), (int) gemeldet));
         }).toList();
         long ohne = alle.stream().filter(tn -> tn.startplatz() == null && !tn.isAbmeldungEinzel()).count();
-        List<MannschaftZeile> mz = ms.stream().map(m -> new MannschaftZeile(m.getId(), m.getName(), m.getKlasse().getName(),
-                m.vereinsname(), m.isAutomatisch(),
-                m.getMitglieder().stream().map(Teilnehmer::getId).toList(),
-                m.getMitglieder().stream().sorted(Comparator.comparing(Teilnehmer::anzeigename))
-                        .map(Teilnehmer::anzeigename).toList())).toList();
+        List<MannschaftZeile> mz = ms.stream().map(TeilnehmerController::mannschaftZeile).toList();
         return new Liste(zeilen, klassen, ohne, t.isMannschaften(), t.getMannschaftsregel(), mz,
                 t.getDurchgaenge(), t.isMeisterschaft(), t.getSportjahr(), t.isInternational(),
                 TeilnehmerService.weitermeldungFragen(t), t.plaetzeGesamt(),
-                alle.stream().filter(tn -> !tn.isAbmeldungEinzel()).count(), t.getMindestzahlKlasse());
+                alle.stream().filter(tn -> !tn.isAbmeldungEinzel()).count(), t.getMindestzahlKlasse(),
+                new Mixed(de.apollon.server.ergebnis.Teamauswertung.aktiv(t),
+                        mannschaften.mixedImTurnier(turnierId).stream().map(TeilnehmerController::mannschaftZeile).toList()));
     }
 
     @GetMapping("/klassenvorschlag")
@@ -226,6 +228,20 @@ class TeilnehmerController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void mannschaftLoeschen(@PathVariable long turnierId, @PathVariable long id) {
         mannschaftService.loeschen(turnierId, id);
+    }
+
+    /** Mixed-Team von Hand (07 H1), ohne Namen schlägt Apollon einen vor. */
+    @PostMapping("/mannschaften/mixed")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    MannschaftZeile mixedAnlegen(@PathVariable long turnierId, @RequestBody MannschaftAnfrage a) {
+        return mannschaftZeile(mannschaftService.mixedAnlegen(turnierId, a.name(), a.teilnehmer()));
+    }
+
+    private static MannschaftZeile mannschaftZeile(Mannschaft m) {
+        return new MannschaftZeile(m.getId(), m.getName(), m.getKlasse().getName(), m.vereinsname(), m.isAutomatisch(),
+                m.getMitglieder().stream().map(Teilnehmer::getId).toList(),
+                m.getMitglieder().stream().sorted(Comparator.comparing(Teilnehmer::anzeigename)).map(Teilnehmer::anzeigename).toList());
     }
 
     private TeilnehmerZeile zeile(Teilnehmer tn, String mannschaft) {

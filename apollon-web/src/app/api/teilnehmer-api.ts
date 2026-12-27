@@ -96,6 +96,8 @@ export interface TeilnehmerListe {
   mannschaftenAktiv: boolean;
   mannschaftsregel: string | null;
   mannschaften: MannschaftZeile[];
+  /** Mixed-Teams, automatisch und von Hand (07 H1) */
+  mixed?: { moeglich: boolean; teams: MannschaftZeile[] };
   durchgaenge: number;
   meisterschaft: boolean;
   sportjahr: number;
@@ -221,6 +223,11 @@ export class TeilnehmerApi {
 
   mannschaftAnlegen(turnier: number, name: string, teilnehmer: number[]): Observable<{ id: number }> {
     return this.http.post<{ id: number }>(`/api/turnier/${turnier}/mannschaften`, { name, teilnehmer });
+  }
+
+  /** Mixed-Team von Hand, ohne Namen schlägt der Server einen vor. */
+  mixedAnlegen(turnier: number, name: string, teilnehmer: number[]): Observable<MannschaftZeile> {
+    return this.http.post<MannschaftZeile>(`/api/turnier/${turnier}/mannschaften/mixed`, { name, teilnehmer });
   }
 
   mannschaftLoeschen(turnier: number, id: number): Observable<void> {
