@@ -20,7 +20,7 @@ import { markdownZuHtml, teilBis } from '../shared/markdown';
   `,
   template: `
     <div class="seite">
-      <p><a routerLink="/einstellungen">Zurück zu den Einstellungen</a></p>
+      <a routerLink="/einstellungen" class="zurueck-link">Zurück zu den Einstellungen</a>
       @if (fehler()) {
         <p class="hinweis fehler" role="alert">{{ fehler() }}</p>
       }
