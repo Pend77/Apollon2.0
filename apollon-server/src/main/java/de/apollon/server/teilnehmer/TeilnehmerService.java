@@ -3,6 +3,7 @@ package de.apollon.server.teilnehmer;
 import de.apollon.domain.klassen.Dubletten;
 
 
+import de.apollon.domain.planung.Startgruppenverteilung;
 import de.apollon.domain.regelwerk.Klassenkennung;
 
 import de.apollon.domain.model.Altersklasse;
@@ -288,6 +289,7 @@ public class TeilnehmerService {
         Turnier t = turnier(turnierId);
         TeilnehmerImport.Ergebnis gelesen = TeilnehmerImport.lies(tabelle, spalten, t.regeln(), t.getDatum().getYear(), zweistelligBestaetigt);
         List<ImportZeile> out = new ArrayList<>();
+        List<Teilnehmer> ohneStartgruppe = new ArrayList<>();
         var vorher = nurPruefen ? null : protokoll.bild(turnierId);
         for (TeilnehmerImport.Zeile z : gelesen.zeilen()) {
             if (z.fehler() != null) {
@@ -299,6 +301,7 @@ public class TeilnehmerService {
             boolean bekannt = schuetzeFinden(a).getId() != null;
             try {
                 Teilnehmer tn = anlegenOhneProtokoll(turnierId, a, false);
+                if (a.durchgang() == null) ohneStartgruppe.add(tn);
                 out.add(new ImportZeile(z.nummer(), name.trim(), tn.getKlasse().getName(), "OK", null, bekannt));
             } catch (MoeglicheDublette e) {
                 out.add(new ImportZeile(z.nummer(), name.trim(), null, "DUBLETTE", e.getMessage(), bekannt));
@@ -309,12 +312,41 @@ public class TeilnehmerService {
         if (nurPruefen) {
             org.springframework.transaction.interceptor.TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
         } else {
+            startgruppenVerteilen(t, ohneStartgruppe);
             teilnehmer.flush();
             protokoll.vergleiche(turnier(turnierId), vorher);
         }
         return new DateiImport(gelesen.kopfzeile(), gelesen.kopf(), TeilnehmerImport.NAMEN.entrySet().stream()
                 .map(e -> new Spaltenname(e.getKey(), e.getValue())).toList(), gelesen.spalten(), gelesen.fehlt(),
                 gelesen.zweistellig(), out);
+    }
+
+    /**
+     * Gerade gemeldete Schützen, für die keine Startgruppe angegeben war, auf alle Startgruppen verteilen (14 M22 Fund
+     * P2). Wer in einer Klasse mit fester Startgruppe schießt, bleibt dort. Im reinen Mannschaftsturnier entscheidet
+     * das Büro, sonst würden Mannschaften zerrissen, die erst danach gebildet werden.
+     */
+    void startgruppenVerteilen(Turnier t, List<Teilnehmer> neue) {
+        List<Teilnehmer> frei = neue.stream().filter(x -> x.getKlasse().getDurchgang() == null).toList();
+        if (frei.isEmpty() || t.getDurchgaenge() < 2 || t.isNurMannschaften()) return;
+        Set<Long> ids = frei.stream().map(Teilnehmer::getId).collect(Collectors.toSet());
+        var vorhanden = teilnehmer.alleImTurnier(t.getId()).stream().filter(x -> !x.isAbmeldungEinzel() && !ids.contains(x.getId()))
+                .map(x -> new Startgruppenverteilung.Belegt(x.getDurchgang(), String.valueOf(x.getKlasse().getNummer()),
+                        String.valueOf(x.getSchuetze().getId()))).toList();
+        int plaetze = t.getScheiben() != null ? t.getScheiben() * t.getSchuetzenJeScheibe()
+                : t.runde().maxScheiben() * Math.min(de.apollon.domain.meldung.Platzverteilung.SCHUETZEN_JE_SCHEIBE, t.runde().gruppeMax());
+        Map<String, Integer> plan = Startgruppenverteilung.verteile(frei.stream().map(x -> new Startgruppenverteilung.Start(
+                String.valueOf(x.getId()), String.valueOf(x.getKlasse().getNummer()), String.valueOf(x.getSchuetze().getId()),
+                x.vereinsname())).toList(), vorhanden, t.getDurchgaenge(), plaetze);
+        frei.forEach(x -> x.setDurchgang(plan.get(String.valueOf(x.getId()))));
+    }
+
+    /** Wie {@link #startgruppenVerteilen(Turnier, List)} für schon gespeicherte Teilnehmer, protokolliert (W2, Vorjahr). */
+    public void startgruppenVerteilen(long turnierId, java.util.Collection<Long> neue) {
+        var vorher = protokoll.bild(turnierId);
+        startgruppenVerteilen(turnier(turnierId), neue.stream().map(id -> laden(turnierId, id)).toList());
+        teilnehmer.flush();
+        protokoll.vergleiche(turnier(turnierId), vorher);
     }
 
     public Teilnehmer laden(long turnierId, long id) {

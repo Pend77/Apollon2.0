@@ -137,14 +137,14 @@ public class ScheibenplanService {
                 }
                 for (var bild : bilder) material.computeIfAbsent(bild.auflage().bezeichnung(), k -> new int[2])[1] += bild.anzahl();
             }
-            if (!jeScheibe.isEmpty() && ((TreeMap<Integer, ?>) jeScheibe).lastKey() > t.runde().maxScheiben()) {
-                warnungen.add("Es werden mehr als " + t.runde().maxScheiben() + " " + wort(t)
-                        + "n gebraucht. Eine weitere Startgruppe wäre sinnvoll.");
-            } else if (!jeScheibe.isEmpty() && t.getScheiben() != null
-                    && ((TreeMap<Integer, ?>) jeScheibe).lastKey() > t.getScheiben()) {
+            int gebraucht = hoechsteScheibe(imDurchgang);
+            if (gebraucht > t.runde().maxScheiben()) {
+                warnungen.add("Es werden mehr als " + t.runde().maxScheiben() + " " + wort(t) + "n gebraucht. "
+                        + ratBeiZuVielen(t, alle, d));
+            } else if (t.getScheiben() != null && gebraucht > t.getScheiben()) {
                 // 11 L1 Punkt 7: schon warnen, wenn mehr gebraucht werden als in Station 1 angegeben
-                warnungen.add("Gebraucht werden " + ((TreeMap<Integer, ?>) jeScheibe).lastKey() + " " + t.scheibenwort()
-                        + ", es stehen aber nur " + t.getScheiben() + " zur Verfügung (Station 1).");
+                warnungen.add("Gebraucht werden " + gebraucht + " " + t.scheibenwort()
+                        + ", es stehen aber nur " + t.getScheiben() + " zur Verfügung (Station 1). " + ratBeiZuVielen(t, alle, d));
             }
             if (t.isNurMannschaften()) mannschaftsWarnungen(t, imDurchgang, teams, warnungen);
             dps.add(new DurchgangPlan(d, scheiben, ohne,
@@ -159,6 +159,31 @@ public class ScheibenplanService {
                 t.getKlassen().stream().filter(Klasse::pflockWaehlbar).filter(k -> alle.stream().anyMatch(x -> x.getKlasse() == k))
                         .map(k -> new KlassePflock(k.getNummer(), k.getName(), k.getPflockFestgelegt())).toList(),
                 t.regeln().pflockWahl(t.runde()));
+    }
+
+    private static int hoechsteScheibe(List<Teilnehmer> imDurchgang) {
+        return imDurchgang.stream().map(Teilnehmer::getScheibe).filter(java.util.Objects::nonNull).mapToInt(Integer::intValue).max().orElse(0);
+    }
+
+    /**
+     * Was hilft, wenn eine Startgruppe zu voll ist (14 M22 Fund P2): Haben andere Startgruppen noch Scheiben frei, dorthin
+     * umsetzen. Erst wenn alle voll sind, hilft eine weitere. Wer noch keinen Platz hat, zählt mit vier je Scheibe.
+     */
+    private static String ratBeiZuVielen(Turnier t, List<Teilnehmer> alle, int startgruppe) {
+        int grenze = t.getScheiben() == null ? t.runde().maxScheiben() : Math.min(t.getScheiben(), t.runde().maxScheiben());
+        int jeScheibe = Math.min(4, t.runde().gruppeMax());
+        List<Integer> frei = new ArrayList<>();
+        for (int d = 1; d <= t.getDurchgaenge(); d++) {
+            int dg = d;
+            List<Teilnehmer> dort = alle.stream().filter(x -> x.getDurchgang() == dg).toList();
+            int ohne = (int) dort.stream().filter(x -> x.getScheibe() == null).count();
+            if (d != startgruppe && hoechsteScheibe(dort) + (ohne + jeScheibe - 1) / jeScheibe < grenze) frei.add(d);
+        }
+        if (frei.isEmpty()) return "Eine weitere Startgruppe wäre sinnvoll.";
+        String gruppen = frei.stream().map(n -> n + ".").collect(java.util.stream.Collectors.joining(", "));
+        int komma = gruppen.lastIndexOf(", ");
+        if (komma > 0) gruppen = gruppen.substring(0, komma) + " und " + gruppen.substring(komma + 2);
+        return "In der " + gruppen + " Startgruppe ist noch Platz. Bitte Schützen in Station 2 oder ganze Klassen in Station 1 dorthin umsetzen.";
     }
 
     /** „Von welchem Pflock schießt diese Klasse?“ null = keiner. Gilt für die nächste Einteilung (04 Nr. 68). */
