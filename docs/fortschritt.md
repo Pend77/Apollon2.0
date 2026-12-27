@@ -1240,3 +1240,7 @@ Auf leerer Datenbank, eigener Datenordner.
 - Reihenfolge je Klasse (`Limitrechner.klassenplaetze`): eigene Zahl im Limitrechner, dann die Plätze aus W1, sonst der Anteil der Meldungen. Bestätigte Limits ändern sich nie von selbst.
 - Die Plätze aus W1 gelten, solange Scheiben und Schützen je Scheibe dieselben sind wie dort. Wer hier andere Gesamtzahlen eingibt, plant neu, dann zählt der Anteil der Meldungen (Annahme).
 - Krumme Zahlen bleiben: 10 Plätze sind 10 Plätze, auch wenn sie 3 Scheiben zu 4 brauchen.
+
+### Checkliste zum Probelauf mit Liga
+
+- `17_Checkliste_Probelauf.html` hat einen Teil 3: Startnummern, Meldezettel drucken, ausschneiden und ausfüllen, Matchzettel je Verein, Eingabe am Tablet, Tabelle auf dem Fernseher. Als PDF gedruckt sind es genau 3 Seiten.

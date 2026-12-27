@@ -33,7 +33,7 @@ Die Originale liegen eine Ebene höher: `../Apollon_11_4.mdb`, `../Benutzeranlei
 | `docs/16_Freigaben_Phase_M.md` | Vorlagen zur Freigabe für M10, M11, M14, M16 und M20, Fragen Nr. 74 bis 81 |
 | `docs/18_Abschlussauftrag.md` | Auftrag und Stand des Abschlusslaufs mit allen Annahmen |
 | `docs/19_Liga.md` | Regeln und Bauplan der Liga (14 M21, M24) mit Fundstellen, bei Widerspruch gilt M24 |
-| `docs/17_Checkliste_Probelauf.html` | Checkliste zum Ausdrucken: Test auf einem echten Tablet und mit einer Person ohne Vorwissen (14 M22) |
+| `docs/17_Checkliste_Probelauf.html` | Checkliste zum Ausdrucken: Test auf einem echten Tablet, mit einer Person ohne Vorwissen (14 M22) und mit einer kleinen Liga |
 
 ## Befehle
 
