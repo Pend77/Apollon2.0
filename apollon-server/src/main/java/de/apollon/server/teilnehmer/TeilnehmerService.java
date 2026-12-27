@@ -170,21 +170,22 @@ public class TeilnehmerService {
     /** Wie oben, dazu das Kennzeichen Gaststarter (null lässt es, wie es ist). */
     public Teilnehmer aendern(long turnierId, long id, Angaben a, Boolean abmeldungEinzel, Boolean abmeldungMannschaft,
                               Boolean gaststarter) {
-        return aendern(turnierId, id, a, abmeldungEinzel, abmeldungMannschaft, gaststarter, null, null);
+        return aendern(turnierId, id, a, abmeldungEinzel, abmeldungMannschaft, gaststarter, null, null, false);
     }
 
     /**
      * Wie oben, dazu der Wunsch nach Weitermeldung (07 E1) und die Vorleistung für den Limitrechner (04 Nr. 42), null
-     * lässt beide, wie sie sind. Auch nach dem Abschluss änderbar, dann wie jede Änderung mit Begründung und Bestätigung.
+     * lässt beide, wie sie sind. {@code vorleistungLeeren} nimmt die Vorleistung wieder weg (14 M23). Auch nach dem Abschluss änderbar, dann wie jede Änderung mit Begründung und Bestätigung.
      */
     public Teilnehmer aendern(long turnierId, long id, Angaben a, Boolean abmeldungEinzel, Boolean abmeldungMannschaft,
                               Boolean gaststarter, de.apollon.domain.meldung.Weitermeldung.Wunsch weitermeldung,
-                              Integer vorleistung) {
+                              Integer vorleistung, boolean vorleistungLeeren) {
         var vorher = protokoll.bild(turnierId);
         Teilnehmer tn = aendernOhneProtokoll(turnierId, id, a, abmeldungEinzel, abmeldungMannschaft);
         if (gaststarter != null) tn.setGaststarter(gaststarter);
         if (weitermeldung != null) tn.setWeitermeldung(weitermeldung);
-        if (vorleistung != null) tn.setVorleistung(vorleistung);
+        if (vorleistungLeeren) tn.setVorleistung(null);
+        else if (vorleistung != null) tn.setVorleistung(vorleistung);
         teilnehmer.flush();
         protokoll.vergleiche(tn.getTurnier(), vorher);
         return tn;

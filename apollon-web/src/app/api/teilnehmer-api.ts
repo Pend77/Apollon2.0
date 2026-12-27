@@ -130,6 +130,8 @@ export interface Angaben {
   nation?: string | null;
   weitermeldung?: Weitermeldungswunsch | null;
   vorleistung?: number | null;
+  /** Nimmt die Vorleistung wieder weg (14 M23). */
+  vorleistungLeeren?: boolean;
 }
 
 /** Ein Land zur Auswahl (07 C5). */

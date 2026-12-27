@@ -108,7 +108,7 @@ class TeilnehmerController {
                          LocalDate geburtsdatum, String passnummer, Integer klasseNummer, Integer durchgang,
                          Boolean abmeldungEinzel, Boolean abmeldungMannschaft,
                          de.apollon.domain.planung.Wettkampfvorgabe.Auflage auflage, Boolean gaststarter, String nation,
-                         de.apollon.domain.meldung.Weitermeldung.Wunsch weitermeldung, Integer vorleistung) {
+                         de.apollon.domain.meldung.Weitermeldung.Wunsch weitermeldung, Integer vorleistung, boolean vorleistungLeeren) {
     }
 
     record MannschaftAnfrage(String name, List<Long> teilnehmer) {
@@ -167,7 +167,7 @@ class TeilnehmerController {
     TeilnehmerZeile aendern(@PathVariable long turnierId, @PathVariable long id, @RequestBody AenderAnfrage a) {
         Teilnehmer tn = service.aendern(turnierId, id, new Angaben(a.vorname(), a.nachname(), a.verein(), a.bogen(),
                 a.geschlecht(), a.geburtsdatum(), a.passnummer(), a.klasseNummer(), a.durchgang(), null, a.auflage(), a.nation()),
-                a.abmeldungEinzel(), a.abmeldungMannschaft(), a.gaststarter(), a.weitermeldung(), a.vorleistung());
+                a.abmeldungEinzel(), a.abmeldungMannschaft(), a.gaststarter(), a.weitermeldung(), a.vorleistung(), a.vorleistungLeeren());
         return zeile(tn, null);
     }
 

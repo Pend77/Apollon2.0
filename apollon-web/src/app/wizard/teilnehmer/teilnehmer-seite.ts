@@ -90,6 +90,7 @@ export class TeilnehmerSeite {
         gaststarter: aenderung.gaststarter,
         weitermeldung: aenderung.weitermeldung ?? undefined,
         vorleistung: aenderung.vorleistung ?? undefined,
+        vorleistungLeeren: aenderung.vorleistung === null,
         nation: aenderung.nation !== undefined ? (aenderung.nation ?? '') : undefined,
         auflage: aenderung.auflage,
       }));

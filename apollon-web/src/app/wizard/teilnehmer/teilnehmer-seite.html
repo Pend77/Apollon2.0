@@ -203,9 +203,9 @@
           </label>
           @if (l.meisterschaft) {
             <label class="feld">
-              <span>Mit wie vielen Ringen wurde gemeldet? <small>(Vorleistung aus der unteren Meisterschaft)</small></span>
+              <span>Mit wie vielen Ringen wurde gemeldet? <small>(Vorleistung aus der unteren Meisterschaft, leer = keine)</small></span>
               <input type="number" min="0" [value]="b.vorleistung ?? ''"
-                     (change)="wert($event) && speichern(b, { vorleistung: +wert($event) })" />
+                     (change)="speichern(b, { vorleistung: wert($event) ? +wert($event) : null })" />
             </label>
           }
           @if (l.weitermeldungFragen) {
