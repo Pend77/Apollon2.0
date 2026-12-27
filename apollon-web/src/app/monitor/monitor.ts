@@ -7,6 +7,7 @@ import { ABFRAGE_MS, finaleDerKlasse, schluessel } from '../finale/finalbaum-log
 import { Router } from '@angular/router';
 import { fehlertext } from '../api/turnier-api';
 import { Lauf, laufSchritt, SEITE_MS, seiteWeiter, START } from './lauf';
+import { TurnierLogo } from '../shared/turnier-logo';
 import { Flagge } from '../shared/flagge';
 import { TrendZeichen } from './trend';
 import { startanzeige } from './zeit';
@@ -18,12 +19,13 @@ import { startanzeige } from './zeit';
  */
 @Component({
   selector: 'app-monitor',
-  imports: [TrendZeichen, Flagge, FinalbaumAnzeige],
+  imports: [TrendZeichen, Flagge, FinalbaumAnzeige, TurnierLogo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="monitor">
       @if (m(); as m) {
         <header class="monitor-kopf">
+          <app-turnier-logo [turnier]="id()" />
           <h1>{{ m.turnier }}@if (m.ansicht === 'VORLAUF' || m.durchgang) { <small>{{ m.startgruppeTitel }}</small> }</h1>
           @if (m.ansicht === 'VORLAUF') {
             @switch (start().art) {

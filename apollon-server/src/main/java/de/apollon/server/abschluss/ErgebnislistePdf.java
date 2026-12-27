@@ -36,8 +36,10 @@ public class ErgebnislistePdf {
 
     private final ErgebnisService ergebnisse;
     private final TurnierRepository turniere;
+    private final de.apollon.server.logo.LogoService logos;
 
-    public ErgebnislistePdf(ErgebnisService ergebnisse, TurnierRepository turniere) {
+    public ErgebnislistePdf(ErgebnisService ergebnisse, TurnierRepository turniere, de.apollon.server.logo.LogoService logos) {
+        this.logos = logos;
         this.ergebnisse = ergebnisse;
         this.turniere = turniere;
     }
@@ -46,7 +48,7 @@ public class ErgebnislistePdf {
     public byte[] erzeuge(long turnierId, Integer durchgang) {
         Turnier t = turniere.findById(turnierId).orElseThrow(() -> new IllegalArgumentException("Dieses Turnier gibt es nicht."));
         ErgebnisService.Ergebnisse e = ergebnisse.ergebnisse(turnierId, durchgang);
-        PdfDokument.Kopf kopf = new PdfDokument.Kopf(e.gesamttitel(), untertitel(t, e, durchgang), null, LocalDateTime.now());
+        PdfDokument.Kopf kopf = new PdfDokument.Kopf(e.gesamttitel(), untertitel(t, e, durchgang), logos.bytes(turnierId), LocalDateTime.now());
         return PdfDokument.erzeuge(kopf, pdf -> {
             if (e.geaendertNachAbschluss() != null) pdf.absatz(vermerk(e.geaendertNachAbschluss()));
             if (e.einspruchMinuten() != null) pdf.absatz(einspruch(e.einspruchMinuten(), e.einspruchBis()));

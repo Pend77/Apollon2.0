@@ -46,6 +46,7 @@ export interface Vorbelegung {
   datum: string | null;
   ort: string | null;
   veranstalter: string | null;
+  logo?: number | null;
   durchgaenge: number;
   distanzen: number;
   termine: { datum: string; uhrzeit: string | null }[];

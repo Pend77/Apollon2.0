@@ -21,6 +21,7 @@ import java.util.List;
  * @param name   Name der Vorlage, z. B. „Kreismeisterschaft Halle“
  * @param ausschreibung Anschrift, Gebühren und Texte der Ausschreibung ohne Meldeschluss (11 L3), fehlt in alten Vorlagen
  * @param nurMannschaften reines Mannschaftsturnier (07 H2), fehlt in alten Vorlagen
+ * @param logo   Logo aus dem eigenen Stamm (14 M13), nie in der Datei für andere Vereine, dort wäre es ein fremdes
  * @param datum  Tag des Turniers, aus dem die Vorlage stammt, nur für den Namensvorschlag
  */
 public record Turniervorlage(String art, int format, String name, String turniername, LocalDate datum, Regelwerk regelwerk,
@@ -33,7 +34,8 @@ public record Turniervorlage(String art, int format, String name, String turnier
                              Boolean monitorNaechste, List<KlasseVorlage> klassen,
                              List<RekordpruefungService.Angabe> rekordebenen,
                              de.apollon.domain.planung.Schiessleitung schiessleitung, Platzplanung plaetze,
-                             de.apollon.server.ausschreibung.AusschreibungAngaben ausschreibung, boolean nurMannschaften) {
+                             de.apollon.server.ausschreibung.AusschreibungAngaben ausschreibung, boolean nurMannschaften,
+                             Long logo) {
 
     public static final String ART = "apollon-turniervorlage";
     public static final int FORMAT = 1;
@@ -44,7 +46,16 @@ public record Turniervorlage(String art, int format, String name, String turnier
                 startgruppen, meisterschaft, finale, rekorde, mannschaften, ebene, international, aushangfrist,
                 mannschaftsregel, vereinsmannschaften, eroeffnungMindestens, eroeffnungMindestensJugend, limitScheiben,
                 limitJeScheibe, einladung, bankverbindung, startkarte, monitorTempo, monitorNaechste, klassen, rekordebenen,
-                schiessleitung, plaetze, ausschreibung, nurMannschaften);
+                schiessleitung, plaetze, ausschreibung, nurMannschaften, logo);
+    }
+
+    /** Für die Datei an andere Vereine: Die Nummer des Logos gilt nur in der eigenen Datenbank. */
+    public Turniervorlage ohneLogo() {
+        return new Turniervorlage(art, format, name, turniername, datum, regelwerk, runde, ort, veranstalter, distanzen,
+                startgruppen, meisterschaft, finale, rekorde, mannschaften, ebene, international, aushangfrist,
+                mannschaftsregel, vereinsmannschaften, eroeffnungMindestens, eroeffnungMindestensJugend, limitScheiben,
+                limitJeScheibe, einladung, bankverbindung, startkarte, monitorTempo, monitorNaechste, klassen, rekordebenen,
+                schiessleitung, plaetze, ausschreibung, nurMannschaften, null);
     }
 
     /**

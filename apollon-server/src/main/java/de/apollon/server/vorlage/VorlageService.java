@@ -85,7 +85,7 @@ public class VorlageService {
                               List<RekordpruefungService.Angabe> rekordebenen, List<String> hinweise,
                               Turniervorlage vorlage, Long vorjahr,
                               de.apollon.domain.planung.Schiessleitung schiessleitung,
-                              Turniervorlage.Platzplanung plaetze, boolean nurMannschaften) {
+                              Turniervorlage.Platzplanung plaetze, boolean nurMannschaften, Long logo) {
     }
 
     private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.yyyy");
@@ -94,11 +94,14 @@ public class VorlageService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final RekordpruefungService rekordpruefung;
+    private final de.apollon.server.logo.LogoService logos;
     private final de.apollon.server.ausschreibung.AusschreibungService ausschreibung;
 
     public VorlageService(TurnierRepository turniere, JdbcTemplate jdbc, ObjectMapper json,
                           RekordpruefungService rekordpruefung,
-                          de.apollon.server.ausschreibung.AusschreibungService ausschreibung) {
+                          de.apollon.server.ausschreibung.AusschreibungService ausschreibung,
+                          de.apollon.server.logo.LogoService logos) {
+        this.logos = logos;
         this.ausschreibung = ausschreibung;
         this.turniere = turniere;
         this.jdbc = jdbc;
@@ -160,7 +163,7 @@ public class VorlageService {
                 t.getBankverbindung(), t.getStartkartenText(), t.getMonitorTempo(), t.isMonitorNaechste(), klassen,
                 rekordpruefung.angaben(t.getId()), t.getSchiessleitung(),
                 new Turniervorlage.Platzplanung(t.getScheiben(), t.getSchuetzenJeScheibe(), t.isPlaetzeJeKlasse(),
-                        t.getMindestzahlKlasse()), ausschreibung.angaben(turnierId).ohneMeldeschluss(), t.isNurMannschaften());
+                        t.getMindestzahlKlasse()), ausschreibung.angaben(turnierId).ohneMeldeschluss(), t.isNurMannschaften(), t.getLogoId());
     }
 
     // ------------------------------------------------------------------ Speichern, Datei, Löschen
@@ -189,7 +192,7 @@ public class VorlageService {
         }
         pruefe(v, new ArrayList<>());
         String n = name == null || name.isBlank() ? v.name() : name;
-        return ablegen(v.mitName(name(n)), null, ersetzen);
+        return ablegen(v.mitName(name(n)).ohneLogo(), null, ersetzen);
     }
 
     private Quelle ablegen(Turniervorlage v, Long turnierId, boolean ersetzen) {
@@ -216,7 +219,7 @@ public class VorlageService {
     /** Die Vorlage als Datei für andere Vereine. Ohne Bezug auf das eigene Turnier. */
     @Transactional(readOnly = true)
     public byte[] datei(long id) {
-        return schreibe(vorlage(id).vorlage()).getBytes(StandardCharsets.UTF_8);
+        return schreibe(vorlage(id).vorlage().ohneLogo()).getBytes(StandardCharsets.UTF_8);
     }
 
     @Transactional(readOnly = true)
@@ -299,7 +302,8 @@ public class VorlageService {
                 v.bankverbindung(), v.startkarte(), v.rekordebenen() == null ? List.of() : v.rekordebenen(), hinweise,
                 mitVorlage ? v : null, turnierId,
                 v.schiessleitung() == null ? null : de.apollon.domain.planung.Schiessleitung.fuer(runde, v.schiessleitung()),
-                platzplanung(v.plaetze(), runde, hinweise), v.mannschaften() && v.nurMannschaften());
+                platzplanung(v.plaetze(), runde, hinweise), v.mannschaften() && v.nurMannschaften(),
+                v.logo() != null && logos.vorhanden(v.logo()) ? v.logo() : null);
     }
 
     /** Scheiben und Plätze der Vorlage, höchstens so viele Scheiben, wie die Runde erlaubt (11 L1). */

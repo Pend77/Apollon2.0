@@ -20,7 +20,7 @@ record TurnierDaten(Long id, String name, Turniertyp typ, String typBezeichnung,
                     int sportjahr, boolean folgendesSportjahr, Ebene ebene,
                     Regelwerk regelwerk, String regelwerkBezeichnung, String runde, boolean international,
                     Integer scheiben, Integer schuetzenJeScheibe, boolean plaetzeJeKlasse, Integer mindestzahlKlasse,
-                    Integer plaetzeGesamt, String scheibenwort, boolean nurMannschaften) {
+                    Integer plaetzeGesamt, String scheibenwort, boolean nurMannschaften, Long logo) {
 
     record DurchgangDaten(int nummer, String titel, String titelZettel, LocalDate datum, LocalDateTime startzeit) {
     }
@@ -44,6 +44,6 @@ record TurnierDaten(Long id, String name, Turniertyp typ, String typBezeichnung,
                 t.getSportjahr(), t.isFolgendesSportjahr(), t.getEbene(),
                 t.getRegelwerk(), t.getRegelwerk().bezeichnung(), t.runde().schluessel(), t.isInternational(),
                 t.getScheiben(), t.getSchuetzenJeScheibe(), t.isPlaetzeJeKlasse(), t.getMindestzahlKlasse(),
-                t.plaetzeGesamt(), t.scheibenwort(), t.isNurMannschaften());
+                t.plaetzeGesamt(), t.scheibenwort(), t.isNurMannschaften(), t.getLogoId());
     }
 }

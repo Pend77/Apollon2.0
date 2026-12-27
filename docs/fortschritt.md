@@ -987,3 +987,12 @@ Nr. 66 beantwortet: alle 5 Minuten, wenn sich etwas geändert hat, sonst wie der
 - Punkt 5: Geschlecht und Abmeldung Mannschaft blieben leer und sind jetzt gefüllt. Abgemeldete fehlen in jeder Ergebnisliste, sie kommen nur in die Datei, wenn sie die Spalte „Abmeldung Einzel“ hat. Ein Test prüft, dass jedes Feld des Katalogs gefüllt wird. Neu sind Startgruppe, Nation, Bogen und Zähler 3.
 - Buchstaben, die der Windows-Zeichensatz nicht kennt (z. B. Ş), werden dort zum Fragezeichen. Das war schon immer so, die Vorschau sagt es jetzt.
 - Tests: `ExportTest` (7), `ExportControllerTest` (8), `export-logik.spec`. Im Browser durchgeklickt.
+
+## M13: Logos und Wappen (27.12.2026)
+
+- Logos stehen in der Datenbank (`logo`, V50) und gehen damit in jede Sicherung mit. Seite `/logos` auf der Startseite, Auswahl und Hochladen auch in W1 Schritt 2. Das Logo lässt sich jederzeit ändern, auch nach dem ersten Ergebnis.
+- Erlaubt sind PNG und JPEG. Geprüft wird der Inhalt, nicht die Endung. SVG wird abgelehnt, weil es Programmcode enthalten kann. Höchstens 20 MB, gespeichert wird eine verkleinerte Kopie mit höchstens 600 Punkten.
+- Zu sehen auf Startseite, Monitor, Druckansichten, Urkunde und im Kopf der Listen als PDF. Finalzettel und Schießzettel bleiben ohne Logo, dort zählt jeder Zentimeter.
+- Vorlagen merken sich das Logo. In einer Datei für andere Vereine fehlt es, dort muss es neu hochgeladen werden.
+- Apollon liefert keine geschützten Logos mit.
+- Tests: `LogoTest` (6). Im Browser durchgeklickt.

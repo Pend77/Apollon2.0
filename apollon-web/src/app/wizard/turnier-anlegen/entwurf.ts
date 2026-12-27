@@ -38,6 +38,8 @@ export interface Entwurf {
   datum: string;
   ort: string;
   veranstalter: string;
+  /** Logo aus dem Stamm (14 M13), fehlt in alten Entwürfen. */
+  logo?: number | null;
   durchgaenge: number;
   distanzen: number;
   /** Tag und Uhrzeit je Durchgang. Uhrzeit leer = noch offen. */
@@ -332,6 +334,7 @@ export function anfrage(e: Entwurf): AnlageAnfrage {
     datum: e.datum,
     ort: e.ort,
     veranstalter: e.veranstalter,
+    logo: e.logo ?? null,
     durchgaenge: e.durchgaenge,
     distanzen: e.distanzen,
     termine: e.termine.slice(0, e.durchgaenge).map((t) => ({ datum: t.datum || e.datum, uhrzeit: t.uhrzeit || null })),
@@ -426,6 +429,7 @@ export function vorbelegungUebernehmen(e: Entwurf, v: Vorbelegung): Entwurf {
     datum,
     ort: v.ort ?? '',
     veranstalter: v.veranstalter ?? '',
+    logo: v.logo ?? null,
     durchgaenge: v.durchgaenge,
     distanzen: v.distanzen,
     termine: v.termine.map((t) => ({ datum: t.datum, uhrzeit: t.uhrzeit?.slice(0, 5) ?? '' })),

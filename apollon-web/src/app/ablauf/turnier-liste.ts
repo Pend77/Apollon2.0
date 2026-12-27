@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { fehlertext, TurnierApi, TurnierDaten } from '../api/turnier-api';
 import { AbschlussApi } from '../api/abschluss-api';
+import { TurnierLogo } from '../shared/turnier-logo';
 import { SicherungHinweis } from '../shared/sicherung-hinweis';
 import { entwurfLaden } from '../wizard/turnier-anlegen/entwurf';
 
@@ -11,7 +12,7 @@ type Zustand = { turniere: TurnierDaten[] | null; fehler: string | null };
 /** Startseite des Programms: offene Turniere und der Weg zu einem neuen. */
 @Component({
   selector: 'app-turnier-liste',
-  imports: [SicherungHinweis, RouterLink],
+  imports: [SicherungHinweis, RouterLink, TurnierLogo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
@@ -35,6 +36,7 @@ type Zustand = { turniere: TurnierDaten[] | null; fehler: string | null };
             @for (t of liste; track t.id) {
               <li>
                 <div class="turnierzeile">
+                  @if (t.logo) { <app-turnier-logo [turnier]="t.id" /> }
                   <a class="karte" [routerLink]="['/turnier', t.id]">
                     <strong>{{ t.name }} @if (t.abgeschlossen) { <small class="abgeschlossen">abgeschlossen</small> }</strong>
                     <span class="leise">{{ t.typBezeichnung }}, {{ datumLesbar(t.datum) }}@if (t.ort) {, {{ t.ort }}}</span>
@@ -52,7 +54,7 @@ type Zustand = { turniere: TurnierDaten[] | null; fehler: string | null };
       }
 
       <h2>Stammdaten</h2>
-      <p><a class="knopf zweitrangig" routerLink="/schuetzen">Schützen</a> <a class="knopf zweitrangig" routerLink="/vereine">Vereine</a> <a class="knopf zweitrangig" routerLink="/rekorde">Rekorde</a> <a class="knopf zweitrangig" routerLink="/vorlagen">Vorlagen</a> <a class="knopf zweitrangig" routerLink="/einstellungen">Einstellungen</a> <a class="knopf zweitrangig" routerLink="/sicherung">Sicherung</a></p>
+      <p><a class="knopf zweitrangig" routerLink="/schuetzen">Schützen</a> <a class="knopf zweitrangig" routerLink="/vereine">Vereine</a> <a class="knopf zweitrangig" routerLink="/logos">Logos</a> <a class="knopf zweitrangig" routerLink="/rekorde">Rekorde</a> <a class="knopf zweitrangig" routerLink="/vorlagen">Vorlagen</a> <a class="knopf zweitrangig" routerLink="/einstellungen">Einstellungen</a> <a class="knopf zweitrangig" routerLink="/sicherung">Sicherung</a></p>
     </div>
   `,
 })

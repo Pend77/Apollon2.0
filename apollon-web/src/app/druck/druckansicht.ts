@@ -4,6 +4,7 @@ import { datumLesbar } from '../ablauf/stationen';
 import { AbschlussApi, Auflagenplan, Druckdaten, DruckPerson, Ergebnisse, ErgebnisZeile } from '../api/abschluss-api';
 import { AuflagenSchema } from '../shared/auflagen-schema';
 import { fehlertext } from '../api/turnier-api';
+import { TurnierLogo } from '../shared/turnier-logo';
 import { Flagge } from '../shared/flagge';
 import { Pflock } from '../shared/pflock';
 
@@ -57,7 +58,7 @@ interface Zettel {
  */
 @Component({
   selector: 'app-druckansicht',
-  imports: [Flagge, AuflagenSchema, Pflock],
+  imports: [Flagge, AuflagenSchema, Pflock, TurnierLogo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './druckansicht.html',
 })

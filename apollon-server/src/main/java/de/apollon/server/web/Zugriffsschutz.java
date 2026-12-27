@@ -51,6 +51,7 @@ public class Zugriffsschutz extends OncePerRequestFilter {
             // Monitor, nur lesend
             f("GET", "/api/turnier/\\d+/monitor"),
             f("GET", "/api/turnier/\\d+/monitor/strom"),
+            f("GET", "/api/turnier/\\d+/logo"),
             // Öffentlicher Finalbaum (07 D4)
             f("GET", "/api/turnier/\\d+/finalbaum"),
             f("GET", "/api/system/zugriff"));

@@ -28,7 +28,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 | B8 | Meldekette | Datei und mehrfacher Import gehen, eine Ansicht zum Zusammenführen fehlt |
 | B9 | Klassen der nächsten Meisterschaft | fehlt |
 | B10 | Ländervergleich | fehlt |
-| B11 | Logos und Wappen | PDF-Baustein kann ein Logo, Hochladen und Verwendung fehlen |
+| B11 | Logos und Wappen | erledigt mit M13 |
 | B12 | Upload der Ergebnisse per FTP | fehlt, HTML-Datei gibt es |
 
 ## C. Geplante Aufgaben

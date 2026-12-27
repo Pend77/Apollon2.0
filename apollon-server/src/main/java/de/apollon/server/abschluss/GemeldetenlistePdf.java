@@ -29,8 +29,10 @@ public class GemeldetenlistePdf {
 
     private final ErgebnisService ergebnisse;
     private final TurnierRepository turniere;
+    private final de.apollon.server.logo.LogoService logos;
 
-    public GemeldetenlistePdf(ErgebnisService ergebnisse, TurnierRepository turniere) {
+    public GemeldetenlistePdf(ErgebnisService ergebnisse, TurnierRepository turniere, de.apollon.server.logo.LogoService logos) {
+        this.logos = logos;
         this.ergebnisse = ergebnisse;
         this.turniere = turniere;
     }
@@ -38,7 +40,7 @@ public class GemeldetenlistePdf {
     public byte[] erzeuge(long turnierId) {
         Turnier t = turnier(turnierId);
         ErgebnisService.Ergebnisse e = ergebnisse.ergebnisse(turnierId, null);
-        PdfDokument.Kopf kopf = new PdfDokument.Kopf("Gemeldetenliste", untertitel(t), null, LocalDateTime.now());
+        PdfDokument.Kopf kopf = new PdfDokument.Kopf("Gemeldetenliste", untertitel(t), logos.bytes(turnierId), LocalDateTime.now());
         return PdfDokument.erzeuge(kopf, pdf -> {
             if (e.qualifikation().isEmpty()) {
                 pdf.absatz("Bei diesem Turnier wird nicht an eine nächste Meisterschaft weitergemeldet.");

@@ -197,6 +197,8 @@ export interface AnlageAnfrage {
   mannschaftsregel: string | null;
   vereinsmannschaften: boolean;
   nurMannschaften?: boolean;
+  /** Logo aus dem Stamm (14 M13), null = keins. */
+  logo?: number | null;
   meisterschaftsdaten: {
     startgeld: number | null;
     qualiRinge: number | null;
@@ -235,6 +237,7 @@ export interface TurnierDaten {
   datum: string;
   ort: string | null;
   veranstalter: string | null;
+  logo?: number | null;
   gesamttitel: string;
   durchgaenge: number;
   distanzen: number;

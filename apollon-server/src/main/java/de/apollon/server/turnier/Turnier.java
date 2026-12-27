@@ -56,6 +56,10 @@ public class Turnier {
 
     private String ort;
     private String veranstalter;
+
+    /** Logo auf Listen und Monitor (14 M13), null = keins. */
+    @Column(name = "logo_id")
+    private Long logoId;
     private String gesamttitel;
     private int durchgaenge;
     private int distanzen;
@@ -323,6 +327,7 @@ public class Turnier {
     public LocalDate getDatum() { return datum; }
     public String getOrt() { return ort; }
     public String getVeranstalter() { return veranstalter; }
+    public Long getLogoId() { return logoId; }
     public String getGesamttitel() { return gesamttitel; }
     public int getDurchgaenge() { return durchgaenge; }
     public int getDistanzen() { return distanzen; }
@@ -405,6 +410,7 @@ public class Turnier {
 
     public void setOrt(String ort) { this.ort = ort; }
     public void setVeranstalter(String veranstalter) { this.veranstalter = veranstalter; }
+    public void setLogoId(Long logoId) { this.logoId = logoId; }
     public void setGesamttitel(String gesamttitel) { this.gesamttitel = gesamttitel; }
 
     /** Tag und Uhrzeit eines Durchgangs. Beides darf fehlen: Tag = Turniertag, Uhrzeit offen. */

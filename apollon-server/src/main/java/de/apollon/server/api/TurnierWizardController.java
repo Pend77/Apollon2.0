@@ -49,9 +49,12 @@ class TurnierWizardController {
     private final TurnierRepository turniere;
     private final de.apollon.server.rekord.RekordpruefungService rekordpruefung;
     private final de.apollon.server.vorlage.VorlageService vorlagen;
+    private final de.apollon.server.logo.LogoService logos;
 
     TurnierWizardController(TurnierRepository turniere, de.apollon.server.rekord.RekordpruefungService rekordpruefung,
-                            de.apollon.server.vorlage.VorlageService vorlagen) {
+                            de.apollon.server.vorlage.VorlageService vorlagen,
+                            de.apollon.server.logo.LogoService logos) {
+        this.logos = logos;
         this.vorlagen = vorlagen;
         this.rekordpruefung = rekordpruefung;
         this.turniere = turniere;
@@ -140,7 +143,7 @@ class TurnierWizardController {
                          List<de.apollon.server.rekord.RekordpruefungService.Angabe> rekordebenen,
                          de.apollon.server.vorlage.Turniervorlage vorlage, Long vorjahr,
                          Integer scheiben, Integer schuetzenJeScheibe, Boolean plaetzeJeKlasse, Integer mindestzahlKlasse,
-                         boolean nurMannschaften) {
+                         boolean nurMannschaften, Long logo) {
     }
 
     /** @param begruendung warum das folgende Sportjahr hier erlaubt ist, für Schritt 4 */
@@ -307,6 +310,7 @@ class TurnierWizardController {
         Turnier t = new Turnier(a.name().trim(), rw, runde(rw, a), a.datum());
         t.setOrt(leerZuNull(a.ort()));
         t.setVeranstalter(leerZuNull(a.veranstalter()));
+        t.setLogoId(logos.geprueft(a.logo()));
         t.setOptionen(a.meisterschaft(), a.finale(), a.rekorde(), a.mannschaften() == null || a.mannschaften());
         if (a.meisterschaft() && a.ebene() == null) {
             throw new IllegalArgumentException("Auf welcher Ebene wird die Meisterschaft geschossen?");

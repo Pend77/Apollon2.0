@@ -79,7 +79,7 @@ public class TurnierAenderungService {
                          Boolean mannschaften, String mannschaftsregel, boolean vereinsmannschaften, Integer scheiben,
                          Integer schuetzenJeScheibe, Boolean plaetzeJeKlasse, Integer mindestzahlKlasse,
                          List<KlasseAngabe> klassen, Meisterschaftstexte meisterschaftsdaten,
-                         boolean nurMannschaften) {
+                         boolean nurMannschaften, Long logo) {
     }
 
     /** Was an einer vorhandenen Klasse nicht geht, null = geht. */
@@ -123,12 +123,14 @@ public class TurnierAenderungService {
     private final VorlageService vorlagen;
     private final AenderungService protokoll;
     private final EntityManager em;
+    private final de.apollon.server.logo.LogoService logos;
 
     public TurnierAenderungService(TurnierRepository turniere, TeilnehmerRepository teilnehmer,
                                    TeilnehmerService teilnehmerService, MannschaftRepository mannschaften,
                                    FinalmatchRepository finalmatches, ErgebnisRepository ergebnisse,
                                    RekordpruefungService rekorde, VorlageService vorlagen, AenderungService protokoll,
-                                   EntityManager em) {
+                                   EntityManager em, de.apollon.server.logo.LogoService logos) {
+        this.logos = logos;
         this.turniere = turniere;
         this.teilnehmer = teilnehmer;
         this.teilnehmerService = teilnehmerService;
@@ -239,13 +241,15 @@ public class TurnierAenderungService {
         return new Ergebnis(geaendert, wechsel, hinweise, neuDrucken);
     }
 
-    private static void texte(Turnier t, Wunsch w, List<Eintrag> log, Set<DruckService.Dokument> betroffen) {
+    private void texte(Turnier t, Wunsch w, List<Eintrag> log, Set<DruckService.Dokument> betroffen) {
         if (w.name() == null || w.name().isBlank()) throw new IllegalArgumentException("Wie soll das Turnier heißen?");
         int vorher = log.size();
         if (merke(log, "Name", t.getName(), w.name().trim())) t.umbenennen(w.name());
         if (merke(log, "Ort", t.getOrt(), text(w.ort()))) t.setOrt(text(w.ort()));
         if (merke(log, "Ausrichter", t.getVeranstalter(), text(w.veranstalter()))) t.setVeranstalter(text(w.veranstalter()));
         if (log.size() > vorher) betroffen.addAll(List.of(DruckService.Dokument.values()));
+        // Nur schmückend, deshalb muss niemand neu drucken
+        if (merke(log, "Logo", logos.name(t.getLogoId()), logos.name(logos.geprueft(w.logo())))) t.setLogoId(w.logo());
         Meisterschaftstexte m = w.meisterschaftsdaten();
         if (!w.meisterschaft() || m == null) return;
         boolean e = merke(log, "Text für die Einladung", t.getEinladungText(), text(m.einladung()));

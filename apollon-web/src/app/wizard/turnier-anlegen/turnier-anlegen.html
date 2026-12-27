@@ -173,6 +173,21 @@
             <input type="text" [value]="e().veranstalter" (input)="setze('veranstalter', text($event))"
                    placeholder="z. B. BSC Musterstadt" />
           </label>
+          <fieldset class="feld">
+            <legend>Welches Logo soll auf Listen und Monitor stehen? <small>(freiwillig)</small></legend>
+            @if (logos().length) {
+              <div class="logowahl">
+                <button type="button" class="kachel" [class.gewaehlt]="!e().logo" [attr.aria-pressed]="!e().logo" (click)="setze('logo', null)">Kein Logo</button>
+                @for (l of logos(); track l.id) {
+                  <button type="button" class="kachel" [class.gewaehlt]="e().logo === l.id" [attr.aria-pressed]="e().logo === l.id" (click)="setze('logo', l.id)">
+                    <img [src]="logoBild(l.id)" alt="" /><span>{{ l.name }}</span>
+                  </button>
+                }
+              </div>
+            } @else {
+              <p class="leise">Noch kein Logo hochgeladen. Das geht auf der Startseite unter „Logos“, auch später noch.</p>
+            }
+          </fieldset>
           <p class="hinweis">
             Aus dem Namen entsteht der Titel für Listen und Schießzettel
             <app-info text="Der Schießzettel ist das Blatt, auf dem die Ringe je Schütze eingetragen werden." />.

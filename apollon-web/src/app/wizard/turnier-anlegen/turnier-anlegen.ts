@@ -7,6 +7,7 @@ import {
 import { Info } from '../shared/info';
 import { RekordApi, RekordAuswahl } from '../../api/rekord-api';
 import { Vorbelegung, VorlageApi, VorlageQuellen } from '../../api/vorlage-api';
+import { Logo, LogoApi, logoBild } from '../../api/logo-api';
 import { WizardRahmen } from '../shared/wizard-rahmen';
 import { KiApi, KiStatus } from '../../api/ki-api';
 import { KI_STATUS_FEHLT, frischerStatus, kiGesperrt, zustimmungsfrage } from '../../shared/ki';
@@ -182,6 +183,10 @@ export class TurnierAnlegen implements OnInit {
     });
   }
 
+  private readonly logoApi = inject(LogoApi);
+  protected readonly logos = signal<Logo[]>([]);
+  protected readonly logoBild = logoBild;
+
   async ngOnInit(): Promise<void> {
     void firstValueFrom(this.ki.status()).then((st) => this.kiStatus.set(st), () => this.kiStatus.set(KI_STATUS_FEHLT));
     try {
@@ -193,6 +198,9 @@ export class TurnierAnlegen implements OnInit {
       this.regelwerke.set(await firstValueFrom(this.api.regelwerke()));
       await this.rundenLaden();
       this.ebenen.set(await firstValueFrom(this.api.ebenen()));
+      this.logos.set(await firstValueFrom(this.logoApi.liste()));
+      // Ein gemerkter Entwurf kann ein inzwischen gelöschtes Logo nennen
+      if (this.e().logo && !this.logos().some((l) => l.id === this.e().logo)) this.setze('logo', null);
       this.rekordAuswahl.set(await firstValueFrom(this.rekordApi.auswahl()));
       if (!this.aendern()) this.quellen.set(await firstValueFrom(this.vorlageApi.quellen()));
       await this.schrittVorbereiten();

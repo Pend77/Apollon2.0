@@ -26,7 +26,7 @@ Legende Spalte "Neu":
 | FTP-Parameter und HTML-Navigation (3.1) | W8 | Offline zuerst. HTML-Export als Datei. FTP optional, wenn Netz da ist. |
 | Gruppe auswählen (3.2) | ENTFÄLLT | Durchgang wird in jeder Maske direkt mitgewählt. |
 | Gruppe oder nur Ringe löschen (3.3) | W5 | "Testdaten verwerfen" mit Rückfrage und Wiederherstellung. |
-| Logos klein und groß (3.5) | W1 Schritt 2 | Upload statt Pfad. LV- und DSB-Logos werden mitgeliefert. |
+| Logos klein und groß (3.5) | W1 Schritt 2 | Upload statt Pfad (M13). Geschützte Logos von Verbänden werden nicht mitgeliefert, das Büro lädt sie selbst hoch. |
 | Klassen mit Nummer, Name, Mannschaftsname, Finalgröße, SpO-Ziffer je Disziplin, Distanzüberschriften (3.6) | W1 Schritt 5 + ST | Klassen sind nach DSB SpO vorbelegt. Anfänger wählen nur ab. Doppelte Nummern prüft das System. |
 | Klassen an Monitor übergeben (3.6) | ENTFÄLLT | Monitor nutzt dieselben Daten. |
 | Klassen für Vereinsmannschaften und Teilnehmerzahl (3.7) | W1 Schritt 6 | |

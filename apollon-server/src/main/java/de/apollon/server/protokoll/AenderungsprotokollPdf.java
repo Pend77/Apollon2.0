@@ -27,8 +27,10 @@ public class AenderungsprotokollPdf {
 
     private final AenderungService aenderungen;
     private final TurnierRepository turniere;
+    private final de.apollon.server.logo.LogoService logos;
 
-    public AenderungsprotokollPdf(AenderungService aenderungen, TurnierRepository turniere) {
+    public AenderungsprotokollPdf(AenderungService aenderungen, TurnierRepository turniere, de.apollon.server.logo.LogoService logos) {
+        this.logos = logos;
         this.aenderungen = aenderungen;
         this.turniere = turniere;
     }
@@ -47,7 +49,7 @@ public class AenderungsprotokollPdf {
         StringBuilder untertitel = new StringBuilder(t.getGesamttitel() == null ? t.getName() : t.getGesamttitel());
         if (art != null) untertitel.append(", nur ").append(art.bezeichnung());
         if (person != null && !person.isBlank()) untertitel.append(", nur ").append(person);
-        PdfDokument.Kopf kopf = new PdfDokument.Kopf("Änderungsprotokoll", untertitel.toString(), null, LocalDateTime.now());
+        PdfDokument.Kopf kopf = new PdfDokument.Kopf("Änderungsprotokoll", untertitel.toString(), logos.bytes(turnierId), LocalDateTime.now());
         return PdfDokument.erzeuge(kopf, true, pdf -> {
             pdf.absatz(p.pruefung().text());
             if (!p.aushaenge().isEmpty()) {

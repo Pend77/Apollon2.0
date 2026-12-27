@@ -29,7 +29,7 @@
       @case ('STARTLISTE') {
         @for (n of durchgaenge(); track n) {
           <section class="blatt">
-            <header class="blattkopf"><h1>{{ d.durchgaenge[n - 1].titel }}</h1><p>Startliste, {{ startzeit(n) }}@if (d.turnier.ort) {, {{ d.turnier.ort }}}</p></header>
+            <header class="blattkopf"><app-turnier-logo [turnier]="id()" /><h1>{{ d.durchgaenge[n - 1].titel }}</h1><p>Startliste, {{ startzeit(n) }}@if (d.turnier.ort) {, {{ d.turnier.ort }}}</p></header>
             <table class="drucktabelle">
               <thead><tr><th>{{ d.turnier.scheibenwort }}</th><th>Nr.</th><th>Name</th><th>Verein</th><th>Klasse</th>@if (mitPflock()) {<th>Pflock</th>}<th>M</th></tr></thead>
               <tbody>
@@ -44,7 +44,7 @@
 
       @case ('ALPHABETISCH') {
         <section class="blatt">
-          <header class="blattkopf"><h1>{{ d.turnier.gesamttitel }}</h1><p>Teilnehmer alphabetisch, {{ datum(d.turnier.datum) }}</p></header>
+          <header class="blattkopf"><app-turnier-logo [turnier]="id()" /><h1>{{ d.turnier.gesamttitel }}</h1><p>Teilnehmer alphabetisch, {{ datum(d.turnier.datum) }}</p></header>
           <table class="drucktabelle">
             <thead><tr><th>Name</th><th>Verein</th><th>Klasse</th>@if (d.durchgaenge.length > 1) {<th>Startgruppe</th>}<th>{{ d.turnier.scheibenwort }}</th>@if (d.turnier.meisterschaft) {<th>Geboren</th><th>Pass</th>}</tr></thead>
             <tbody>
@@ -59,7 +59,7 @@
       @case ('VEREINSLISTE') {
         @for (v of vereine(); track v.verein) {
           <section class="blatt klein">
-            <header class="blattkopf"><h1>{{ v.verein }}</h1><p>{{ d.turnier.gesamttitel }}, {{ datum(d.turnier.datum) }}</p></header>
+            <header class="blattkopf"><app-turnier-logo [turnier]="id()" /><h1>{{ v.verein }}</h1><p>{{ d.turnier.gesamttitel }}, {{ datum(d.turnier.datum) }}</p></header>
             <table class="drucktabelle">
               <thead><tr><th>Name</th><th>Klasse</th>@if (d.durchgaenge.length > 1) {<th>Startgruppe</th>}<th>{{ d.turnier.scheibenwort }}</th><th>Nr.</th></tr></thead>
               <tbody>
@@ -74,7 +74,7 @@
 
       @case ('MANNSCHAFTEN') {
         <section class="blatt">
-          <header class="blattkopf"><h1>{{ d.turnier.gesamttitel }}</h1><p>Mannschaften</p></header>
+          <header class="blattkopf"><app-turnier-logo [turnier]="id()" /><h1>{{ d.turnier.gesamttitel }}</h1><p>Mannschaften</p></header>
           <table class="drucktabelle">
             <thead><tr><th>Mannschaft</th><th>Klasse</th><th>Schützen</th></tr></thead>
             <tbody>
@@ -154,7 +154,7 @@
       @case ('AUFLAGENPLAN') {
         @if (ap(); as a) {
           <section class="blatt">
-            <header class="blattkopf">
+            <header class="blattkopf"><app-turnier-logo [turnier]="id()" />
               <h1>Auflagenplan für die Helfer</h1>
               <p>{{ a.untertitel }}</p>
             </header>
@@ -232,7 +232,7 @@
       @case ('STARTGELD') {
         @for (v of vereine(); track v.verein) {
           <section class="blatt klein">
-            <header class="blattkopf"><h1>{{ v.verein }}</h1><p>{{ d.turnier.gesamttitel }}, {{ datum(d.turnier.datum) }}</p></header>
+            <header class="blattkopf"><app-turnier-logo [turnier]="id()" /><h1>{{ v.verein }}</h1><p>{{ d.turnier.gesamttitel }}, {{ datum(d.turnier.datum) }}</p></header>
             @if (d.turnier.einladung) { <p class="drucktext">{{ d.turnier.einladung }}</p> }
             <table class="drucktabelle">
               <thead><tr><th>Name</th><th>Klasse</th><th class="zahl">Startgeld</th></tr></thead>
@@ -249,7 +249,7 @@
       @case ('ERGEBNISLISTE') {
         @if (e(); as e) {
           <section class="blatt">
-            <header class="blattkopf">
+            <header class="blattkopf"><app-turnier-logo [turnier]="id()" />
               <h1>{{ e.gesamttitel }}</h1>
               <p>
                 {{ zwischenstand() ? 'Zwischenstand' : (e.amtlich === false ? 'Vorläufige Ergebnisliste' : 'Ergebnisliste') }}@if (durchgang()) {, {{ durchgang() }}. Startgruppe, {{ startzeit(+durchgang()) }}} @else {, {{ e.typBezeichnung }}, {{ datum(e.datum) }}}@if (e.ort) {, {{ e.ort }}}
@@ -300,7 +300,7 @@
       @case ('SIEGEREHRUNG') {
         @if (e(); as e) {
           <section class="blatt">
-            <header class="blattkopf"><h1>{{ e.gesamttitel }}</h1><p>Siegerehrung bis Platz {{ bisPlatz() }}</p></header>
+            <header class="blattkopf"><app-turnier-logo [turnier]="id()" /><h1>{{ e.gesamttitel }}</h1><p>Siegerehrung bis Platz {{ bisPlatz() }}</p></header>
             @for (k of e.klassen; track k.nummer) {
               @if (bisZum(k.zeilen).length) {
                 <h2>{{ k.name }}</h2>
@@ -330,6 +330,7 @@
       @case ('URKUNDEN') {
         @for (u of urkunden(); track $index) {
           <section class="urkunde">
+            <app-turnier-logo [turnier]="id()" />
             <p class="urkunde-titel">Urkunde</p>
             <p>{{ d.turnier.gesamttitel }}</p>
             <p class="urkunde-name">{{ u.name }}</p>
