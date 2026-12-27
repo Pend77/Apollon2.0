@@ -11,6 +11,19 @@
     (weiter)="weiter()"
     (verlassen)="verlassen()"
   >
+    @if (schritt() >= 3 && ohnePlatz().gesamt; as n) {
+      <div class="hinweis warnung" role="status">
+        <p><strong>{{ n === 1 ? '1 Schütze hat noch keinen Platz.' : n + ' Schützen haben noch keinen Platz.' }}</strong>
+          Das passiert bei Nachmeldungen oder wenn eine Klasse die Startgruppe wechselt.</p>
+        @if (p.durchgaenge.length > 1 || schritt() === 4) {
+          <div class="knopfreihe">
+            @for (g of ohnePlatz().gruppen; track g.nummer) {
+              <button type="button" class="knopf zweitrangig" (click)="startgruppeZeigen(g.nummer)">{{ g.nummer }}. Startgruppe: {{ g.anzahl }}</button>
+            }
+          </div>
+        }
+      </div>
+    }
     @switch (schritt()) {
       @case (1) {
         @if (eroeffnung(); as e) {
@@ -146,9 +159,7 @@
                   </button>
                 }
               </div>
-              @if (d.scheiben.length) {
-                <button type="button" class="knopf haupt" (click)="nachmeldungenEinteilen(d)">Automatisch auf freie Plätze verteilen</button>
-              }
+              <button type="button" class="knopf haupt" (click)="nachmeldungenEinteilen(d)">{{ d.scheiben.length ? 'Automatisch auf freie Plätze verteilen' : 'Automatisch auslosen' }}</button>
             </section>
           } @else if (zieht()) {
             <section class="karte ablage" [class.ziel]="ueber() === 'ohne'"

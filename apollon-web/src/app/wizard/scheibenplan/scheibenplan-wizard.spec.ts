@@ -57,6 +57,40 @@ describe('Scheibenplan', () => {
     expect(text()).toContain('In dieser Startgruppe hat noch niemand einen Platz.');
   });
 
+  it('P6: öffnet bei der ersten Startgruppe mit Schützen ohne Platz und nennt alle', async () => {
+    await oeffnen(plan('HALLE', gruppe(1, 4, 0), gruppe(2, 4, 3), gruppe(3, 0, 1)));
+    expect(text()).toContain('Passt die Einteilung?');
+    expect(text()).toContain('4 Schützen haben noch keinen Platz');
+    expect(text()).toContain('Noch ohne Platz (3)');
+    // auch bei der letzten Frage noch zu sehen
+    knopf('Weiter').click();
+    await warten();
+    expect(text()).toContain('4 Schützen haben noch keinen Platz');
+    knopf('3. Startgruppe: 1').click();
+    await warten();
+    expect(text()).toContain('Passt die Einteilung?');
+    expect(text()).toContain('Noch ohne Platz (1)');
+  });
+
+  it('P6: teilt auch eine ganz leere Startgruppe ein, ohne die anderen anzufassen', async () => {
+    await oeffnen(plan('HALLE', gruppe(1, 4, 0), gruppe(2, 0, 3)));
+    knopf('Automatisch').click();
+    await warten();
+    const r = backend.expectOne('/api/turnier/1/scheibenplan/erstellen');
+    expect(r.request.body).toEqual({ proScheibe: 4, verteilung: 'AUSLOSEN', durchgang: 2 });
+    r.flush(plan('HALLE', gruppe(1, 4, 0), gruppe(2, 3, 0)));
+    await warten();
+    expect(text()).not.toContain('noch keinen Platz');
+  });
+
+  it('P6: Nachmeldungen lassen die bestehende Einteilung stehen', async () => {
+    await oeffnen(plan('HALLE', gruppe(1, 4, 1)));
+    expect(text()).toContain('1 Schütze hat noch keinen Platz');
+    knopf('Automatisch').click();
+    await warten();
+    expect(backend.expectOne('/api/turnier/1/scheibenplan/erstellen').request.body.verteilung).toBe('NUR_NEUE');
+  });
+
   it('P5: Im Parcours bleibt der Hinweis auf die Ziele', async () => {
     const p = plan('DREI_D', { ...gruppe(1, 4, 0), material: [] });
     await oeffnen(p);

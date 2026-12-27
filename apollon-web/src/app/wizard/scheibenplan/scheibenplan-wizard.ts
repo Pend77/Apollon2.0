@@ -70,6 +70,19 @@ export class ScheibenplanWizard {
   protected readonly hatPlaetze = computed(() =>
     (this.plan()?.durchgaenge ?? []).some((d) => d.scheiben.length > 0));
 
+  /** Wer noch keinen Platz hat, über alle Startgruppen (14 M22 P6). */
+  protected readonly ohnePlatz = computed(() => {
+    const gruppen = (this.plan()?.durchgaenge ?? []).filter((d) => d.ohnePlatz.length)
+      .map((d) => ({ nummer: d.nummer, anzahl: d.ohnePlatz.length }));
+    return { gruppen, gesamt: gruppen.reduce((s, g) => s + g.anzahl, 0) };
+  });
+
+  protected startgruppeZeigen(nummer: number): void {
+    this.durchgang.set(nummer);
+    this.auswahl.set(null);
+    this.schritt.set(3);
+  }
+
   constructor() {
     effect(() => {
       this.turnier();
@@ -84,8 +97,8 @@ export class ScheibenplanWizard {
       if (start) this.eroeffnung.set(await firstValueFrom(this.api.eroeffnung(this.turnier())));
       if (start) {
         this.proScheibe.set(p.proScheibeVorschlag);
-        // Gibt es schon einen Plan, gleich zur Vorschau
-        if (p.durchgaenge.some((d) => d.scheiben.length > 0)) this.schritt.set(3);
+        // Gibt es schon einen Plan, gleich zur Vorschau, und dort zuerst dahin, wo noch jemand ohne Platz ist
+        if (p.durchgaenge.some((d) => d.scheiben.length > 0)) this.startgruppeZeigen(this.ohnePlatz().gruppen[0]?.nummer ?? 1);
       }
     } catch (e) {
       this.fehler.set([fehlertext(e)]);
@@ -202,7 +215,6 @@ export class ScheibenplanWizard {
     this.auswahl.set(null);
   }
 
-  /** Nachmeldungen direkt in der Vorschau einteilen, ohne die bestehenden Plätze anzufassen. */
   /** Scheiben wieder zur Schießleitung hin nummerieren (09 K6). Wer zusammen schießt, bleibt zusammen. */
   protected async sortieren(d: DurchgangPlan): Promise<void> {
     if (!confirm('Die Scheiben bekommen neue Nummern. Schon gedruckte Startkarten und Zettel stimmen danach nicht mehr. Neu sortieren?')) return;
@@ -214,9 +226,13 @@ export class ScheibenplanWizard {
     }
   }
 
+  /**
+   * Nachmeldungen direkt in der Vorschau einteilen, ohne die bestehenden Plätze anzufassen. Ist die Startgruppe noch
+   * ganz leer, wird sie ausgelost, dann liegen die Entfernungen auch richtig zur Schießleitung.
+   */
   protected async nachmeldungenEinteilen(d: DurchgangPlan): Promise<void> {
     try {
-      this.plan.set(await firstValueFrom(this.api.erstellen(this.turnier(), this.proScheibe(), 'NUR_NEUE', d.nummer)));
+      this.plan.set(await firstValueFrom(this.api.erstellen(this.turnier(), this.proScheibe(), d.scheiben.length ? 'NUR_NEUE' : 'AUSLOSEN', d.nummer)));
       this.fehler.set([]);
     } catch (e) {
       this.fehler.set([fehlertext(e)]);
