@@ -59,6 +59,17 @@ export const routes: Routes = [
   /** Daten des alten Apollon einlesen (14 M15) */
   { path: 'altes-apollon', loadComponent: () => import('./stamm/altdaten-seite').then((m) => m.AltdatenSeite), canActivate: [nurLaptop], title: 'Altes Apollon einlesen' },
   { path: 'eingabe', component: EingabeStart, title: 'Ergebnisse eingeben' },
+  /** Liga (14 M21), vor den Turnieren, sonst hielte der Router „liga“ für eine Turniernummer */
+  { path: 'eingabe/liga/:id', loadComponent: () => import('./liga/liga-tablet').then((m) => m.LigaTablet), title: 'Liga eingeben' },
+  { path: 'eingabe/liga/:id/:match', loadComponent: () => import('./liga/liga-tablet').then((m) => m.LigaTabletMatch), title: 'Liga eingeben' },
+  { path: 'monitor/liga/:id', loadComponent: () => import('./liga/liga-monitor').then((m) => m.LigaMonitor), title: 'Liga' },
+  { path: 'liga', loadComponent: () => import('./liga/liga-liste').then((m) => m.LigaListe), canActivate: [nurLaptop], title: 'Liga' },
+  { path: 'liga/neu', loadComponent: () => import('./liga/liga-anlegen').then((m) => m.LigaAnlegen), canActivate: [nurLaptop], title: 'Liga anlegen' },
+  { path: 'liga/:id', loadComponent: () => import('./liga/liga-seite').then((m) => m.LigaSeite), canActivate: [nurLaptop], title: 'Liga' },
+  { path: 'liga/:id/einstellungen', loadComponent: () => import('./liga/liga-anlegen').then((m) => m.LigaAnlegen), canActivate: [nurLaptop], title: 'Liga ändern' },
+  { path: 'liga/:id/mannschaft/:mannschaft', loadComponent: () => import('./liga/liga-mannschaft').then((m) => m.LigaMannschaftSeite), canActivate: [nurLaptop], title: 'Meldeliste' },
+  { path: 'liga/:id/tag/:tag', loadComponent: () => import('./liga/liga-tag').then((m) => m.LigaTagSeite), canActivate: [nurLaptop], title: 'Wettkampftag' },
+  { path: 'liga/:id/match/:match', loadComponent: () => import('./liga/liga-match').then((m) => m.LigaMatchSeite), canActivate: [nurLaptop], title: 'Match erfassen' },
   { path: 'eingabe/:id', component: EingabeScheiben, title: 'Ergebnisse eingeben' },
   /** Finalmatch auf dem Tablet (07 D3). Vor der Scheibe, sonst hielte der Router „finale“ für eine Startgruppe. */
   { path: 'eingabe/:id/finale/:match', component: EingabeMatch, title: 'Finale eingeben' },

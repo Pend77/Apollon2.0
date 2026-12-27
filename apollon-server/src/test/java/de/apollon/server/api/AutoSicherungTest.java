@@ -43,6 +43,10 @@ class AutoSicherungTest {
     MockMvc mvc;
     @Autowired
     AutoSicherung automatisch;
+    @org.springframework.beans.factory.annotation.Value("${spring.datasource.username}")
+    String benutzer;
+    @org.springframework.beans.factory.annotation.Value("${spring.datasource.password:}")
+    String passwort;
 
     private long anzahl() throws Exception {
         Path ordner = DATEN.resolve("sicherungen");
@@ -102,6 +106,29 @@ class AutoSicherungTest {
         mvc.perform(post("/api/sicherung/automatisch/" + name + "/pruefen")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.turniere[?(@.name == 'Drittes')]").exists());
         mvc.perform(post("/api/sicherung/automatisch/..%2Fapollon.mv.db/pruefen")).andExpect(status().is4xxClientError());
+    }
+
+    /** 14 M21: Die Liga steckt in derselben Datei, eine Änderung an ihr löst die Sicherung aus. */
+    @Test
+    void ligaIstInDerSicherung() throws Exception {
+        automatisch.sichereWennGeaendert();
+        Thread.sleep(1100);
+        mvc.perform(post("/api/liga").contentType(MediaType.APPLICATION_JSON).content("""
+                {"name":"Gesicherte Liga","saison":2026,"bogenklasse":"RECURVE","mannschaften":[{"name":"A","setzplatz":1},{"name":"B","setzplatz":2}],"tage":[{}]}
+                """)).andExpect(status().isCreated());
+        assertThat(automatisch.sichereWennGeaendert()).isTrue();
+        Path zip = DATEN.resolve("sicherungen").resolve(automatisch.stand().sicherungen().get(0).name());
+        Path kopie = Files.createDirectories(DATEN.resolve("kopie"));
+        try (var z = new java.util.zip.ZipInputStream(Files.newInputStream(zip))) {
+            assertThat(z.getNextEntry().getName()).isEqualTo("apollon.mv.db");
+            Files.copy(z, kopie.resolve("apollon.mv.db"));
+        }
+        try (var c = java.sql.DriverManager.getConnection("jdbc:h2:file:" + kopie.toString().replace('\\', '/') + "/apollon", benutzer, passwort);
+             var rs = c.createStatement().executeQuery("SELECT l.name, COUNT(*) FROM liga l JOIN liga_mannschaft m ON m.liga_id = l.id GROUP BY l.name")) {
+            assertThat(rs.next()).isTrue();
+            assertThat(rs.getString(1)).isEqualTo("Gesicherte Liga");
+            assertThat(rs.getInt(2)).isEqualTo(2);
+        }
     }
 
     @Test

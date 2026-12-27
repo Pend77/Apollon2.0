@@ -293,6 +293,20 @@ class LigaControllerTest {
         }
     }
 
+    /** Verein und Schütze, die noch nicht im Stamm stehen, entstehen beim Eintragen genau einmal. */
+    @Test
+    void neuerVereinUndNeuerSchuetze() throws Exception {
+        String liga = "/api/liga/" + ruf(201, MockMvcRequestBuilders.post("/api/liga"),
+                angaben(2, 1).replace("{\"name\":\"Team 1\"", "{\"verein\":\"BSC Neu\",\"name\":\"Team 1\"")).get("id").asLong();
+        JsonNode m = lies(liga).at("/mannschaften/0");
+        assertEquals("BSC Neu", m.get("verein").asText());
+        String neu = "{\"neu\":{\"vorname\":\"Kim\",\"nachname\":\"Berg\",\"geschlecht\":\"WEIBLICH\"}}";
+        String pfad = liga + "/mannschaften/" + m.get("id") + "/meldungen";
+        assertEquals("Berg", sende(pfad, neu).at("/mannschaften/0/meldungen/0/nachname").asText());
+        ruf(400, MockMvcRequestBuilders.post(pfad), neu);
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM schuetze", Integer.class));
+    }
+
     /** Sicherung und Vereinspflege kennen die Liga. */
     @Test
     void vereinZusammenfuehrenUndLoeschen() throws Exception {

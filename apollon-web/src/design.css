@@ -447,3 +447,28 @@ a.ds-zeile:hover, button.ds-zeile:hover { background: var(--ds-flaeche-2); }
 .ds-entwurf-rahmen { margin: 0 auto; transition: max-width var(--ds-dauer) var(--ds-kurve); }
 .ds-entwurf-rahmen.tablet { max-width: 820px; border-left: 1px solid var(--ds-trenner); border-right: 1px solid var(--ds-trenner); }
 .ds-muster { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--ds-6); }
+
+/* ---------- Tabellen, Auswahl und Kopf einer Seite ---------- */
+.ds-seite.breit { max-width: 1080px; }
+.ds-seite p { margin-block: 0; }
+.ds-zurueck { display: inline-flex; align-items: center; gap: var(--ds-1); min-height: var(--ds-ziel); font: var(--ds-unterzeile); font-weight: 600; text-decoration: none; }
+.ds-zurueck .ds-icon { width: 16px; height: 16px; }
+.ds-seitenkopf { margin-bottom: var(--ds-6); }
+.ds-tabellenrahmen { background: var(--ds-flaeche); border-radius: var(--ds-radius); overflow-x: auto; }
+.ds-tabelle { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ds-tabelle th { font: var(--ds-fussnote); font-weight: 600; color: var(--ds-text-2); text-align: left; padding: var(--ds-3) var(--ds-3) var(--ds-2); }
+.ds-tabelle td { padding: var(--ds-2) var(--ds-3); border-top: 1px solid var(--ds-trenner); min-height: var(--ds-ziel); }
+.ds-tabelle .zahl { text-align: right; white-space: nowrap; }
+.ds-tabelle tr.leise td { color: var(--ds-text-2); }
+.ds-tabelle .ds-eingabe { min-width: 76px; }
+.ds-plakette.orange { color: var(--ds-orange); }
+.ds-plakette.blau { background: var(--ds-getoent); color: var(--ds-akzent); }
+.ds-wahl { display: flex; flex-wrap: wrap; gap: var(--ds-2); }
+.ds-wahl button {
+  min-height: var(--ds-ziel); padding: 0 var(--ds-4); border-radius: 999px; border: 1px solid var(--ds-rand);
+  background: var(--ds-flaeche); color: var(--ds-text); font: var(--ds-unterzeile); font-weight: 600; cursor: pointer;
+}
+.ds-wahl button[aria-pressed="true"] { background: var(--ds-fuellung); border-color: var(--ds-fuellung); color: var(--ds-auf-fuellung); }
+.ds-wahl button:disabled { opacity: 0.4; cursor: default; }
+select.ds-eingabe { padding-right: var(--ds-2); }
+.i-liga { --icon: url("/icons/liga.svg"); }

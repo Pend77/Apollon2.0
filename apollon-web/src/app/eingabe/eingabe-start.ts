@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 import { datumLesbar } from '../ablauf/stationen';
 import { geraetename, geraetenameMerken } from '../api/eingabe-api';
+import { LigaApi, LigaKopf } from '../api/liga-api';
 import { fehlertext, TurnierApi, TurnierDaten } from '../api/turnier-api';
 
 /** W5 Einstieg für Helfer: Turnier wählen. Keine Verwaltung, kein Menü. */
@@ -21,6 +22,9 @@ import { fehlertext, TurnierApi, TurnierDaten } from '../api/turnier-api';
             <strong>{{ t.name }}</strong><span>{{ t.typBezeichnung }}, {{ datum(t.datum) }}</span>
           </a>
         }
+        @for (l of ligen(); track l.id) {
+          <a class="grosskachel" [routerLink]="['/eingabe/liga', l.id]"><strong>{{ l.name }}</strong><span>Liga, {{ l.laufenderTag }}. Wettkampftag</span></a>
+        }
       </div>
       <label class="feld geraet">
         <span>Wie heißt dieses Gerät? <small>(steht im Korrekturprotokoll)</small></span>
@@ -33,6 +37,8 @@ export class EingabeStart {
   private readonly api = inject(TurnierApi);
   protected readonly geraet = signal(geraetename());
   protected readonly datum = datumLesbar;
+  /** Ligen, an deren Wettkampftag gerade geschossen wird (14 M21) */
+  protected readonly ligen = toSignal(inject(LigaApi).alle().pipe(map((l) => l.filter((x) => !x.abschluss && x.laufenderTag != null)), catchError(() => of([] as LigaKopf[]))), { initialValue: [] as LigaKopf[] });
 
   protected readonly zustand = toSignal(
     this.api.liste().pipe(

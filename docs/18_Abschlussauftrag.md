@@ -37,7 +37,7 @@ Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 - [x] M14 Urkunden. Keine Unterschriften und Logos aus der alten Datei übernehmen
 - [x] M16 Ländervergleich und Upload. Apache Commons Net ist freigegeben, verschlüsselt (FTPS) ist die Vorgabe. Das Passwort steht nie in Datenbank, Sicherung oder Log. Tests nur gegen einen eigenen Testserver auf diesem Rechner
 - [x] M20 Zweite Runde, kleine Lösung mit zwei verbundenen Turnieren (04 Nr. 48 bis 53 beachten)
-- [ ] M21 Liga nach `19`. Vorher alle PDF in `../Regelwerke/Ligaordnung` lesen und die Regeltabelle in `19` abgleichen. Bei Abweichungen gilt das PDF
+- [x] M21 Liga nach `19`. Vorher alle PDF in `../Regelwerke/Ligaordnung` lesen und die Regeltabelle in `19` abgleichen. Bei Abweichungen gilt das PDF
 
 ### Block C: Oberfläche
 
@@ -109,3 +109,18 @@ Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 - Einzelrekorde gelten nur für das Ergebnis einer Runde. Mannschaftsrekorde prüft Apollon in der zweiten Runde nicht.
 - Startgeld übernimmt die zweite Runde nicht, es ist schon bezahlt.
 - Eine Korrektur der ersten Runde verlangt eine Begründung und einen Vermerk, sobald die zweite abgeschlossen ist.
+
+**M21**
+
+- Die Regeln des DSB sind am Wortlaut der Ausschreibung 2026/27 geprüft (öffentliches PDF des DSB). Die Ausschreibung des RSB fehlt weiter. Weicht sie ab, muss die Liga angepasst werden.
+- Blankbogen und Compound rechnen wie Recurve in Sätzen. Beim Anlegen steht dazu ein Hinweis.
+- Mit weniger als 8 Mannschaften ist der freie Setzplatz spielfrei und bringt keine Punkte. Mehr als 8 gehen nicht.
+- Der direkte Vergleich von drei oder mehr Mannschaften ist eine kleine Tabelle nur aus ihren Begegnungen.
+- Auf- und Abstieg rechnet Apollon nicht.
+- „Mehr als zweimal nicht angetreten“ zählt je Wettkampftag. Apollon weist darauf hin, streichen muss das Büro, weil die Ligaleitung entscheidet.
+- Treten beide Mannschaften nicht an, bekommt keine Punkte.
+- Den nächsten Spielplan gibt es erst, wenn der Tag davor vollständig amtlich ist.
+- Das Büro sieht beim Erfassen die Werte vom Tablet. Einen blinden Vergleich wie bei den Turnieren gibt es nicht.
+- Eine amtliche Begegnung lässt sich nur mit Begründung ändern. Das Protokoll nennt Startnummern, keine Namen.
+- Schützennamen kommen immer aus dem Stamm, auch bei abgeschlossenen Ligen. Heißt jemand später anders, steht der neue Name auch in alten Aufstellungen.
+- Die Tabelle gibt es als HTML zum Herunterladen, sie wird nicht von selbst hochgeladen.

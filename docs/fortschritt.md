@@ -1130,3 +1130,12 @@ Checkliste für den Test mit einem echten Tablet und einer Person ohne Vorwissen
 - Neu beim DBSV: „3D nur Waldrunde“ und „3D nur Jagdrunde“. Die bisherige Runde mit beiden an einem Tag bleibt.
 - Geprüft: V58 an einer Kopie der echten Datenbank, im Browser angelegt, umgruppiert, erfasst, Monitor und PDF angesehen.
 - Tests: Fachkern 348, Server 367 (davon 1 übersprungen), Oberfläche 129.
+
+## M21: Liga (27.12.2026)
+
+- Eine Liga steht neben den Turnieren: bis zu 8 Mannschaften, Wettkampftage mit 7 Matches, Sätze mit Satz- und Matchpunkten, Tabelle nach DSB 2.3, Setzliste des nächsten Tages aus der Tabelle.
+- Seiten: Liste, Anlegen in drei Schritten (auch neue Saison), Liga mit Tabelle, Meldeliste je Mannschaft, Wettkampftag, Zettelmaske mit Tastatur, Eingabe am Tablet als Summe oder Pfeile, Anzeige für den Fernseher.
+- Drucksachen: Spielplan, Matchzettel mit Code für das Tablet, Ergebnis des Wettkampftages, Tabelle. Dazu die Tabelle als HTML.
+- Streichen, Stechen, Abzug des Kampfrichters, kampflose Matches, Abbruch der Saison, Protokoll. Zusammenführen und Löschen im Stamm kennen die Liga.
+- Geprüft: V59 an einer Kopie der echten Datenbank, im Browser zwei Wettkampftage mit 8 Mannschaften, alle vier PDF als Bild angesehen.
+- Tests: Fachkern 362, Server 378 (davon 1 übersprungen), Oberfläche 133.

@@ -3,6 +3,7 @@ package de.apollon.server.liga;
 import de.apollon.domain.liga.Ligamatch.Wertung;
 import de.apollon.domain.liga.Ligaregel;
 import de.apollon.domain.liga.Ligatabelle;
+import de.apollon.domain.model.Geschlecht;
 import de.apollon.domain.protokoll.Begruendungspflicht;
 import de.apollon.server.liga.LigaDaten.Abschluss;
 import de.apollon.server.liga.LigaDaten.Angaben;
@@ -13,6 +14,7 @@ import de.apollon.server.liga.LigaDaten.Mannschaft;
 import de.apollon.server.liga.LigaDaten.MannschaftAngabe;
 import de.apollon.server.liga.LigaDaten.Meldung;
 import de.apollon.server.liga.LigaDaten.MeldungAngabe;
+import de.apollon.server.liga.LigaDaten.NeuerSchuetze;
 import de.apollon.server.liga.LigaDaten.Seite;
 import de.apollon.server.liga.LigaDaten.Status;
 import de.apollon.server.liga.LigaDaten.Tag;
@@ -121,7 +123,7 @@ public class LigaService {
         List<MannschaftAngabe> m = new ArrayList<>();
         for (Ligatabelle.Zeile z : s.rechne(letzterGesetzter(s))) {
             Mannschaft x = s.mannschaft(z.id());
-            if (!z.gestrichen()) m.add(new MannschaftAngabe(null, x.name(), x.vereinId(), m.size() + 1));
+            if (!z.gestrichen()) m.add(new MannschaftAngabe(null, x.name(), x.vereinId(), x.verein(), m.size() + 1));
         }
         int alt = s.kopf().saison();
         String name = s.kopf().name().replace(LigaLeser.saisonText(alt), LigaLeser.saisonText(alt + 1));
@@ -163,7 +165,7 @@ public class LigaService {
             else {
                 Mannschaft alt = s.mannschaft(m.id());
                 if (begonnen) schreibe(id, alt.name(), "Name der Mannschaft", alt.name(), m.name().trim());
-                jdbc.update("UPDATE liga_mannschaft SET name = ?, verein_id = ?, setzplatz = ? WHERE id = ?", m.name().trim(), m.vereinId(), m.setzplatz(), m.id());
+                jdbc.update("UPDATE liga_mannschaft SET name = ?, verein_id = ?, setzplatz = ? WHERE id = ?", m.name().trim(), verein(m), m.setzplatz(), m.id());
             }
         }
         tageSetzen(id, a.tage(), s.tage());
@@ -171,7 +173,16 @@ public class LigaService {
     }
 
     private void mannschaftAnlegen(long ligaId, MannschaftAngabe m) {
-        jdbc.update("INSERT INTO liga_mannschaft (liga_id, verein_id, name, setzplatz) VALUES (?,?,?,?)", ligaId, m.vereinId(), m.name().trim(), m.setzplatz());
+        jdbc.update("INSERT INTO liga_mannschaft (liga_id, verein_id, name, setzplatz) VALUES (?,?,?,?)", ligaId, verein(m), m.name().trim(), m.setzplatz());
+    }
+
+    private Long verein(MannschaftAngabe m) {
+        if (m.vereinId() != null || leer(m.verein()) == null) return m.vereinId();
+        String name = m.verein().trim();
+        List<Long> da = jdbc.queryForList("SELECT id FROM verein WHERE LOWER(name) = LOWER(?) ORDER BY id", Long.class, name);
+        if (!da.isEmpty()) return da.get(0);
+        jdbc.update("INSERT INTO verein (name) VALUES (?)", name);
+        return jdbc.queryForObject("SELECT MAX(id) FROM verein", Long.class);
     }
 
     private void tageSetzen(long ligaId, List<TagAngabe> tage, List<Tag> alt) {
@@ -219,13 +230,27 @@ public class LigaService {
     public Uebersicht melden(long id, long mannschaft, MeldungAngabe a) {
         LigaLeser.Stand s = offen(id);
         Mannschaft m = s.mannschaft(mannschaft);
-        if (a.schuetzeId() == null) throw new IllegalArgumentException("Welcher Schütze wird gemeldet?");
-        if (m.meldungen().stream().anyMatch(x -> x.schuetzeId() == a.schuetzeId())) throw new IllegalArgumentException("Dieser Schütze steht schon auf der Meldeliste.");
+        if (a.schuetzeId() == null && a.neu() == null) throw new IllegalArgumentException("Welcher Schütze wird gemeldet?");
+        long wer = a.schuetzeId() != null ? a.schuetzeId() : schuetze(a.neu(), m.vereinId());
+        if (m.meldungen().stream().anyMatch(x -> x.schuetzeId() == wer)) throw new IllegalArgumentException("Dieser Schütze steht schon auf der Meldeliste.");
         // Die Startnummer gilt bis zum Ende der Saison (DSB 3.5)
         int nr = m.meldungen().stream().mapToInt(Meldung::startnummer).max().orElse(0) + 1;
         jdbc.update("INSERT INTO liga_meldung (mannschaft_id, schuetze_id, startnummer, auslaender, gesperrt, gemeldet_am) VALUES (?,?,?,?,?,?)",
-                mannschaft, a.schuetzeId(), nr, a.auslaender(), a.gesperrt(), a.gemeldetAm() == null ? LocalDate.now() : a.gemeldetAm());
+                mannschaft, wer, nr, a.auslaender(), a.gesperrt(), a.gemeldetAm() == null ? LocalDate.now() : a.gemeldetAm());
         return uebersicht(id);
+    }
+
+    /** Wer mit Namen und Geburtsdatum schon im Stamm steht, wird nicht doppelt angelegt. */
+    private long schuetze(NeuerSchuetze n, Long verein) {
+        if (leer(n.vorname()) == null || leer(n.nachname()) == null) throw new IllegalArgumentException("Wie heißt der Schütze?");
+        if (n.geschlecht() != Geschlecht.MAENNLICH && n.geschlecht() != Geschlecht.WEIBLICH) throw new IllegalArgumentException("Mann oder Frau?");
+        List<Long> da = jdbc.queryForList("SELECT id FROM schuetze WHERE geloescht = FALSE AND LOWER(vorname) = LOWER(?) AND LOWER(nachname) = LOWER(?) "
+                + "AND geburtsdatum IS NOT DISTINCT FROM CAST(? AS DATE) AND geschlecht = ? AND verein_id IS NOT DISTINCT FROM CAST(? AS BIGINT) ORDER BY id", Long.class,
+                n.vorname().trim(), n.nachname().trim(), n.geburtsdatum(), n.geschlecht().name(), verein);
+        if (!da.isEmpty()) return da.get(0);
+        jdbc.update("INSERT INTO schuetze (vorname, nachname, geschlecht, geburtsdatum, verein_id) VALUES (?,?,?,?,?)", n.vorname().trim(), n.nachname().trim(),
+                n.geschlecht().name(), n.geburtsdatum(), verein);
+        return jdbc.queryForObject("SELECT MAX(id) FROM schuetze", Long.class);
     }
 
     public Uebersicht meldungAendern(long id, long meldung, MeldungAngabe a) {

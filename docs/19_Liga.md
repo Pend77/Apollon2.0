@@ -12,7 +12,7 @@ Stand 27.12.2026. Der Anwender will die Liga im Abschlusslauf aus `18_Abschlussa
 
 Die RSB Ligaordnung regelt Organisation, Startrecht und Gebühren, **nicht den Wettkampf**. Wo RSB nichts sagt, gelten nach RSB 1.1 die Ligaordnung und die Ausschreibung des DSB und die SpO.
 
-Die Regeln aus DSB unten stammen aus einer Zusammenfassung des PDF, nicht aus dem Wortlaut. Liegen die Ausschreibungen von DSB oder RSB als PDF in `../Regelwerke/Ligaordnung`, zuerst lesen und alles hier abgleichen. Weicht etwas ab, gilt das PDF, bei RSB Ligen die RSB Ausschreibung vor der des DSB. Fehlen sie, so bauen wie hier und in `18` als „nicht am Wortlaut geprüft“ eintragen.
+Die Regeln aus DSB unten stammen aus der Ausschreibung des DSB vom 04.05.2026 und sind am 27.12.2026 an ihrem Wortlaut geprüft. Weiter fehlt die Ausschreibung des RSB. Liegt sie vor, gilt sie bei RSB Ligen vor der des DSB, dann alles hier noch einmal abgleichen.
 
 ## Regeln
 
@@ -28,16 +28,22 @@ Die Regeln aus DSB unten stammen aus einer Zusammenfassung des PDF, nicht aus de
 | Wettkampftage | 4, je Tag 7 Matches, jeder gegen jeden | DSB 2.6 |
 | Match | bis zu 5 Sätze, je Satz 6 Pfeile (2 je Schütze) in 2 Minuten, Ende bei 6 Satzpunkten | DSB 2.5 |
 | Auflage | zwei senkrechte Dreifachauflagen je Mannschaft | DSB 2.5 |
-| Satzpunkte | gewonnener Satz 2, gleiche Ringe je 1 | DSB (8.1.2 in der Fassung 2025/26) |
+| Satzpunkte | gewonnener Satz 2, gleiche Ringe je 1 | DSB 8.1.2, 8.1.3 |
 | Matchpunkte | Sieg 2:0, bei 5:5 Satzpunkten 1:1. Kein Stechen im Match | DSB 2.2 |
 | Tabelle | Matchpunkte, dann Satzpunktdifferenz, dann direkter Vergleich über alle bisherigen Wettkampftage, dann Stechen (nur am 4. Wettkampftag) | DSB 2.3 |
-| Setzplatz | Tag 1 nach der Platzierung der Vorsaison, Tage 2 bis 4 nach der aktuellen Tabelle | DSB 1.3 (Tage 2 bis 4 aus der Fassung 2024/25) |
+| Setzplatz | Tag 1 nach der Platzierung der Vorsaison, Tage 2 bis 4 nach der aktuellen Tabelle | DSB 1.3, 1.4 |
 | Nicht angetreten, unvollständig oder nicht startberechtigt | Gegner bekommt 2:0 Matchpunkte und 6:0 Satzpunkte | DSB 2.4, RSB 3.5 |
+| Unrechtmäßiger Start | 0:6 und 0:2, der Schütze ist für den Rest der Saison disqualifiziert | DSB 1.7 |
+| Zu spät angetreten | Match verloren mit 0:6 und 0:2 | DSB 3.3 |
+| Startnummer | gilt die ganze Saison | DSB 3.5 |
+| Ringabzug | je Verstoß 10 Ringe im Satz | DSB 10.1, 10.2 |
+| Zu viele Pfeile | die höchsten zählen nicht. Das Büro trägt die gewertete Summe ein | DSB 10.3 |
+| Abzug am Tagesende | ein Satzpunkt durch den Kampfrichter | DSB 10.6 |
 | Austritt nach Beginn | alle Ergebnisse mit dieser Mannschaft werden gestrichen | RSB 3.9 |
 | Mehr als zweimal nicht angetreten | Ausschluss, letzter Platz, alle Ergebnisse gestrichen | RSB 5.2.1 c |
 | Abbruch der Saison | Ab zwei vollständigen Wettkampftagen mit je 7 Matches gilt die Tabelle als Abschluss, sonst wird die Saison gestrichen | RSB 3.16 |
 
-### Paarungen (DSB 2.3 c)
+### Paarungen (DSB 1.6)
 
 Die Zahlen sind Setzplätze.
 

@@ -3,6 +3,7 @@ package de.apollon.server.liga;
 import de.apollon.domain.liga.Ligamatch;
 import de.apollon.domain.liga.Ligamatch.Grund;
 import de.apollon.domain.liga.Ligamatch.Wertung;
+import de.apollon.domain.model.Geschlecht;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -82,7 +83,8 @@ public final class LigaDaten {
 
     // ---- Eingaben
 
-    public record MannschaftAngabe(Long id, String name, Long vereinId, Integer setzplatz) {
+    /** @param verein Name, wenn der Verein noch nicht im Stamm steht. Eine vereinId geht vor. */
+    public record MannschaftAngabe(Long id, String name, Long vereinId, String verein, Integer setzplatz) {
     }
 
     public record TagAngabe(LocalDate datum, String ort, String ausrichter) {
@@ -92,7 +94,11 @@ public final class LigaDaten {
                           List<MannschaftAngabe> mannschaften, List<TagAngabe> tage) {
     }
 
-    public record MeldungAngabe(Long schuetzeId, boolean auslaender, boolean gesperrt, LocalDate gemeldetAm) {
+    /** Ein Schütze, der noch nicht im Stamm steht. */
+    public record NeuerSchuetze(String vorname, String nachname, Geschlecht geschlecht, LocalDate geburtsdatum) {
+    }
+
+    public record MeldungAngabe(Long schuetzeId, NeuerSchuetze neu, boolean auslaender, boolean gesperrt, LocalDate gemeldetAm) {
     }
 
     /** @param aufstellungA null = nicht ändern */

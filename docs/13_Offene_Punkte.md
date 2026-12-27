@@ -44,7 +44,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 | C7 | WA Mannschaft im Feld (je ein Schütze jeder Bogenart) | erledigt mit M19, auch im 3D |
 | C8 | J1 Hilfe im Programm, Seite „Über Apollon“ mit Lizenzen | am besten nach dem Design |
 | C9 | A3 Neues Design auf allen Seiten | Startseite umgestellt (M17), Rückmeldung dazu, dann die übrigen Seiten |
-| C10 | H3 Liga | Ligaordnungen |
+| C10 | H3 Liga | erledigt mit M21 (`19`). Offen: Abgleich mit der Ausschreibung des RSB |
 
 ## D. Gebaut, aber nicht richtig ausprobiert
 
@@ -65,7 +65,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 ## F. Nur du kannst das erledigen
 
 - Entwurf unter `/entwurf` ansehen und freigeben.
-- Ligaordnung des DSB und des Landesverbands besorgen.
+- Ausschreibung RhL, LOL, LL Bogen des RSB besorgen und mit `19` abgleichen.
 - DBSV fragen, von welchem Pflock U10 im Feld schießt.
 - bogenfax.de und Detlev Ahlers.
 - Hälftenregel bestätigen: links A und C, rechts B und D (04 Nr. 56).

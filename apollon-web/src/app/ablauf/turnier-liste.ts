@@ -135,6 +135,7 @@ export class TurnierListe {
   protected readonly staende = signal<Record<number, Stand>>({});
 
   protected readonly stammdaten = [
+    { ziel: '/liga', icon: 'liga', name: 'Liga', text: 'Mannschaften, Wettkampftage und Tabelle' },
     { ziel: '/schuetzen', icon: 'teilnehmer', name: 'Schützen', text: 'Suchen, ändern, zusammenführen' },
     { ziel: '/vereine', icon: 'verein', name: 'Vereine', text: 'Vereinsnummer und Landesverband' },
     { ziel: '/urkunden', icon: 'drucken', name: 'Urkunden', text: 'Vorlagen, Hintergrund, Unterschriften' },

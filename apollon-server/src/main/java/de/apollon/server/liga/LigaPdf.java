@@ -161,7 +161,7 @@ public class LigaPdf {
         StringBuilder namen = new StringBuilder("Schützen: ");
         for (int i = 0; i < Ligaregel.SCHUETZEN; i++) {
             namen.append(i < schuetzen.size() ? schuetzen.get(i).startnummer() + " " + schuetzen.get(i).name() + (schuetzen.get(i).auslaender() ? " (A)" : "")
-                    : "Nr. ____  ______________________").append(i < Ligaregel.SCHUETZEN - 1 ? "    " : "");
+                    : "Nr. ___  _________________").append(i < Ligaregel.SCHUETZEN - 1 ? "    " : "");
         }
         PdfPCell sch = zelle(namen.toString(), PdfSchrift.normal(9), 24);
         sch.setColspan(11);
@@ -204,7 +204,7 @@ public class LigaPdf {
         if (!t.gesetzt()) throw new IllegalArgumentException("Für diesen Wettkampftag gibt es noch keinen Spielplan.");
         return PdfDokument.erzeuge(kopf(t.fertig() ? "Ergebnis" : "Vorläufiges Ergebnis", s.kopf(), t), pdf -> {
             pdf.tabelle(tabelle("Tabelle nach dem " + nummer + ". Wettkampftag", s.tabelle(nummer)));
-            PdfTabelle m = new PdfTabelle("Matches", zahl("Match", 7), text("Mannschaften", 38), text("Sätze", 33), zahl("Satzpunkte", 11), zahl("Matchpunkte", 12));
+            PdfTabelle m = new PdfTabelle("Matches", zahl("Match", 7), text("Mannschaften", 34), text("Sätze", 30), zahl("Satzpunkte", 14), zahl("Matchpunkte", 15));
             for (Begegnung b : s.amTag(nummer)) {
                 if (b.status() == Status.SPIELFREI) continue;
                 m.zeile(b.match(), name(b.a()) + " gegen " + name(b.b()), saetze(b), punkte(b, b.stand().satzpunkteA(), b.stand().satzpunkteB(), true),
