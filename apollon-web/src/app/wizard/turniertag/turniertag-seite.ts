@@ -15,7 +15,6 @@ import { MonitorEinstellungKarte } from './monitor-einstellung';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
-      <a [routerLink]="['/turnier', turnier()]" class="zurueck-link">Zurück zur Übersicht</a>
       <h1>Wie weit ist die Eingabe?</h1>
       <app-sicherung-hinweis />
       @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
@@ -58,7 +57,7 @@ import { MonitorEinstellungKarte } from './monitor-einstellung';
                   Für den zweiten Tag umgruppieren
                 </button>
               }
-              <button type="button" class="knopf link" (click)="verwerfen(d.nummer)">Ergebnisse dieser Startgruppe verwerfen</button>
+              <button type="button" class="knopf link gefahr" (click)="verwerfen(d.nummer)">Ergebnisse dieser Startgruppe verwerfen</button>
             </div>
           </section>
         }
