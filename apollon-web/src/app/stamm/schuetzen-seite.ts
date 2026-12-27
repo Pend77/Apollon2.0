@@ -19,7 +19,7 @@ export function tag(iso: string | null): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
-      <p><a routerLink="/">Zur Startseite</a></p>
+      <a routerLink="/" class="zurueck-link">Zur Startseite</a>
       <h1>Schützen</h1>
       <p class="leise">Abgeschlossene Turniere behalten Namen und Verein von damals.</p>
       @if (fehler()) { <p class="hinweis fehler" role="alert">{{ fehler() }}</p> }
@@ -147,7 +147,7 @@ export function tag(iso: string | null): string {
                         } @else { <button type="button" class="knopf link" (click)="gemerkt.set(s); bearbeitet.set(null)">Zum Zusammenführen merken</button> }
                         <button type="button" class="knopf link" (click)="ausblenden(s)">{{ s.ausgeblendet ? 'Wieder vorschlagen' : 'Ausblenden' }}</button>
                         <a class="knopf link" [href]="auskunft(s.id)" download>Auskunft als Datei</a>
-                        <button type="button" class="knopf link" (click)="loeschVorschau(s.id)">Ganz löschen</button>
+                        <button type="button" class="knopf link gefahr" (click)="loeschVorschau(s.id)">Ganz löschen</button>
                       </p>
                     </div>
                   </td>
