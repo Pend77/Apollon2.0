@@ -152,8 +152,8 @@ public class MonitorService {
 
         boolean hatErgebnis = inGruppe.stream().anyMatch(Auswertung.Stand::begonnen);
         Set<Integer> klassenDerGruppe = inGruppe.stream().map(s -> s.teilnehmer().getKlasse().getNummer()).collect(Collectors.toSet());
-        boolean finaleLaeuft = finaleLaeuft(turnierId, klassenDerGruppe);
-        Monitoransicht ansicht = Monitoransicht.ermittle(t.getMonitorAnsicht(), hatErgebnis, finaleLaeuft);
+        boolean fertig = inGruppe.stream().allMatch(Auswertung.Stand::vollstaendig);
+        Monitoransicht ansicht = Monitoransicht.ermittle(t.getMonitorAnsicht(), hatErgebnis, zeigeFinale(turnierId, klassenDerGruppe, fertig));
         Durchgang d = t.getDurchgangsplan().stream().filter(x -> x.getNummer() == gruppe).findFirst().orElse(null);
         List<VorlaufZeile> vorlauf = inGruppe.stream().map(Auswertung.Stand::teilnehmer)
                 .sorted(Comparator.comparing((Teilnehmer x) -> x.nachname().toLowerCase())
@@ -279,12 +279,15 @@ public class MonitorService {
         return Math.max(1, t.getDurchgaenge());
     }
 
-    /** Ein Finale einer Klasse der Startgruppe hat begonnen (erste Passe eingetragen) und ist nicht fertig. */
-    private boolean finaleLaeuft(long turnierId, Set<Integer> klassen) {
+    /**
+     * Ein Finale einer Klasse der Startgruppe hat begonnen (erste Passe eingetragen). Ist es zu Ende, bleibt es stehen,
+     * wenn auch die Startgruppe fertig ist. Sonst stünde nach der Siegerehrung wieder der Beste der Qualifikation oben.
+     */
+    private boolean zeigeFinale(long turnierId, Set<Integer> klassen, boolean gruppeFertig) {
         Map<String, List<Finalmatch>> jeFinale = finalmatches.imTurnier(turnierId).stream()
                 .filter(m -> klassen.contains(m.getKlasse().getNummer()))
                 .collect(Collectors.groupingBy(m -> m.getKlasse().getNummer() + "|" + m.getWettbewerb()));
         return jeFinale.values().stream().anyMatch(ms -> ms.stream().anyMatch(m -> m.getBegonnenAm() != null || !m.getPassenA().isEmpty() || !m.getPassenB().isEmpty())
-                && ms.stream().anyMatch(m -> m.hatA() && m.hatB() && m.getSieger() == null));
+                && (gruppeFertig || ms.stream().anyMatch(m -> m.hatA() && m.hatB() && m.getSieger() == null)));
     }
 }

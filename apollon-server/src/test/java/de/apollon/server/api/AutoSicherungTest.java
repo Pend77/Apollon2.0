@@ -73,6 +73,7 @@ class AutoSicherungTest {
         assertThat(automatisch.sichereWennGeaendert()).isFalse();
         assertThat(anzahl()).isEqualTo(vorher);
 
+        Thread.sleep(1100); // sonst dieselbe Sekunde wie die Sicherung davor, auch aus einem anderen Test
         aenderung("Erstes");
         assertThat(automatisch.sichereWennGeaendert()).isTrue();
         assertThat(anzahl()).isEqualTo(vorher + 1);

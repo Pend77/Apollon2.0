@@ -89,7 +89,7 @@ class GleichstandControllerTest {
         String nachLos = mvc.perform(post(t.basis + "/gleichstaende/losen?klasse=1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.klassen[0].faelle[?(@.art == 'LOS')].erledigt").value(true))
-                .andExpect(jsonPath("$.klassen[0].auslosungen[0]", containsString(" vor ")))
+                .andExpect(jsonPath("$.klassen[0].auslosungen[0]", org.hamcrest.Matchers.matchesPattern("\\d{2}\\.\\d{2}\\.\\d{4}, \\d{2}:\\d{2}: .* vor .*")))
                 .andExpect(jsonPath("$.klassen[0].wiederholbar").value(true))
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         List<Integer> los = JsonPath.read(nachLos, "$.klassen[0].faelle[?(@.art == 'LOS')].beteiligte[*].los");

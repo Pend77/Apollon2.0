@@ -1,7 +1,6 @@
 # Was noch nicht umgesetzt ist
 
-Stand 26.12.2026, abgeglichen mit dem Code bei Commit 07c10f9. Ersetzt die Reihenfolge in `10_Offene_Aufgaben.md` (dort ist K6 noch offen, ist aber erledigt).
-Phase L (`11`) ist hier nicht aufgeführt. Die Anweisungen zu allen Punkten stehen in `14_Phase_M_Offene_Punkte_Anweisungen.md`. Geprüft wurde durch Lesen von Code und Dokumenten, Tests wurden nicht ausgeführt.
+Stand 27.12.2026 nach dem Abschlusslauf (`18`). Phase L (`11`) und Phase M (`14`) sind gebaut. Offen ist nur noch, was unter D und F steht oder in B und C ausdrücklich „Offen“ heißt.
 
 ## A. Fehlt für den sicheren Betrieb
 
@@ -68,15 +67,11 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 - DBSV fragen, von welchem Pflock U10 im Feld schießt.
 - bogenfax.de und Detlev Ahlers.
 - Hälftenregel bestätigen: links A und C, rechts B und D (04 Nr. 56).
+- Lizenzen vor einer Weitergabe an andere Vereine prüfen lassen (Seite „Über Apollon“).
 
 ## Empfohlene Reihenfolge
 
-1. Phase L aus `11` (erledigt, Installationspaket vom 27.12.2026)
-2. A1 und A2, dann A3 und A4
-3. B1, C1, C2, C5
-4. Meisterschaft: B7, B8, B9, C3
-5. B2 bis B6
-6. C9, dann C8
-7. C4, C10
-
-Begründung für Platz 2: Ohne Zurückspielen ist eine Sicherung am Turniertag wertlos. Das wiegt schwerer als jede neue Funktion.
+1. D3: Test auf einem echten Tablet und mit einer Person ohne Vorwissen, Checkliste `17`
+2. F: Ausschreibung des RSB besorgen, bevor eine Liga mit Apollon ausgewertet wird
+3. B2: Probe mit einem echten Ordner `Archivfiles`
+4. B12 und D1: Hochladen auf den eigenen Webserver, KI mit echtem Schlüssel

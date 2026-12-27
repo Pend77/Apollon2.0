@@ -13,15 +13,15 @@ Offline-Anwendung mit Spring Boot und Angular. Bedienung über Wizards, auch fü
 | `docs/04_Offene_Fragen.md` | Entscheidungen und daraus folgende Aufgaben | Nr. 1 bis 60 entschieden, Nr. 61 bis 70 offen (Phase L und M) |
 | `docs/05_SpO_Regeln.md` | Alle für Apollon relevanten Regeln der SpO 2027 mit Fundstellen | Referenz |
 | `docs/06_Umsetzung_Review.md` | Anweisungen zur Umsetzung der Reviews gegen die SpO | Aufgaben 1 bis 12 erledigt |
-| `docs/07_Neue_Anforderungen.md` | Neue Anforderungen vom 04.12.2026 als Aufgaben in den Phasen A bis J | A1, A2, Phasen B bis F, G1, I und K erledigt, A3 Entwurf wartet auf Freigabe, G2 und H offen (Stand in `13_Offene_Punkte.md`) |
+| `docs/07_Neue_Anforderungen.md` | Neue Anforderungen vom 04.12.2026 als Aufgaben in den Phasen A bis J | erledigt, G2 als kleine Lösung (zweite Runde) |
 | `docs/08_Regelwerke.md` | Regeln von World Archery, DBSV und IFAA (DFBV) mit Fundstellen | Referenz |
 | `docs/09_Phase_K_Auflagen_und_Zettel.md` | Phase K: Auflagen je Scheibenhälfte, Auflagenplan, Zettel ohne Tablet | erledigt |
 | `docs/11_Phase_L_Scheiben_Finale_Ausschreibung_KI.md` | Phase L: Scheiben und Plätze je Klasse, Finalklassen, Ausschreibung, KI-Verbindung | in Arbeit, L4 gebaut |
 | `docs/12_KI_Anbindung.md` | KI-Anbindung für Anwender und Entwickler | Referenz |
-| `docs/13_Offene_Punkte.md` | Was noch nicht umgesetzt ist, mit Reihenfolge | Stand 26.12.2026 |
+| `docs/13_Offene_Punkte.md` | Was noch nicht umgesetzt ist, mit Reihenfolge | Stand 27.12.2026 |
 | `docs/14_Phase_M_Offene_Punkte_Anweisungen.md` | Phase M: Anweisungen zu den offenen Punkten | M0 bis M2 erledigt |
 | `apollon-domain/` | Fachkern ohne Framework: Klassen, Plausibilität, Rangliste nach SpO-Gleichstandsregeln, Stechen, Los per Zufall für die Setzliste, Mannschaften, Finalmatches und Finaltabelle nach SpO-Anhang, Entfernung und Auflage je Klasse, Scheibenplan, Umgruppieren Feld, CSV-Export nach Vorlage, QR-Kodierer, Begründungspflicht und Prüfkette des Änderungsprotokolls, Regelwerke DSB, WA, DBSV und IFAA, Ansicht des Monitors, Status und Aushangfrist der Papierzettel, Aufbau der Finalzettel, Auflagen je Scheibenhälfte und ihr Schema, Bedarf und Umbau der Auflagen, Entfernungen zur Schießleitung hin sortiert | kompiliert, 261 Tests grün |
-| `apollon-server/` | Spring Boot: H2-Datei-DB, Flyway V1 bis V41, alle Wizard-APIs, Zettelkontrolle mit Papierzettel als führendem Ergebnis, Monitor, CSV-Export, Vollsicherung, Löschen, QR-Codes, Einzel-, Mannschafts- und Mixed-Finale, Ergebnisliste, Änderungsprotokoll und Finalzettel als PDF mit OpenPDF, Änderungshistorie mit Prüfsummen, Monitor mit Server-Sent Events, Weitermeldung, Rekorde, Vorlagen, KI-Dienst, Auflagenplan als PDF, Zettelkontrolle ohne Tablet, Schießleitung, Diagnose der KI-Verbindung, Sicherung zurückspielen, automatische Sicherung | kompiliert, 207 Tests grün |
+| `apollon-server/` | Spring Boot: H2-Datei-DB, Flyway V1 bis V59, alle Wizard-APIs, Zettelkontrolle mit Papierzettel als führendem Ergebnis, Monitor, CSV-Export, Vollsicherung, Löschen, QR-Codes, Einzel-, Mannschafts- und Mixed-Finale, Ergebnisliste, Änderungsprotokoll und Finalzettel als PDF mit OpenPDF, Änderungshistorie mit Prüfsummen, Monitor mit Server-Sent Events, Weitermeldung, Rekorde, Vorlagen, KI-Dienst, Auflagenplan als PDF, Zettelkontrolle ohne Tablet, Schießleitung, Diagnose der KI-Verbindung, Sicherung zurückspielen, automatische Sicherung | kompiliert, 207 Tests grün |
 | `apollon-web/` | Angular: Startseite, Ablaufleiste, Wizards W1 bis W8, Helfer-Eingabe, Monitor, Druckansichten, Änderungsprotokoll, Begründungsdialog, Monitor mit Vorlauf, Countdown, Positionswechsel, ruhigem Laufen und Laufleiste, Landesflaggen, Zugriff nur am Laptop, Rekorde, Vorlagen, Einstellungen, Schema der Auflagen, Schießleitung, Sicherung | 87 Tests grün |
 
 ## Starten
@@ -145,15 +145,19 @@ Stand je Aufgabe in `docs/fortschritt.md`.
 
 - Erledigt (07_Neue_Anforderungen A1): Der Server erzeugt PDF mit OpenPDF, die Schrift Liberation Sans ist eingebettet. Bausteine in `server/pdf` (Kopf, Fußzeile mit Seite x von y, Tabellen, QR-Code als Vektor). Bisher nur die Ergebnisliste (`/api/turnier/{id}/pdf/ERGEBNISLISTE`, Knopf in der Druckansicht).
 - Erledigt (07_Neue_Anforderungen A2): Änderungshistorie ab dem ersten Ergebnis mit Prüfsummenkette, Seite „Änderungen“ in W8 mit Filter nach Art und Schütze und als PDF. Beim Drucken der Ergebnisliste fragt Apollon nach dem Aushang, danach brauchen Korrekturen eine Begründung, nach dem Abschluss zusätzlich eine Bestätigung. Beim Löschen eines Turniers bleibt das Protokoll als PDF im Datenordner.
-- Offen zu A2: Änderungen am Schützenstamm außerhalb eines Turniers werden nicht protokolliert. Das Löschen des letzten Eintrags direkt in der Datenbank erkennt die Prüfkette nicht.
-- Offen (Aufgabe M10): die übrigen Drucksachen als PDF. Erledigt: Finalzettel (D2) aus W7, Gemeldetenliste (E3) aus W8, Rekordliste (F3), Auflagenplan (K3).
+- Änderungen am Schützenstamm werden seit M4 und M23 protokolliert. Offen zu A2: Das Löschen des letzten Eintrags direkt in der Datenbank erkennt die Prüfkette nicht.
+- Erledigt (M10): alle Drucksachen als PDF, dazu das Paket als ZIP. Vorher schon: Finalzettel (D2) aus W7, Gemeldetenliste (E3) aus W8, Rekordliste (F3), Auflagenplan (K3).
 - Erledigt (07 Phase E, Tests grün mit `mvnw clean verify`): Weitermeldung nur nach Ringen mit Verzicht je Start (W2, W8), Limitrechner der höheren Meisterschaft in W3 Schritt 1 (Vorleistung, Scheiben nach Anteil, Grenzfall, Abmelden unter dem Limit), Limitzahlen in W8 pflegen und aus CSV oder Excel einlesen (Apache POI), Gemeldetenliste als PDF und Meldedatei `meldung.csv`. Einzelheiten und Annahmen in `docs/fortschritt.md`.
-- Urkunden und Startkarten nach den Berichten der `Apollon_11_4.mdb` (Nr. 4).
-- Import der `.mdb` mit allen Turnieren über Jackcess (Nr. 6).
-- Meldekette Kreis, Bezirk, Land, DSB mit Qualifikationsringzahl je Klasse, ersetzt Apollon Quali (Nr. 3). Teilweise: Meldedatei, Import mit Vorleistung und Limitrechner gibt es seit Phase E. Es fehlt eine eigene Ansicht, die mehrere untere Meisterschaften zusammenführt.
+- Erledigt (M10, M14): Startkarten und Urkunden mit eigenen Vorlagen.
+- Erledigt (M15): altes Apollon einlesen (`docs/15_Import_mdb.md`). Mit einem echten Archiv noch nicht geprüft.
+- Erledigt (M9): Meldekette Kreis, Bezirk, Land, DSB mit Abgleich berichtigter Dateien.
+- Erledigt (M21): Liga nach `docs/19_Liga.md`. Die Ausschreibung des RSB fehlt noch.
+- Erledigt (M18): Hilfe im Programm unter `/hilfe`, „Über Apollon“ mit Lizenzen.
 
 ## Nächste Schritte
 
-1. Korrektheit nach SpO und Mannschaftswertung (siehe Todo).
+1. Test auf einem echten Tablet und mit einer Person ohne Vorwissen (`docs/17_Checkliste_Probelauf.html`).
 2. Erster Test im eigenen Verein.
 3. Danach Detlev Ahlers einbinden. Mit ihm wird auch die Anbindung an bogenfax.de geklärt (Format und Art).
+
+Alles Weitere steht in `docs/13_Offene_Punkte.md`.

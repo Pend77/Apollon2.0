@@ -1159,3 +1159,22 @@ Checkliste für den Test mit einem echten Tablet und einer Person ohne Vorwissen
 - LIESMICH im Installationspaket verweist auf die Hilfe.
 - Geprüft im Browser: alle 29 Sprungziele, Laptop und Handy, Ausdruck der Checkliste als PDF. Tests vergleichen jeden genannten Knopf und jede zitierte Meldung mit dem Quelltext.
 - Tests: Fachkern 362, Server 381 (davon 1 übersprungen), Oberfläche 147.
+
+## M22: Zweiter Probelauf (27.12.2026)
+
+Auf leerer Datenbank, eigener Datenordner.
+
+- **Kreismeisterschaft im Freien:** 40 Schützen, 2 Startgruppen, 10 Mannschaften nach SpO, 5 Mixed-Teams. Stechen um 2 Plätze mit 3 Schützen und um 1 Platz mit 2, dazu ein Los. Fünf Finals (Einzel Herren und Damen, zwei Mannschaften, Mixed) mit 36 Matches, in jedem ein Stechen. Setzliste und Endplätze stimmen mit der Rechnung von Hand überein.
+- **Danach:** Abschluss, 17 Drucksachen als PDF, Druckpaket, Meldedatei. Die Bezirksmeisterschaft liest sie mit 40 Meldungen ein. Vereinsliste, Mannschaftsliste, Startgeld, Schießzettel, Startliste, Verbandsliste und Urkunden als Bild angesehen.
+- **Liga:** 8 Mannschaften, 2 Wettkampftage, 56 Begegnungen, darunter 7 Unentschieden, Ringabzüge und eine nicht angetretene Mannschaft. Paarungen, Setzplätze des zweiten Tages und Tabelle mit direktem Vergleich stimmen mit einer eigenen Nachrechnung überein.
+- **Zweite Runde, eigene Urkunde, Ländervergleich, Hochladen** (gegen einen Testserver): laufen durch.
+
+| Nr. | Gewicht | Was passiert | Stand |
+|---|---|---|---|
+| P15 | mittel | Nach dem letzten Finalmatch zeigte der Monitor wieder die Qualifikation, oben stand nicht der Sieger | behoben, mit Test |
+| P16 | klein | Auslosung mit Datum „2026-12-27“ | behoben |
+
+- Der Test der automatischen Sicherung scheiterte manchmal, wenn zwei Sicherungen in dieselbe Sekunde fielen. Er wartet jetzt eine Sekunde, wie an den anderen Stellen auch.
+- Echte Datenbank: Die neueste Sicherung als Kopie auf dem Endstand geöffnet, alle 5 Turniere mit allen Listen.
+- Tests: Fachkern 362, Server 382 (davon 1 übersprungen), Oberfläche 147.
+- Nicht geprüft: echtes Tablet, echter Drucker, Person ohne Vorwissen.

@@ -42,6 +42,8 @@ import java.util.stream.Collectors;
 @Transactional
 public class GleichstandService {
 
+    private static final java.time.format.DateTimeFormatter AUSGELOST = java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm");
+
     public record Beteiligter(long id, String name, String verein, int ringe, int zaehler1, int zaehler2, int stechen, int los,
                               int zaehler3) {
     }
@@ -401,7 +403,7 @@ public class GleichstandService {
                 ? lage.sperre(inKlasse.stream().map(Auswertung.Stand::teilnehmer).toList()) : null;
         List<Auslosung> bisher = auslosungen.findByKlasseIdOrderByAusgelostAm(k.getId());
         boolean begonnen = begonnenVorher;
-        List<String> protokoll = bisher.stream().map(a -> a.getAusgelostAm().toString().replace('T', ' ').substring(0, 16)
+        List<String> protokoll = bisher.stream().map(a -> a.getAusgelostAm().format(AUSGELOST)
                 + (a.isWiederholung() ? " (wiederholt): " : ": ") + a.getErgebnis()).toList();
         return new KlassenStand(k.getNummer(), k.getName(), groesse, k.getFinalEinzel(), inKlasse.size(),
                 vollstaendig && effektiv == null, k.getFinalFestgelegt() != null, vollstaendig, fehlend, faelle, protokoll,
@@ -654,7 +656,7 @@ public class GleichstandService {
                     .forEach(f -> faelle.add(teamFall(f, nachId, ohneEntscheidung)));
         }
         List<Auslosung> bisher = auslosungen.findByKlasseIdAndWettbewerbOrderByAusgelostAm(k.getId(), w);
-        List<String> protokoll = bisher.stream().map(a -> a.getAusgelostAm().toString().replace('T', ' ').substring(0, 16)
+        List<String> protokoll = bisher.stream().map(a -> a.getAusgelostAm().format(AUSGELOST)
                 + (a.isWiederholung() ? " (wiederholt): " : ": ") + a.getErgebnis()).toList();
         return new KlassenStand(k.getNummer(), wk.name(), groesse, Teamauswertung.hoechstens(t, w), gewertet, false, false,
                 wk.vollstaendig(), wk.fehlend(), faelle, protokoll,

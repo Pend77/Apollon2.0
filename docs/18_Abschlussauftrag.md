@@ -46,9 +46,9 @@ Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 
 ### Block D: Abschluss
 
-- [ ] Zweiter Probelauf wie M22 auf leerer Datenbank, diesmal auch mit Stechen und Los, Mannschaften nach SpO, Mixed-Finals und den neuen Teilen aus Block B, dazu eine Liga mit 8 Mannschaften und zwei Wettkampftagen. Fehler mit Gewicht hoch oder mittel gleich beheben, kleine nur aufschreiben
-- [ ] Kopie der echten Datenbank auf den neuen Stand anheben und alle Turniere öffnen. Das Original bleibt unberührt
-- [ ] README, `CLAUDE.md` („Nächste Schritte“), `13` und `17` auf den Endstand bringen
+- [x] Zweiter Probelauf wie M22 auf leerer Datenbank, diesmal auch mit Stechen und Los, Mannschaften nach SpO, Mixed-Finals und den neuen Teilen aus Block B, dazu eine Liga mit 8 Mannschaften und zwei Wettkampftagen. Fehler mit Gewicht hoch oder mittel gleich beheben, kleine nur aufschreiben
+- [x] Kopie der echten Datenbank auf den neuen Stand anheben und alle Turniere öffnen. Das Original bleibt unberührt
+- [x] README, `CLAUDE.md` („Nächste Schritte“), `13` und `17` auf den Endstand bringen
 - [ ] Installationspaket neu bauen und prüfen wie in L7. Das bisherige Paket mit Datum im Namen aufheben
 - [ ] Schlussbericht: was fertig ist, was nicht geprüft wurde, welche Annahmen gelten. Dann fragen, ob `phase-l` nach `main` zusammengeführt wird
 
@@ -140,3 +140,8 @@ Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 - Am Tablet zeigt die Hilfe nur „Ergebnisse am Tablet eingeben“. Gesperrt ist das in der Oberfläche, die Texte selbst enthalten nichts Geheimes.
 - Der „?“-Knopf steht einmal je Seite und je Frage der Wizards, im Abschluss auch an vier Abschnitten.
 - „Über Apollon“ nennt je Bibliothek die Lizenz, die sie selbst angibt. Die Lizenztexte aller Bibliotheken des Servers sind nicht beigelegt, einige bringen keinen mit. Vor einer Weitergabe an andere Vereine sollte das jemand prüfen.
+
+**Zweiter Probelauf**
+
+- Ist ein Finale zu Ende geschossen und die Startgruppe fertig, bleibt der Monitor beim Finalbaum stehen. 07 C1 sagt dazu nichts. In Station 5 lässt sich „Ergebnisse“ fest einstellen.
+- Die Masse der Ergebnisse, Zettel und Matches kam über die Schnittstelle. Im Browser bedient: Stechen, Los, Finalbäume, Einlesen der Meldung, Seiten der Liga.

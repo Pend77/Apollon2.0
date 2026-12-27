@@ -43,6 +43,27 @@ class LaufleisteTest {
         t.matchAmtlich(match);
     }
 
+    /** Nach dem letzten Match bleibt der Monitor beim Finale. Die Qualifikation nennt sonst einen anderen auf Platz 1 (Probelauf M22). */
+    @Test
+    void monitorBleibtNachDemFinaleBeimFinalbaum() throws Exception {
+        StringBuilder csv = new StringBuilder("Vorname;Nachname;Bogen;Geschlecht;Geburtsdatum\n");
+        for (int i = 1; i <= 4; i++) csv.append("S").append(i).append(";R;R;m;01.01.1980\n");
+        TestTurnier t = TestTurnier.mit(mvc, """
+                {"name":"Fertig","typ":"HALLE","datum":"2027-01-16","distanzen":1,"finale":true,
+                 "klassen":[{"bogenart":"RECURVE","altersklasse":"HERREN","geschlecht":"MAENNLICH","finalgroesse":4}]}
+                """, csv.toString());
+        for (int i = 1; i <= 4; i++) t.ergebnis("S" + i, 1, 291 - i, 21 - i, 9 + i);
+        t.amtlich();
+        mvc.perform(post(t.basis + "/finale/1/erstellen")).andExpect(status().isOk());
+        assertEquals("ERGEBNISSE", JsonPath.read(t.json(t.basis + "/monitor"), "$.ansicht"));
+        for (int runde = 0; runde < 2; runde++) {
+            List<Integer> offen = JsonPath.read(uebersicht(t), "$[0].runden[*].matches[?(@.a != null && @.b != null && @.sieger == null)].id");
+            for (Integer m : offen) passen(t, m, "27,27,27", "30,30,30");
+        }
+        assertEquals(List.of(), JsonPath.<List<Integer>>read(uebersicht(t), "$[0].runden[*].matches[?(@.sieger == null)].id"));
+        assertEquals("FINALE", JsonPath.read(t.json(t.basis + "/monitor"), "$.ansicht"));
+    }
+
     /** Klasse mit 16 Schützen und gestartetem Finale meldet Achtelfinale, danach das Viertelfinale mit Uhrzeit. */
     @Test
     void sechzehnSchuetzenMeldenAchtelfinale() throws Exception {
@@ -66,6 +87,7 @@ class LaufleisteTest {
         passen(t, runde1.get(0), "28", "27");
         List<String> l = laufleiste(t);
         assertEquals(1, l.size());
+        assertEquals("FINALE", JsonPath.read(t.json(t.basis + "/monitor"), "$.ansicht"));
         assertTrue(l.get(0).endsWith(": Achtelfinale auf Scheibe 1 bis 8"), l.get(0));
 
         for (Integer m : runde1) passen(t, m, "30,30,30", "27,27,27");
