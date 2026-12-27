@@ -30,7 +30,7 @@ import { Info } from '../wizard/shared/info';
         <div class="knopfreihe">
           <button type="button" class="knopf haupt" [disabled]="laeuft()"
                   (click)="speichern(server.value, +port.value, sicher.checked, benutzer.value, passwort, ordner.value, web.value)">{{ laeuft() ? 'Wird geprüft ...' : 'Speichern und prüfen' }}</button>
-          @if (e.server) { <button type="button" class="knopf link" (click)="loeschen()">Zugang löschen</button> }
+          @if (e.server) { <button type="button" class="knopf link gefahr" (click)="loeschen()">Zugang löschen</button> }
         </div>
       }
     </section>
