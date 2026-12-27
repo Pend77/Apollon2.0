@@ -151,6 +151,20 @@ export interface SchuetzeTreffer {
   zuletztAm: string | null;
 }
 
+/** Ergebnis beim Einlesen einer Datei (14 M5). */
+export interface DateiImportErgebnis {
+  kopfzeile: number;
+  kopf: string[];
+  spaltenNamen: { schluessel: string; name: string }[];
+  /** Schlüssel der Spalte zu Index im Kopf */
+  spalten: Record<string, number>;
+  /** Frage, wenn Vorname oder Nachname fehlen */
+  fehlt: string | null;
+  /** Beispiel eines zweistelligen Geburtsjahrs, das bestätigt werden muss */
+  zweistellig: string | null;
+  zeilen: ImportZeile[];
+}
+
 export interface ImportZeile {
   zeile: number;
   name: string | null;
@@ -196,10 +210,12 @@ export class TeilnehmerApi {
     return this.http.delete<void>(`/api/turnier/${turnier}/teilnehmer/${id}`);
   }
 
-  importieren(turnier: number, text: string, nurPruefen: boolean): Observable<ImportZeile[]> {
-    return this.http.post<ImportZeile[]>(`/api/turnier/${turnier}/teilnehmer/import`, text, {
-      params: { nurPruefen },
-      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  /** CSV oder Excel. Ohne Spalten erkennt der Server sie an der Kopfzeile. */
+  importieren(turnier: number, datei: File, spalten: Record<string, number>, zweistellig: boolean, nurPruefen: boolean): Observable<DateiImportErgebnis> {
+    const form = new FormData();
+    form.append('datei', datei, datei.name);
+    return this.http.post<DateiImportErgebnis>(`/api/turnier/${turnier}/teilnehmer/import/datei`, form, {
+      params: { ...spalten, zweistellig, nurPruefen },
     });
   }
 

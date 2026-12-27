@@ -11,7 +11,11 @@ import de.apollon.server.teilnehmer.TeilnehmerService;
 import de.apollon.server.teilnehmer.TeilnehmerService.Angaben;
 import de.apollon.server.turnier.Turnier;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,7 +27,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -180,6 +186,32 @@ class TeilnehmerController {
     List<TeilnehmerService.ImportZeile> importieren(@PathVariable long turnierId, @RequestBody String text,
                                                     @RequestParam(defaultValue = "true") boolean nurPruefen) {
         return service.importieren(turnierId, text, nurPruefen);
+    }
+
+    /**
+     * CSV oder Excel (14 M5). Spalten von Hand als Parameter mit dem Schlüssel der Spalte und ihrem Index
+     * (z. B. {@code nachname=3}), ohne Angabe werden sie an der Kopfzeile erkannt.
+     */
+    @PostMapping("/teilnehmer/import/datei")
+    TeilnehmerService.DateiImport importierenDatei(@PathVariable long turnierId, @RequestParam("datei") MultipartFile datei,
+                                                   @RequestParam(defaultValue = "true") boolean nurPruefen,
+                                                   @RequestParam(defaultValue = "false") boolean zweistellig,
+                                                   @RequestParam Map<String, String> parameter) throws IOException {
+        Map<String, Integer> spalten = new HashMap<>();
+        for (String s : TeilnehmerService.importSpalten()) {
+            String w = parameter.get(s);
+            if (w != null && w.matches("\\d{1,4}")) spalten.put(s, Integer.parseInt(w));
+        }
+        return service.importieren(turnierId, datei.getBytes(), datei.getOriginalFilename(), spalten, zweistellig, nurPruefen);
+    }
+
+    /** Leere Meldeliste für Vereine (14 M5). */
+    @GetMapping("/meldeliste.xlsx")
+    ResponseEntity<byte[]> meldeliste(@PathVariable long turnierId) {
+        return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename("Meldeliste.xlsx").build().toString())
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(service.meldeliste(turnierId));
     }
 
     @PostMapping("/mannschaften")

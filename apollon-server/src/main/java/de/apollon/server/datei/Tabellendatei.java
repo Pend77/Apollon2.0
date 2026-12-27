@@ -1,7 +1,9 @@
 package de.apollon.server.datei;
 
 import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -14,6 +16,7 @@ import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -21,9 +24,11 @@ import java.util.Locale;
 /**
  * Liest eine Tabelle aus CSV oder Excel als Zeilen mit Texten (07 E2). Excel über Apache POI
  * (04_Offene_Fragen Nr. 27), es zählt das erste Blatt. CSV in UTF-8 oder im Windows-Zeichensatz, Trennzeichen
- * Semikolon, Tab oder Komma, erkannt an der ersten Zeile.
+ * Semikolon, Tab oder Komma, erkannt an den ersten Zeilen. Datumszellen kommen immer als TT.MM.JJJJ.
  */
 public final class Tabellendatei {
+
+    private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
     private Tabellendatei() {
     }
@@ -55,7 +60,8 @@ public final class Tabellendatei {
                 int ende = Math.max(r.getLastCellNum(), 0);
                 for (int i = 0; i < ende; i++) {
                     Cell c = r.getCell(i);
-                    zeile.add(c == null ? "" : format.formatCellValue(c, auswerter).trim());
+                    zeile.add(c == null ? "" : istTag(c) ? TAG.format(c.getLocalDateTimeCellValue())
+                            : format.formatCellValue(c, auswerter).trim());
                 }
                 // Leere Zeilen davor bleiben als leere Zeile stehen, damit die Zeilennummern passen
                 while (out.size() < r.getRowNum()) out.add(List.of());
@@ -65,6 +71,15 @@ public final class Tabellendatei {
         } catch (IOException | RuntimeException e) {
             throw new IllegalArgumentException("Die Excel-Datei lässt sich nicht lesen. Ist sie vielleicht mit einem Kennwort geschützt?");
         }
+    }
+
+    /**
+     * Eine Datumszelle trägt den Tag als Zahl, das Format ist nur Anzeige. Darum zählt nie, was Excel anzeigt: Aus dem
+     * 4. März 2012 würde bei amerikanischem Format sonst „3/4/12“ (14 M5). Reine Uhrzeiten bleiben, wie sie sind.
+     */
+    private static boolean istTag(Cell c) {
+        CellType typ = c.getCellType() == CellType.FORMULA ? c.getCachedFormulaResultType() : c.getCellType();
+        return typ == CellType.NUMERIC && DateUtil.isCellDateFormatted(c) && c.getNumericCellValue() >= 1;
     }
 
     /** Text in UTF-8 oder im Windows-Zeichensatz, z. B. für die KI (07 I1). */
@@ -82,14 +97,28 @@ public final class Tabellendatei {
         }
     }
 
-    static List<List<String>> csv(String text) {
+    /** CSV als Text, z. B. aus der KI. */
+    public static List<List<String>> csv(String text) {
         List<String> zeilen = text.lines().toList();
         List<List<String>> out = new ArrayList<>();
         if (zeilen.isEmpty()) return out;
-        String kopf = zeilen.get(0);
-        char trenner = kopf.contains(";") ? ';' : kopf.contains("\t") ? '\t' : ',';
+        char trenner = trenner(zeilen);
         for (String z : zeilen) out.add(zerlege(z, trenner));
         return out;
+    }
+
+    /** Das Zeichen, das in den meisten der ersten Zeilen vorkommt. So stört eine Titelzeile über der Tabelle nicht (14 M5). */
+    private static char trenner(List<String> zeilen) {
+        char bester = ';';
+        long meiste = 0;
+        for (char c : new char[]{';', '\t', ','}) {
+            long n = zeilen.stream().limit(20).filter(z -> z.indexOf(c) >= 0).count();
+            if (n > meiste) {
+                meiste = n;
+                bester = c;
+            }
+        }
+        return bester;
     }
 
     /** Einfaches CSV mit Anführungszeichen. */

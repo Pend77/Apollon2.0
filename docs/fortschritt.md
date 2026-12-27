@@ -929,3 +929,13 @@ Nr. 66 beantwortet: alle 5 Minuten, wenn sich etwas geändert hat, sonst wie der
 - **Protokoll des Stamms:** `stamm_aenderung`. In offenen Turnieren mit Ergebnissen steht eine Änderung zusätzlich im Protokoll des Turniers, nach dem Aushang mit Begründung.
 - Vereinsrekorde hängen am Namen des Vereins. Beim Zusammenführen weist Apollon darauf hin, geändert werden sie unter Rekorde.
 - Tests: `StammpflegeTest` (11, der Löschtest durchsucht jede Text- und Datumsspalte jeder Tabelle), `DublettenStammTest` (2), eine neue in `AenderungsprotokollTest`. Im Browser durchgeklickt: Verein ändern und zusammenführen, Schützen zusammenführen und löschen.
+
+## M5: Teilnehmer aus Excel ohne KI (27.12.2026)
+
+- **Vorher (mit Test gezeigt):** Der 4. März 2012 kam aus Excel je nach Format der Zelle als `3/4/12`, `03/04/2012` oder `März 4, 2012` an, die Zeile wurde abgelehnt. Jetzt liest `Tabellendatei` den Tag aus der Zelle, das Format spielt keine Rolle. Das gilt auch für Rekorde und Limitzahlen.
+- W2 lädt die Datei hoch (`POST /teilnehmer/import/datei`), xlsx, xls und CSV laufen durch dieselbe Vorschau. Der Weg über Text bleibt für die KI und Tests. Die doppelte CSV-Zerlegung ist weg.
+- Die Kopfzeile wird unter den ersten zehn beschriebenen Zeilen gesucht. Werden Vorname oder Nachname nicht erkannt, fragt Apollon nach der Spalte. Alle Spalten lassen sich von Hand zuordnen.
+- Zweistellige Geburtsjahre werden erst nach Bestätigung übernommen. Schreibt jemand das Datum als Text mit Schrägstrichen, fragt Apollon nach dem Tag, denn 3/4/2012 ist zweideutig.
+- Leere Meldeliste für Vereine: `GET /meldeliste.xlsx`, Auswahllisten für Bogen (nur die des Turniers), Geschlecht und Startgruppe.
+- Offen: die alte Namentabelle von Apollon. Dafür braucht es ein Muster vom Anwender.
+- Tests: `TabellendateiTest`, `DateiImportTest` (7). Im Browser durchgeklickt.

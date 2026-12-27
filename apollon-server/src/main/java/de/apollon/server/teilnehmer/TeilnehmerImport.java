@@ -14,14 +14,27 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Liest Teilnehmerlisten aus CSV (Wizard 2 "Datei importieren").
- * Trennzeichen (Semikolon, Komma, Tab) und Spalten werden an der Kopfzeile erkannt.
- * Excel-Dateien speichert man vorher als CSV. Freie Spaltenzuordnung kommt mit dem Export-Wizard.
+ * Liest Teilnehmerlisten aus einer Tabelle (Wizard 2 „Datei importieren“, 14 M5). Die Tabelle kommt aus CSV oder Excel
+ * über {@link de.apollon.server.datei.Tabellendatei}. Die Kopfzeile darf unter Titelzeilen stehen. Spalten werden an ihr
+ * erkannt oder von Hand zugeordnet.
  */
 final class TeilnehmerImport {
 
     record Zeile(int nummer, Angaben angaben, String fehler) {
     }
+
+    /**
+     * @param kopfzeile   Nummer der Kopfzeile in der Datei
+     * @param spalten     Spalte (Schlüssel aus {@link #NAMEN}) zu Index im Kopf
+     * @param fehlt       welche Spalte das Büro noch zeigen muss, null = alles da
+     * @param zweistellig Beispiel für ein zweistelliges Geburtsjahr, das noch bestätigt werden muss, sonst null
+     */
+    record Ergebnis(int kopfzeile, List<String> kopf, Map<String, Integer> spalten, String fehlt, String zweistellig,
+                    List<Zeile> zeilen) {
+    }
+
+    /** So viele Zeilen von oben kann die Kopfzeile stehen. */
+    private static final int KOPF_SUCHE = 10;
 
     /** Spalte und die Kopfzeilen-Texte, an denen sie erkannt wird (klein geschrieben, ohne Leerzeichen). */
     private static final Map<String, List<String>> SPALTEN = new LinkedHashMap<>();
@@ -47,40 +60,124 @@ final class TeilnehmerImport {
     private TeilnehmerImport() {
     }
 
-    static List<Zeile> lies(String text, Regelwerksdefinition regeln) {
-        List<String> zeilen = text.lines().filter(z -> !z.isBlank()).toList();
-        if (zeilen.isEmpty()) throw new IllegalArgumentException("Die Datei ist leer.");
-        char trenner = trennzeichen(zeilen.get(0));
-        List<String> kopf = zerlege(zeilen.get(0), trenner);
-        Map<String, Integer> spalte = new LinkedHashMap<>();
-        for (int i = 0; i < kopf.size(); i++) {
-            String k = kopf.get(i).toLowerCase(Locale.GERMAN).replace(" ", "");
-            for (var e : SPALTEN.entrySet()) {
-                if (!spalte.containsKey(e.getKey()) && e.getValue().contains(k)) {
-                    spalte.put(e.getKey(), i);
-                    break;
-                }
-            }
+    /** Namen der Spalten für die Zuordnung von Hand. */
+    static final Map<String, String> NAMEN = new LinkedHashMap<>();
+
+    static {
+        NAMEN.put("vorname", "Vorname");
+        NAMEN.put("nachname", "Nachname");
+        NAMEN.put("verein", "Verein");
+        NAMEN.put("bogen", "Bogen");
+        NAMEN.put("geschlecht", "Geschlecht");
+        NAMEN.put("geburtsdatum", "Geburtsdatum");
+        NAMEN.put("pass", "Passnummer");
+        NAMEN.put("durchgang", "Startgruppe");
+        NAMEN.put("nation", "Land");
+        NAMEN.put("vorleistung", "Vorleistung");
+        NAMEN.put("weitermeldung", "Weitermeldung");
+    }
+
+    /**
+     * @param vonHand     Spalten von Hand, null oder leer = an der Kopfzeile erkennen
+     * @param jahr        Jahr des Turniers, danach richtet sich das Jahrhundert zweistelliger Jahre
+     * @param zweistellig true = das Büro hat die zweistelligen Geburtsjahre bestätigt
+     */
+    static Ergebnis lies(List<List<String>> tabelle, Map<String, Integer> vonHand, Regelwerksdefinition regeln, int jahr,
+                         boolean zweistellig) {
+        int k = kopfzeile(tabelle);
+        List<String> kopf = tabelle.get(k);
+        Map<String, Integer> spalte = vonHand == null || vonHand.isEmpty() ? erkenne(kopf) : vonHand;
+        List<String> fehlen = java.util.stream.Stream.of("vorname", "nachname").filter(s -> !spalte.containsKey(s)).map(NAMEN::get).toList();
+        if (!fehlen.isEmpty()) {
+            return new Ergebnis(k + 1, kopf, spalte, "In welcher Spalte steht der " + String.join(" und in welcher der ", fehlen) + "?",
+                    null, List.of());
         }
-        if (!spalte.containsKey("nachname") || !spalte.containsKey("vorname")) {
-            throw new IllegalArgumentException("In der ersten Zeile werden die Spalten Vorname und Nachname gebraucht. "
-                    + "Erkannt wurde: " + String.join(", ", kopf));
-        }
+        String frage = null;
         List<Zeile> out = new ArrayList<>();
-        for (int z = 1; z < zeilen.size(); z++) {
-            List<String> w = zerlege(zeilen.get(z), trenner);
+        for (int z = k + 1; z < tabelle.size(); z++) {
+            List<String> w = tabelle.get(z);
+            if (leer(w)) continue;
             try {
+                String geboren = wert(w, spalte, "geburtsdatum");
+                String voll = vierstellig(geboren, jahr);
+                if (voll != null) {
+                    if (frage == null) frage = geboren + " wird " + voll;
+                    if (!zweistellig) {
+                        throw new IllegalArgumentException("Das Geburtsjahr in „" + geboren + "“ hat nur zwei Ziffern. Ist " + voll + " gemeint?");
+                    }
+                    geboren = voll;
+                }
                 out.add(new Zeile(z + 1, new Angaben(
                         wert(w, spalte, "vorname"), wert(w, spalte, "nachname"), wert(w, spalte, "verein"),
                         bogen(wert(w, spalte, "bogen"), regeln), geschlecht(wert(w, spalte, "geschlecht")),
-                        datum(wert(w, spalte, "geburtsdatum")), wert(w, spalte, "pass"), null,
+                        datum(geboren), wert(w, spalte, "pass"), null,
                         durchgang(wert(w, spalte, "durchgang")), null, null, nation(wert(w, spalte, "nation")),
                         weitermeldung(wert(w, spalte, "weitermeldung")), vorleistung(wert(w, spalte, "vorleistung"))), null));
             } catch (IllegalArgumentException e) {
                 out.add(new Zeile(z + 1, null, e.getMessage()));
             }
         }
-        return out;
+        return new Ergebnis(k + 1, kopf, spalte, null, frage, out);
+    }
+
+    /** Spalten an der Kopfzeile erkennen, jede höchstens einmal. */
+    private static Map<String, Integer> erkenne(List<String> kopf) {
+        Map<String, Integer> spalte = new LinkedHashMap<>();
+        for (int i = 0; i < kopf.size(); i++) {
+            String k = normal(kopf.get(i));
+            for (var e : SPALTEN.entrySet()) {
+                if (!spalte.containsKey(e.getKey()) && e.getValue().stream().anyMatch(x -> normal(x).equals(k))) {
+                    spalte.put(e.getKey(), i);
+                    break;
+                }
+            }
+        }
+        return spalte;
+    }
+
+    private static String normal(String s) {
+        return s.toLowerCase(Locale.GERMAN).replaceAll("[\\s.:*-]", "");
+    }
+
+    /**
+     * Die Zeile unter den ersten zehn mit den meisten erkannten Spalten, bei Gleichstand die obere. Wird nichts erkannt,
+     * ist es die erste Zeile mit mehr als einem Feld, denn ein Titel steht allein in seiner Zeile.
+     */
+    private static int kopfzeile(List<List<String>> tabelle) {
+        int beste = -1;
+        int meiste = 0;
+        int ersteBreite = -1;
+        int erste = -1;
+        for (int z = 0, gelesen = 0; z < tabelle.size() && gelesen < KOPF_SUCHE; z++) {
+            List<String> w = tabelle.get(z);
+            if (leer(w)) continue;
+            gelesen++;
+            if (erste < 0) erste = z;
+            if (ersteBreite < 0 && w.stream().filter(x -> !x.isBlank()).count() > 1) ersteBreite = z;
+            int n = erkenne(w).size();
+            if (n > meiste) {
+                meiste = n;
+                beste = z;
+            }
+        }
+        if (erste < 0) throw new IllegalArgumentException("Die Datei ist leer.");
+        return beste >= 0 && meiste > 1 ? beste : ersteBreite >= 0 ? ersteBreite : erste;
+    }
+
+    private static boolean leer(List<String> w) {
+        return w.stream().allMatch(String::isBlank);
+    }
+
+    /**
+     * Ein Datum mit zweistelligem Jahr als TT.MM.JJJJ, sonst null. Das Jahrhundert ist das letzte, mit dem die Person
+     * beim Turnier schon geboren ist.
+     */
+    static String vierstellig(String s, int jahr) {
+        if (s == null || !s.matches("\\d{1,2}\\.\\d{1,2}\\.\\d{2}")) return null;
+        int punkt = s.lastIndexOf('.');
+        int kurz = Integer.parseInt(s.substring(punkt + 1));
+        int voll = jahr / 100 * 100 + kurz;
+        return s.substring(0, punkt + 1) + (voll > jahr ? voll - 100 : voll);
     }
 
     /** Ringe der Vorleistung, leer = keine. */
@@ -112,33 +209,6 @@ final class TeilnehmerImport {
                 .orElseThrow(() -> new IllegalArgumentException("Welches Land ist mit „" + text.trim() + "“ gemeint?"));
     }
 
-    private static char trennzeichen(String kopf) {
-        if (kopf.contains(";")) return ';';
-        if (kopf.contains("\t")) return '\t';
-        return ',';
-    }
-
-    /** Einfaches CSV mit Anführungszeichen. */
-    static List<String> zerlege(String zeile, char trenner) {
-        List<String> out = new ArrayList<>();
-        StringBuilder sb = new StringBuilder();
-        boolean inZitat = false;
-        for (int i = 0; i < zeile.length(); i++) {
-            char c = zeile.charAt(i);
-            if (c == '"') {
-                if (inZitat && i + 1 < zeile.length() && zeile.charAt(i + 1) == '"') { sb.append('"'); i++; }
-                else inZitat = !inZitat;
-            } else if (c == trenner && !inZitat) {
-                out.add(sb.toString().trim());
-                sb.setLength(0);
-            } else {
-                sb.append(c);
-            }
-        }
-        out.add(sb.toString().trim());
-        return out;
-    }
-
     private static String wert(List<String> w, Map<String, Integer> spalte, String name) {
         Integer i = spalte.get(name);
         if (i == null || i >= w.size() || w.get(i).isBlank()) return null;
@@ -162,6 +232,10 @@ final class TeilnehmerImport {
 
     static LocalDate datum(String s) {
         if (s == null) return null;
+        // 3/4/2012 kann der 3. April oder der 4. März sein, darum nie raten (14 M5)
+        if (s.matches("\\d{1,2}/\\d{1,2}/\\d{2,4}")) {
+            throw new IllegalArgumentException("Welcher Tag ist mit „" + s + "“ gemeint? Bitte als Tag.Monat.Jahr schreiben, z. B. 31.12.2010.");
+        }
         try {
             if (s.matches("\\d{4}-\\d{2}-\\d{2}")) return LocalDate.parse(s);
             return LocalDate.parse(s, DEUTSCH);

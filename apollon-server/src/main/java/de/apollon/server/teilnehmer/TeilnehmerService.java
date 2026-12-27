@@ -9,6 +9,7 @@ import de.apollon.domain.model.Altersklasse;
 import de.apollon.domain.model.Geschlecht;
 import de.apollon.domain.finale.Wettbewerb;
 import de.apollon.domain.mannschaft.Mannschaftsregel;
+import de.apollon.server.datei.Tabellendatei;
 import de.apollon.server.ergebnis.ErgebnisRepository;
 import de.apollon.server.finale.FinalmatchRepository;
 import de.apollon.server.stamm.HoehermeldungRepository;
@@ -25,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -233,13 +235,60 @@ public class TeilnehmerService {
     }
 
     /**
-     * CSV importieren. Mit nurPruefen wird alles durchgespielt und am Ende verworfen,
-     * so sieht der Benutzer vorher, was passiert. Dubletten werden übersprungen.
+     * Ergebnis eines Imports aus einer Datei (14 M5).
+     *
+     * @param kopfzeile   Nummer der erkannten Kopfzeile
+     * @param spalten     Schlüssel der Spalte zu Index im Kopf
+     * @param fehlt       Frage, wenn Vorname oder Nachname noch keiner Spalte zugeordnet sind
+     * @param zweistellig Beispiel eines zweistelligen Geburtsjahrs, das bestätigt werden muss
      */
+    public record DateiImport(int kopfzeile, List<String> kopf, List<Spaltenname> spaltenNamen, Map<String, Integer> spalten,
+                              String fehlt, String zweistellig, List<ImportZeile> zeilen) {
+    }
+
+    public record Spaltenname(String schluessel, String name) {
+    }
+
+    /** Leere Meldeliste als Excel für Vereine, mit den Bögen dieses Turniers (14 M5 Punkt 6). */
+    @Transactional(readOnly = true)
+    public byte[] meldeliste(long turnierId) {
+        Turnier t = turnier(turnierId);
+        List<String> boegen = t.getKlassen().stream().map(k -> k.kennung().bogenklasse()).distinct()
+                .map(b -> t.regeln().bogenklasse(b).name()).toList();
+        return Meldeliste.datei(boegen, t.getDurchgaenge(), t.isInternational());
+    }
+
+    /** CSV als Text importieren, z. B. aus der KI. */
     public List<ImportZeile> importieren(long turnierId, String text, boolean nurPruefen) {
+        DateiImport e = importieren(turnierId, Tabellendatei.csv(text), Map.of(), false, nurPruefen);
+        if (e.fehlt() != null) {
+            throw new IllegalArgumentException("Es werden die Spalten Vorname und Nachname gebraucht. Erkannt wurde: " + String.join(", ", e.kopf()));
+        }
+        return e.zeilen();
+    }
+
+    /** Schlüssel der Spalten, die sich von Hand zuordnen lassen. */
+    public static Set<String> importSpalten() {
+        return TeilnehmerImport.NAMEN.keySet();
+    }
+
+    /** CSV oder Excel importieren (14 M5). */
+    public DateiImport importieren(long turnierId, byte[] daten, String dateiname, Map<String, Integer> spalten,
+                                   boolean zweistelligBestaetigt, boolean nurPruefen) {
+        return importieren(turnierId, Tabellendatei.lies(daten, dateiname), spalten, zweistelligBestaetigt, nurPruefen);
+    }
+
+    /**
+     * Mit nurPruefen wird alles durchgespielt und am Ende verworfen, so sieht der Benutzer vorher, was passiert.
+     * Dubletten werden übersprungen.
+     */
+    private DateiImport importieren(long turnierId, List<List<String>> tabelle, Map<String, Integer> spalten,
+                                    boolean zweistelligBestaetigt, boolean nurPruefen) {
+        Turnier t = turnier(turnierId);
+        TeilnehmerImport.Ergebnis gelesen = TeilnehmerImport.lies(tabelle, spalten, t.regeln(), t.getDatum().getYear(), zweistelligBestaetigt);
         List<ImportZeile> out = new ArrayList<>();
         var vorher = nurPruefen ? null : protokoll.bild(turnierId);
-        for (TeilnehmerImport.Zeile z : TeilnehmerImport.lies(text, turnier(turnierId).regeln())) {
+        for (TeilnehmerImport.Zeile z : gelesen.zeilen()) {
             if (z.fehler() != null) {
                 out.add(new ImportZeile(z.nummer(), null, null, "FEHLER", z.fehler(), false));
                 continue;
@@ -262,7 +311,9 @@ public class TeilnehmerService {
             teilnehmer.flush();
             protokoll.vergleiche(turnier(turnierId), vorher);
         }
-        return out;
+        return new DateiImport(gelesen.kopfzeile(), gelesen.kopf(), TeilnehmerImport.NAMEN.entrySet().stream()
+                .map(e -> new Spaltenname(e.getKey(), e.getValue())).toList(), gelesen.spalten(), gelesen.fehlt(),
+                gelesen.zweistellig(), out);
     }
 
     public Teilnehmer laden(long turnierId, long id) {

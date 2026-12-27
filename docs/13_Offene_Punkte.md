@@ -18,7 +18,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 
 | Nr. | Punkt | Befund |
 |---|---|---|
-| B1 | Teilnehmer aus Excel ohne KI | W2 nimmt direkt nur CSV. Excel geht nur über die KI, also nicht offline. Limitzahlen und Rekorde lesen Excel direkt |
+| B1 | Teilnehmer aus Excel ohne KI | erledigt mit M5. Offen bleibt die alte Namentabelle `Namen_v10_1.xlsx`, dafür fehlt ein Muster |
 | B2 | Import der alten .mdb | fehlt, braucht Freigabe für Jackcess |
 | B3 | Export mit eigenen Spalten | Fachkern vorhanden, Oberfläche und Vorlagen fehlen. Fest eingebaut ist nur der alte Einzelexport als CSV |
 | B4 | Export als Excel, Mannschaften exportieren | fehlt |
