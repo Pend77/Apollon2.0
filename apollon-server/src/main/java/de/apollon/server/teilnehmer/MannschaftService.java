@@ -35,7 +35,7 @@ public class MannschaftService {
     /** Nach dem ersten Ergebnis protokolliert (07 A2). */
     public Mannschaft anlegen(long turnierId, String name, List<Long> teilnehmerIds) {
         var vorher = protokoll.bild(turnierId);
-        Mannschaft m = anlegenOhneProtokoll(turnierId, name, teilnehmerIds);
+        Mannschaft m = anlegenOhneProtokoll(turnierId, name, teilnehmerIds, null);
         mannschaften.flush();
         protokoll.vergleiche(teilnehmerService.turnier(turnierId), vorher);
         return m;
@@ -62,7 +62,7 @@ public class MannschaftService {
                 a.weitermeldung(), a.vorleistung()), trotzDublette).getId()).toList();
         // Die Schützen hat anlegen() schon protokolliert
         var vorher = protokoll.bild(turnierId);
-        Mannschaft m = anlegenOhneProtokoll(turnierId, name == null || name.isBlank() ? freierName(turnierId, verein.trim()) : name, ids);
+        Mannschaft m = anlegenOhneProtokoll(turnierId, name == null || name.isBlank() ? freierName(turnierId, verein.trim()) : name, ids, k);
         mannschaften.flush();
         protokoll.vergleiche(t, vorher);
         return m;
@@ -77,7 +77,9 @@ public class MannschaftService {
         return frei;
     }
 
-    private Mannschaft anlegenOhneProtokoll(long turnierId, String name, List<Long> teilnehmerIds) {
+    /** @param gewuenscht Klasse, für die das Büro die Mannschaft ausdrücklich gemeldet hat, null = aus den Schützen */
+    private Mannschaft anlegenOhneProtokoll(long turnierId, String name, List<Long> teilnehmerIds,
+                                            de.apollon.server.turnier.Klasse gewuenscht) {
         Turnier t = teilnehmerService.turnier(turnierId);
         if (!t.isMannschaften()) throw new IllegalArgumentException("In diesem Turnier gibt es keine Mannschaftswertung.");
         if (teilnehmerIds == null || teilnehmerIds.isEmpty()) {
@@ -88,7 +90,7 @@ public class MannschaftService {
         // Wer zusammen eine Mannschaft bilden darf, sagt das Regelwerk (DSB dieselbe Klasse, DBSV WKO 1.13)
         List<String> fehler = new java.util.ArrayList<>(Mannschaftswertung.pruefeZusammensetzung(regel,
                 mitglieder.stream().map(m -> m.vereinsname()).toList(),
-                mitglieder.stream().map(m -> gruppe(t, m.getKlasse())).toList(), t.regeln().mannschaftsgruppeFehler(t.runde())));
+                mitglieder.stream().map(m -> t.mannschaftsgruppe(m.getKlasse())).toList(), t.regeln().mannschaftsgruppeFehler(t.runde())));
         if (regel.gleicheKlasse() && fehler.isEmpty()) {
             fehler.addAll(t.regeln().pruefeMannschaft(t.runde(), mitglieder.stream().map(m -> m.getKlasse().kennung()).toList()));
         }
@@ -99,12 +101,18 @@ public class MannschaftService {
         }
         if (!fehler.isEmpty()) throw new IllegalArgumentException(String.join(" ", fehler));
         Teilnehmer erster = mitglieder.get(0);
-        // Gewertet wird je Gruppe. Anker ist ihre erste Klasse, damit alle Mannschaften der Gruppe in einer Liste stehen
-        String g = gruppe(t, erster.getKlasse());
-        de.apollon.server.turnier.Klasse anker = t.getKlassen().stream().filter(k -> gruppe(t, k).equals(g))
-                .min(java.util.Comparator.comparingInt(de.apollon.server.turnier.Klasse::getNummer)).orElse(erster.getKlasse());
-        return mannschaften.save(new Mannschaft(t, anker, name, erster.verein(), false, mitglieder));
+        return mannschaften.save(new Mannschaft(t, gewuenscht != null ? gewuenscht : anker(t, erster.getKlasse()), name,
+                erster.verein(), false, mitglieder));
     }
+
+    /** Gewertet wird je Gruppe. Beim DSB in der Mannschaftsklasse aus W1, sonst in der ersten Klasse der Gruppe. */
+    private static de.apollon.server.turnier.Klasse anker(Turnier t, de.apollon.server.turnier.Klasse klasse) {
+        if (de.apollon.domain.mannschaft.Klassengruppen.waehlbar(t.getRegelwerk())) return t.mannschaftsklasse(klasse);
+        String g = t.mannschaftsgruppe(klasse);
+        return t.getKlassen().stream().filter(k -> t.mannschaftsgruppe(k).equals(g))
+                .min(java.util.Comparator.comparingInt(de.apollon.server.turnier.Klasse::getNummer)).orElse(klasse);
+    }
+
 
     /**
      * Mixed-Team von Hand (07 H1): eine Frau und ein Mann desselben Vereins, derselben Bogenart und Altersklasse. Steht
@@ -209,10 +217,6 @@ public class MannschaftService {
         }
         finalmatches.deleteAll(finalmatches.derKlasse(k.getId(), w));
         finalmatches.flush();
-    }
-
-    private static String gruppe(Turnier t, de.apollon.server.turnier.Klasse k) {
-        return t.regeln().mannschaftsgruppe(t.runde(), k.kennung(), t.isMeisterschaft());
     }
 
     public void loeschen(long turnierId, long id) {

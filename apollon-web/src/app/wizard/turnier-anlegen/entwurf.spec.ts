@@ -13,6 +13,8 @@ import {
   alleMitFinale,
   finalVorauswahl,
   klassenSetzen,
+  KlassenWahl,
+  mannschaftWaehlen,
   meldungenBekannt,
   platzAnfrage,
   plaetzeSetzen,
@@ -27,6 +29,7 @@ import {
   vorherigerSchritt,
   vorbelegungUebernehmen,
 } from './entwurf';
+import { gemeinsame } from './mannschaftsgruppen';
 
 const FELD: TypVorschlag = {
   typ: 'FELD', bezeichnung: 'Feld', standardDistanzen: 2, maxDistanzen: 2, pfeileProDistanz: 36,
@@ -154,6 +157,25 @@ describe('Wizard 1 Entwurf', () => {
     expect(anfrage(e).rekordebenen).toEqual([{ ebene: 'LAND', gebiet: 'Westfalen', gleichstand: true }]);
     expect(anfrage({ ...e, rekorde: false }).rekordebenen).toEqual([]);
     expect(rekordebeneWaehlen(e, 'LAND', false).rekordebenen).toEqual([]);
+  });
+
+  it('setzt eine Klasse in die Mannschaft einer anderen, ohne Ketten zu bilden (14 M11)', () => {
+    const k = (altersgruppe: string, mannschaftIn: string | null): KlassenWahl => ({
+      vorschlag: { ...RECURVE_HERREN, bogenklasse: 'RECURVE', altersgruppe }, gewaehlt: true, finalgroesse: 0, durchgang: null, mannschaftIn });
+    const m = 'MAENNLICH';
+    const klassen = [k('HERREN', 'HERREN|' + m), k('MASTER', 'MASTER|' + m), k('SENIOREN', 'MASTER|' + m)];
+    const wer = { bogenklasse: 'RECURVE', altersgruppe: 'MASTER', geschlecht: m };
+    // Master zu Herren: Senioren schossen bei Master mit und bleiben nun für sich
+    expect(mannschaftWaehlen(klassen, wer, 'HERREN|' + m).map((x) => x.mannschaftIn)).toEqual(['HERREN|' + m, 'HERREN|' + m, 'SENIOREN|' + m]);
+    expect(mannschaftWaehlen(klassen, wer, 'MASTER|' + m).map((x) => x.mannschaftIn)).toEqual(['HERREN|' + m, 'MASTER|' + m, 'MASTER|' + m]);
+    const e = { ...neuerEntwurf(HEUTE), mannschaften: true, klassen };
+    expect(anfrage(e).klassen[2].mannschaftIn).toBe('MASTER|' + m);
+    expect(anfrage({ ...e, mannschaften: false }).klassen[2].mannschaftIn).toBeUndefined();
+    expect(gemeinsame([
+      { bogenklasse: 'RECURVE', altersgruppe: 'HERREN', geschlecht: m, name: 'Recurve Herren', mannschaftIn: 'HERREN|' + m, wahl: [], hinweis: null },
+      { bogenklasse: 'RECURVE', altersgruppe: 'JUNIOREN', geschlecht: m, name: 'Recurve Junioren', mannschaftIn: 'HERREN|' + m, wahl: [], hinweis: null },
+      { bogenklasse: 'COMPOUND', altersgruppe: 'HERREN', geschlecht: m, name: 'Compound Herren', mannschaftIn: 'HERREN|' + m, wahl: [], hinweis: null },
+    ])).toEqual([{ name: 'Recurve Herren', mitglieder: ['Recurve Herren', 'Recurve Junioren'] }]);
   });
 
   it('übernimmt eine Vorlage, wählt nur ihre Klassen und schickt sie beim Anlegen mit (07 G1)', () => {

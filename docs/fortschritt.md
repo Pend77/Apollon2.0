@@ -1085,3 +1085,12 @@ Checkliste für den Test mit einem echten Tablet und einer Person ohne Vorwissen
 - Fachregeln in `domain/meldung` (`Meldeabgleich`, `Meldeklasse`), Tabellen mit V53.
 - Tests: Fachkern 332, Server 337, Oberfläche 128. Im Browser geprüft: zwei Kreise, eine Doppelte, berichtigte Datei, Meldeklassen in W8.
 - V53 an einer Kopie der echten Datenbank geprüft: 5 Turniere öffnen sich mit allen Listen.
+
+## M11: Klassen einer Mannschaft (27.12.2026)
+
+- W1 fragt in Schritt 6 „Welche Klassen schießen zusammen in einer Mannschaft?“. Vorausgefüllt sind die Gruppen der DM 2026, zum Beispiel Junioren bei den Herren. Alles ist änderbar.
+- Nach Sportordnung geht nur der Aufstieg in eine höhere Klasse (SpO 0.7.1.1). Frauen und Männer gemeinsam gibt es mit Hinweis auf die offene Klasse, andere Entfernung oder Auflage ebenfalls nur als Hinweis.
+- Das Einzelergebnis zählt in der eigenen Klasse, die Mannschaft steht in der Liste ihrer Mannschaftsklasse. Das gilt für gemeldete und für automatisch gebildete Mannschaften.
+- Die Auswahl geht in Vorlagen mit und lässt sich ändern, bis Mannschaften gemeldet sind.
+- V54 ersetzt die nie benutzte Tabelle `vereinsmannschaft_regel`. In der echten Datenbank war sie leer, die Migration ist an einer Kopie geprüft.
+- Tests: Fachkern 337, Server 342, Oberfläche 129. Im Browser geprüft: Gruppen ändern, speichern, Mannschaft mit einem Junior, Ergebnisliste.

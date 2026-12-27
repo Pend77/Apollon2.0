@@ -32,7 +32,7 @@ Je Fund zuerst ein Test, der den Fehler zeigt, dann die Korrektur.
 Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 
 - [x] M9 Meldekette, mit Test für erneutes Einlesen derselben Herkunft
-- [ ] M11 Vereinsmannschaften und Start in höherer Klasse
+- [x] M11 Vereinsmannschaften und Start in höherer Klasse
 - [ ] M10 Drucksachen als PDF und Paket. Jedes PDF als Bild ansehen, nicht nur den Text prüfen
 - [ ] M14 Urkunden. Keine Unterschriften und Logos aus der alten Datei übernehmen
 - [ ] M16 Ländervergleich und Upload. Apache Commons Net ist freigegeben, verschlüsselt (FTPS) ist die Vorgabe. Das Passwort steht nie in Datenbank, Sicherung oder Log. Tests nur gegen einen eigenen Testserver auf diesem Rechner
@@ -68,3 +68,11 @@ Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 - Das Sportjahr der nächsten Meisterschaft wird ab Oktober als das nächste vorgeschlagen und ist in W8 änderbar.
 - Wer einen eingelesenen Teilnehmer von Hand löscht, sieht ihn beim nächsten Einlesen derselben Herkunft wieder unter „Neu“.
 - Listen mit fremden Spaltennamen gehen nur über „Datei importieren“, nicht über „Meldungen der unteren Meisterschaften“.
+
+**M11**
+
+- Die Frage stellt W1 nur beim DSB. Bei World Archery, DBSV und DFBV stehen die Gruppen im Regelwerk.
+- Ist bei einem Turnier nichts festgelegt, gilt der Vorschlag nach der Tabelle der DM 2026. Turniere, in denen schon Mannschaften von Hand gemeldet sind, behalten eine Wertung je Klasse.
+- Wer in W2 eine Mannschaft ausdrücklich für eine Klasse anmeldet (reines Mannschaftsturnier), steht in der Liste dieser Klasse.
+- Vereinsmannschaften, die vor M11 gebildet wurden, behalten ihre Liste je Bogen, bis sie neu gebildet werden.
+- Automatische Vereinsmannschaften prüft Apollon weiter nicht auf Rekorde.

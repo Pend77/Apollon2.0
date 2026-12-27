@@ -1,6 +1,7 @@
 package de.apollon.server.api;
 
 import de.apollon.domain.finale.Finaltabelle;
+import de.apollon.domain.mannschaft.Klassengruppen;
 import de.apollon.domain.mannschaft.Mannschaftsregel;
 import de.apollon.domain.meldung.Platzverteilung;
 import de.apollon.domain.model.Ebene;
@@ -112,7 +113,8 @@ class TurnierWizardController {
 
     /** Eine gewählte Klasse über die Schlüssel des Katalogs. Ältere Aufrufer schicken bogenart und altersklasse. */
     record KlassenAngabe(String bogenklasse, String altersgruppe, String bogenart, String altersklasse,
-                         @NotNull Geschlecht geschlecht, Integer finalgroesse, Integer durchgang, Integer plaetze) {
+                         @NotNull Geschlecht geschlecht, Integer finalgroesse, Integer durchgang, Integer plaetze,
+                         String mannschaftIn) {
         Klassenkennung kennung() {
             String b = bogenklasse != null ? bogenklasse : bogenart;
             String a = altersgruppe != null ? altersgruppe : altersklasse;
@@ -290,6 +292,40 @@ class TurnierWizardController {
         }).toList();
     }
 
+    record GruppenAnfrage(Regelwerk regelwerk, String runde, boolean meisterschaft, String mannschaftsregel, List<KlassenAngabe> klassen) {
+    }
+
+    /** @param wahl Klassen, in deren Mannschaft diese schießen darf, die eigene zuerst */
+    record GruppenKlasse(String bogenklasse, String altersgruppe, Geschlecht geschlecht, String name, String mannschaftIn,
+                         List<GruppenWahl> wahl, String hinweis) {
+    }
+
+    record GruppenWahl(String schluessel, String name) {
+    }
+
+    /** Schritt 6: Welche Klassen schießen zusammen in einer Mannschaft (14 M11)? Leer, wenn das Regelwerk es festlegt. */
+    @PostMapping("/mannschaftsgruppen")
+    List<GruppenKlasse> mannschaftsgruppen(@RequestBody GruppenAnfrage a) {
+        Regelwerk rw = a.regelwerk() == null ? Regelwerk.DSB : a.regelwerk();
+        if (!Klassengruppen.waehlbar(rw) || a.klassen() == null) return List.of();
+        var regeln = rw.definition();
+        Runde r = a.runde() == null || a.runde().isBlank() ? regeln.runden().get(0) : regeln.runde(a.runde());
+        boolean nachSpo = a.mannschaftsregel() == null || Mannschaftsregel.vonSchluessel(a.mannschaftsregel()).gleicheKlasse();
+        List<Klassenkennung> alle = a.klassen().stream().map(KlassenAngabe::kennung).toList();
+        Map<Klassenkennung, Klassenkennung> gewaehlt = new java.util.HashMap<>();
+        a.klassen().forEach(k -> Klassengruppen.vonSchluessel(k.kennung().bogenklasse(), k.mannschaftIn())
+                .ifPresent(z -> gewaehlt.put(k.kennung(), z)));
+        var gruppen = Klassengruppen.ergaenze(rw, r, gewaehlt, alle, nachSpo, a.meisterschaft());
+        return alle.stream().map(k -> {
+            Klassenkennung ziel = gruppen.get(k);
+            List<GruppenWahl> wahl = java.util.stream.Stream.concat(java.util.stream.Stream.of(k), alle.stream().filter(z -> !z.equals(k)
+                            && Klassengruppen.pruefe(regeln, r, k, z, nachSpo, a.meisterschaft()).fehler() == null))
+                    .map(z -> new GruppenWahl(Klassengruppen.schluessel(z), regeln.klasse(r, z).name())).toList();
+            return new GruppenKlasse(k.bogenklasse(), k.altersgruppe(), k.geschlecht(), regeln.klasse(r, k).name(),
+                    Klassengruppen.schluessel(ziel), wahl, Klassengruppen.pruefe(regeln, r, k, ziel, nachSpo, a.meisterschaft()).hinweis());
+        }).toList();
+    }
+
     /** Schritt 7: Werte aus der letzten Meisterschaft übernehmen. */
     @GetMapping("/vorschlag/meisterschaft")
     @Transactional(readOnly = true)
@@ -357,6 +393,11 @@ class TurnierWizardController {
 
         t.setMannschaftsbildung(a.mannschaftsregel(), a.vereinsmannschaften());
         t.setNurMannschaften(a.nurMannschaften());
+        if (a.klassen() != null) {
+            Map<Klassenkennung, String> in = new java.util.HashMap<>();
+            a.klassen().forEach(k -> in.put(k.kennung(), k.mannschaftIn()));
+            t.setMannschaftsgruppen(in);
+        }
         Meisterschaftsdaten m = a.meisterschaftsdaten();
         if (m != null) {
             t.setMeisterschaftsdaten(m.startgeld(), m.qualiRinge(), m.qualiAnzahl(),

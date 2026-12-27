@@ -65,7 +65,7 @@ public class VorlageService {
      * @param meldungen Meldungen im Turnier der Vorlage, Anteil für den Vorschlag der Plätze (04 Nr. 62)
      */
     public record KlasseWahl(String bogenklasse, String altersgruppe, de.apollon.domain.model.Geschlecht geschlecht,
-                             int finalgroesse, Integer durchgang, Integer plaetze, Integer meldungen) {
+                             int finalgroesse, Integer durchgang, Integer plaetze, Integer meldungen, String mannschaftIn) {
     }
 
     /**
@@ -154,7 +154,8 @@ public class VorlageService {
         List<Turniervorlage.KlasseVorlage> klassen = t.getKlassen().stream().map(k -> new Turniervorlage.KlasseVorlage(
                 k.getBogenklasse(), k.getAltersgruppe(), k.getGeschlecht(), k.getFinalEinzel(), k.getDurchgang(),
                 k.getStartgeld(), k.getQualiRinge(), k.getQualiAnzahl(), k.getLimitScheiben(), k.getZulassungRinge(),
-                k.getPlaetze(), meldungen.getOrDefault(k.getId(), 0), k.getPflockFestgelegt(), k.getWeitermeldungAls())).toList();
+                k.getPlaetze(), meldungen.getOrDefault(k.getId(), 0), k.getPflockFestgelegt(), k.getWeitermeldungAls(),
+                k.getMannschaftIn() == null ? null : de.apollon.domain.mannschaft.Klassengruppen.schluessel(t.mannschaftsklasse(k).kennung()))).toList();
         return new Turniervorlage(Turniervorlage.ART, Turniervorlage.FORMAT, name, t.getName(), t.getDatum(),
                 t.getRegelwerk(), t.runde().schluessel(), t.getOrt(), t.getVeranstalter(), t.getDistanzen(), gruppen,
                 t.isMeisterschaft(), t.isFinale(), t.isRekorde(), t.isMannschaften(), t.getEbene(), t.isInternational(),
@@ -290,7 +291,7 @@ public class VorlageService {
             Integer gruppe = k.startgruppe() != null && k.startgruppe() >= 1 && k.startgruppe() <= gruppen.size()
                     ? k.startgruppe() : null;
             klassen.add(new KlasseWahl(k.bogenklasse(), k.altersgruppe(), k.geschlecht(), k.finalgroesse(), gruppe,
-                    k.plaetze(), k.meldungen()));
+                    k.plaetze(), k.meldungen(), k.mannschaftIn()));
         }
         Turniervorlage.KlasseVorlage erste = v.klassen() == null || v.klassen().isEmpty() ? null : v.klassen().get(0);
         boolean finale = v.finale() && runde.finaleMoeglich();

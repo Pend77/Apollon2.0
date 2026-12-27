@@ -212,7 +212,7 @@ public class KiLesen {
             // Plätze je Klasse, wenn die Ausschreibung sie nennt (11 L1 Punkt 9)
             Integer plaetze = k.path("plaetze").isIntegralNumber() && k.path("plaetze").asInt() > 0 ? k.path("plaetze").asInt() : null;
             klassen.add(new Turniervorlage.KlasseVorlage(bogen, alter,
-                    g, finalgroesse, null, startgeld, null, null, null, null, plaetze, null, null, null));
+                    g, finalgroesse, null, startgeld, null, null, null, null, plaetze, null, null, null, null));
         }
         if (klassen.isEmpty()) hinweise.add("In der Ausschreibung stehen keine Klassen, bitte in Schritt 6 wählen.");
 

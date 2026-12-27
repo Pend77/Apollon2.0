@@ -139,7 +139,7 @@ class TeilnehmerController {
             return new KlassenZaehler(k.getNummer(), k.getName(), in.size(), gemeldet, plaetze,
                     Platzverteilung.voll(plaetze, (int) gemeldet), Platzverteilung.zuWenige(t.getMindestzahlKlasse(), (int) gemeldet),
                     k.getGeschlecht() == Geschlecht.GEMISCHT,
-                    t.regeln().mannschaftsgruppe(t.runde(), k.kennung(), t.isMeisterschaft()));
+                    t.mannschaftsgruppe(k));
         }).toList();
         long ohne = alle.stream().filter(tn -> tn.startplatz() == null && !tn.isAbmeldungEinzel()).count();
         List<MannschaftZeile> mz = ms.stream().map(TeilnehmerController::mannschaftZeile).toList();

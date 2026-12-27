@@ -82,10 +82,11 @@ public record Turniervorlage(String art, int format, String name, String turnier
      * @param plaetze     Plätze der Klasse (11 L1)
      * @param meldungen   so viele hatten gemeldet, Anteil für die Platzverteilung im nächsten Jahr (04 Nr. 62)
      * @param pflock      vom Büro festgelegter Pflock (04 Nr. 68), null = keiner
+     * @param mannschaftIn Klasse, in deren Mannschaft diese schießt (14 M11), null = Vorschlag
      */
     public record KlasseVorlage(String bogenklasse, String altersgruppe, Geschlecht geschlecht, int finalgroesse,
                                 Integer startgruppe, BigDecimal startgeld, Integer qualiRinge, Integer qualiAnzahl,
                                 Integer limitScheiben, Integer zulassungRinge, Integer plaetze, Integer meldungen,
-                                Pflock pflock, String weitermeldungAls) {
+                                Pflock pflock, String weitermeldungAls, String mannschaftIn) {
     }
 }

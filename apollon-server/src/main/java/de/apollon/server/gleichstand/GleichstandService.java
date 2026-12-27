@@ -287,7 +287,7 @@ public class GleichstandService {
 
     /**
      * Bildet Vereinsmannschaften aus den Besten je Verein (Funktionslandkarte 13.2.1).
-     * Annahme: je Bogenart über alle Altersklassen, 3 Schützen je Mannschaft. Vorher automatisch gebildete werden ersetzt.
+     * Je Gruppe von Klassen aus W1 (14 M11, 04 Nr. 76), 3 Schützen je Mannschaft. Vorher automatisch gebildete werden ersetzt.
      */
     public Uebersicht vereinsmannschaftenBilden(long turnierId) {
         return mitProtokoll(turnierId, () -> vereinsmannschaftenBildenOhneProtokoll(turnierId));
@@ -301,9 +301,10 @@ public class GleichstandService {
         mannschaften.alleImTurnier(turnierId).stream().filter(Mannschaft::isAutomatisch).forEach(mannschaften::delete);
         mannschaften.flush();
         Map<Long, Auswertung.Stand> staende = auswertung.staende(turnierId);
-        for (var bogen : t.regeln().bogenklassen()) {
+        var gruppen = t.mannschaftsgruppen();
+        for (Klasse ziel : t.getKlassen()) {
             List<Auswertung.Stand> kandidaten = staende.values().stream()
-                    .filter(s -> s.vollstaendig() && s.teilnehmer().getKlasse().kennung().bogenklasse().equals(bogen.schluessel())
+                    .filter(s -> s.vollstaendig() && ziel.kennung().equals(gruppen.get(s.teilnehmer().getKlasse().kennung()))
                             && !s.teilnehmer().isAbmeldungMannschaft())
                     .toList();
             Map<String, Auswertung.Stand> nachId = kandidaten.stream()
@@ -316,8 +317,7 @@ public class GleichstandService {
             for (Vereinsmannschaften.Vorschlag v : vorschlaege) {
                 List<Teilnehmer> mitglieder = v.mitglieder().stream().map(id -> nachId.get(id).teilnehmer()).toList();
                 Teilnehmer erster = mitglieder.get(0);
-                mannschaften.save(new Mannschaft(t, erster.getKlasse(), v.name() + " (" + bogen.name() + ")",
-                        erster.verein(), true, mitglieder));
+                mannschaften.save(Mannschaft.vereinsmannschaft(t, ziel, v.name() + " (" + ziel.getName() + ")", erster.verein(), mitglieder));
             }
         }
         return uebersicht(turnierId);

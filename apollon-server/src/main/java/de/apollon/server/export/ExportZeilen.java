@@ -107,8 +107,8 @@ public class ExportZeilen {
                 m.put("mannschaft", z.name());
                 m.put("verein", z.verein());
                 verein(m, t.getVerein());
-                // Vereinsmannschaften mischen Klassen, dort steht nur der Name der Liste
-                if (t.getArt() != Mannschaft.Art.FUENFER && (!t.isAutomatisch() || t.getArt() == Mannschaft.Art.MIXED)) klasse(m, "", t.getKlasse());
+                // Früher gebildete Vereinsmannschaften mischen alle Klassen eines Bogens, dort steht nur der Name der Liste
+                if (t.getArt() != Mannschaft.Art.FUENFER && (!t.isAutomatisch() || t.isJeKlasse() || t.getArt() == Mannschaft.Art.MIXED)) klasse(m, "", t.getKlasse());
                 m.put("klasse_name", l.titel());
                 m.put("ringe_gesamt", z.ringe());
                 m.put("zaehler1_gesamt", z.zaehler1());

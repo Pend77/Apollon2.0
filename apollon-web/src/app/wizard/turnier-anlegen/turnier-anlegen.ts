@@ -5,6 +5,7 @@ import {
   AenderungsErgebnis, Angabe, Ebene, EbeneWahl, Einstellungen, fehlertext, RegelVorschlag, Regelwerk, RegelwerkWahl, RekordWahl, SportjahrVorschlag, TurnierApi, TypVorschlag, PlatzAntwort,
 } from '../../api/turnier-api';
 import { Info } from '../shared/info';
+import { Mannschaftsgruppen } from './mannschaftsgruppen';
 import { RekordApi, RekordAuswahl } from '../../api/rekord-api';
 import { Vorbelegung, VorlageApi, VorlageQuellen } from '../../api/vorlage-api';
 import { Logo, LogoApi, logoBild } from '../../api/logo-api';
@@ -66,7 +67,7 @@ const SCHRITT_KURZ: Record<number, string> = {
  */
 @Component({
   selector: 'app-turnier-anlegen',
-  imports: [WizardRahmen, Info],
+  imports: [WizardRahmen, Info, Mannschaftsgruppen],
   templateUrl: './turnier-anlegen.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

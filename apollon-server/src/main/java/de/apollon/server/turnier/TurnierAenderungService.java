@@ -55,7 +55,8 @@ public class TurnierAenderungService {
 
     /** Gewünschter Stand einer Klasse, Schlüssel wie beim Anlegen. */
     public record KlasseAngabe(String bogenklasse, String altersgruppe, String bogenart, String altersklasse,
-                               Geschlecht geschlecht, Integer finalgroesse, Integer durchgang, Integer plaetze) {
+                               Geschlecht geschlecht, Integer finalgroesse, Integer durchgang, Integer plaetze,
+                               String mannschaftIn) {
         Klassenkennung kennung() {
             String b = bogenklasse != null ? bogenklasse : bogenart;
             String a = altersgruppe != null ? altersgruppe : altersklasse;
@@ -213,6 +214,7 @@ public class TurnierAenderungService {
         startgruppen(t, w, b, log, betroffen);
         optionen(t, w, b, log);
         klassen(t, w, b, log, betroffen);
+        mannschaftsgruppen(t, w, b, log);
         platzplanung(t, w, b, log);
         schiessleitung(t, w, b, log, hinweise, betroffen);
         rekorde(t, w, log);
@@ -398,6 +400,24 @@ public class TurnierAenderungService {
                 betroffen.add(DruckService.Dokument.STARTKARTEN);
             }
         }
+    }
+
+    /** Welche Klassen zusammen in einer Mannschaft schießen (14 M11). Ohne Angabe bleibt, was gilt. */
+    private static void mannschaftsgruppen(Turnier t, Wunsch w, Bestand b, List<Eintrag> log) {
+        if (!t.isMannschaften() || w.klassen().stream().allMatch(k -> k.mannschaftIn() == null)) return;
+        Map<Klassenkennung, Klassenkennung> vorher = t.mannschaftsgruppen();
+        Map<Klassenkennung, String> in = new java.util.HashMap<>();
+        w.klassen().forEach(k -> in.put(k.kennung(), k.mannschaftIn()));
+        int anfang = log.size();
+        List<Integer> nummern = t.getKlassen().stream().map(Klasse::getMannschaftIn).toList();
+        t.setMannschaftsgruppen(in);
+        Map<Klassenkennung, Klassenkennung> nachher = t.mannschaftsgruppen();
+        for (Klasse k : t.getKlassen()) {
+            merke(log, "Mannschaft " + k.getName(), t.klasse(vorher.get(k.kennung())).map(Klasse::getName).orElse(null),
+                    t.klasse(nachher.get(k.kennung())).map(Klasse::getName).orElse(null));
+        }
+        if (log.size() > anfang) verlange(Angabe.MANNSCHAFTEN, b);
+        else t.mannschaftInZuruecksetzen(nummern);
     }
 
     private void platzplanung(Turnier t, Wunsch w, Bestand b, List<Eintrag> log) {

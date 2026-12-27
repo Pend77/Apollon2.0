@@ -116,6 +116,9 @@ public class Klasse {
     @Column(name = "weitermeldung_als", length = 20)
     private String weitermeldungAls;
 
+    @Column(name = "mannschaft_in")
+    private Integer mannschaftIn;
+
     /** Plätze der Klasse aus Wizard 1 (11 L1), null = keine Angabe. Nicht das Limit in Ringen. */
     private Integer plaetze;
 
@@ -238,6 +241,10 @@ public class Klasse {
         }
         this.pflockFestgelegt = p;
     }
+
+    /** Nummer der Klasse, in deren Mannschaft diese schießt (14 M11). Null = Vorschlag, lesen über {@link Turnier#mannschaftsklasse}. */
+    public Integer getMannschaftIn() { return mannschaftIn; }
+    void setMannschaftIn(Integer nummer) { this.mannschaftIn = nummer; }
 
     public String getWeitermeldungAls() { return weitermeldungAls; }
     public void setWeitermeldungAls(String altersgruppe) {

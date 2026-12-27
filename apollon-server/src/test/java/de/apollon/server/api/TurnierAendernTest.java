@@ -228,6 +228,26 @@ class TurnierAendernTest {
         assertEquals("2028-01-15", JsonPath.read(json(t.basis), "$.datum"));
     }
 
+    /** 14 M11: Klassengruppen lassen sich ändern, bis Mannschaften gemeldet sind. Dieselbe Angabe ist keine Änderung. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void klassengruppenAendern() throws Exception {
+        TestTurnier t = mitTeilnehmern();
+        Map<String, Object> w = wunsch(t.basis);
+        List<Map<String, Object>> klassen = (List<Map<String, Object>>) w.get("klassen");
+        Map<String, Object> herren = klassen.stream().filter(k -> "HERREN".equals(k.get("altersklasse")) && "RECURVE".equals(k.get("bogenart"))).findFirst().orElseThrow();
+        Map<String, Object> master = klassen.stream().filter(k -> "MASTER".equals(k.get("altersklasse")) && "RECURVE".equals(k.get("bogenart"))).findFirst().orElseThrow();
+        herren.put("mannschaftIn", "HERREN|MAENNLICH");
+        master.put("mannschaftIn", "MASTER|MAENNLICH");
+        String gleich = mvc.perform(post(t.basis + "/einstellungen/vorschau").contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(w)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        org.junit.jupiter.api.Assertions.assertFalse(gleich.contains("Mannschaft Recurve"), gleich);
+        master.put("mannschaftIn", "HERREN|MAENNLICH");
+        senden(t.basis, w).andExpect(status().isOk());
+        assertEquals(List.of("HERREN|MAENNLICH"), JsonPath.read(json(t.basis + "/einstellungen"),
+                "$.vorbelegung.klassen[?(@.bogenklasse == 'RECURVE' && @.altersgruppe == 'MASTER')].mannschaftIn"));
+    }
+
     private int klasseVon(TestTurnier t, String vorname) throws Exception {
         return JsonPath.<List<Integer>>read(json(t.basis + "/teilnehmer"), "$.teilnehmer[?(@.vorname == '" + vorname + "')].klasseNummer").get(0);
     }

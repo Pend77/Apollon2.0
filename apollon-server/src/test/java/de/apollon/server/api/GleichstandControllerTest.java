@@ -209,7 +209,7 @@ class GleichstandControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.vereinsmannschaftenGebildet").value(2));
         mvc.perform(get(t.basis + "/teilnehmer"))
-                .andExpect(jsonPath("$.mannschaften[*].name", containsInAnyOrder("BSC (Recurve)", "SV (Recurve)")));
+                .andExpect(jsonPath("$.mannschaften[*].name", containsInAnyOrder("BSC (Recurve Herren)", "SV (Recurve Herren)")));
         // erneut bilden ersetzt statt zu verdoppeln
         mvc.perform(post(t.basis + "/gleichstaende/vereinsmannschaften")).andExpect(jsonPath("$.vereinsmannschaftenGebildet").value(2));
     }

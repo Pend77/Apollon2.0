@@ -367,7 +367,7 @@ public class ErgebnisService {
     }
 
     /**
-     * Mannschaftswertung je Klasse. Automatische Vereinsmannschaften bilden eine eigene Liste je Bogenart,
+     * Mannschaftswertung je Klasse. Automatische Vereinsmannschaften bilden eine eigene Liste je Mannschaftsklasse,
      * Mixed-Teams eine je Bogenart und Altersklasse. Gibt es ein Mannschafts- oder Mixed-Finale, kommen die Plätze
      * daraus wie beim Einzel (docs/02_Wizards.md W7).
      *
@@ -400,6 +400,7 @@ public class ErgebnisService {
                         e.gestrichen().contains(String.valueOf(x.getId())));
             }).toList();
             String titel = mixed ? Teamauswertung.mixedName(m.getKlasse())
+                    : m.isAutomatisch() && m.isJeKlasse() ? "Vereinsmannschaften " + m.getKlasse().getName()
                     : m.isAutomatisch() ? "Vereinsmannschaften " + t.regeln().bogenklasse(m.getKlasse().kennung().bogenklasse()).name() : t.regeln().mannschaftsname(t.runde(), m.getKlasse().kennung(), m.getKlasse().getName());
             Wettbewerb w = mixed ? Wettbewerb.MIXED : m.isAutomatisch() ? null : Wettbewerb.MANNSCHAFT;
             // 07 F2 Punkt 5: Mannschaftsrekord nur, wenn alle Mitglieder fertig sind. Vereinsmannschaften über mehrere

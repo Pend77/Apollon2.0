@@ -102,6 +102,27 @@ export interface KlassenAngabe {
   durchgang: number | null;
   /** Plätze der Klasse (11 L1), nur wenn die Plätze auf die Klassen verteilt werden. */
   plaetze?: number | null;
+  /** Klasse, in deren Mannschaft diese schießt (14 M11), null = Vorschlag des Servers. */
+  mannschaftIn?: string | null;
+}
+
+/** W1 Schritt 6: Klassen, die zusammen in einer Mannschaft schießen (14 M11). */
+export interface GruppenAnfrage {
+  regelwerk: Regelwerk;
+  runde: string | null;
+  meisterschaft: boolean;
+  mannschaftsregel: string | null;
+  klassen: { bogenklasse?: string; altersgruppe?: string; geschlecht: string; mannschaftIn: string | null }[];
+}
+
+export interface GruppenKlasse {
+  bogenklasse: string;
+  altersgruppe: string;
+  geschlecht: string;
+  name: string;
+  mannschaftIn: string;
+  wahl: { schluessel: string; name: string }[];
+  hinweis: string | null;
 }
 
 /** Eine Klasse für die Platzrechnung (11 L1). schluessel ist frei gewählt und kommt zurück. */
@@ -309,6 +330,10 @@ export class TurnierApi {
   mannschaftsregeln(meisterschaft: boolean, regelwerk: Regelwerk = 'DSB', runde: string | null = null): Observable<RegelVorschlag[]> {
     const params: Record<string, string | boolean> = runde ? { meisterschaft, regelwerk, runde } : { meisterschaft, regelwerk };
     return this.http.get<RegelVorschlag[]>(`${WIZARD}/mannschaftsregeln`, { params });
+  }
+
+  mannschaftsgruppen(a: GruppenAnfrage): Observable<GruppenKlasse[]> {
+    return this.http.post<GruppenKlasse[]>(`${WIZARD}/mannschaftsgruppen`, a);
   }
 
   ebenen(): Observable<EbeneWahl[]> {

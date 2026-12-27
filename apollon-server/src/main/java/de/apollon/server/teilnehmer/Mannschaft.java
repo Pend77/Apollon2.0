@@ -76,6 +76,10 @@ public class Mannschaft {
     @Column(nullable = false)
     private boolean automatisch;
 
+    /** Automatisch nach den Klassengruppen aus W1 gebildet (14 M11). Ältere stehen in einer Liste je Bogen. */
+    @Column(name = "je_klasse", nullable = false)
+    private boolean jeKlasse;
+
     @ManyToMany
     @JoinTable(name = "mannschaft_mitglied",
             joinColumns = @JoinColumn(name = "mannschaft_id"),
@@ -95,6 +99,16 @@ public class Mannschaft {
         this.automatisch = automatisch;
         this.mitglieder = new ArrayList<>(mitglieder);
     }
+
+    /** Vereinsmannschaft aus den Besten eines Vereins, gewertet in der Mannschaftsklasse (14 M11). */
+    public static Mannschaft vereinsmannschaft(Turnier turnier, Klasse mannschaftsklasse, String name, Verein verein,
+                                               List<Teilnehmer> mitglieder) {
+        Mannschaft m = new Mannschaft(turnier, mannschaftsklasse, name, verein, true, mitglieder);
+        m.jeKlasse = true;
+        return m;
+    }
+
+    public boolean isJeKlasse() { return jeKlasse; }
 
     /**
      * Mixed-Team aus einer Frau und einem Mann (SpO 6.5.3.3.2).

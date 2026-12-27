@@ -25,6 +25,8 @@ export interface VorgabeKlasse {
   plaetze?: number | null;
   /** Meldungen im Turnier der Vorlage, Anteil für den Vorschlag der Plätze (04 Nr. 62). */
   meldungen?: number | null;
+  /** Klasse, in deren Mannschaft diese schießt (14 M11), fehlt in alten Vorlagen. */
+  mannschaftIn?: string | null;
 }
 
 /** Scheiben und Plätze aus W1 (11 L1), fehlt in alten Vorlagen. */

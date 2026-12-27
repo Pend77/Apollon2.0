@@ -1,4 +1,4 @@
-import { AnlageAnfrage, Ebene, Einstellungen, KlasseSperre, KlassenVorschlag, Regelwerk, RekordWahl, Schiessleitung, Turniertyp, TypVorschlag, PlatzAnfrage } from '../../api/turnier-api';
+import { AnlageAnfrage, Ebene, Einstellungen, GruppenAnfrage, KlasseSperre, KlassenVorschlag, Regelwerk, RekordWahl, Schiessleitung, Turniertyp, TypVorschlag, PlatzAnfrage } from '../../api/turnier-api';
 import { VorgabeKlasse, Vorbelegung } from '../../api/vorlage-api';
 
 /**
@@ -16,6 +16,8 @@ export interface KlassenWahl {
   plaetze?: number | null;
   /** Meldungen im Turnier der Vorlage, Anteil für den Vorschlag (04 Nr. 62). */
   meldungen?: number | null;
+  /** Klasse, in deren Mannschaft diese schießt (14 M11), null = noch nicht gefragt. */
+  mannschaftIn?: string | null;
   /** Nur beim Ändern eines angelegten Turniers: was an dieser Klasse nicht mehr geht (14 M3). */
   sperre?: KlasseSperre;
 }
@@ -277,7 +279,7 @@ export function klassenSetzen(e: Entwurf, schluessel: string, vorschlaege: Klass
       // Hatte die Vorlage ein Finale, gilt ihre Größe auch als 0. Sonst gilt die Vorauswahl (11 L2 Punkt 6).
       const ausVorlage = !!vg && (!!e.vorgabeMitFinale || vg.finalgroesse > 0);
       return { vorschlag: v, gewaehlt: !!vg, finalgroesse: ausVorlage ? vg.finalgroesse : vorauswahl,
-        durchgang: vg?.durchgang ?? null, plaetze: vg?.plaetze ?? null, meldungen: vg?.meldungen ?? null };
+        durchgang: vg?.durchgang ?? null, plaetze: vg?.plaetze ?? null, meldungen: vg?.meldungen ?? null, mannschaftIn: vg?.mannschaftIn ?? null };
     }),
     klassenVorgabe: null,
     vorgabeMitFinale: null,
@@ -340,6 +342,37 @@ export function nurMannschaft(e: Entwurf): boolean {
   return e.mannschaften && !!e.nurMannschaften;
 }
 
+/** Schlüssel einer Klasse als Mannschaftsklasse, wie ihn der Server schreibt (14 M11). */
+export function eigenerSchluessel(k: { altersgruppe?: string; geschlecht: string }): string {
+  return `${k.altersgruppe}|${k.geschlecht}`;
+}
+
+export function gruppenAnfrage(e: Entwurf): GruppenAnfrage {
+  return {
+    regelwerk: e.regelwerk, runde: e.runde, meisterschaft: e.meisterschaft, mannschaftsregel: e.mannschaftsregel,
+    klassen: e.klassen.filter((k) => k.gewaehlt).map((k) => ({
+      bogenklasse: k.vorschlag.bogenklasse, altersgruppe: k.vorschlag.altersgruppe, geschlecht: k.vorschlag.geschlecht,
+      mannschaftIn: k.mannschaftIn ?? null,
+    })),
+  };
+}
+
+/**
+ * Eine Klasse in die Mannschaft einer anderen setzen. Die gewählte Klasse muss selbst Mannschaften bilden, und wer bisher
+ * bei der umgesetzten mitschoss, bleibt für sich. So entstehen keine Ketten.
+ */
+export function mannschaftWaehlen(klassen: KlassenWahl[], wer: { bogenklasse?: string; altersgruppe?: string; geschlecht: string },
+                                  ziel: string): KlassenWahl[] {
+  const eigener = eigenerSchluessel(wer);
+  return klassen.map((k) => {
+    if (k.vorschlag.bogenklasse !== wer.bogenklasse) return k;
+    const s = eigenerSchluessel(k.vorschlag);
+    if (s === eigener) return { ...k, mannschaftIn: ziel };
+    if (ziel !== eigener && (s === ziel || k.mannschaftIn === eigener)) return { ...k, mannschaftIn: s };
+    return k;
+  });
+}
+
 export function anfrage(e: Entwurf): AnlageAnfrage {
   return {
     name: e.name.trim(),
@@ -372,6 +405,7 @@ export function anfrage(e: Entwurf): AnlageAnfrage {
         finalgroesse: e.finale && !nurMannschaft(e) ? k.finalgroesse : 0,
         durchgang: e.durchgaenge > 1 ? k.durchgang : null,
         plaetze: e.scheiben && e.plaetzeJeKlasse ? (k.plaetze ?? null) : null,
+        mannschaftIn: e.mannschaften ? (k.mannschaftIn ?? undefined) : undefined,
       })),
     scheiben: e.scheiben ?? null,
     schuetzenJeScheibe: e.schuetzenJeScheibe ?? SCHUETZEN_JE_SCHEIBE,

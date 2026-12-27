@@ -100,7 +100,7 @@ public interface Regelwerksdefinition {
 
     /** Meldung, wenn eine Mannschaft Schützen verschiedener Gruppen enthält. */
     default String mannschaftsgruppeFehler(Runde runde) {
-        return "Alle Schützen müssen in derselben Wettkampfklasse starten (SpO 0.7.2.2).";
+        return "Alle Schützen müssen in derselben Wettkampfklasse starten oder in Klassen, die in Station 1 zusammengelegt sind (SpO 0.7.2.2).";
     }
 
     /**

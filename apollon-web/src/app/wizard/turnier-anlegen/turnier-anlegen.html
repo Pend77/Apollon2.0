@@ -587,9 +587,10 @@
               </button>
             }
           </div>
+          @if (!nurMannschaft()) { <app-mannschaftsgruppen [entwurf]="e()" (geaendert)="setze('klassen', $event)" /> }
           <div class="janein">
             <span>Sollen zusätzlich Vereinsmannschaften automatisch gebildet werden?
-              <app-info text="Apollon stellt nach dem Turnier je Verein aus den besten Schützen mehrerer Klassen Mannschaft I, II und so weiter zusammen." />
+              <app-info text="Apollon stellt nach dem Turnier je Verein aus den besten Schützen der zusammengelegten Klassen Mannschaft I, II und so weiter zusammen." />
             </span>
             <div class="umschalter">
               <button type="button" [class.an]="!e().vereinsmannschaften" (click)="setze('vereinsmannschaften', false)">Nein</button>

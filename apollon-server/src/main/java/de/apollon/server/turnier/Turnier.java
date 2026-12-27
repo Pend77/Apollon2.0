@@ -1,6 +1,7 @@
 package de.apollon.server.turnier;
 
 import de.apollon.domain.finale.Finaltabelle;
+import de.apollon.domain.mannschaft.Klassengruppen;
 import de.apollon.domain.mannschaft.Mannschaftsregel;
 import de.apollon.domain.model.Ebene;
 import de.apollon.domain.model.Turniertyp;
@@ -593,6 +594,64 @@ public class Turnier {
 
     /** Die übrigen Klassen behalten ihre Nummer, gedruckte QR-Codes bleiben gültig. */
     public void klasseEntfernen(Klasse k) { klassen.remove(k); }
+
+    /**
+     * Welche Klassen zusammen in einer Mannschaft schießen (14 M11). Ohne Festlegung gilt der Vorschlag des Fachkerns.
+     *
+     * @return je angebotener Klasse ihre Mannschaftsklasse
+     */
+    public java.util.Map<de.apollon.domain.regelwerk.Klassenkennung, de.apollon.domain.regelwerk.Klassenkennung> mannschaftsgruppen() {
+        var alle = klassen.stream().map(Klasse::kennung).toList();
+        if (klassen.stream().allMatch(k -> k.getMannschaftIn() == null) || !Klassengruppen.waehlbar(getRegelwerk())) {
+            return Klassengruppen.vorschlag(getRegelwerk(), runde(), alle, meisterschaft);
+        }
+        var out = new java.util.LinkedHashMap<de.apollon.domain.regelwerk.Klassenkennung, de.apollon.domain.regelwerk.Klassenkennung>();
+        for (Klasse k : klassen) {
+            out.put(k.kennung(), klassen.stream().filter(x -> Integer.valueOf(x.getNummer()).equals(k.getMannschaftIn())).findFirst()
+                    .orElse(k).kennung());
+        }
+        return out;
+    }
+
+    /** Nach einem Vergleich ohne Unterschied wieder wie gespeichert, in der Reihenfolge von {@link #getKlassen}. */
+    void mannschaftInZuruecksetzen(List<Integer> nummern) {
+        for (int i = 0; i < klassen.size(); i++) klassen.get(i).setMannschaftIn(nummern.get(i));
+    }
+
+    /** Klasse, in deren Mannschaftsliste die Mannschaften dieser Klasse stehen. */
+    public Klasse mannschaftsklasse(Klasse k) {
+        return klasse(mannschaftsgruppen().get(k.kennung())).orElse(k);
+    }
+
+    /**
+     * Schlüssel der Mannschaftsgruppe. Beim DSB die Gruppen aus W1, sonst die des Regelwerks. Im Parcours von World
+     * Archery gehören dazu auch verschiedene Bögen.
+     */
+    public String mannschaftsgruppe(Klasse k) {
+        return Klassengruppen.waehlbar(getRegelwerk()) ? String.valueOf(mannschaftsklasse(k).getNummer())
+                : regeln().mannschaftsgruppe(runde(), k.kennung(), meisterschaft);
+    }
+
+    /**
+     * Legt die Mannschaftsklassen aus W1 fest. Klassen ohne Angabe bleiben für sich. Ganz ohne Angabe gilt der Vorschlag.
+     *
+     * @param in je Klasse der Schlüssel aus {@link Klassengruppen#schluessel}
+     */
+    public void setMannschaftsgruppen(java.util.Map<de.apollon.domain.regelwerk.Klassenkennung, String> in) {
+        if (!mannschaften || !Klassengruppen.waehlbar(getRegelwerk()) || in.values().stream().allMatch(java.util.Objects::isNull)) {
+            klassen.forEach(k -> k.setMannschaftIn(null));
+            return;
+        }
+        var gruppen = new java.util.LinkedHashMap<de.apollon.domain.regelwerk.Klassenkennung, de.apollon.domain.regelwerk.Klassenkennung>();
+        for (Klasse k : klassen) {
+            String s = in.get(k.kennung());
+            gruppen.put(k.kennung(), s == null ? k.kennung() : Klassengruppen.vonSchluessel(k.getBogenklasse(), s)
+                    .orElseThrow(() -> new IllegalArgumentException("In welcher Mannschaft schießt " + k.getName() + "?")));
+        }
+        Klassengruppen.pruefeAlle(regeln(), runde(), gruppen, mannschaftsregel().gleicheKlasse(), meisterschaft)
+                .ifPresent(g -> { throw new IllegalArgumentException(g); });
+        for (Klasse k : klassen) k.setMannschaftIn(klasse(gruppen.get(k.kennung())).orElseThrow().getNummer());
+    }
 
     public void setTexte(String einladung, String bank, String startkarte) {
         this.einladungText = einladung;
