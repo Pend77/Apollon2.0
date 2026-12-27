@@ -1041,3 +1041,10 @@ Zum ersten Mal im Browser geprüft und in Ordnung: Rekorde eintragen, ändern, a
 Aus früheren Aufgaben dazu: `/rekorde` ohne Abstand zwischen „Ändern“ und „Löschen“, Station 1 „1 Klassen“, Knöpfe der Stammdaten auf der Startseite ohne Abstand, „Liste für die Siegerehrung“ klebt am Auswahlfeld. Das lässt sich mit M17 zusammen erledigen.
 
 Checkliste für den Test mit einem echten Tablet und einer Person ohne Vorwissen: `docs/17_Checkliste_Probelauf.html` (im Browser öffnen und drucken).
+
+## M17: Neues Design, erste Seite (27.12.2026)
+
+- Die Startseite nutzt das freigegebene Design (04 Nr. 73). Bild: `docs/bilder/m17-startseite.png`. **Die übrigen Seiten warten auf die Rückmeldung des Anwenders.**
+- Neu gegenüber dem Entwurf: Der Ring zeigt je offenem Turnier, wie viele Stationen erledigt sind, darunter steht, was als Nächstes kommt. Die Stammdaten sind eine Liste mit einem Satz je Eintrag.
+- Seiten im neuen Design haben keine blaue Kopfleiste mehr (`OHNE_KOPF` in `app.ts`).
+- Das Thema ist fest auf hell gestellt (`data-thema="hell"`), bis alle Seiten umgestellt sind. Sonst wechselt ein dunkel eingestellter Laptop zwischen dunkler Startseite und hellen alten Seiten.

@@ -43,7 +43,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 | C6 | IFAA Mixed Mannschaft und Meistertitel | erledigt mit M19. Unklare Stellen im Regeltext stehen in `fortschritt.md` |
 | C7 | WA Mannschaft im Feld (je ein Schütze jeder Bogenart) | erledigt mit M19, auch im 3D |
 | C8 | J1 Hilfe im Programm, Seite „Über Apollon“ mit Lizenzen | am besten nach dem Design |
-| C9 | A3 Neues Design auf allen Seiten | deine Freigabe von `/entwurf` |
+| C9 | A3 Neues Design auf allen Seiten | Startseite umgestellt (M17), Rückmeldung dazu, dann die übrigen Seiten |
 | C10 | H3 Liga | Ligaordnungen |
 
 ## D. Gebaut, aber nicht richtig ausprobiert

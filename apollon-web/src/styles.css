@@ -178,8 +178,6 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
 .station-status { font-size: 0.8rem; color: var(--farbe-leise); }
 
 /* Turnierliste */
-.turnierliste { list-style: none; padding: 0; }
-.turnierliste .karte { display: flex; flex-direction: column; gap: 0.2rem; margin: 0.6rem 0; }
 
 @media (max-width: 560px) {
   .wizard-fuss .knopf { flex: 1 1 100%; }
@@ -598,8 +596,6 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
 .zettelpfeile { width: 100%; }
 .vorlaeufig { font-style: italic; }
 .warnung-rand { border-color: var(--farbe-fehler); }
-.turnierzeile { display: flex; align-items: center; gap: 1rem; }
-.turnierzeile .karte { flex: 1; }
 .abgeschlossen { font-weight: normal; font-size: 0.8rem; background: #e3f3e6; color: #1d5e2b; border-radius: 999px; padding: 0.1rem 0.5rem; margin-left: 0.4rem; }
 
 /* Schießzettel: feste Spaltenbreiten (colgroup), Tabelle nicht breiter als nötig */
