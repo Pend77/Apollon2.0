@@ -198,6 +198,9 @@ Befund und Vorschläge stehen in `16_Freigaben_Phase_M.md`, M9 in `02_Wizards.md
 | 81 | M20 | Kleine Lösung für die zweite Runde oder Umbau auf Bausteine? | Kleine Lösung | Kleine Lösung (27.12.2026) |
 | 82 | M22 Fund P4 | Wer trägt das Rekordkürzel, wenn mehrere über dem alten Rekord liegen? | Nur das beste Ergebnis | Nur das beste Ergebnis, bei gleichen Ringen alle Besten (27.12.2026) |
 | 83 | M17 | Passt die Startseite im neuen Design? | | Ja, die übrigen Seiten folgen (27.12.2026) |
+| 84 | Lizenzen | Wörtliche Stellen aus den Sportordnungen in der Doku kürzen oder umschreiben? | | Sie bleiben (27.12.2026) |
+| 85 | Lizenzen | Reicht es, dass die Lizenztexte der XML-Schemadateien von Tomcat (CDDL, EPL) beiliegen, ohne eigenen Eintrag in `QUELLTEXTE.txt`? | | Ja (27.12.2026) |
+| 86 | Lizenzen | Logback legt nur einen Hinweis bei. Dürfen die vollen Texte von der Eclipse Foundation und von GNU kommen? | | Ja (27.12.2026) |
 
 ## Entscheidung zu L5 Punkt 11 (26.12.2026)
 
