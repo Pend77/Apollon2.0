@@ -20,7 +20,7 @@ const ABFRAGE_MS = 2_000;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
-      <p><a routerLink="/">Zur Startseite</a></p>
+      <a routerLink="/" class="zurueck-link">Zur Startseite</a>
       <h1>Sicherung</h1>
       @if (fehler()) { <p class="hinweis fehler" role="alert">{{ fehler() }}</p> }
       @if (meldung()) { <p class="hinweis erfolg" role="status">{{ meldung() }}</p> }
