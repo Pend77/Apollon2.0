@@ -30,7 +30,31 @@ public final class Limitrechner {
                             int zugelassenHoeher) {
     }
 
+    /** Woher die Plätze einer Klasse im Limitrechner kommen. */
+    public enum Quelle { EIGENE, STATION1, ANTEIL }
+
+    /** Scheiben und Plätze einer Klasse. Bei STATION1 zählen die Plätze, die Scheiben sind aufgerundet. */
+    public record Klassenplaetze(int scheiben, int plaetze, Quelle quelle) {
+    }
+
     private Limitrechner() {
+    }
+
+    /**
+     * Plätze einer Klasse: Eine eigene Zahl geht vor, dann die Verteilung aus W1 (11 L1), sonst der Anteil an den
+     * Meldungen (04 Nr. 42).
+     *
+     * @param eigeneScheiben  vom Büro im Limitrechner eingegeben, sonst null
+     * @param plaetzeStation1 in W1 verteilte Plätze der Klasse, null ohne Verteilung
+     * @param anteilScheiben  Scheiben aus {@link #scheibenVorschlag}
+     */
+    public static Klassenplaetze klassenplaetze(Integer eigeneScheiben, Integer plaetzeStation1, int anteilScheiben, int jeScheibe) {
+        if (jeScheibe < 1) throw new IllegalArgumentException("Auf eine Scheibe muss mindestens ein Schütze schießen.");
+        if (eigeneScheiben != null) return new Klassenplaetze(eigeneScheiben, eigeneScheiben * jeScheibe, Quelle.EIGENE);
+        if (plaetzeStation1 != null) {
+            return new Klassenplaetze((plaetzeStation1 + jeScheibe - 1) / jeScheibe, plaetzeStation1, Quelle.STATION1);
+        }
+        return new Klassenplaetze(anteilScheiben, anteilScheiben * jeScheibe, Quelle.ANTEIL);
     }
 
     /**

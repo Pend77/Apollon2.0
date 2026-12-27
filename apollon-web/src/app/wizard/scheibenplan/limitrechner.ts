@@ -17,7 +17,7 @@ import { Info } from '../shared/info';
     @if (sichtbar(); as r) {
       <section class="eroeffnung">
         <h3>Wie viele Schützen passen in jede Klasse?
-          <app-info text="Die Scheiben werden nach dem Anteil der Meldungen verteilt. Die Limitzahl sind die Ringe des letzten, der noch einen Platz bekommt. Wer darunter liegt, wird abgemeldet und rückt nach, wenn das Limit sinkt." />
+          <app-info text="Sind die Plätze schon in Station 1 auf die Klassen verteilt, gelten sie hier als Vorschlag. Sonst werden die Scheiben nach dem Anteil der Meldungen verteilt. Die Limitzahl sind die Ringe des letzten, der noch einen Platz bekommt. Wer darunter liegt, wird abgemeldet und rückt nach, wenn das Limit sinkt." />
         </h3>
         <div class="zeile">
           <span>Wie viele Scheiben gibt es für alle Meldungen, über alle Startgruppen zusammen?</span>
@@ -30,9 +30,14 @@ import { Info } from '../shared/info';
         @if (r.ausStation1) {
           <p class="hinweis">Übernommen aus Station 1: {{ r.scheiben }} Scheiben über alle Startgruppen und {{ r.jeScheibe }} Schützen je Scheibe. Erst mit einer Änderung hier wird es gespeichert.</p>
         }
-        @if (r.scheiben !== null && r.verteilt !== r.scheiben) {
+        @if (r.nachStation1) {
+          <p class="hinweis">Die Plätze je Klasse sind der Vorschlag aus Station 1. Eine eigene Zahl bei den Scheiben geht vor.
+            @if (r.verteiltPlaetze !== r.scheiben! * r.jeScheibe) { Verteilt sind {{ r.verteiltPlaetze }} von {{ r.scheiben! * r.jeScheibe }} Plätzen. }
+            @if (eigene()) { <button type="button" class="knopf zweitrangig klein" (click)="zuruecksetzen()">Wieder die Plätze aus Station 1 nehmen</button> }
+          </p>
+        } @else if (r.scheiben !== null && r.verteilt !== r.scheiben) {
           <p class="hinweis warnung">Verteilt sind {{ r.verteilt }} von {{ r.scheiben }} Scheiben.
-            <button type="button" (click)="zuruecksetzen()">Wieder nach Anteil verteilen</button>
+            <button type="button" class="knopf zweitrangig klein" (click)="zuruecksetzen()">Wieder nach Anteil verteilen</button>
           </p>
         }
         @if (r.ohneVorleistung) {
@@ -55,7 +60,9 @@ import { Info } from '../shared/info';
                            [attr.aria-label]="'Scheiben ' + k.klasse" (change)="klassenScheiben(k, zahl($event))" />
                   }
                 </td>
-                <td class="zahl">{{ r.scheiben !== null ? k.plaetze : '' }}</td>
+                <td class="zahl">{{ r.scheiben !== null ? k.plaetze : '' }}
+                  @if (k.plaetzeAusStation1) { <br /><small class="leise">aus Station 1</small> }
+                </td>
                 <td>
                   @if (r.scheiben !== null) {
                     <span>{{ k.text }}</span>
@@ -65,12 +72,12 @@ import { Info } from '../shared/info';
                     <div class="knopfreihe">
                       @if (k.ringe === null) {
                         @if (k.bestaetigt !== null) {
-                          <button type="button" (click)="bestaetigen(k, null)">Alle starten lassen</button>
+                          <button type="button" class="knopf zweitrangig klein" (click)="bestaetigen(k, null)">Alle starten lassen</button>
                         }
                       } @else {
-                        <button type="button" (click)="bestaetigen(k, k.ringe)">Ab {{ k.ringe }} Ringen ({{ k.zugelassen }})</button>
+                        <button type="button" class="knopf zweitrangig klein" (click)="bestaetigen(k, k.ringe)">Ab {{ k.ringe }} Ringen ({{ k.zugelassen }})</button>
                         @if (k.grenzfall && k.ringeHoeher !== null) {
-                          <button type="button" (click)="bestaetigen(k, k.ringeHoeher)">Ab {{ k.ringeHoeher }} Ringen ({{ k.zugelassenHoeher }})</button>
+                          <button type="button" class="knopf zweitrangig klein" (click)="bestaetigen(k, k.ringeHoeher)">Ab {{ k.ringeHoeher }} Ringen ({{ k.zugelassenHoeher }})</button>
                         }
                       }
                     </div>
@@ -101,6 +108,9 @@ export class LimitrechnerKarte {
     const mitVorleistung = r.klassen.reduce((s, k) => s + k.meldungen - k.ohneVorleistung, 0);
     return mitVorleistung > 0 || r.scheiben !== null ? r : null;
   });
+
+  /** Mindestens eine Klasse hat eine eigene Zahl. */
+  protected readonly eigene = computed(() => (this.daten()?.klassen ?? []).some((k) => !k.scheibenVorschlag));
 
   constructor() {
     effect(() => {

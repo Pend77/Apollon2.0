@@ -4,7 +4,7 @@
 
 ## Wie viele Schützen pro Scheibe?
 
-Üblich sind vier in der Halle. Bei Meisterschaften steht hier auch der Limitrechner: Er zeigt, ab wie vielen Ringen jemand starten darf, damit alle auf die Scheiben passen.
+Üblich sind vier in der Halle. Bei Meisterschaften steht hier auch der Limitrechner: Er zeigt, ab wie vielen Ringen jemand starten darf, damit alle auf die Scheiben passen. Sind die Plätze in Station 1 schon auf die Klassen verteilt, nimmt er diese als Vorschlag. Eigene Zahlen und bestätigte Limits bleiben.
 
 ## Wie sollen sie verteilt werden?
 

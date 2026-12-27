@@ -64,10 +64,33 @@ class PlaetzeTest {
                 .andExpect(jsonPath("$.scheiben").value(40))
                 .andExpect(jsonPath("$.jeScheibe").value(4))
                 .andExpect(jsonPath("$.ausStation1").value(true))
-                .andExpect(jsonPath("$.verteilt").value(40));
+                // Vorschlag sind die Plätze aus W1: Herren 3 (1 Scheibe), Junioren 20 (5 Scheiben)
+                .andExpect(jsonPath("$.nachStation1").value(true))
+                .andExpect(jsonPath("$.verteilt").value(6))
+                .andExpect(jsonPath("$.verteiltPlaetze").value(23))
+                .andExpect(jsonPath("$.klassen[0].plaetze").value(3))
+                .andExpect(jsonPath("$.klassen[0].plaetzeAusStation1").value(true))
+                .andExpect(jsonPath("$.klassen[1].plaetze").value(20));
+        // Bestätigtes Limit, danach eine eigene Zahl nur für die Junioren: Herren behalten Vorschlag und Limit
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(t.basis + "/limit/bestaetigen")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"klasseNummer\":1,\"ringe\":290}"))
+                .andExpect(status().isOk());
+        mvc.perform(put(t.basis + "/limit").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"scheiben\":40,\"jeScheibe\":4,\"klassen\":{\"2\":2}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.klassen[0].plaetze").value(3))
+                .andExpect(jsonPath("$.klassen[0].bestaetigt").value(290))
+                .andExpect(jsonPath("$.klassen[1].plaetze").value(8))
+                .andExpect(jsonPath("$.klassen[1].scheibenVorschlag").value(false))
+                .andExpect(jsonPath("$.klassen[1].plaetzeAusStation1").value(false));
+        // Andere Gesamtzahl: neu geplant, die Junioren behalten ihre eigene Zahl
         mvc.perform(put(t.basis + "/limit").contentType(MediaType.APPLICATION_JSON).content("{\"scheiben\":30,\"jeScheibe\":3}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.scheiben").value(30))
+                .andExpect(jsonPath("$.nachStation1").value(false))
+                .andExpect(jsonPath("$.klassen[0].plaetzeAusStation1").value(false))
+                .andExpect(jsonPath("$.klassen[0].bestaetigt").value(290))
+                .andExpect(jsonPath("$.klassen[1].plaetze").value(6))
                 .andExpect(jsonPath("$.ausStation1").value(false));
     }
 

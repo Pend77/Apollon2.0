@@ -125,6 +125,8 @@ export interface KlassenLimit {
   /** true = Vorschlag nach Anteil, false = eigene Zahl. */
   scheibenVorschlag: boolean;
   plaetze: number;
+  /** true = die in Station 1 verteilten Plätze der Klasse */
+  plaetzeAusStation1?: boolean;
   /** Limit, null = alle bekommen einen Platz. */
   ringe: number | null;
   zugelassen: number;
@@ -147,6 +149,10 @@ export interface Limitrechner {
   klassen: KlassenLimit[];
   /** Scheiben und Schützen je Scheibe stammen aus Station 1 und sind noch nicht eingegeben (11 L1). */
   ausStation1?: boolean;
+  /** Summe der Plätze aller Klassen */
+  verteiltPlaetze?: number;
+  /** Vorschlag sind die in Station 1 verteilten Plätze je Klasse, sonst der Anteil der Meldungen */
+  nachStation1?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })

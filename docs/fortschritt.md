@@ -1234,3 +1234,9 @@ Auf leerer Datenbank, eigener Datenordner.
 - Server `teilnehmer/KlassenaufstiegService`, `GET` und `POST /api/turnier/{id}/klassen/{nummer}/aufstieg`. Die Bestätigung schickt mit, was die Vorschau gezeigt hat. Hat sich inzwischen etwas geändert, wird niemand umgesetzt.
 - Wer ein Ergebnis hat, in einer festen Mannschaft steht, dort schon gemeldet ist oder wessen Finale begonnen hat, bleibt. Der Grund steht in der Vorschau. Abgemeldete bleiben auch.
 - Kein Wechsel, sondern ein Hinweis: Das Regelwerk nennt keine höhere Klasse, sie wird nicht angeboten, oder es gilt die Klasseneröffnung des DBSV in W3. Beim DBSV ohne Meisterschaft gibt es die Klasseneröffnung nicht, dort bietet W2 den Wechsel an (Annahme).
+
+### W3: Limitrechner nimmt die Plätze aus W1
+
+- Reihenfolge je Klasse (`Limitrechner.klassenplaetze`): eigene Zahl im Limitrechner, dann die Plätze aus W1, sonst der Anteil der Meldungen. Bestätigte Limits ändern sich nie von selbst.
+- Die Plätze aus W1 gelten, solange Scheiben und Schützen je Scheibe dieselben sind wie dort. Wer hier andere Gesamtzahlen eingibt, plant neu, dann zählt der Anteil der Meldungen (Annahme).
+- Krumme Zahlen bleiben: 10 Plätze sind 10 Plätze, auch wenn sie 3 Scheiben zu 4 brauchen.

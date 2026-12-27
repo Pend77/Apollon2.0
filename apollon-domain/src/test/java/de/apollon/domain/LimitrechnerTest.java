@@ -32,6 +32,14 @@ class LimitrechnerTest {
         assertEquals(50, scheiben.values().stream().mapToInt(Integer::intValue).sum());
     }
 
+    /** Eigene Zahl vor den Plätzen aus W1, die vor dem Anteil. 10 Plätze bei 4 je Scheibe brauchen 3 Scheiben. */
+    @Test
+    void plaetzeAusStation1AlsVorschlag() {
+        assertEquals(new Limitrechner.Klassenplaetze(3, 10, Limitrechner.Quelle.STATION1), Limitrechner.klassenplaetze(null, 10, 7, 4));
+        assertEquals(new Limitrechner.Klassenplaetze(2, 8, Limitrechner.Quelle.EIGENE), Limitrechner.klassenplaetze(2, 10, 7, 4));
+        assertEquals(new Limitrechner.Klassenplaetze(7, 28, Limitrechner.Quelle.ANTEIL), Limitrechner.klassenplaetze(null, null, 7, 4));
+    }
+
     /** Eine kleine Klasse bekommt trotzdem eine Scheibe, die Summe bleibt gleich. */
     @Test
     void kleineKlasseMindestensEineScheibe() {

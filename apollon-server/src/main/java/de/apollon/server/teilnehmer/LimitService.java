@@ -31,12 +31,13 @@ public class LimitService {
     /**
      * @param scheiben          Scheiben der Klasse (eingegeben oder vorgeschlagen)
      * @param scheibenVorschlag true, wenn {@code scheiben} der Vorschlag nach Anteil ist
+     * @param plaetzeAusStation1 true, wenn {@code plaetze} die in W1 verteilten Plätze der Klasse sind
      * @param anteil            Anteil an allen Meldungen in Prozent, gerundet
      * @param bestaetigt        bestätigtes Limit, null ohne Bestätigung oder wenn alle starten
      * @param abgemeldet        wegen des Limits abgemeldet
      */
     public record KlassenLimit(int nummer, String klasse, int meldungen, int ohneVorleistung, int anteil, int scheiben,
-                               boolean scheibenVorschlag, int plaetze, Integer ringe, int zugelassen, boolean grenzfall,
+                               boolean scheibenVorschlag, int plaetze, boolean plaetzeAusStation1, Integer ringe, int zugelassen, boolean grenzfall,
                                Integer ringeHoeher, int zugelassenHoeher, Integer bestaetigt, int abgemeldet, String text) {
     }
 
@@ -44,11 +45,13 @@ public class LimitService {
      * @param aktiv      nur bei Meisterschaften
      * @param scheiben   Scheiben für alle Meldungen, null solange nicht eingegeben
      * @param verteilt   Summe der Scheiben aller Klassen, kann bei eigenen Zahlen von {@code scheiben} abweichen
+     * @param verteiltPlaetze Summe der Plätze aller Klassen
+     * @param nachStation1 true, wenn die in W1 verteilten Plätze je Klasse der Vorschlag sind
      * @param ausStation1 true, wenn Scheiben und Schützen je Scheibe aus W1 stammen und noch nicht eingegeben sind
      *                    (11 L1 Punkt 6). Die Scheiben sind dann die Summe über alle Startgruppen.
      */
     public record Uebersicht(boolean aktiv, Integer scheiben, int jeScheibe, int verteilt, int ohneVorleistung,
-                             List<KlassenLimit> klassen, boolean ausStation1) {
+                             List<KlassenLimit> klassen, boolean ausStation1, int verteiltPlaetze, boolean nachStation1) {
     }
 
     /**
@@ -59,6 +62,17 @@ public class LimitService {
         if (t.getLimitScheiben() != null) return t.getLimitScheiben();
         if (t.getScheiben() == null) return null;
         return t.getScheiben() * t.getDurchgaenge();
+    }
+
+    /**
+     * Ob die Verteilung aus W1 der Vorschlag ist: nur, solange Scheiben und Schützen je Scheibe dieselben sind wie dort.
+     * Wer hier andere Gesamtzahlen eingibt, plant neu, dann gilt wieder der Anteil der Meldungen.
+     */
+    private static boolean nachStation1(Turnier t, Integer gesamt, int jeScheibe) {
+        return t.isPlaetzeJeKlasse() && t.getScheiben() != null && gesamt != null
+                && gesamt == t.getScheiben() * t.getDurchgaenge()
+                && (t.getSchuetzenJeScheibe() == null || jeScheibe == t.getSchuetzenJeScheibe())
+                && t.getKlassen().stream().anyMatch(k -> k.getPlaetze() != null);
     }
 
     private final TurnierRepository turniere;
@@ -81,7 +95,8 @@ public class LimitService {
         int jeScheibe = t.getLimitJeScheibe() != null ? t.getLimitJeScheibe()
                 : t.getSchuetzenJeScheibe() != null ? t.getSchuetzenJeScheibe() : JE_SCHEIBE_VORSCHLAG;
         Integer gesamt = scheibenGesamt(t);
-        if (!t.isMeisterschaft()) return new Uebersicht(false, null, jeScheibe, 0, 0, List.of(), false);
+        if (!t.isMeisterschaft()) return new Uebersicht(false, null, jeScheibe, 0, 0, List.of(), false, 0, false);
+        boolean nachStation1 = nachStation1(t, gesamt, jeScheibe);
 
         Map<Integer, List<Teilnehmer>> jeKlasse = new LinkedHashMap<>();
         t.getKlassen().forEach(k -> jeKlasse.put(k.getNummer(), new ArrayList<>()));
@@ -97,6 +112,7 @@ public class LimitService {
 
         List<KlassenLimit> klassen = new ArrayList<>();
         int verteilt = 0;
+        int verteiltPlaetze = 0;
         int ohneGesamt = 0;
         for (Klasse k : t.getKlassen()) {
             List<Teilnehmer> l = jeKlasse.get(k.getNummer());
@@ -106,21 +122,22 @@ public class LimitService {
             int anteil = alle == 0 ? 0 : Math.round(100f * l.size() / alle);
             int abgemeldet = (int) l.stream().filter(Teilnehmer::isUnterLimit).count();
             if (gesamt == null) {
-                klassen.add(new KlassenLimit(k.getNummer(), k.getName(), l.size(), ohne, anteil, 0, true, 0, null,
+                klassen.add(new KlassenLimit(k.getNummer(), k.getName(), l.size(), ohne, anteil, 0, true, 0, false, null,
                         l.size(), false, null, 0, k.getZulassungRinge(), abgemeldet,
                         "Wie viele Scheiben gibt es für alle Meldungen?"));
                 continue;
             }
-            boolean eigene = k.getLimitScheiben() != null;
-            int scheiben = eigene ? k.getLimitScheiben() : vorschlag.getOrDefault(k.getNummer(), 0);
-            verteilt += scheiben;
-            int plaetze = scheiben * jeScheibe;
+            Limitrechner.Klassenplaetze p = Limitrechner.klassenplaetze(k.getLimitScheiben(),
+                    nachStation1 ? k.getPlaetze() : null, vorschlag.getOrDefault(k.getNummer(), 0), jeScheibe);
+            verteilt += p.scheiben();
+            verteiltPlaetze += p.plaetze();
+            int plaetze = p.plaetze();
             Limitrechner.Vorschlag v = Limitrechner.limit(vorleistungen, Math.max(0, plaetze - ohne));
-            klassen.add(new KlassenLimit(k.getNummer(), k.getName(), l.size(), ohne, anteil, scheiben, !eigene, plaetze,
-                    v.ringe(), v.zugelassen() + ohne, v.grenzfall(), v.ringeHoeher(),
+            klassen.add(new KlassenLimit(k.getNummer(), k.getName(), l.size(), ohne, anteil, p.scheiben(),
+                    p.quelle() != Limitrechner.Quelle.EIGENE, plaetze, p.quelle() == Limitrechner.Quelle.STATION1, v.ringe(), v.zugelassen() + ohne, v.grenzfall(), v.ringeHoeher(),
                     v.grenzfall() ? v.zugelassenHoeher() + ohne : 0, k.getZulassungRinge(), abgemeldet, text(v, plaetze, ohne)));
         }
-        return new Uebersicht(true, gesamt, jeScheibe, verteilt, ohneGesamt, klassen, ausStation1);
+        return new Uebersicht(true, gesamt, jeScheibe, verteilt, ohneGesamt, klassen, ausStation1, verteiltPlaetze, nachStation1);
     }
 
     private static String text(Limitrechner.Vorschlag v, int plaetze, int ohne) {

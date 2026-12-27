@@ -55,7 +55,7 @@ Unterschritt **Mannschaften** (falls aktiv): "Neue Mannschaft", Name aus Verein 
 
 | Schritt | Frage | Vorschlag |
 |---|---|---|
-| 1 | Wie viele Schützen pro Scheibe? Bei Meisterschaften Limitrechner mit Scheiben über alle Startgruppen, vorbelegt aus W1 (Scheiben mal Startgruppen) | 4 (Feld: 4 je Gruppe) |
+| 1 | Wie viele Schützen pro Scheibe? Bei Meisterschaften Limitrechner mit Scheiben über alle Startgruppen, vorbelegt aus W1 (Scheiben mal Startgruppen). Sind in W1 Plätze je Klasse verteilt, sind sie der Vorschlag, sonst der Anteil der Meldungen | 4 (Feld: 4 je Gruppe) |
 | 2 | Wie sollen sie verteilt werden? Auslosen mit Vereinen getrennt, nach Meldereihenfolge, von Hand. Schützen mit gleicher Entfernung und Auflage teilen sich Scheiben (SpO 6.4.1.2.1, 6.5.1.2.1) | Auslosen |
 | 3 | Vorschau mit Scheiben, Auflagen und Entfernungen. Drag and Drop zum Tauschen. Warnung, wenn mehr Scheiben gebraucht werden als in W1 angegeben | |
 | 4 | Materialbedarf: Anzahl Auflagen je Art | |
