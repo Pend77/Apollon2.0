@@ -78,7 +78,8 @@ public class TurnierAenderungService {
                          List<RekordpruefungService.Angabe> rekordebenen, Boolean international, Schiessleitung schiessleitung,
                          Boolean mannschaften, String mannschaftsregel, boolean vereinsmannschaften, Integer scheiben,
                          Integer schuetzenJeScheibe, Boolean plaetzeJeKlasse, Integer mindestzahlKlasse,
-                         List<KlasseAngabe> klassen, Meisterschaftstexte meisterschaftsdaten) {
+                         List<KlasseAngabe> klassen, Meisterschaftstexte meisterschaftsdaten,
+                         boolean nurMannschaften) {
     }
 
     /** Was an einer vorhandenen Klasse nicht geht, null = geht. */
@@ -333,10 +334,13 @@ public class TurnierAenderungService {
         merke(log, "Mannschaftswertung", jaNein(t.isMannschaften()), jaNein(mannschaft));
         if (mannschaft && t.isMannschaften()) merke(log, "Mannschaftsregel", regelname(t.getMannschaftsregel()), regelname(regel));
         merke(log, "Vereinsmannschaften", jaNein(t.isVereinsmannschaften()), jaNein(verein));
+        boolean nur = mannschaft && w.nurMannschaften();
+        merke(log, "Nur Mannschaftswertung", jaNein(t.isNurMannschaften()), jaNein(nur));
         boolean mannschaftNeu = log.size() > vorher;
         if (mannschaftNeu) verlange(Angabe.MANNSCHAFTEN, b);
         t.setOptionen(w.meisterschaft(), w.finale(), w.rekorde(), mannschaft);
         if (mannschaftNeu || !b.lage().ergebnisse()) t.setMannschaftsbildung(regel, verein);
+        t.setNurMannschaften(nur);
         boolean international = Boolean.TRUE.equals(w.international());
         if (merke(log, "Schützen aus verschiedenen Ländern", jaNein(t.isInternational()), jaNein(international))) {
             t.setInternational(international);
@@ -369,7 +373,7 @@ public class TurnierAenderungService {
                 log.add(new Eintrag("Klasse " + wk.name(), null, "angeboten"));
                 continue;
             }
-            int groesse = !w.finale() ? 0 : a.finalgroesse() == null ? k.getFinalEinzel() : a.finalgroesse();
+            int groesse = !w.finale() || t.isNurMannschaften() ? 0 : a.finalgroesse() == null ? k.getFinalEinzel() : a.finalgroesse();
             if (merke(log, "Finale " + k.getName(), finaltext(k.getFinalEinzel()), finaltext(groesse))) {
                 Aenderbarkeit.finalgroesse(k.getName(), b.finale(k)).ifPresent(TurnierAenderungService::lehneAb);
                 k.setFinalEinzel(groesse);

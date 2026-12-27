@@ -60,6 +60,7 @@ export interface Vorbelegung {
   klassen: VorgabeKlasse[];
   mannschaftsregel: string | null;
   vereinsmannschaften: boolean;
+  nurMannschaften?: boolean;
   startgeld: number | null;
   qualiRinge: number | null;
   qualiAnzahl: number | null;

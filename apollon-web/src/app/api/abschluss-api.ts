@@ -80,6 +80,8 @@ export interface Ergebnisse {
   durchgaenge: number;
   meisterschaft: boolean;
   abgeschlossen: boolean;
+  /** Reines Mannschaftsturnier (07 H2), dann sind die Klassen leer. */
+  nurMannschaften?: boolean;
   klassen: { nummer: number; name: string; spoZiffer: string | null; mitFinale: boolean; zeilen: ErgebnisZeile[] }[];
   mannschaften: {
     titel: string;

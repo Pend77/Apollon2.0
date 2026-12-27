@@ -27,14 +27,21 @@ export class AbschlussSeite {
   protected readonly fehler = signal<string | null>(null);
   protected readonly durchgang = signal<number | null>(null);
   protected readonly klasse = signal<number | null>(null);
-  protected readonly art = signal<Art>('EINZEL');
+  private readonly artWahl = signal<Art>('EINZEL');
+  /** Zählt nur die Mannschaft (07 H2), gibt es keine Einzelwertung zu zeigen. */
+  protected readonly art = computed<Art>(() => (this.e()?.nurMannschaften ? 'MANNSCHAFT' : this.artWahl()));
   protected readonly bis = signal(3);
   protected readonly jeMitglied = signal(false);
 
   protected readonly klassen = computed(() =>
     (this.e()?.klassen ?? []).filter((k) => this.klasse() === null || k.nummer === this.klasse()));
   protected readonly fehlend = computed(() =>
-    (this.e()?.klassen ?? []).reduce((s, k) => s + k.zeilen.filter((z) => !z.vollstaendig).length, 0));
+    (this.e()?.klassen ?? []).reduce((s, k) => s + k.zeilen.filter((z) => !z.vollstaendig).length, 0)
+    + (this.e()?.nurMannschaften ? this.e()!.mannschaften.flatMap((m) => m.zeilen).flatMap((z) => z.mitglieder).filter((x) => x.ringe === null).length : 0));
+
+  protected artSetzen(a: Art): void {
+    this.artWahl.set(a);
+  }
 
   constructor() {
     effect(() => {

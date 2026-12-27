@@ -958,3 +958,13 @@ Nr. 66 beantwortet: alle 5 Minuten, wenn sich etwas geändert hat, sonst wie der
 - Auflösen geht, bis das Finale begonnen hat, nach dem Aushang mit Begründung.
 - Tests: `MixedVonHandTest`, `TeamfinaleControllerTest.mixedVonHandBleibtBeimBilden`. Im Browser durchgeklickt.
 - **Sicherung, zweite Beobachtung:** `SicherungTest` fiel einmal unter Last um, das Turnier fehlte in der frischen Sicherung. Wie bei M2 lief der Test ohne `WRITE_DELAY=0`, das Programm läuft immer damit. Der Test ist angeglichen. Vermutung aus dem Bytecode von H2 2.2.224: Der Hintergrundschreiber gibt den letzten Block an einen eigenen Thread, `BACKUP TO` wartet nicht auf ihn. Mit `WRITE_DELAY=0` ist er aus. Nachstellen ließ sich der Fehler nicht, die Ursache ist also nicht bewiesen.
+
+## M8: Reine Mannschaftsturniere (27.12.2026)
+
+- W1 Schritt 4 fragt bei einer Mannschaftswertung „Zählt nur die Mannschaft?“ (`turnier.nur_mannschaften`, V48). Geht in Vorlagen und Ausschreibung mit und lässt sich nachträglich ändern (M3).
+- Jede Mannschaft hat 3 bis 4 feste Schützen (04 Nr. 69), nach SpO genau 3. Kein Einzelfinale. Das Finale schießen die Mannschaften, wo die Runde eines kennt, sonst entscheidet die Qualifikation. W1 sagt das.
+- W2 meldet eine ganze Mannschaft in einem Dialog an (`POST /mannschaften/anmelden`). Geht etwas nicht, legt der Server niemanden an. Schützen ohne Mannschaft stehen als Warnung in W2, W3 und beim Drucken, Station 2 bleibt gelb.
+- W3 setzt eine Mannschaft auf eine eigene Scheibe. Freie Plätze bekommt keine andere Mannschaft. Auflagen je Hälfte, Schießleitung und Scheibenzahl gelten weiter. Setzt das Büro von Hand um, warnt W3, wenn eine Mannschaft auf mehreren Scheiben schießt.
+- Ergebnisliste, PDF, HTML, Urkunden, Export und Monitor zeigen nur Mannschaften. Der Monitor rechnet Zwischenstände aus den vorhandenen Ergebnissen.
+- Die Liste für die Siegerehrung nannte bisher nie Mannschaften, jetzt stehen sie in jedem Turnier darauf.
+- Tests: `MannschaftsturnierTest` (7), `NurMannschaftenTest` (5). Im Browser von W1 bis zur Urkunde durchgeklickt.

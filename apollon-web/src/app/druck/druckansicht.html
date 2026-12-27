@@ -311,6 +311,18 @@
                 </ol>
               }
             }
+            @for (m of e.mannschaften; track m.titel) {
+              @if (geehrteTeams(m.zeilen); as teams) {
+                @if (teams.length) {
+                  <h2>{{ e.nurMannschaften ? '' : 'Mannschaft ' }}{{ m.titel }}</h2>
+                  <ol class="siegerliste">
+                    @for (z of teams; track $index) {
+                      <li><strong>{{ z.platz }}.</strong> {{ z.name }}, {{ z.ringe }} Ringe ({{ namen(z.mitglieder) }})</li>
+                    }
+                  </ol>
+                }
+              }
+            }
           </section>
         }
       }

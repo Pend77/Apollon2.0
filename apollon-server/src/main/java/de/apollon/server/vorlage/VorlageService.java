@@ -85,7 +85,7 @@ public class VorlageService {
                               List<RekordpruefungService.Angabe> rekordebenen, List<String> hinweise,
                               Turniervorlage vorlage, Long vorjahr,
                               de.apollon.domain.planung.Schiessleitung schiessleitung,
-                              Turniervorlage.Platzplanung plaetze) {
+                              Turniervorlage.Platzplanung plaetze, boolean nurMannschaften) {
     }
 
     private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.yyyy");
@@ -160,7 +160,7 @@ public class VorlageService {
                 t.getBankverbindung(), t.getStartkartenText(), t.getMonitorTempo(), t.isMonitorNaechste(), klassen,
                 rekordpruefung.angaben(t.getId()), t.getSchiessleitung(),
                 new Turniervorlage.Platzplanung(t.getScheiben(), t.getSchuetzenJeScheibe(), t.isPlaetzeJeKlasse(),
-                        t.getMindestzahlKlasse()), ausschreibung.angaben(turnierId).ohneMeldeschluss());
+                        t.getMindestzahlKlasse()), ausschreibung.angaben(turnierId).ohneMeldeschluss(), t.isNurMannschaften());
     }
 
     // ------------------------------------------------------------------ Speichern, Datei, Löschen
@@ -299,7 +299,7 @@ public class VorlageService {
                 v.bankverbindung(), v.startkarte(), v.rekordebenen() == null ? List.of() : v.rekordebenen(), hinweise,
                 mitVorlage ? v : null, turnierId,
                 v.schiessleitung() == null ? null : de.apollon.domain.planung.Schiessleitung.fuer(runde, v.schiessleitung()),
-                platzplanung(v.plaetze(), runde, hinweise));
+                platzplanung(v.plaetze(), runde, hinweise), v.mannschaften() && v.nurMannschaften());
     }
 
     /** Scheiben und Plätze der Vorlage, höchstens so viele Scheiben, wie die Runde erlaubt (11 L1). */

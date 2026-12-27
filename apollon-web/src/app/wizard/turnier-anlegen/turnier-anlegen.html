@@ -390,6 +390,20 @@
               <button type="button" [class.an]="e().mannschaften" (click)="setze('mannschaften', true)">Ja</button>
             </div>
           </div>
+          @if (e().mannschaften) {
+            <div class="janein">
+              <span>Zählt nur die Mannschaft?
+                <app-info text="Dann gibt es keine Einzelplätze und keine Einzelurkunden. Jede Mannschaft hat 3 bis 4 Schützen und bekommt eine Scheibe für sich." />
+              </span>
+              <div class="umschalter">
+                <button type="button" [class.an]="!e().nurMannschaften" (click)="setze('nurMannschaften', false)">Nein</button>
+                <button type="button" [class.an]="e().nurMannschaften" (click)="setze('nurMannschaften', true)">Ja</button>
+              </div>
+            </div>
+            @if (e().nurMannschaften && e().finale) {
+              <p class="leise">{{ typ()?.mannschaftsfinale ? 'Das Finale schießen die Mannschaften, ein Einzelfinale gibt es nicht.' : 'Bei ' + typ()?.bezeichnung + ' gibt es kein Finale für Mannschaften. Die Qualifikation entscheidet.' }}</p>
+            }
+          }
 @if (sperre('MANNSCHAFTEN'); as grund) { <p class="leise">{{ grund }}</p> }
 </fieldset>
 
@@ -438,7 +452,7 @@
         </label>
 @if (sperre('SCHEIBEN'); as grund) { <p class="leise">{{ grund }}</p> }
 </fieldset>
-        @if (e().finale) {
+        @if (e().finale && !nurMannschaft()) {
           <div class="hinweis finalklassen">
             <p>
               <strong>Welche Klassen schießen ein Finale?</strong>
@@ -525,7 +539,7 @@
                            [attr.aria-label]="'Plätze ' + x.k.vorschlag.bezeichnung" />
                   </label>
                 }
-                @if (e().finale && x.k.gewaehlt) {
+                @if (e().finale && !nurMannschaft() && x.k.gewaehlt) {
                   <label class="finalgroesse">
                     <span>Finale mit</span>
                     <select (change)="klasseAendern(x.index, { finalgroesse: +text($event) })" [disabled]="!!x.k.sperre?.finale"
@@ -551,7 +565,7 @@
             @for (r of regeln(); track r.schluessel) {
               <button type="button" class="kachel" role="radio" [attr.aria-checked]="e().mannschaftsregel === r.schluessel"
                       [class.gewaehlt]="e().mannschaftsregel === r.schluessel" (click)="setze('mannschaftsregel', r.schluessel)">
-                <span class="kachel-titel">{{ r.bezeichnung }}</span>
+                <span class="kachel-titel">{{ regelName(r.bezeichnung) }}</span>
                 @if (r.vorgeschlagen) {
                   <span class="kachel-klein">Vorschlag für {{ e().meisterschaft ? 'Meisterschaften' : 'dieses Turnier' }}</span>
                 }
@@ -659,7 +673,8 @@
           <dt>Mannschaften</dt>
           <dd>
             @if (e().mannschaften) {
-              {{ regel()?.bezeichnung }}
+              @if (e().nurMannschaften) { nur Mannschaften, keine Einzelwertung, je 3 bis 4 Schützen<br /> }
+              {{ regelName(regel()?.bezeichnung) }}
               @if (e().vereinsmannschaften) { <br />dazu automatische Vereinsmannschaften }
             } @else {
               nein
@@ -672,7 +687,7 @@
               <summary>anzeigen</summary>
               <ul class="klassenliste">
                 @for (k of gewaehlteKlassen(); track k.vorschlag.bezeichnung) {
-                  <li>{{ k.vorschlag.bezeichnung }}@if (e().durchgaenge > 1 && k.durchgang) {, {{ k.durchgang }}. Startgruppe}@if (e().finale && k.finalgroesse) {, Finale mit {{ k.finalgroesse === 32 ? 'so vielen wie passen' : 'höchstens ' + k.finalgroesse }}}@if (e().scheiben && e().plaetzeJeKlasse && k.plaetze != null) {, {{ k.plaetze }} Plätze}</li>
+                  <li>{{ k.vorschlag.bezeichnung }}@if (e().durchgaenge > 1 && k.durchgang) {, {{ k.durchgang }}. Startgruppe}@if (e().finale && !nurMannschaft() && k.finalgroesse) {, Finale mit {{ k.finalgroesse === 32 ? 'so vielen wie passen' : 'höchstens ' + k.finalgroesse }}}@if (e().scheiben && e().plaetzeJeKlasse && k.plaetze != null) {, {{ k.plaetze }} Plätze}</li>
                 }
               </ul>
             </details>

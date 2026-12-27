@@ -184,7 +184,7 @@
                             (dragover)="ueberZiel($event, s.nummer + pos)" (dragleave)="ueber.set(null)" (drop)="ablegen($event, s.nummer, pos)"
                             (click)="tippen(s.nummer, pos, { teilnehmerId: b.teilnehmerId, name: b.name })">
                       <span class="pos">{{ pos }}</span>
-                      <span>{{ b.name }}<span class="leise">{{ b.verein ?? '' }}, {{ b.klasse }}@if (b.auflage) {, {{ b.auflage }}}@if (b.pflock) {, <app-pflock [pflock]="b.pflock" />}</span></span>
+                      <span>{{ b.name }}<span class="leise">{{ b.mannschaft ? 'Mannschaft ' + b.mannschaft : (b.verein ?? '') }}, {{ b.klasse }}@if (b.auflage) {, {{ b.auflage }}}@if (b.pflock) {, <app-pflock [pflock]="b.pflock" />}</span></span>
                     </button>
                   } @else {
                     <button type="button" class="platz frei" [class.ziel]="ueber() === s.nummer + pos" [class.aktiv]="auswahl() || zieht()"

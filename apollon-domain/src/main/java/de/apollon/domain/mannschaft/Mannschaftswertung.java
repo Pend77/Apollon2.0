@@ -51,6 +51,17 @@ public final class Mannschaftswertung {
     }
 
     /**
+     * Zwischenstand für die Liveanzeige eines reinen Mannschaftsturniers (07 H2): Es zählen die besten Ergebnisse von
+     * denen, die schon begonnen haben, höchstens so viele, wie am Ende zählen. Keine amtliche Wertung.
+     *
+     * @return null, solange niemand begonnen hat
+     */
+    public static Ergebnis zwischenstand(List<Mitglied> mitglieder, Mannschaftsregel regel, Ergebnisvergleich schema) {
+        return mitglieder.stream().map(Mitglied::ergebnis).filter(java.util.Objects::nonNull)
+                .sorted(schema.besteZuerst()).limit(regel.gewertet()).reduce(Ergebnis::plus).orElse(null);
+    }
+
+    /**
      * Prüft die Zusammensetzung beim Melden (Wizard 2).
      *
      * @param vereine je Mitglied der Verein

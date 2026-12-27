@@ -85,6 +85,8 @@ public class Turnier {
     /** Schlüssel aus {@link Mannschaftsregel#ALLE}, nur gesetzt wenn Mannschaften geschossen werden. */
     private String mannschaftsregel;
     private boolean vereinsmannschaften;
+    /** Reines Mannschaftsturnier (07 H2): keine Einzelwertung, eine Mannschaft je Scheibe. */
+    private boolean nurMannschaften;
 
     /** Mindestzahl Meldungen für die Klasseneröffnung, null = Vorgabe des Regelwerks (07 Aufgabe B5). */
     @Column(name = "eroeffnung_mindestens")
@@ -292,7 +294,7 @@ public class Turnier {
 
     /** true, wenn statt eines Finales je Klasse eines über alle Bogenklassen geschossen wird (DBSV Parcours, 07 B5). */
     public boolean gesamtfinale() {
-        return finale && regeln().finale(runde(), de.apollon.domain.finale.Wettbewerb.EINZEL)
+        return finale && !nurMannschaften && regeln().finale(runde(), de.apollon.domain.finale.Wettbewerb.EINZEL)
                 .map(f -> f.art() == de.apollon.domain.regelwerk.Finalregel.Art.DBSV_PARCOURS).orElse(false);
     }
 
@@ -356,6 +358,13 @@ public class Turnier {
     public boolean isMannschaften() { return mannschaften; }
     public String getMannschaftsregel() { return mannschaftsregel; }
     public boolean isVereinsmannschaften() { return vereinsmannschaften; }
+    public boolean isNurMannschaften() { return nurMannschaften; }
+
+    /** Regel für die gemeldeten Mannschaften, im reinen Mannschaftsturnier mindestens 3 Schützen (04 Nr. 69). */
+    public Mannschaftsregel mannschaftsregel() {
+        Mannschaftsregel r = mannschaftsregel == null ? Mannschaftsregel.SPO : Mannschaftsregel.vonSchluessel(mannschaftsregel);
+        return nurMannschaften ? r.fuerMannschaftsturnier() : r;
+    }
     public String getEinladungText() { return einladungText; }
     public String getBankverbindung() { return bankverbindung; }
     public String getStartkartenText() { return startkartenText; }
@@ -471,11 +480,20 @@ public class Turnier {
                 durchgaenge > 1 ? durchgang : null));
     }
 
+    /** „Zählt nur die Mannschaft?“ (07 H2). Geht nur mit Mannschaftswertung. */
+    public void setNurMannschaften(boolean nur) {
+        if (nur && !mannschaften) {
+            throw new IllegalArgumentException("Ein reines Mannschaftsturnier braucht eine Mannschaftswertung.");
+        }
+        this.nurMannschaften = nur;
+    }
+
     /** Wizard 1 Schritt 6. */
     public void setMannschaftsbildung(String regel, boolean vereinsmannschaften) {
         if (!mannschaften) {
             this.mannschaftsregel = null;
             this.vereinsmannschaften = false;
+            this.nurMannschaften = false;
             return;
         }
         // Ohne Angabe die Regel des Regelwerks (07 Aufgabe B7, beim DSB SpO 0.7.2.2 bei Meisterschaft, sonst frei)

@@ -36,7 +36,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 | Nr. | Punkt | Wartet auf |
 |---|---|---|
 | C1 | H1 Mixed-Teams von Hand | erledigt mit M7 |
-| C2 | H2 Reine Mannschaftsturniere | nichts |
+| C2 | H2 Reine Mannschaftsturniere | erledigt mit M8 |
 | C3 | Vereinsmannschaften mit wählbaren Klassen, Start in der Mannschaft einer höheren Klasse | deine Entscheidung |
 | C4 | G2 Modulares Turnier | C1, C2 |
 | C5 | DSB Feld und 3D: Pflock je Klasse | erledigt mit M6 |

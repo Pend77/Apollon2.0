@@ -14,6 +14,16 @@
       }
     </div>
 
+    <!-- 07 H2: im reinen Mannschaftsturnier meldet man ganze Mannschaften -->
+    @if (l.nurMannschaften) {
+      @if (l.ohneMannschaft?.length) {
+        <div class="hinweis warnung" role="status">
+          <p><strong>{{ l.ohneMannschaft!.length === 1 ? '1 Schütze hat' : l.ohneMannschaft!.length + ' Schützen haben' }} noch keine Mannschaft.</strong> Gewertet werden nur Mannschaften. Zuordnen geht unten unter „Welche Mannschaften gibt es?“.</p>
+        </div>
+      }
+      <app-mannschaft-anmelden [turnier]="turnier()" [liste]="l" (angemeldet)="laden()" />
+    }
+
     <!-- 07 G1: Teilnehmer des Vorjahres -->
     <app-vorjahr [turnier]="turnier()" [anzahl]="l.teilnehmer.length" (angelegt)="laden()" />
 

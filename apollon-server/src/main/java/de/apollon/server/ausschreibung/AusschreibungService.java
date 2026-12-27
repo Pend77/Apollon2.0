@@ -3,7 +3,6 @@ package de.apollon.server.ausschreibung;
 import de.apollon.domain.ausschreibung.Ausschreibung;
 import de.apollon.domain.ausschreibung.AusschreibungText;
 import de.apollon.domain.ausschreibung.Ausschreibungsdaten;
-import de.apollon.domain.mannschaft.Mannschaftsregel;
 import de.apollon.server.turnier.Durchgang;
 import de.apollon.server.turnier.Klasse;
 import de.apollon.server.turnier.Turnier;
@@ -122,7 +121,7 @@ public class AusschreibungService {
                     k.getFinalEinzel());
         }).toList();
         String mannschaften = !t.isMannschaften() ? null
-                : Mannschaftsregel.vonSchluessel(t.getMannschaftsregel()).bezeichnung() + ".";
+                : t.mannschaftsregel().bezeichnung() + "." + (t.isNurMannschaften() ? " Es gibt keine Einzelwertung." : "");
         return new Ausschreibungsdaten(t.getName(), t.getRegelwerk().bezeichnung(), runde.name(), t.isMeisterschaft(),
                 t.getEbene(), t.getVeranstalter(), a.anschrift(), a.ansprechpartner(), a.angesprochen(), t.getDatum(),
                 t.getOrt(), a.sportstaette(), gruppen, t.getDistanzen(), runde.pfeileProDistanz(), runde.pfeileProPasse(),

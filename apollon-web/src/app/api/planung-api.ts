@@ -16,6 +16,8 @@ export interface Platz {
   auflage: string | null;
   /** nur im Parcours (14 M6) */
   pflock?: PflockFarbe | null;
+  /** nur im reinen Mannschaftsturnier (07 H2) */
+  mannschaft?: string | null;
 }
 
 /** Ein Wertungsbereich, Maße in cm auf der Scheibe 130 × 130. */

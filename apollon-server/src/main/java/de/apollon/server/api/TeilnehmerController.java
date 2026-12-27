@@ -83,9 +83,10 @@ class TeilnehmerController {
      * @param plaetze   Plätze aus W1 (11 L1), null ohne Verteilung
      * @param voll      Plätze erreicht, nur eine Warnung (04 Nr. 64)
      * @param zuWenige  weniger Meldungen als die Mindestzahl (04 Nr. 63)
+     * @param gemischt  Frauen und Männer in einer Klasse, dann fragt die Anmeldung einer Mannschaft nach dem Geschlecht
      */
     record KlassenZaehler(int nummer, String name, long anzahl, long gemeldet, Integer plaetze, boolean voll,
-                          boolean zuWenige) {
+                          boolean zuWenige, boolean gemischt) {
     }
 
     record MannschaftZeile(long id, String name, String klasse, String verein, boolean automatisch,
@@ -95,7 +96,8 @@ class TeilnehmerController {
     record Liste(List<TeilnehmerZeile> teilnehmer, List<KlassenZaehler> klassen, long ohneStartplatz,
                  boolean mannschaftenAktiv, String mannschaftsregel, List<MannschaftZeile> mannschaften,
                  int durchgaenge, boolean meisterschaft, int sportjahr, boolean international, boolean weitermeldungFragen,
-                 Integer plaetzeGesamt, long gemeldetGesamt, Integer mindestzahl, Mixed mixed) {
+                 Integer plaetzeGesamt, long gemeldetGesamt, Integer mindestzahl, Mixed mixed,
+                 boolean nurMannschaften, List<String> ohneMannschaft) {
     }
 
     /** @param moeglich Mixed-Finale gibt es nur im Freien mit Finale und Mannschaften (SpO 6.5.3.3) */
@@ -112,6 +114,10 @@ class TeilnehmerController {
     record MannschaftAnfrage(String name, List<Long> teilnehmer) {
     }
 
+    /** @param schuetzen Name, Geburtsdatum, Passnummer, bei gemischten Klassen auch das Geschlecht */
+    record MannschaftsMeldung(String name, String verein, Integer klasseNummer, Integer startgruppe, List<Angaben> schuetzen) {
+    }
+
     @GetMapping("/teilnehmer")
     @Transactional(readOnly = true)
     Liste liste(@PathVariable long turnierId) {
@@ -126,7 +132,8 @@ class TeilnehmerController {
             long gemeldet = in.stream().filter(tn -> !tn.isAbmeldungEinzel()).count();
             Integer plaetze = t.isPlaetzeJeKlasse() ? k.getPlaetze() : null;
             return new KlassenZaehler(k.getNummer(), k.getName(), in.size(), gemeldet, plaetze,
-                    Platzverteilung.voll(plaetze, (int) gemeldet), Platzverteilung.zuWenige(t.getMindestzahlKlasse(), (int) gemeldet));
+                    Platzverteilung.voll(plaetze, (int) gemeldet), Platzverteilung.zuWenige(t.getMindestzahlKlasse(), (int) gemeldet),
+                    k.getGeschlecht() == Geschlecht.GEMISCHT);
         }).toList();
         long ohne = alle.stream().filter(tn -> tn.startplatz() == null && !tn.isAbmeldungEinzel()).count();
         List<MannschaftZeile> mz = ms.stream().map(TeilnehmerController::mannschaftZeile).toList();
@@ -135,7 +142,8 @@ class TeilnehmerController {
                 TeilnehmerService.weitermeldungFragen(t), t.plaetzeGesamt(),
                 alle.stream().filter(tn -> !tn.isAbmeldungEinzel()).count(), t.getMindestzahlKlasse(),
                 new Mixed(de.apollon.server.ergebnis.Teamauswertung.aktiv(t),
-                        mannschaften.mixedImTurnier(turnierId).stream().map(TeilnehmerController::mannschaftZeile).toList()));
+                        mannschaften.mixedImTurnier(turnierId).stream().map(TeilnehmerController::mannschaftZeile).toList()),
+                t.isNurMannschaften(), service.ohneMannschaft(t).stream().map(Teilnehmer::anzeigename).toList());
     }
 
     @GetMapping("/klassenvorschlag")
@@ -236,6 +244,16 @@ class TeilnehmerController {
     @Transactional
     MannschaftZeile mixedAnlegen(@PathVariable long turnierId, @RequestBody MannschaftAnfrage a) {
         return mannschaftZeile(mannschaftService.mixedAnlegen(turnierId, a.name(), a.teilnehmer()));
+    }
+
+    /** Mannschaft mit neuen Schützen in einem Schritt (07 H2). */
+    @PostMapping("/mannschaften/anmelden")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    MannschaftZeile anmelden(@PathVariable long turnierId, @RequestBody MannschaftsMeldung a,
+                             @RequestParam(defaultValue = "false") boolean trotzDublette) {
+        return mannschaftZeile(mannschaftService.anmelden(turnierId, a.name(), a.verein(), a.klasseNummer(), a.startgruppe(),
+                a.schuetzen(), trotzDublette));
     }
 
     private static MannschaftZeile mannschaftZeile(Mannschaft m) {

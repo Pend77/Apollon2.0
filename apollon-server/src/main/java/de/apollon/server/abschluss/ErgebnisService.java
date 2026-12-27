@@ -103,7 +103,7 @@ public class ErgebnisService {
                              List<KlassenListe> klassen, List<MannschaftListe> mannschaften, List<Quali> qualifikation,
                              java.time.LocalDateTime geaendertNachAbschluss, String zaehler3,
                              Integer einspruchMinuten, java.time.LocalDateTime einspruchBis, List<GesamtPlatz> gesamtfinale,
-                             boolean amtlich, String rekordlegende) {
+                             boolean amtlich, String rekordlegende, boolean nurMannschaften) {
     }
 
     private final TurnierRepository turniere;
@@ -158,7 +158,8 @@ public class ErgebnisService {
         List<Quali> quali = new ArrayList<>();
         // 07 F2: neue Rekorde markieren, nur vollständige Ergebnisse
         var rekorde = rekordpruefung.pruefer(t);
-        for (Klasse k : t.getKlassen()) {
+        // Reines Mannschaftsturnier (07 H2): keine Einzelplätze, damit auch keine Urkunden, Weitermeldung und Einzelrekorde
+        for (Klasse k : t.isNurMannschaften() ? List.<Klasse>of() : t.getKlassen()) {
             List<Auswertung.Rang> rangliste = auswertung.rangliste(t, k, staende, true);
             if (rangliste.isEmpty()) continue;
             Map<String, Auswertung.Stand> nachId = rangliste.stream()
@@ -194,7 +195,7 @@ public class ErgebnisService {
                 t.isAbgeschlossen(), klassen, teams, quali,
                 t.getGeaendertNachAbschluss(), t.gleichstand().bezeichnung(3),
                 frist == null ? null : (int) frist.toMinutes(), einspruchBis(t, durchgang, frist),
-                durchgang == null ? gesamtfinale(t, staende) : List.of(), amtlich, rekordlegende(klassen, teams));
+                durchgang == null ? gesamtfinale(t, staende) : List.of(), amtlich, rekordlegende(klassen, teams), t.isNurMannschaften());
     }
 
     /**
@@ -294,8 +295,7 @@ public class ErgebnisService {
         for (Mannschaft m : alle) {
             boolean mixed = m.getArt() == Mannschaft.Art.MIXED;
             Mannschaftsregel regel = mixed ? Mannschaftsregel.MIXED
-                    : m.isAutomatisch() || t.getMannschaftsregel() == null
-                    ? Mannschaftsregel.SPO : Mannschaftsregel.vonSchluessel(t.getMannschaftsregel());
+                    : m.isAutomatisch() ? Mannschaftsregel.SPO : t.mannschaftsregel();
             List<Teilnehmer> mitglieder = m.getMitglieder().stream().filter(x -> !x.isAbmeldungMannschaft()).toList();
             if (mitglieder.isEmpty() || mitglieder.size() > regel.maxSchuetzen()) continue;
             if (mitglieder.stream().noneMatch(x -> staende.containsKey(x.getId()))) continue;
@@ -431,6 +431,7 @@ public class ErgebnisService {
     public byte[] csv(long turnierId) {
         Turnier t = turnier(turnierId);
         Ergebnisse e = ergebnisse(turnierId, null);
+        if (t.isNurMannschaften()) return mannschaftenCsv(e);
         Map<Long, Auswertung.Stand> staende = auswertung.staende(turnierId);
         List<Map<String, Object>> zeilen = new ArrayList<>();
         for (KlassenListe k : e.klassen()) {
@@ -461,6 +462,27 @@ public class ErgebnisService {
             }
         }
         ExportVorlage v = ExportVorlage.apollonEinzel();
+        return CsvExport.schreibe(v, zeilen).getBytes(Charset.forName(v.zeichensatz()));
+    }
+
+    /** Reines Mannschaftsturnier (07 H2): eine Zeile je Mannschaft, die Schützen nur mit Namen. */
+    private static byte[] mannschaftenCsv(Ergebnisse e) {
+        List<Map<String, Object>> zeilen = new ArrayList<>();
+        for (MannschaftListe l : e.mannschaften()) {
+            for (MannschaftZeile z : l.zeilen()) {
+                Map<String, Object> m = new HashMap<>();
+                m.put("rang", z.platz());
+                m.put("mannschaft", z.name());
+                m.put("verein", z.verein());
+                m.put("klasse_name", l.titel());
+                m.put("mitglieder", z.mitglieder().stream().map(Mitglied::name).collect(Collectors.joining(", ")));
+                m.put("ringe_gesamt", z.ringe());
+                m.put("zaehler1_gesamt", z.zaehler1());
+                m.put("zaehler2_gesamt", z.zaehler2());
+                zeilen.add(m);
+            }
+        }
+        ExportVorlage v = ExportVorlage.mannschaften();
         return CsvExport.schreibe(v, zeilen).getBytes(Charset.forName(v.zeichensatz()));
     }
 

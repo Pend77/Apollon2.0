@@ -294,9 +294,19 @@ export class Druckansicht {
     return zeilen.filter((z) => z.platz !== null && z.platz <= this.bisPlatz());
   }
 
+  /** Mannschaften für die Siegerehrung, der Sieger zuletzt wie beim Einzel. */
+  protected geehrteTeams(zeilen: Ergebnisse['mannschaften'][number]['zeilen']) {
+    return zeilen.filter((z) => z.platz !== null && z.platz <= this.bisPlatz()).reverse();
+  }
+
+  protected namen(mitglieder: { name: string }[]): string {
+    return mitglieder.map((m) => m.name).join(', ');
+  }
+
   /** Noch nicht alle Ergebnisse da: dann ist es ein Zwischenstand. */
   protected readonly zwischenstand = computed(() =>
-    (this.e()?.klassen ?? []).some((k) => k.zeilen.some((z) => !z.vollstaendig)));
+    (this.e()?.klassen ?? []).some((k) => k.zeilen.some((z) => !z.vollstaendig))
+    || (!!this.e()?.nurMannschaften && this.e()!.mannschaften.some((m) => m.zeilen.some((z) => z.mitglieder.some((x) => x.ringe === null)))));
 
   /** QR-Codes: je Startgruppe und Scheibe ein Code, der direkt auf die Eingabe dieser Scheibe führt. */
   protected readonly qrcodes = computed(() => {
@@ -328,7 +338,7 @@ export class Druckansicht {
         if (this.jeMitglied() === '1') {
           for (const mg of z.mitglieder) out.push({ name: mg.name, verein: z.name, platz: z.platz!, klasse: m.titel, wert: `mit der Mannschaft ${z.name}` });
         } else {
-          out.push({ name: z.name, verein: z.verein, platz: z.platz!, klasse: m.titel, wert: `mit ${z.ringe} Ringen` });
+          out.push({ name: z.name, verein: z.verein === z.name ? null : z.verein, platz: z.platz!, klasse: m.titel, wert: `mit ${z.ringe} Ringen` });
         }
       }
     }

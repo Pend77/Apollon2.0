@@ -22,6 +22,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import de.apollon.domain.mannschaft.Mannschaftswertung;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
@@ -82,6 +83,7 @@ public class MonitorService {
     private final FinalmatchRepository finalmatches;
     private final de.apollon.server.finale.FinaleService finale;
     private final de.apollon.server.rekord.RekordpruefungService rekordpruefung;
+    private final de.apollon.server.teilnehmer.MannschaftRepository mannschaften;
     /** Bei „Nur Summen“: die letzten beiden verschiedenen Platzlisten je Monitor und Startgruppe (07 C2.4). */
     private final Map<String, Verlauf> gedaechtnis = new ConcurrentHashMap<>();
 
@@ -91,7 +93,9 @@ public class MonitorService {
 
     public MonitorService(TurnierRepository turniere, Auswertung auswertung, FinalmatchRepository finalmatches,
                           de.apollon.server.finale.FinaleService finale,
-                          de.apollon.server.rekord.RekordpruefungService rekordpruefung) {
+                          de.apollon.server.rekord.RekordpruefungService rekordpruefung,
+                          de.apollon.server.teilnehmer.MannschaftRepository mannschaften) {
+        this.mannschaften = mannschaften;
         this.rekordpruefung = rekordpruefung;
         this.finale = finale;
         this.turniere = turniere;
@@ -121,7 +125,8 @@ public class MonitorService {
         List<Auswertung.Stand> inGruppe = alle.values().stream().filter(s -> s.teilnehmer().getDurchgang() == gruppe).toList();
 
         Map<Klasse, List<Auswertung.Rang>> ranglisten = new java.util.LinkedHashMap<>();
-        for (Klasse k : t.getKlassen()) ranglisten.put(k, auswertung.rangliste(t, k, staende, false));
+        // Reines Mannschaftsturnier (07 H2): keine Einzelplätze, die Tabellen zeigen Mannschaften
+        if (!t.isNurMannschaften()) for (Klasse k : t.getKlassen()) ranglisten.put(k, auswertung.rangliste(t, k, staende, false));
         Map<Long, Integer> jetzt = plaetze(ranglisten);
         Map<Long, Platzverlauf.Wechsel> wechsel = Platzverlauf.vergleiche(
                 vorherigePlaetze(t, staende, inGruppe, jetzt, turnierId + "|" + durchgang + "|" + gruppe), jetzt);
@@ -143,6 +148,7 @@ public class MonitorService {
             // Klassen ohne jedes Ergebnis (z. B. die erst am nächsten Tag schießen) nicht anzeigen
             if (zeilen.stream().anyMatch(z -> !z.distanzen().isEmpty())) klassen.add(new KlassenTabelle(k.getName(), zeilen, k.getNummer()));
         });
+        if (t.isNurMannschaften()) klassen.addAll(mannschaftstabellen(t, staende));
         long gesamt = staende.values().stream().mapToLong(Auswertung.Stand::soll).sum();
         long erfasst = staende.values().stream().mapToLong(s -> s.distanzen().size()).sum();
 
@@ -162,6 +168,45 @@ public class MonitorService {
                 ansicht, LocalDateTime.now().withNano(0), gruppe, d == null ? gruppe + ". Startgruppe" : d.getTitel(),
                 d == null ? null : d.getStartzeit(), vorlauf, t.getMonitorMeldung(), t.getMonitorTempo(),
                 laufleiste(t, gruppe), t.schiessleitung().sortiert() ? t.schiessleitung().name() : null);
+    }
+
+    /**
+     * Zwischenstand der Mannschaften je Klasse (07 H2). Es zählen die besten Ergebnisse derer, die schon begonnen haben.
+     * An der Stelle des Vereins stehen die Schützen, denn die Mannschaft heißt meist wie ihr Verein.
+     */
+    private List<KlassenTabelle> mannschaftstabellen(Turnier t, Map<Long, Auswertung.Stand> staende) {
+        record Team(de.apollon.server.teilnehmer.Mannschaft m, List<Auswertung.Stand> mitglieder, Ergebnis summe) {
+        }
+        Map<Klasse, List<Team>> jeKlasse = new java.util.LinkedHashMap<>();
+        t.getKlassen().forEach(k -> jeKlasse.put(k, new ArrayList<>()));
+        for (var m : mannschaften.alleImTurnier(t.getId())) {
+            if (m.isAutomatisch()) continue;
+            List<Auswertung.Stand> mitglieder = m.getMitglieder().stream().filter(x -> !x.isAbmeldungMannschaft())
+                    .map(x -> staende.get(x.getId())).filter(java.util.Objects::nonNull).toList();
+            if (mitglieder.isEmpty()) continue;
+            Ergebnis summe = Mannschaftswertung.zwischenstand(mitglieder.stream().map(s -> new Mannschaftswertung.Mitglied(
+                    String.valueOf(s.teilnehmer().getId()), s.begonnen() && !s.beanstandet() ? s.summe() : null)).toList(),
+                    t.mannschaftsregel(), t.gleichstand());
+            jeKlasse.computeIfAbsent(m.getKlasse(), k -> new ArrayList<>()).add(new Team(m, mitglieder, summe));
+        }
+        List<KlassenTabelle> out = new ArrayList<>();
+        jeKlasse.forEach((k, teams) -> {
+            if (teams.stream().allMatch(x -> x.summe() == null)) return;
+            Map<String, Team> nachId = teams.stream().collect(Collectors.toMap(x -> String.valueOf(x.m().getId()), x -> x));
+            List<Zeile> zeilen = de.apollon.domain.wertung.Rangliste.berechne(t.gleichstand(), teams.stream()
+                    .map(x -> new de.apollon.domain.wertung.Wertungseintrag(String.valueOf(x.m().getId()), x.summe(), 0, 0)).toList())
+                    .stream().map(p -> {
+                        Team x = nachId.get(p.eintrag().id());
+                        Ergebnis s = x.summe() == null ? Ergebnis.NULL : x.summe();
+                        return new Zeile(p.platz(), x.m().getName(), x.mitglieder().stream().map(y -> y.teilnehmer().anzeigename())
+                                .collect(Collectors.joining(", ")), s.ringe(), s.zaehler1(), s.zaehler2(), List.of(),
+                                !x.mitglieder().isEmpty() && x.mitglieder().stream().allMatch(Auswertung.Stand::vollstaendig),
+                                s.zaehler3(), null, 0, null, null,
+                                x.mitglieder().stream().anyMatch(Auswertung.Stand::vorlaeufig), null);
+                    }).toList();
+            out.add(new KlassenTabelle(k.getName(), zeilen, k.getNummer()));
+        });
+        return out;
     }
 
     /** Laufleiste (07 C4): laufende Finals, die Meldung des Büros und auf Wunsch die nächste Startgruppe. */

@@ -162,7 +162,8 @@ public class Klasse {
     public String getAltersgruppe() { return altersgruppe; }
     public Geschlecht getGeschlecht() { return geschlecht; }
     public String getSpoZiffer() { return spoZiffer; }
-    public int getFinalEinzel() { return finalEinzel; }
+    /** Obergrenze des Einzelfinales aus W1. Im reinen Mannschaftsturnier gibt es keins (07 H2). */
+    public int getFinalEinzel() { return turnier.isNurMannschaften() ? 0 : finalEinzel; }
     /** Obergrenze des Finales nachträglich ändern (14 M3). Eine in W6 festgelegte Größe gilt dann nicht mehr. */
     public void setFinalEinzel(int groesse) {
         turnier.pruefeFinalgroesse(groesse);

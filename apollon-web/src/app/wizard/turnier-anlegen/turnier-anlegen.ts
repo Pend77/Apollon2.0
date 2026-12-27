@@ -30,6 +30,7 @@ import {
   plaetzeSetzen,
   namensvorschlag,
   naechsterSchritt,
+  nurMannschaft,
   neuerEntwurf,
   regelwerkWaehlen,
   rekordebeneSetzen,
@@ -145,6 +146,12 @@ export class TurnierAnlegen implements OnInit {
   protected readonly durchgangNummern = computed(() => Array.from({ length: this.e().durchgaenge }, (_, i) => i));
   protected readonly gewaehlteKlassen = computed(() => this.e().klassen.filter((k) => k.gewaehlt));
   protected readonly regel = computed(() => this.regeln().find((r) => r.schluessel === this.e().mannschaftsregel));
+  protected readonly nurMannschaft = computed(() => nurMannschaft(this.e()));
+
+  /** Zählt nur die Mannschaft, hat sie mindestens 3 Schützen (07 H2). Geprüft wird das im Fachkern. */
+  protected regelName(name: string | undefined): string {
+    return this.nurMannschaft() ? (name ?? '').replace('2 bis 4', '3 bis 4') : (name ?? '');
+  }
 
   /** Klassen nach Bogenart gruppiert, Reihenfolge wie vom Server. */
   protected readonly klassenGruppen = computed(() => {

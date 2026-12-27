@@ -37,6 +37,8 @@ export interface TypVorschlag {
   schiessleitung?: SchiessleitungWahl[];
   /** „Scheiben“ oder bei Feld und 3D „Ziele“ (11 L1). */
   scheibenwort?: string;
+  /** Gibt es bei dieser Runde ein Finale der Mannschaften (SpO 6.5.3.3 nur im Freien)? */
+  mannschaftsfinale?: boolean;
 }
 
 /** LINKS bei Scheibe 1, RECHTS bei der letzten Scheibe, KEINE nur in der Halle (04 Nr. 60). */
@@ -194,6 +196,7 @@ export interface AnlageAnfrage {
   klassen: KlassenAngabe[];
   mannschaftsregel: string | null;
   vereinsmannschaften: boolean;
+  nurMannschaften?: boolean;
   meisterschaftsdaten: {
     startgeld: number | null;
     qualiRinge: number | null;
@@ -241,6 +244,7 @@ export interface TurnierDaten {
   mannschaften: boolean;
   mannschaftsregel: string | null;
   vereinsmannschaften: boolean;
+  nurMannschaften?: boolean;
   wizardSchritt: number;
   durchgangsplan: { nummer: number; titel: string; titelZettel: string; datum: string; startzeit: string | null }[];
   klassen: { nummer: number; name: string; spoZiffer: string | null; durchgang: number | null; finalgroesse: number }[];

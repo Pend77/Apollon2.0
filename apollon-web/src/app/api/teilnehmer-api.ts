@@ -73,6 +73,8 @@ export interface KlassenZaehler {
   voll?: boolean;
   /** weniger Meldungen als die Mindestzahl (04 Nr. 63) */
   zuWenige?: boolean;
+  /** Frauen und Männer in einer Klasse */
+  gemischt?: boolean;
 }
 
 export interface MannschaftZeile {
@@ -98,6 +100,9 @@ export interface TeilnehmerListe {
   mannschaften: MannschaftZeile[];
   /** Mixed-Teams, automatisch und von Hand (07 H1) */
   mixed?: { moeglich: boolean; teams: MannschaftZeile[] };
+  /** Reines Mannschaftsturnier (07 H2) und wer darin noch in keiner Mannschaft steht */
+  nurMannschaften?: boolean;
+  ohneMannschaft?: string[];
   durchgaenge: number;
   meisterschaft: boolean;
   sportjahr: number;
@@ -236,6 +241,12 @@ export class TeilnehmerApi {
 
   schuetzen(suche: string): Observable<SchuetzeTreffer[]> {
     return this.http.get<SchuetzeTreffer[]>('/api/stamm/schuetzen', { params: { suche } });
+  }
+
+  /** Mannschaft mit neuen Schützen in einem Schritt (07 H2). Geht etwas nicht, legt der Server niemanden an. */
+  mannschaftAnmelden(turnier: number, a: { name: string; verein: string; klasseNummer: number | null; startgruppe: number | null; schuetzen: Angaben[] },
+                     trotzDublette = false): Observable<MannschaftZeile> {
+    return this.http.post<MannschaftZeile>(`/api/turnier/${turnier}/mannschaften/anmelden`, a, { params: { trotzDublette } });
   }
 
   vereine(suche: string): Observable<string[]> {

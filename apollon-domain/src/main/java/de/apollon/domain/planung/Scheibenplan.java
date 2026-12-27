@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 
 /**
@@ -19,6 +20,9 @@ import java.util.Random;
  * mit anderer Auflage (04 Nr. 56). So liegen die Klassen weiter zusammen und es werden möglichst wenige Scheiben
  * gebraucht. Auflagen für die ganze Scheibe (122 cm, 80 cm) und Schützen ohne Belag (Feld und 3D) bekommen wie bisher
  * eigene Scheiben, gleichmäßig gefüllt.
+ * <p>
+ * Reine Mannschaftsturniere (07 H2): Schützen mit gleicher {@link Schuetze#mannschaft()} bekommen ihre Scheibe für
+ * sich, auch wenn darauf ein Platz frei bleibt. Hälftenregel und Schießleitung gelten weiter.
  */
 public final class Scheibenplan {
 
@@ -29,8 +33,15 @@ public final class Scheibenplan {
         MELDEREIHENFOLGE
     }
 
-    /** @param belag Entfernung und Auflage, null bei Feld und 3D */
-    public record Schuetze(String id, String verein, String einheit, Scheibenbelegung.Belag belag) {
+    /**
+     * @param belag      Entfernung und Auflage, null bei Feld und 3D
+     * @param mannschaft Mannschaft, die eine Scheibe für sich bekommt (07 H2), sonst null
+     */
+    public record Schuetze(String id, String verein, String einheit, Scheibenbelegung.Belag belag, String mannschaft) {
+        public Schuetze(String id, String verein, String einheit, Scheibenbelegung.Belag belag) {
+            this(id, verein, einheit, belag, null);
+        }
+
         public Schuetze(String id, String verein, String einheit) {
             this(id, verein, einheit, null);
         }
@@ -71,9 +82,12 @@ public final class Scheibenplan {
                                 Verteilung verteilung, Random zufall, Schiessleitung leitung) {
         int m = Math.max(1, Math.min(6, proScheibe));
         Map<String, List<Schuetze>> einheiten = new LinkedHashMap<>();
-        for (Schuetze s : schuetzen) einheiten.computeIfAbsent(s.einheit(), k -> new ArrayList<>()).add(s);
+        for (Schuetze s : schuetzen) {
+            einheiten.computeIfAbsent(s.einheit() + (s.mannschaft() == null ? "" : "|M" + s.mannschaft()), k -> new ArrayList<>()).add(s);
+        }
 
         List<List<Schuetze>> gruppen = new ArrayList<>(einheiten.values());
+        if (verteilung == Verteilung.AUSLOSEN_VEREINE_TRENNEN) gruppen = mannschaftenAuslosen(gruppen, zufall);
         if (leitung != null) {
             gruppen = leitung.sortiere(gruppen, g -> g.get(0).belag() == null ? -1 : g.get(0).belag().entfernung());
         }
@@ -100,7 +114,8 @@ public final class Scheibenplan {
                 int i = 0;
                 boolean rest = anzahl % 2 == 1;
                 // Der Rest kommt in die freie rechte Hälfte einer früheren Einheit gleicher Entfernung
-                if (rest && offen != null && offen.entfernung() == belag.entfernung()) {
+                if (rest && offen != null && offen.entfernung() == belag.entfernung()
+                        && Objects.equals(gruppen.get(offen.einheit()).get(0).mannschaft(), mitglieder.get(0).mannschaft())) {
                     ziele.add(new Ziel(offen.scheibe(), rechts.subList(0, groessen[i++])));
                     teilt[u] = true;
                     teilt[offen.einheit()] = true;
@@ -127,6 +142,28 @@ public final class Scheibenplan {
             verteile(gruppen.get(u), ziele, verteilung, zufall, plaetze);
         }
         return new Plan(plaetze, scheibe - 1);
+    }
+
+    /**
+     * Lost aus, welche Mannschaft auf welche Scheibe kommt. Getauscht wird nur unter Mannschaften mit gleicher Auflage
+     * und Entfernung, Schützen ohne Mannschaft behalten ihre Stelle. Eine Mannschaft mit verschiedenen Auflagen bleibt
+     * stehen, damit ihre Teile nebeneinander liegen.
+     */
+    private static List<List<Schuetze>> mannschaftenAuslosen(List<List<Schuetze>> gruppen, Random zufall) {
+        Map<String, Integer> teile = new HashMap<>();
+        for (List<Schuetze> g : gruppen) if (g.get(0).mannschaft() != null) teile.merge(g.get(0).mannschaft(), 1, Integer::sum);
+        Map<String, List<Integer>> stellen = new LinkedHashMap<>();
+        for (int i = 0; i < gruppen.size(); i++) {
+            Schuetze s = gruppen.get(i).get(0);
+            if (s.mannschaft() != null && teile.get(s.mannschaft()) == 1) stellen.computeIfAbsent(s.einheit(), k -> new ArrayList<>()).add(i);
+        }
+        List<List<Schuetze>> out = new ArrayList<>(gruppen);
+        for (List<Integer> l : stellen.values()) {
+            List<List<Schuetze>> gelost = new ArrayList<>(l.stream().map(gruppen::get).toList());
+            Collections.shuffle(gelost, zufall);
+            for (int i = 0; i < l.size(); i++) out.set(l.get(i), gelost.get(i));
+        }
+        return out;
     }
 
     private static List<Ziel> gleichmaessigAuf(List<Ziel> ziele, int n, int m) {
@@ -174,7 +211,11 @@ public final class Scheibenplan {
     }
 
     /** Ein schon vergebener Platz mit der Einheit (Entfernung und Auflage) des Schützen darauf. */
-    public record Belegung(Startplatz platz, String einheit, Scheibenbelegung.Belag belag) {
+    public record Belegung(Startplatz platz, String einheit, Scheibenbelegung.Belag belag, String mannschaft) {
+        public Belegung(Startplatz platz, String einheit, Scheibenbelegung.Belag belag) {
+            this(platz, einheit, belag, null);
+        }
+
         public Belegung(Startplatz platz, String einheit) {
             this(platz, einheit, null);
         }
@@ -184,7 +225,8 @@ public final class Scheibenplan {
      * Nachmeldungen einteilen, ohne die bestehende Einteilung zu ändern (Wizard 3 nach der Automatik).
      * Jeder neue Schütze kommt auf den ersten freien Platz der niedrigsten Scheibe, auf dem die Belegung gültig bleibt
      * ({@link Scheibenbelegung#passt}). Ohne Belag (Feld und 3D) nur dorthin, wo allein seine Einheit schießt.
-     * Sonst bekommt er eine neue Scheibe hinter der letzten.
+     * Sonst bekommt er eine neue Scheibe hinter der letzten. Auf die Scheibe einer Mannschaft kommen nur ihre eigenen
+     * Schützen (07 H2).
      */
     public static Map<String, Startplatz> ergaenze(List<Schuetze> neue, List<Belegung> vorhanden, int proScheibe) {
         int m = Math.max(1, Math.min(6, proScheibe));
@@ -202,13 +244,14 @@ public final class Scheibenplan {
                 int neu = jeScheibe.isEmpty() ? 1 : ((java.util.TreeMap<Integer, List<Belegung>>) jeScheibe).lastKey() + 1;
                 platz = new Startplatz(neu, 'A');
             }
-            jeScheibe.computeIfAbsent(platz.scheibe(), k -> new ArrayList<>()).add(new Belegung(platz, s.einheit(), s.belag()));
+            jeScheibe.computeIfAbsent(platz.scheibe(), k -> new ArrayList<>()).add(new Belegung(platz, s.einheit(), s.belag(), s.mannschaft()));
             out.put(s.id(), platz);
         }
         return out;
     }
 
     private static Startplatz freierPlatz(int scheibe, List<Belegung> belegt, Schuetze s, int m) {
+        if (!belegt.stream().allMatch(b -> Objects.equals(b.mannschaft(), s.mannschaft()))) return null;
         boolean mitBelag = s.belag() != null && belegt.stream().allMatch(b -> b.belag() != null);
         if (!mitBelag && !belegt.stream().allMatch(b -> b.einheit().equals(s.einheit()))) return null;
         for (int i = 0; i < m; i++) {

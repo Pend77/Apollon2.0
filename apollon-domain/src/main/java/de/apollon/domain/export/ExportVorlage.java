@@ -31,6 +31,19 @@ public record ExportVorlage(String name, char trennzeichen, boolean kopfzeile, S
         }
     }
 
+    /** Reines Mannschaftsturnier (07 H2): eine Zeile je Mannschaft, ohne Einzelergebnisse. */
+    public static ExportVorlage mannschaften() {
+        return new ExportVorlage("Ergebnisse Mannschaften", ';', true, "windows-1252", List.of(
+                Spalte.feld("Rang", "rang"),
+                Spalte.feld("Mannschaft", "mannschaft"),
+                Spalte.feld("Verein", "verein"),
+                Spalte.feld("K_Name", "klasse_name"),
+                Spalte.feld("Schützen", "mitglieder"),
+                Spalte.feld("GesSum", "ringe_gesamt"),
+                Spalte.feld("ZehnG", "zaehler1_gesamt"),
+                Spalte.feld("NeunG", "zaehler2_gesamt")));
+    }
+
     /** Spalten wie im Excel-Export von Apollon 11 (Handbuch 13.2.4), damit Folgeprogramme weiter funktionieren. */
     public static ExportVorlage apollonEinzel() {
         return new ExportVorlage("Apollon Ergebnisse Einzel", ';', true, "windows-1252", List.of(

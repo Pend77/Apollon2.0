@@ -132,7 +132,7 @@ public class Teamauswertung {
      * (SpO 6.5.3.3.2).
      */
     private static Mannschaftsergebnis ergebnis(Turnier t, Wettbewerb w, List<Teilnehmer> mitglieder, Map<Long, Auswertung.Stand> staende) {
-        Mannschaftsregel regel = w == Wettbewerb.MIXED ? Mannschaftsregel.MIXED : t.getMannschaftsregel() == null ? Mannschaftsregel.SPO : Mannschaftsregel.vonSchluessel(t.getMannschaftsregel());
+        Mannschaftsregel regel = w == Wettbewerb.MIXED ? Mannschaftsregel.MIXED : t.mannschaftsregel();
         if (mitglieder.size() < regel.minSchuetzen() || mitglieder.size() > regel.maxSchuetzen()) return null;
         return Mannschaftswertung.werte(mitglieder.stream().map(x -> {
             Auswertung.Stand s = staende.get(x.getId());

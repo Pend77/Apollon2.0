@@ -21,14 +21,14 @@
             @for (n of durchgangNummern(); track n) { <option [value]="n">{{ n }}. Startgruppe</option> }
           </select>
         }
-        <select aria-label="Klasse" (change)="klasse.set(+wert($event) || null)">
+        @if (!e.nurMannschaften) {<select aria-label="Klasse" (change)="klasse.set(+wert($event) || null)">
           <option value="">Alle Klassen</option>
           @for (k of e.klassen; track k.nummer) { <option [value]="k.nummer">{{ k.name }}</option> }
-        </select>
-        @if (e.mannschaften.length) {
+        </select>}
+        @if (e.mannschaften.length && !e.nurMannschaften) {
           <div class="umschalter">
-            <button type="button" [class.an]="art() === 'EINZEL'" (click)="art.set('EINZEL')">Einzel</button>
-            <button type="button" [class.an]="art() === 'MANNSCHAFT'" (click)="art.set('MANNSCHAFT')">Mannschaft</button>
+            <button type="button" [class.an]="art() === 'EINZEL'" (click)="artSetzen('EINZEL')">Einzel</button>
+            <button type="button" [class.an]="art() === 'MANNSCHAFT'" (click)="artSetzen('MANNSCHAFT')">Mannschaft</button>
           </div>
         }
       </div>
@@ -68,6 +68,8 @@
               }
             </tbody>
           </table>
+        } @empty {
+          <p class="leise">Noch keine Mannschaften.</p>
         }
       }
     </section>
@@ -103,9 +105,13 @@
       <div class="knopfreihe">
         <a class="knopf zweitrangig" target="_blank" rel="noopener" [href]="druckLink('ERGEBNISLISTE')">Ergebnisliste (Druck oder PDF)</a>
         <button type="button" class="knopf zweitrangig" (click)="htmlSpeichern()">HTML-Datei speichern</button>
-        <a class="knopf zweitrangig" [href]="'/api/turnier/' + turnier() + '/ergebnisse.csv'" download>Excel-Datei (CSV, alte Spalten)</a>
+        <a class="knopf zweitrangig" [href]="'/api/turnier/' + turnier() + '/ergebnisse.csv'" download>{{ e.nurMannschaften ? 'Excel-Datei der Mannschaften (CSV)' : 'Excel-Datei (CSV, alte Spalten)' }}</a>
       </div>
+      @if (e.nurMannschaften) {
+        <p class="leise">Die CSV-Datei enthält jede Mannschaft mit Platz, Schützen und Ringen.</p>
+      } @else {
       <p class="leise">Die CSV-Datei hat die Spalten des alten Apollon-Exports und öffnet sich direkt in Excel. Sie enthält auch Geburtsdatum und Passnummer und ist für Verbände gedacht, nicht fürs Internet.</p>
+      }
     </section>
 
     <!-- 4 Meisterschaft -->

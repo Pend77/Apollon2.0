@@ -87,7 +87,7 @@ const AMPEL_TEXT: Record<Ampel, string> = {
               <dt>Meisterschaft</dt><dd>{{ a.turnier.meisterschaft ? 'ja' : 'nein' }}</dd>
               <dt>Finale</dt><dd>{{ a.turnier.finale ? 'ja' : 'nein' }}</dd>
               <dt>Rekorde prüfen</dt><dd>{{ a.turnier.rekorde ? (rekordwertung() || 'ja') : 'nein' }}</dd>
-              <dt>Mannschaften</dt><dd>{{ a.turnier.mannschaften ? 'ja' : 'nein' }}</dd>
+              <dt>Mannschaften</dt><dd>{{ a.turnier.nurMannschaften ? 'ja, nur Mannschaften' : a.turnier.mannschaften ? 'ja' : 'nein' }}</dd>
               <dt>Klassen</dt><dd>{{ klassenText() }}</dd>
             </dl>
             <a class="knopf" [routerLink]="['/turnier', a.turnier.id, 'einstellungen']">Einstellungen ändern</a>

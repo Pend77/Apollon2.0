@@ -19,14 +19,21 @@ import { MixedTeams } from '../shared/mixed-teams';
       <p class="leise">
         {{ liste().mannschaftsregel === 'SPO'
           ? 'Nach Sportordnung: 3 Schützen aus demselben Verein und derselben Klasse.'
+          : liste().nurMannschaften ? 'Frei: 3 bis 4 Schützen aus demselben Verein, die besten 3 zählen.'
           : 'Frei: 2 bis 4 Schützen aus demselben Verein, die besten 3 zählen.' }}
+        @if (liste().nurMannschaften) { In diesem Turnier zählt nur die Mannschaft. }
       </p>
+      @if (liste().ohneMannschaft?.length) {
+        <div class="hinweis warnung" role="status">
+          <p><strong>Ohne Mannschaft und damit ohne Wertung:</strong> {{ liste().ohneMannschaft!.join(', ') }}</p>
+        </div>
+      }
 
       @if (liste().mannschaften.length) {
         <ul class="mannschaftsliste">
           @for (m of liste().mannschaften; track m.id) {
             <li>
-              <span><strong>{{ m.name }}</strong> <span class="leise">{{ m.klasse }}</span><br />{{ m.namen.join(', ') }}</span>
+              <span><strong>{{ m.name }}</strong>&ngsp;<span class="leise">{{ m.klasse }}</span><br />{{ m.namen.join(', ') }}</span>
               <button type="button" class="knopf zweitrangig klein" (click)="loeschen(m.id, m.name)">Auflösen</button>
             </li>
           }
@@ -36,7 +43,7 @@ import { MixedTeams } from '../shared/mixed-teams';
       }
 
       @if (!offen()) {
-        <button type="button" class="knopf zweitrangig" (click)="offen.set(true)">Neue Mannschaft</button>
+        <button type="button" class="knopf zweitrangig" (click)="offen.set(true)">{{ liste().nurMannschaften ? 'Mannschaft aus gemeldeten Schützen' : 'Neue Mannschaft' }}</button>
       } @else {
         <div class="formular breit">
           <label class="feld">

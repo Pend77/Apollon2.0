@@ -40,6 +40,42 @@ public class MannschaftService {
         return m;
     }
 
+    /**
+     * Mannschaft mit neuen Schützen in einem Schritt anmelden (07 H2, 04 Nr. 69). Alle starten in derselben Klasse und
+     * Startgruppe, Bogen und Geschlecht kommen aus der Klasse. Geht etwas nicht, wird niemand angelegt.
+     */
+    public Mannschaft anmelden(long turnierId, String name, String verein, Integer klasseNummer, Integer startgruppe,
+                               List<TeilnehmerService.Angaben> schuetzen, boolean trotzDublette) {
+        Turnier t = teilnehmerService.turnier(turnierId);
+        if (!t.isMannschaften()) throw new IllegalArgumentException("In diesem Turnier gibt es keine Mannschaftswertung.");
+        if (verein == null || verein.isBlank()) throw new IllegalArgumentException("Für welchen Verein schießt die Mannschaft?");
+        if (klasseNummer == null) throw new IllegalArgumentException("In welcher Klasse schießt die Mannschaft?");
+        de.apollon.server.turnier.Klasse k = t.klasse(klasseNummer);
+        List<TeilnehmerService.Angaben> liste = schuetzen == null ? List.of() : schuetzen;
+        List<String> fehler = Mannschaftswertung.pruefeZusammensetzung(t.mannschaftsregel(),
+                liste.stream().map(x -> verein).toList(), liste.stream().map(x -> "").toList());
+        if (!fehler.isEmpty()) throw new IllegalArgumentException(String.join(" ", fehler));
+        List<Long> ids = liste.stream().map(a -> teilnehmerService.anlegen(turnierId, new TeilnehmerService.Angaben(a.vorname(),
+                a.nachname(), verein, k.getBogenklasse(), k.getGeschlecht() == Geschlecht.GEMISCHT ? a.geschlecht() : k.getGeschlecht(),
+                a.geburtsdatum(), a.passnummer(), klasseNummer, startgruppe, a.schuetzeId(), a.auflage(), a.nation(),
+                a.weitermeldung(), a.vorleistung()), trotzDublette).getId()).toList();
+        // Die Schützen hat anlegen() schon protokolliert
+        var vorher = protokoll.bild(turnierId);
+        Mannschaft m = anlegenOhneProtokoll(turnierId, name == null || name.isBlank() ? freierName(turnierId, verein.trim()) : name, ids);
+        mannschaften.flush();
+        protokoll.vergleiche(t, vorher);
+        return m;
+    }
+
+    /** „SV A“, für die nächste Mannschaft des Vereins „SV A 2“. */
+    private String freierName(long turnierId, String verein) {
+        java.util.Set<String> namen = mannschaften.alleImTurnier(turnierId).stream().map(Mannschaft::getName)
+                .collect(java.util.stream.Collectors.toSet());
+        String frei = verein;
+        for (int n = 2; namen.contains(frei); n++) frei = verein + " " + n;
+        return frei;
+    }
+
     private Mannschaft anlegenOhneProtokoll(long turnierId, String name, List<Long> teilnehmerIds) {
         Turnier t = teilnehmerService.turnier(turnierId);
         if (!t.isMannschaften()) throw new IllegalArgumentException("In diesem Turnier gibt es keine Mannschaftswertung.");
@@ -47,7 +83,7 @@ public class MannschaftService {
             throw new IllegalArgumentException("Wer gehört zur Mannschaft?");
         }
         List<Teilnehmer> mitglieder = teilnehmerIds.stream().distinct().map(id -> teilnehmerService.laden(turnierId, id)).toList();
-        Mannschaftsregel regel = Mannschaftsregel.vonSchluessel(t.getMannschaftsregel());
+        Mannschaftsregel regel = t.mannschaftsregel();
         // Wer zusammen eine Mannschaft bilden darf, sagt das Regelwerk (DSB dieselbe Klasse, DBSV WKO 1.13)
         List<String> fehler = new java.util.ArrayList<>(Mannschaftswertung.pruefeZusammensetzung(regel,
                 mitglieder.stream().map(m -> m.vereinsname()).toList(),

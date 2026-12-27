@@ -127,7 +127,10 @@ public class DruckService {
                 t.getEinladungText(), t.getBankverbindung(), t.getStartkartenText(), t.runde().einheit().kurz(), t.isInternational());
         List<Durchgang> dgs = t.getDurchgangsplan().stream()
                 .map(d -> new Durchgang(d.getNummer(), d.getTitel(), d.getTitelZettel(), d.getDatum(), d.getStartzeit())).toList();
-        return new Druckdaten(kopf, dgs, personen, mannschaftDaten, dokumente, warnungen(t, aktive, wort));
+        List<String> warnungen = warnungen(t, aktive, wort);
+        long ohneMannschaft = !t.isNurMannschaften() ? 0 : personen.stream().filter(x -> x.mannschaft() == null).count();
+        if (ohneMannschaft > 0) warnungen.add(ohneMannschaft + " Teilnehmer ohne Mannschaft.");
+        return new Druckdaten(kopf, dgs, personen, mannschaftDaten, dokumente, warnungen);
     }
 
     /** Vollständigkeitsampel vor dem Druck (Funktionslandkarte 19.6). */

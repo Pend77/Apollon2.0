@@ -52,6 +52,8 @@ export interface Entwurf {
   /** Wo die Schießleitung steht (09 K6). Fehlt oder null = Vorschlag des Servers. */
   schiessleitung?: Schiessleitung | null;
   mannschaften: boolean;
+  /** Reines Mannschaftsturnier (07 H2): keine Einzelwertung, eine Mannschaft je Scheibe. */
+  nurMannschaften?: boolean;
   /** Klassen des folgenden Sportjahres (SpO 0.1.5). Wird aus dem Vorschlag gefüllt, bis der Benutzer selbst wählt. */
   folgendesSportjahr: boolean;
   sportjahrGewaehlt: boolean;
@@ -317,6 +319,10 @@ export function fehlerImSchritt(e: Entwurf): string[] {
   return f;
 }
 
+export function nurMannschaft(e: Entwurf): boolean {
+  return e.mannschaften && !!e.nurMannschaften;
+}
+
 export function anfrage(e: Entwurf): AnlageAnfrage {
   return {
     name: e.name.trim(),
@@ -336,6 +342,7 @@ export function anfrage(e: Entwurf): AnlageAnfrage {
     international: !!e.international,
     schiessleitung: e.schiessleitung ?? null,
     mannschaften: e.mannschaften,
+    nurMannschaften: e.mannschaften && !!e.nurMannschaften,
     folgendesSportjahr: e.meisterschaft && !!e.ebene && !!e.folgendesSportjahr,
     ebene: e.meisterschaft ? (e.ebene ?? null) : null,
     klassen: e.klassen
@@ -344,7 +351,7 @@ export function anfrage(e: Entwurf): AnlageAnfrage {
         bogenart: k.vorschlag.bogenart,
         altersklasse: k.vorschlag.altersklasse,
         geschlecht: k.vorschlag.geschlecht,
-        finalgroesse: e.finale ? k.finalgroesse : 0,
+        finalgroesse: e.finale && !nurMannschaft(e) ? k.finalgroesse : 0,
         durchgang: e.durchgaenge > 1 ? k.durchgang : null,
         plaetze: e.scheiben && e.plaetzeJeKlasse ? (k.plaetze ?? null) : null,
       })),
@@ -429,6 +436,7 @@ export function vorbelegungUebernehmen(e: Entwurf, v: Vorbelegung): Entwurf {
     international: v.international,
     schiessleitung: v.schiessleitung ?? null,
     mannschaften: v.mannschaften,
+    nurMannschaften: v.nurMannschaften ?? false,
     folgendesSportjahr: false,
     sportjahrGewaehlt: false,
     ebene: v.ebene,

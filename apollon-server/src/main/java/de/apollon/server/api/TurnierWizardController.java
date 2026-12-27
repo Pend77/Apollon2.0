@@ -61,7 +61,7 @@ class TurnierWizardController {
                         int pfeileProDistanz, int maxScheiben, String zaehler1, String zaehler2,
                         boolean finaleMoeglich, int maxDurchgaenge, Regelwerk regelwerk, String runde,
                         String hinweis, String entfernungEinheit, boolean parcours,
-                        List<SchiessleitungWahl> schiessleitung, String scheibenwort) {
+                        List<SchiessleitungWahl> schiessleitung, String scheibenwort, boolean mannschaftsfinale) {
     }
 
     /** „Wo steht die Schießleitung?“ (09 K6). Leer, wenn W1 nicht fragt (Feld, Wald, 3D). */
@@ -139,7 +139,8 @@ class TurnierWizardController {
                          Ebene ebene, Boolean international, de.apollon.domain.planung.Schiessleitung schiessleitung,
                          List<de.apollon.server.rekord.RekordpruefungService.Angabe> rekordebenen,
                          de.apollon.server.vorlage.Turniervorlage vorlage, Long vorjahr,
-                         Integer scheiben, Integer schuetzenJeScheibe, Boolean plaetzeJeKlasse, Integer mindestzahlKlasse) {
+                         Integer scheiben, Integer schuetzenJeScheibe, Boolean plaetzeJeKlasse, Integer mindestzahlKlasse,
+                         boolean nurMannschaften) {
     }
 
     /** @param begruendung warum das folgende Sportjahr hier erlaubt ist, für Schritt 4 */
@@ -162,7 +163,7 @@ class TurnierWizardController {
                 r.standardDistanzen(), r.maxDistanzen(), r.pfeileProDistanz(), r.maxScheiben(),
                 regeln.gleichstand(r).bezeichnung(1), regeln.gleichstand(r).bezeichnung(2), r.finaleMoeglich(),
                 Turniertyp.MAX_DURCHGAENGE, rw, r.schluessel(), r.hinweis(), r.einheit().kurz(), r.parcours(), schiessleitung(r),
-                Turnier.scheibenwort(r))).toList();
+                Turnier.scheibenwort(r), regeln.finale(r, de.apollon.domain.finale.Wettbewerb.MANNSCHAFT).isPresent())).toList();
     }
 
     record EbeneWahl(Ebene wert, String text) {
@@ -350,6 +351,7 @@ class TurnierWizardController {
         }
 
         t.setMannschaftsbildung(a.mannschaftsregel(), a.vereinsmannschaften());
+        t.setNurMannschaften(a.nurMannschaften());
         Meisterschaftsdaten m = a.meisterschaftsdaten();
         if (m != null) {
             t.setMeisterschaftsdaten(m.startgeld(), m.qualiRinge(), m.qualiAnzahl(),

@@ -7,6 +7,7 @@ import { fehlertext } from '../../api/turnier-api';
 import { Nation, TeilnehmerApi, TeilnehmerListe, TeilnehmerZeile } from '../../api/teilnehmer-api';
 import { Flagge } from '../../shared/flagge';
 import { DateiImport } from './datei-import';
+import { MannschaftAnmelden } from './mannschaft-anmelden';
 import { Mannschaften } from './mannschaften';
 import { NeuEingeben } from './neu-eingeben';
 import { StammUebernehmen } from './stamm-uebernehmen';
@@ -16,7 +17,7 @@ type Einstieg = 'neu' | 'stamm' | 'datei';
 /** Wizard 2 "Teilnehmer erfassen" (docs/02_Wizards.md W2). */
 @Component({
   selector: 'app-teilnehmer-seite',
-  imports: [RouterLink, NeuEingeben, StammUebernehmen, DateiImport, Mannschaften, Info, Flagge, Vorjahr],
+  imports: [MannschaftAnmelden, RouterLink, NeuEingeben, StammUebernehmen, DateiImport, Mannschaften, Info, Flagge, Vorjahr],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './teilnehmer-seite.html',
 })

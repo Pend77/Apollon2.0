@@ -321,6 +321,16 @@ public class TeilnehmerService {
                 .orElseThrow(() -> new IllegalArgumentException("Diesen Teilnehmer gibt es nicht."));
     }
 
+    /** Wer im reinen Mannschaftsturnier (07 H2) mitschießt, aber in keiner Mannschaft steht. Sonst leer. */
+    @Transactional(readOnly = true)
+    public List<Teilnehmer> ohneMannschaft(Turnier t) {
+        if (!t.isNurMannschaften()) return List.of();
+        Set<Long> dabei = mannschaften.alleImTurnier(t.getId()).stream().filter(m -> !m.isAutomatisch())
+                .flatMap(m -> m.getMitglieder().stream()).map(Teilnehmer::getId).collect(Collectors.toSet());
+        return teilnehmer.alleImTurnier(t.getId()).stream()
+                .filter(x -> !x.isAbmeldungEinzel() && (x.isAbmeldungMannschaft() || !dabei.contains(x.getId()))).toList();
+    }
+
     /** Hinweise, die in der Teilnehmerliste neben dem Namen stehen. */
     public List<String> hinweise(Teilnehmer tn) {
         List<String> h = new ArrayList<>();

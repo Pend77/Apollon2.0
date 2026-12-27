@@ -10,6 +10,8 @@ import java.util.Map;
 public final class Feldkatalog {
 
     private static final Map<String, String> EINZEL = new LinkedHashMap<>();
+    /** Zusätzliche Felder einer Zeile je Mannschaft (07 H2). */
+    private static final Map<String, String> MANNSCHAFT = Map.of("mannschaft", "Mannschaft", "mitglieder", "Schützen der Mannschaft");
 
     static {
         EINZEL.put("startnummer", "Startnummer");
@@ -43,6 +45,6 @@ public final class Feldkatalog {
     }
 
     public static boolean bekannt(String schluessel) {
-        return EINZEL.containsKey(schluessel);
+        return EINZEL.containsKey(schluessel) || MANNSCHAFT.containsKey(schluessel);
     }
 }
