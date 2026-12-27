@@ -85,9 +85,27 @@
       }
 
       <h3 class="unterueberschrift">Teilnehmer je Klasse</h3>
+      @if (l.plaetzeGesamt) {
+        <p>Gemeldet sind <strong>{{ l.gemeldetGesamt }}</strong> von {{ l.plaetzeGesamt }} Plätzen.</p>
+      }
+      @for (k of volleKlassen(); track k.nummer) {
+        <p class="hinweis warnung">{{ k.name }} ist voll ({{ k.gemeldet }} von {{ k.plaetze }} Plätzen). Gemeldet werden kann trotzdem.</p>
+      }
+      @for (k of kleineKlassen(); track k.nummer) {
+        <p class="hinweis warnung">
+          {{ k.name }} hat nur {{ k.gemeldet }} {{ k.gemeldet === 1 ? 'Meldung' : 'Meldungen' }}, angeboten wird eine Klasse ab {{ l.mindestzahl }}.
+          Sollen die Schützen in die nächsthöhere Klasse wechseln? Das geht je Schütze mit „Ändern“.
+        </p>
+      }
       <ul class="klassenzaehler">
         @for (k of l.klassen; track k.nummer) {
-          @if (k.anzahl) { <li><span>{{ k.name }}</span><strong>{{ k.anzahl }}</strong></li> }
+          @if (k.anzahl || k.plaetze != null) {
+            <li [class.voll]="k.voll">
+              <span>{{ k.name }}</span>
+              @if (k.plaetze != null) { <strong>{{ k.gemeldet }} von {{ k.plaetze }}</strong> }
+              @else { <strong>{{ k.anzahl }}</strong> }
+            </li>
+          }
         }
       </ul>
       @if (leereKlassen().length) {

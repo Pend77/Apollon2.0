@@ -20,13 +20,16 @@ import { Info } from '../shared/info';
           <app-info text="Die Scheiben werden nach dem Anteil der Meldungen verteilt. Die Limitzahl sind die Ringe des letzten, der noch einen Platz bekommt. Wer darunter liegt, wird abgemeldet und rückt nach, wenn das Limit sinkt." />
         </h3>
         <div class="zeile">
-          <span>Wie viele Scheiben gibt es für alle Meldungen?</span>
+          <span>Wie viele Scheiben gibt es für alle Meldungen, über alle Startgruppen zusammen?</span>
           <input type="number" min="0" [value]="r.scheiben ?? ''" aria-label="Scheiben gesamt"
                  (change)="planung(zahl($event), r.jeScheibe)" />
           <span>Schützen je Scheibe</span>
           <input type="number" min="1" max="6" [value]="r.jeScheibe" aria-label="Schützen je Scheibe"
                  (change)="planung(r.scheiben, zahl($event))" />
         </div>
+        @if (r.ausStation1) {
+          <p class="hinweis">Übernommen aus Station 1: {{ r.scheiben }} Scheiben über alle Startgruppen und {{ r.jeScheibe }} Schützen je Scheibe. Erst mit einer Änderung hier wird es gespeichert.</p>
+        }
         @if (r.scheiben !== null && r.verteilt !== r.scheiben) {
           <p class="hinweis warnung">Verteilt sind {{ r.verteilt }} von {{ r.scheiben }} Scheiben.
             <button type="button" (click)="zuruecksetzen()">Wieder nach Anteil verteilen</button>

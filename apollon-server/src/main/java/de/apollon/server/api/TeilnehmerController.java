@@ -1,5 +1,6 @@
 package de.apollon.server.api;
 
+import de.apollon.domain.meldung.Platzverteilung;
 import de.apollon.domain.model.Geschlecht;
 import de.apollon.server.teilnehmer.Mannschaft;
 import de.apollon.server.teilnehmer.MannschaftRepository;
@@ -71,7 +72,14 @@ class TeilnehmerController {
     record AuflageWahl(de.apollon.domain.planung.Wettkampfvorgabe.Auflage wert, String text) {
     }
 
-    record KlassenZaehler(int nummer, String name, long anzahl) {
+    /**
+     * @param gemeldet  ohne Abmeldungen, zählt für die Plätze
+     * @param plaetze   Plätze aus W1 (11 L1), null ohne Verteilung
+     * @param voll      Plätze erreicht, nur eine Warnung (04 Nr. 64)
+     * @param zuWenige  weniger Meldungen als die Mindestzahl (04 Nr. 63)
+     */
+    record KlassenZaehler(int nummer, String name, long anzahl, long gemeldet, Integer plaetze, boolean voll,
+                          boolean zuWenige) {
     }
 
     record MannschaftZeile(long id, String name, String klasse, String verein, boolean automatisch,
@@ -80,7 +88,8 @@ class TeilnehmerController {
 
     record Liste(List<TeilnehmerZeile> teilnehmer, List<KlassenZaehler> klassen, long ohneStartplatz,
                  boolean mannschaftenAktiv, String mannschaftsregel, List<MannschaftZeile> mannschaften,
-                 int durchgaenge, boolean meisterschaft, int sportjahr, boolean international, boolean weitermeldungFragen) {
+                 int durchgaenge, boolean meisterschaft, int sportjahr, boolean international, boolean weitermeldungFragen,
+                 Integer plaetzeGesamt, long gemeldetGesamt, Integer mindestzahl) {
     }
 
     record AenderAnfrage(String vorname, String nachname, String verein, String bogen, Geschlecht geschlecht,
@@ -102,8 +111,13 @@ class TeilnehmerController {
         ms.forEach(m -> m.getMitglieder().forEach(tn -> mannschaftVon.merge(tn.getId(), m.getName(), (a, b) -> a + ", " + b)));
         List<Teilnehmer> alle = teilnehmer.alleImTurnier(turnierId);
         List<TeilnehmerZeile> zeilen = alle.stream().map(tn -> zeile(tn, mannschaftVon.get(tn.getId()))).toList();
-        List<KlassenZaehler> klassen = t.getKlassen().stream().map(k -> new KlassenZaehler(k.getNummer(), k.getName(),
-                alle.stream().filter(tn -> tn.getKlasse().getId().equals(k.getId())).count())).toList();
+        List<KlassenZaehler> klassen = t.getKlassen().stream().map(k -> {
+            List<Teilnehmer> in = alle.stream().filter(tn -> tn.getKlasse().getId().equals(k.getId())).toList();
+            long gemeldet = in.stream().filter(tn -> !tn.isAbmeldungEinzel()).count();
+            Integer plaetze = t.isPlaetzeJeKlasse() ? k.getPlaetze() : null;
+            return new KlassenZaehler(k.getNummer(), k.getName(), in.size(), gemeldet, plaetze,
+                    Platzverteilung.voll(plaetze, (int) gemeldet), Platzverteilung.zuWenige(t.getMindestzahlKlasse(), (int) gemeldet));
+        }).toList();
         long ohne = alle.stream().filter(tn -> tn.startplatz() == null && !tn.isAbmeldungEinzel()).count();
         List<MannschaftZeile> mz = ms.stream().map(m -> new MannschaftZeile(m.getId(), m.getName(), m.getKlasse().getName(),
                 m.getVerein() == null ? null : m.getVerein().getName(), m.isAutomatisch(),
@@ -112,7 +126,8 @@ class TeilnehmerController {
                         .map(Teilnehmer::anzeigename).toList())).toList();
         return new Liste(zeilen, klassen, ohne, t.isMannschaften(), t.getMannschaftsregel(), mz,
                 t.getDurchgaenge(), t.isMeisterschaft(), t.getSportjahr(), t.isInternational(),
-                TeilnehmerService.weitermeldungFragen(t));
+                TeilnehmerService.weitermeldungFragen(t), t.plaetzeGesamt(),
+                alle.stream().filter(tn -> !tn.isAbmeldungEinzel()).count(), t.getMindestzahlKlasse());
     }
 
     @GetMapping("/klassenvorschlag")

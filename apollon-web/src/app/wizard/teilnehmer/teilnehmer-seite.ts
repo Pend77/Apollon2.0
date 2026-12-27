@@ -46,7 +46,13 @@ export class TeilnehmerSeite {
   });
 
   protected readonly leereKlassen = computed(() =>
-    (this.liste()?.klassen ?? []).filter((k) => !k.anzahl).map((k) => k.name));
+    (this.liste()?.klassen ?? []).filter((k) => !k.anzahl && k.plaetze == null).map((k) => k.name));
+
+  /** Klassen, deren Plätze erreicht sind. Nur eine Warnung (04 Nr. 64). */
+  protected readonly volleKlassen = computed(() => (this.liste()?.klassen ?? []).filter((k) => k.voll));
+
+  /** Klassen unter der Mindestzahl (04 Nr. 63). */
+  protected readonly kleineKlassen = computed(() => (this.liste()?.klassen ?? []).filter((k) => k.zuWenige));
 
   protected readonly mitHinweisen = computed(() =>
     (this.liste()?.teilnehmer ?? []).filter((t) => t.hinweise.some((h) => h !== 'Abgemeldet.')).length);

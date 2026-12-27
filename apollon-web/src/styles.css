@@ -236,6 +236,7 @@ details summary { cursor: pointer; color: var(--farbe-haupt); min-height: 32px; 
 .tabelle tr.zeile-fehler td { background: #fff7f6; }
 
 .klassenzaehler { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.25rem 1.5rem; }
+.klassenzaehler li.voll strong { color: var(--farbe-fehler); }
 .klassenzaehler li { display: flex; justify-content: space-between; border-bottom: 1px dotted var(--farbe-rand); padding: 0.2rem 0; }
 .klassenzaehler li.leer { color: var(--farbe-leise); }
 

@@ -26,9 +26,9 @@ Regeln für alle Wizards:
 |---|---|---|---|
 | 1 | Welche Art Turnier? Halle, Im Freien, Feld, 3D | Halle. Kacheln mit Bild und einem Satz Erklärung. | ja |
 | 2 | Wie heißt das Turnier? Name, Datum, Ort, Veranstalter, Logo | Gesamttitel und Schießzettel-Titel werden daraus erzeugt | Name, Datum |
-| 3 | Wie läuft es ab? Anzahl Durchgänge (max. 6), Distanzen je Durchgang, Startzeit je Durchgang | Halle 1 Durchgang mit 2 x 30 Pfeilen, max. 60 Scheiben (Feld und 3D 80) | ja |
+| 3 | Wie viele Scheiben stehen zur Verfügung (bei Feld und 3D Ziele)? Wie viele Schützen schießen auf eine Scheibe? Darunter die Plätze im Turnier. Danach Anzahl Startgruppen (max. 6), Durchgänge je Startgruppe, Startzeit je Startgruppe | Scheiben offen, 4 je Scheibe. Die Scheibenzahl gilt für jede Startgruppe (04 Nr. 61), höchstens 60 Scheiben (Feld und 3D 80). Halle 1 Startgruppe mit 2 x 30 Pfeilen | ja |
 | 4 | Was gehört dazu? Meisterschaft? Finale? Rekorde prüfen? Mannschaften? Bei Meisterschaften: Auf welcher Ebene wird die Meisterschaft geschossen? Gelten schon die Klassen des folgenden Sportjahres? | Alles nein außer Mannschaften. Die Ebene (Verein, Kreis, Bezirk, Land, Deutsche Meisterschaft) ist bei Meisterschaft Pflicht. Die Frage nach dem folgenden Sportjahr kommt nur unterhalb der Landesmeisterschaft von Oktober bis Dezember und ist dann vorgeschlagen (SpO 0.1.5) | ja |
-| 5 | Welche Klassen werden angeboten? | Alle Klassen nach DSB SpO für den Typ vorausgewählt. Abwählen per Haken. Finalgröße je Klasse als Obergrenze, nur wenn Finale = ja. Vorausgewählt sind nur Recurve und Compound der Erwachsenen (Herren höchstens 16, Damen höchstens 8), alle anderen auf „kein Finale“, je Klasse einschaltbar (11 L2). Oben stehen die Klassen mit Finale und die Knöpfe „Vorauswahl wiederherstellen“ und „Alle Klassen mit Finale“. Die genaue Größe folgt in W6 aus der Teilnehmerzahl | ja |
+| 5 | Welche Klassen werden angeboten? | Alle Klassen nach DSB SpO für den Typ vorausgewählt. Abwählen per Haken. Finalgröße je Klasse als Obergrenze, nur wenn Finale = ja. Vorausgewählt sind nur Recurve und Compound der Erwachsenen (Herren höchstens 16, Damen höchstens 8), alle anderen auf „kein Finale“, je Klasse einschaltbar (11 L2). Oben stehen die Klassen mit Finale und die Knöpfe „Vorauswahl wiederherstellen“ und „Alle Klassen mit Finale“. Die genaue Größe folgt in W6 aus der Teilnehmerzahl. Mit Scheibenzahl: „Sollen die Plätze auf die Klassen verteilt werden?“ (vorgewählt, auch bei Vereinsturnieren, 04 Nr. 63), Plätze je Klasse änderbar, oben „Verteilt 152 von 160 Plätzen“, mehr als vorhanden ist eine Warnung. Knöpfe „Vorschlag nach dem Vorjahr wiederherstellen“ (nur aus einer Vorlage mit Meldungen) und „Gleichmäßig verteilen“. „Wie viele Schützen braucht eine Klasse mindestens?“ (Vorschlag 3) | ja |
 | 6 | Wie werden Mannschaften gebildet? Nach Sportordnung (3 Schützen, gleicher Verein und Klasse, alle zählen) oder frei wie im alten Apollon (2 bis 4, beste 3 zählen). Zusätzlich automatische Vereinsmannschaften über mehrere Klassen? | Meisterschaft: nach Sportordnung. Sonst frei | nur bei Mannschaften |
 | 7 | Meisterschaftsdaten: Startgeld, Quali-Ringzahl, Anzahl Quali-Plätze, Texte Einladung, Bankverbindung, Startkartentext | aus letzter Meisterschaft übernehmen | nur bei Meisterschaft |
 | 8 | Zusammenfassung mit "Das ist jetzt eingestellt" und Button "Turnier anlegen" | | |
@@ -47,7 +47,7 @@ Automatisch und sichtbar:
 - Höhermeldung im Ändern-Dialog: "Ist der Schütze für 2027 höher gemeldet?" Sie gilt ein Sportjahr lang für alle Starts des Schützen (SpO 0.7.1.1) und steht im Schützenstamm. Die Liste zeigt "höher gemeldet". Wählbar sind nur die Wechsel aus der Grafik in 0.7.1.1: Junioren zu Herren, Master zu Herren, Senioren zu Master oder Herren. Schüler und Jugend sind festgeschrieben. Abgewiesen wird die Höhermeldung, wenn schon ein Ergebnis da ist, ein Finale der alten oder neuen Klasse begonnen hat oder der Schütze in einer Mannschaft nach SpO oder einem Mixed-Team steht. Beim Wechsel werden Startplatz, Stechen und Los gelöscht.
 - Warnung, wenn die Klasse im Turnier nicht angeboten wird. Vorschlag der nächsthöheren Klasse, ist die auch nicht angeboten, der Herren- bzw. Damenklasse (SpO 0.7.1.1).
 - Dublettenprüfung (gleicher Name und Geburtsdatum oder gleiche Passnummer).
-- Zähler: Teilnehmer je Klasse, noch ohne Startplatz.
+- Zähler: Teilnehmer je Klasse, noch ohne Startplatz. Mit Plätzen aus W1 „12 von 16“ je Klasse und gesamt (11 L1). Eine volle Klasse ist nur eine Warnung, gemeldet werden kann trotzdem (04 Nr. 64). Hat eine Klasse weniger Meldungen als die Mindestzahl, fragt W2, ob die Schützen in die nächsthöhere Klasse wechseln sollen (04 Nr. 63), umgesetzt wird je Schütze mit „Ändern“.
 
 Unterschritt **Mannschaften** (falls aktiv): "Neue Mannschaft", Name aus Verein vorgeschlagen, Schützen per Suche zuordnen. Nur passende Klassen werden angeboten.
 
@@ -55,9 +55,9 @@ Unterschritt **Mannschaften** (falls aktiv): "Neue Mannschaft", Name aus Verein 
 
 | Schritt | Frage | Vorschlag |
 |---|---|---|
-| 1 | Wie viele Schützen pro Scheibe? | 4 (Feld: 4 je Gruppe) |
+| 1 | Wie viele Schützen pro Scheibe? Bei Meisterschaften Limitrechner mit Scheiben über alle Startgruppen, vorbelegt aus W1 (Scheiben mal Startgruppen) | 4 (Feld: 4 je Gruppe) |
 | 2 | Wie sollen sie verteilt werden? Auslosen mit Vereinen getrennt, nach Meldereihenfolge, von Hand. Schützen mit gleicher Entfernung und Auflage teilen sich Scheiben (SpO 6.4.1.2.1, 6.5.1.2.1) | Auslosen |
-| 3 | Vorschau mit Scheiben, Auflagen und Entfernungen. Drag and Drop zum Tauschen | |
+| 3 | Vorschau mit Scheiben, Auflagen und Entfernungen. Drag and Drop zum Tauschen. Warnung, wenn mehr Scheiben gebraucht werden als in W1 angegeben | |
 | 4 | Materialbedarf: Anzahl Auflagen je Art | |
 
 ## W4 Drucken vor dem Turnier

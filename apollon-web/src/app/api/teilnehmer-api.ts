@@ -65,6 +65,14 @@ export interface KlassenZaehler {
   nummer: number;
   name: string;
   anzahl: number;
+  /** ohne Abmeldungen (11 L1) */
+  gemeldet?: number;
+  /** Plätze aus Station 1, null ohne Verteilung */
+  plaetze?: number | null;
+  /** Plätze erreicht, nur eine Warnung (04 Nr. 64) */
+  voll?: boolean;
+  /** weniger Meldungen als die Mindestzahl (04 Nr. 63) */
+  zuWenige?: boolean;
 }
 
 export interface MannschaftZeile {
@@ -80,6 +88,10 @@ export interface MannschaftZeile {
 export interface TeilnehmerListe {
   teilnehmer: TeilnehmerZeile[];
   klassen: KlassenZaehler[];
+  /** Plätze im Turnier aus Station 1 (11 L1), null ohne Angabe */
+  plaetzeGesamt?: number | null;
+  gemeldetGesamt?: number;
+  mindestzahl?: number | null;
   ohneStartplatz: number;
   mannschaftenAktiv: boolean;
   mannschaftsregel: string | null;

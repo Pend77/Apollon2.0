@@ -128,6 +128,11 @@ public class ScheibenplanService {
             if (!jeScheibe.isEmpty() && ((TreeMap<Integer, ?>) jeScheibe).lastKey() > t.runde().maxScheiben()) {
                 warnungen.add("Es werden mehr als " + t.runde().maxScheiben() + " " + wort(t)
                         + "n gebraucht. Eine weitere Startgruppe wäre sinnvoll.");
+            } else if (!jeScheibe.isEmpty() && t.getScheiben() != null
+                    && ((TreeMap<Integer, ?>) jeScheibe).lastKey() > t.getScheiben()) {
+                // 11 L1 Punkt 7: schon warnen, wenn mehr gebraucht werden als in Station 1 angegeben
+                warnungen.add("Gebraucht werden " + ((TreeMap<Integer, ?>) jeScheibe).lastKey() + " " + t.scheibenwort()
+                        + ", es stehen aber nur " + t.getScheiben() + " zur Verfügung (Station 1).");
             }
             dps.add(new DurchgangPlan(d, scheiben, ohne,
                     material.entrySet().stream().map(e -> new Material(e.getKey(), e.getValue()[0],

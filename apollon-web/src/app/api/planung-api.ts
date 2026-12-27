@@ -135,6 +135,8 @@ export interface Limitrechner {
   verteilt: number;
   ohneVorleistung: number;
   klassen: KlassenLimit[];
+  /** Scheiben und Schützen je Scheibe stammen aus Station 1 und sind noch nicht eingegeben (11 L1). */
+  ausStation1?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
