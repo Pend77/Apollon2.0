@@ -60,7 +60,7 @@ export function entfernenFrage(h: Herkunft): string {
                         <label class="knopf zweitrangig klein datei">Neue Datei einlesen
                           <input type="file" accept=".csv,.txt,.xlsx,.xls" [disabled]="arbeitet()" (change)="gewaehlt($event, h.name)" />
                         </label>
-                        <button type="button" class="knopf link" [disabled]="arbeitet()" (click)="entfernen(h)">Entfernen</button>
+                        <button type="button" class="knopf link gefahr" [disabled]="arbeitet()" (click)="entfernen(h)">Entfernen</button>
                       </div>
                     </td>
                   </tr>

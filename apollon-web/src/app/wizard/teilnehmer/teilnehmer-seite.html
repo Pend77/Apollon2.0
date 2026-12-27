@@ -1,5 +1,4 @@
 <div class="seite">
-  <a [routerLink]="['/turnier', turnier()]" class="zurueck-link">Zurück zur Übersicht</a>
   <h1>Wer schießt mit?</h1>
 
   @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
@@ -221,7 +220,7 @@
           @for (h of b.hinweise; track h) { <p class="hinweis warnung">{{ h }}</p> }
           <p class="leise">Änderungen werden sofort gespeichert. Ein Wechsel der Klasse oder Startgruppe löscht den Startplatz.</p>
           <div class="knopfreihe">
-            <button type="button" class="knopf link" (click)="loeschen(b)">Aus dem Turnier löschen</button>
+            <button type="button" class="knopf link gefahr" (click)="loeschen(b)">Aus dem Turnier löschen</button>
             <button type="button" class="knopf haupt" (click)="bearbeitet.set(null)">Fertig</button>
           </div>
         </div>
