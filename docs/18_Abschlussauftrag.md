@@ -33,7 +33,7 @@ Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 
 - [x] M9 Meldekette, mit Test für erneutes Einlesen derselben Herkunft
 - [x] M11 Vereinsmannschaften und Start in höherer Klasse
-- [ ] M10 Drucksachen als PDF und Paket. Jedes PDF als Bild ansehen, nicht nur den Text prüfen
+- [x] M10 Drucksachen als PDF und Paket. Jedes PDF als Bild ansehen, nicht nur den Text prüfen
 - [ ] M14 Urkunden. Keine Unterschriften und Logos aus der alten Datei übernehmen
 - [ ] M16 Ländervergleich und Upload. Apache Commons Net ist freigegeben, verschlüsselt (FTPS) ist die Vorgabe. Das Passwort steht nie in Datenbank, Sicherung oder Log. Tests nur gegen einen eigenen Testserver auf diesem Rechner
 - [ ] M20 Zweite Runde, kleine Lösung mit zwei verbundenen Turnieren (04 Nr. 48 bis 53 beachten)
@@ -76,3 +76,11 @@ Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 - Wer in W2 eine Mannschaft ausdrücklich für eine Klasse anmeldet (reines Mannschaftsturnier), steht in der Liste dieser Klasse.
 - Vereinsmannschaften, die vor M11 gebildet wurden, behalten ihre Liste je Bogen, bis sie neu gebildet werden.
 - Automatische Vereinsmannschaften prüft Apollon weiter nicht auf Rekorde.
+
+**M10**
+
+- Verbandsliste, Vereinseinladung und Abrechnung mit dem Landesverband gibt es nur bei Meisterschaften und nur als PDF, nicht als Browseransicht.
+- Startgeld je Mannschaft ist neu und gilt für das ganze Turnier, nicht je Klasse. Mixed-Teams und automatisch gebildete Vereinsmannschaften kosten nichts.
+- Fehlt der Landesverband, steht der Verein am Ende unter „Ohne Landesverband“. Gedruckt wird trotzdem.
+- Im Paket sind Startkarten, Einladung und Startgeld je Verein einzeln, Verbandsliste und Abrechnung je Landesverband. Schießzettel, Auflagenplan und QR-Codes kommen erst dazu, wenn der Scheibenplan steht.
+- Startkarten gibt es in einem Aufbau, nicht in den sechs Layouts des alten Apollon.

@@ -37,12 +37,16 @@ export interface Druckdaten {
     /** "m" oder "yd". */
     entfernungEinheit?: string;
     international?: boolean;
+    /** Startgeld je Mannschaft (14 M10), null = keins. */
+    startgeldMannschaft?: number | null;
   };
   durchgaenge: { nummer: number; titel: string; titelZettel: string; datum: string; startzeit: string | null }[];
   teilnehmer: DruckPerson[];
   mannschaften: { name: string; klasse: string; verein: string | null; mitglieder: string[] }[];
   dokumente: { schluessel: string; titel: string; pflicht: boolean; gedruckt: boolean }[];
   warnungen: string[];
+  /** Was fehlt, mit den Namen der Teilnehmer oder Vereine (14 M10). */
+  luecken?: { text: string; namen: string[] }[];
 }
 
 export interface ErgebnisZeile {

@@ -614,6 +614,15 @@
             <input type="number" min="0" step="0.5" inputmode="decimal" [value]="e().startgeld ?? ''"
                    (input)="setze('startgeld', zahl($event))" />
           </label>
+          @if (e().mannschaften) {
+            <label class="feld">
+              <span>Startgeld je Mannschaft in Euro
+                <app-info text="Kommt in der Abrechnung zum Startgeld der Schützen dazu. Leer lassen, wenn Mannschaften nichts bezahlen." />
+              </span>
+              <input type="number" min="0" step="0.5" inputmode="decimal" [value]="e().startgeldMannschaft ?? ''"
+                     (input)="setze('startgeldMannschaft', zahl($event))" />
+            </label>
+          }
           @if (!aendern()) {
 <label class="feld">
             <span>Wie viele Ringe braucht man für die Qualifikation?
@@ -709,7 +718,7 @@
             </details>
           </dd>
           @if (e().meisterschaft) {
-            <dt>Startgeld</dt><dd>{{ e().startgeld !== null ? e().startgeld + ' Euro' : 'nicht angegeben' }}</dd>
+            <dt>Startgeld</dt><dd>{{ e().startgeld !== null ? e().startgeld + ' Euro' : 'nicht angegeben' }}@if (e().mannschaften && e().startgeldMannschaft != null) {, je Mannschaft {{ e().startgeldMannschaft }} Euro}</dd>
             <dt>Quali</dt>
             <dd>
               {{ e().qualiRinge !== null ? 'ab ' + e().qualiRinge + ' Ringen' : 'keine Ringzahl' }},

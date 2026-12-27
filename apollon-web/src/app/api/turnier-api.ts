@@ -92,6 +92,7 @@ export interface MeisterschaftsVorschlag {
   einladung: string | null;
   bankverbindung: string | null;
   startkarte: string | null;
+  startgeldMannschaft?: number | null;
 }
 
 export interface KlassenAngabe {
@@ -227,6 +228,8 @@ export interface AnlageAnfrage {
     einladung: string;
     bankverbindung: string;
     startkarte: string;
+    /** nur bei Turnieren mit Mannschaften (14 M10) */
+    startgeldMannschaft?: number | null;
   } | null;
 }
 

@@ -616,6 +616,7 @@ export class TurnierAnlegen implements OnInit {
           ...x,
           meisterschaftUebernommen: true,
           startgeld: x.startgeld ?? v.startgeld,
+          startgeldMannschaft: x.startgeldMannschaft ?? v.startgeldMannschaft ?? null,
           qualiRinge: x.qualiRinge ?? v.qualiRinge,
           qualiAnzahl: x.qualiAnzahl ?? v.qualiAnzahl,
           einladung: x.einladung || (v.einladung ?? ''),

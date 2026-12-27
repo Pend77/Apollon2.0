@@ -1094,3 +1094,15 @@ Checkliste für den Test mit einem echten Tablet und einer Person ohne Vorwissen
 - Die Auswahl geht in Vorlagen mit und lässt sich ändern, bis Mannschaften gemeldet sind.
 - V54 ersetzt die nie benutzte Tabelle `vereinsmannschaft_regel`. In der echten Datenbank war sie leer, die Migration ist an einer Kopie geprüft.
 - Tests: Fachkern 337, Server 342, Oberfläche 129. Im Browser geprüft: Gruppen ändern, speichern, Mannschaft mit einem Junior, Ergebnisliste.
+
+## M10: Drucksachen als PDF und als Paket (27.12.2026)
+
+- W4 öffnet alle Listen als PDF. Die Ansicht im Browser bleibt als Ausweg.
+- Neu sind Vereinseinladung, Verbandsliste und die Abrechnung mit dem Landesverband.
+- „Alle Unterlagen als ZIP-Datei“ packt alles zusammen, bei Meisterschaften je Verein und je Landesverband eine Datei. Die Namen sind wie im alten Apollon, zum Beispiel `RH_3124_startkarte.pdf`.
+- „Wo fehlt noch etwas?“ nennt in W4 die Namen, auch Vereine ohne Nummer oder Landesverband.
+- W1 fragt bei Meisterschaften nach dem Startgeld je Mannschaft (V55). Browseransicht und PDF rechnen gleich.
+- Beim Ansehen gefunden und behoben: Das Raster der Schießzettel rutschte auf eine zweite Seite, auf dem QR-Blatt fehlten die Codes, schmale Spalten brachen mitten im Wort um.
+- Die Browseransicht der Schießzettel druckt bei Runden mit „Treffer nach Pfeil“ (DFBV, DBSV Wald) zu wenige Zeilen. Das PDF macht es richtig und ist jetzt die Vorgabe.
+- Geprüft: Schießzettel für 29 Runden aller vier Regelwerke, jeder auf einem Blatt. Nicht geprüft: Druck auf Papier und Scannen der Codes vom Papier.
+- Tests: Fachkern 337, Server 352, Oberfläche 129.

@@ -70,6 +70,7 @@ export interface Vorbelegung {
   einladung: string | null;
   bankverbindung: string | null;
   startkarte: string | null;
+  startgeldMannschaft?: number | null;
   rekordebenen: RekordWahl[];
   /** was sich nicht übernehmen ließ */
   hinweise: string[];

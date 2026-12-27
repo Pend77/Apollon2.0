@@ -238,6 +238,7 @@
               <thead><tr><th>Name</th><th>Klasse</th><th class="zahl">Startgeld</th></tr></thead>
               <tbody>
                 @for (p of v.personen; track p.id) { <tr><td>{{ p.nachname }}, {{ p.vorname }}</td><td>{{ p.klasse }}</td><td class="zahl">{{ (p.startgeld ?? 0).toFixed(2) }} €</td></tr> }
+                @for (m of v.teams; track m.name) { <tr><td>Mannschaft {{ m.name }}</td><td>{{ m.klasse }}</td><td class="zahl">{{ d.turnier.startgeldMannschaft!.toFixed(2) }} €</td></tr> }
                 <tr class="summe"><td colspan="2">Summe</td><td class="zahl">{{ v.startgeld.toFixed(2) }} €</td></tr>
               </tbody>
             </table>

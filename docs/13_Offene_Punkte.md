@@ -23,8 +23,8 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 | B3 | Export mit eigenen Spalten | erledigt mit M12 |
 | B4 | Export als Excel, Mannschaften exportieren | erledigt mit M12 |
 | B5 | Urkunden nach alten Vorlagen | einfache Urkunde über den Browserdruck vorhanden, Vorlagen und PDF fehlen |
-| B6 | Übrige Drucksachen als Server-PDF | Startliste, Schießzettel, Startkarten, Startgeld nur über den Browserdruck |
-| B7 | Meisterschaftspaket | Verbandsliste, Vereinseinladung, Abrechnung mit dem Landesverband und ZIP fehlen |
+| B6 | Übrige Drucksachen als Server-PDF | erledigt mit M10 |
+| B7 | Meisterschaftspaket | erledigt mit M10 |
 | B8 | Meldekette | erledigt mit M9 |
 | B9 | Klassen der nächsten Meisterschaft | erledigt mit M9 (W8) |
 | B10 | Ländervergleich | fehlt |

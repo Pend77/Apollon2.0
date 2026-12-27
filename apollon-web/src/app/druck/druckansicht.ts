@@ -91,10 +91,16 @@ export class Druckansicht {
   protected readonly jetzt = new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
   protected readonly titel = computed(() => DOKUMENT_TITEL[this.dokument()] ?? 'Druck');
   protected readonly bisPlatz = computed(() => Math.max(1, Number(this.bis()) || 3));
-  /** PDF-Datei aus dem Server, bisher nur für die Ergebnisliste. */
+  /** PDF-Datei aus dem Server. Urkunden folgen mit 14 M14. */
   protected readonly pdfLink = computed(() => {
-    if (this.dokument() === 'AUFLAGENPLAN') return `/api/turnier/${this.id()}/pdf/AUFLAGENPLAN`;
-    if (this.dokument() !== 'ERGEBNISLISTE') return null;
+    if (this.dokument() === 'URKUNDEN') return null;
+    if (this.dokument() !== 'ERGEBNISLISTE') {
+      const q = new URLSearchParams();
+      if (this.adresse()) q.set('adresse', this.adresse());
+      if (this.papier() === '1') q.set('papier', 'true');
+      if (this.dokument() === 'SIEGEREHRUNG') q.set('bis', String(this.bisPlatz()));
+      return `/api/turnier/${this.id()}/pdf/${this.dokument()}${q.size ? '?' + q : ''}`;
+    }
     const dg = Number(this.durchgang()) || null;
     return `/api/turnier/${this.id()}/pdf/ERGEBNISLISTE${dg ? '?durchgang=' + dg : ''}`;
   });
@@ -219,9 +225,11 @@ export class Druckansicht {
       const v = p.verein ?? 'ohne Verein';
       m.set(v, [...(m.get(v) ?? []), p]);
     }
-    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'de')).map(([verein, personen]) => ({
-      verein, personen, startgeld: personen.reduce((s, p) => s + (p.startgeld ?? 0), 0),
-    }));
+    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'de')).map(([verein, personen]) => {
+      const jeTeam = this.d()?.turnier.startgeldMannschaft ?? null;
+      const teams = jeTeam === null ? [] : (this.d()?.mannschaften ?? []).filter((m) => (m.verein ?? 'ohne Verein') === verein);
+      return { verein, personen, teams, startgeld: personen.reduce((s, p) => s + (p.startgeld ?? 0), 0) + teams.length * (jeTeam ?? 0) };
+    });
   });
 
   protected readonly zettel = computed<Zettel[]>(() => {

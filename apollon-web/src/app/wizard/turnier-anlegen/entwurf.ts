@@ -69,6 +69,8 @@ export interface Entwurf {
   mannschaftsregel: string | null;
   vereinsmannschaften: boolean;
   startgeld: number | null;
+  /** je Mannschaft (14 M10), fehlt in Entwürfen von früher */
+  startgeldMannschaft?: number | null;
   qualiRinge: number | null;
   qualiAnzahl: number | null;
   einladung: string;
@@ -421,6 +423,7 @@ export function anfrage(e: Entwurf): AnlageAnfrage {
           einladung: e.einladung,
           bankverbindung: e.bankverbindung,
           startkarte: e.startkarte,
+          startgeldMannschaft: e.mannschaften ? (e.startgeldMannschaft ?? undefined) : undefined,
         }
       : null,
     vorlage: e.vorlage ?? null,
@@ -504,6 +507,7 @@ export function vorbelegungUebernehmen(e: Entwurf, v: Vorbelegung): Entwurf {
     mannschaftsregel: v.mannschaftsregel,
     vereinsmannschaften: v.vereinsmannschaften,
     startgeld: v.startgeld,
+    startgeldMannschaft: v.startgeldMannschaft ?? null,
     qualiRinge: v.qualiRinge,
     qualiAnzahl: v.qualiAnzahl,
     einladung: v.einladung ?? '',
