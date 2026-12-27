@@ -169,15 +169,18 @@ Dazu: Plätze gesamt und je Klasse (L1), Limit in Ringen nur wenn bestätigt, Fi
 | 6 | Der Status gilt 60 Sekunden, auch nach „Speichern und prüfen“ mit gleichen Werten | Eine behobene Störung wird weiter angezeigt |
 | 7 | Java nutzt seinen eigenen Zertifikatsspeicher | Der Browser geht, Apollon nicht, wenn ein Virenscanner oder Proxy HTTPS aufbricht |
 | 8 | Bei `null` mit `enum` steht `type: ["string","null"]` | Die Dokumentation empfiehlt dafür `anyOf`. Betrifft Meldung und Ausschreibung. Ob es sonst abgelehnt wird, ist nicht belegt |
+| 9 | Der Header `anthropic-workspace-id` fehlt | Schlüssel mit Scope „Organization“ brauchen ihn bei jeder Anfrage (platform.claude.com, Get your Claude API key). **Naheliegender Verdacht**, weil der Status dann vermutlich schon mit 400 scheitert und den falschen Text „kann dieses Dokument nicht lesen“ zeigt |
 
 ### Umsetzung
 
-1. **Zuerst nachstellen.** Den Fehlertext des Anwenders erfragen und die Ursache mit Ausgabe belegen, bevor etwas geändert wird. Ohne Schlüssel lässt sich schon prüfen, ob Java die Adresse erreicht. Eine Antwort 401 heißt, dass das Netz in Ordnung ist.
+1. **Zuerst nachstellen.** Die Ursache mit Ausgabe belegen, soweit das ohne den Fehlertext des Anwenders geht. Er liefert ihn später nach, darauf nicht warten. Ohne Schlüssel lässt sich schon prüfen, ob Java die Adresse erreicht. Eine Antwort 401 heißt, dass das Netz in Ordnung ist.
 2. Ursachen trennen und in Klartext melden: kein Netz, Name nicht gefunden, Proxy, Zertifikat, Schlüssel falsch, keine Berechtigung, Guthaben oder Ausgabenlimit, Modell unbekannt, überlastet, Zeitlimit.
 3. Fehlerart, HTTP-Code und Fehlertext des Anbieters ins Log. Nie Schlüssel, nie Dokumentinhalt.
 4. Zertifikate: Unter Windows zusätzlich zum Java-Speicher den Windows-Speicher nutzen (`Windows-ROOT`). Die Prüfung der Zertifikate wird **nie** abgeschaltet.
 5. Knopf „Verbindung testen“ in den Einstellungen mit vier Schritten und Ergebnis je Schritt: Adresse erreichbar, Schlüssel gültig, Modell vorhanden, kleine Testfrage beantwortet. Die Testfrage kostet einen sehr kleinen Betrag, das steht daneben. Der Test umgeht den gemerkten Status.
 6. Schemata mit `enum` und `null` auf `anyOf` umstellen. `Schemapruefung` muss `anyOf` dann kennen.
+7. Freiwilliges Feld „Workspace-ID“ für Claude. Ist es gefüllt, geht der Header `anthropic-workspace-id` mit. Fehlt es und der Anbieter verlangt es, sagt die Meldung genau das und nennt als Ausweg einen Schlüssel mit einem einzelnen Workspace. Den Fehlertext der API dafür in der Dokumentation nachsehen, nicht raten.
+8. `start.cmd` und das installierte Programm müssen sich gleich verhalten. Sie nutzen dieselbe Datenbank, aber ein anderes Java (das des Rechners bzw. das eingebaute 21). Beide Wege prüfen, auch die Zertifikate.
 
 ### Tests
 
@@ -243,9 +246,9 @@ Zuerst, weil L5 darauf aufbaut und du den Fehler jetzt hast.
 
 ```
 Setze Aufgabe L4 aus docs/11_Phase_L_Scheiben_Finale_Ausschreibung_KI.md um.
-Frag mich zuerst nach dem genauen Text, den die Seite Einstellungen zeigt, und ob ich start.cmd oder das installierte Programm nutze.
-Stell den Fehler nach und beleg die Ursache mit einer Ausgabe, bevor du etwas änderst. Frag mich nie nach dem Schlüssel im Chat und lies ihn nicht aus der Datenbank. Den Test mit Schlüssel mache ich selbst in der Oberfläche.
-Findest du die Ursache nicht, sag das ausdrücklich. Bau dann zuerst die Diagnose (Punkte 2, 3 und 5), damit ich sie dir liefern kann.
+Den Fehlertext aus den Einstellungen liefere ich nach, warte nicht darauf. start.cmd und das installierte Programm müssen sich gleich verhalten, prüf beide.
+Stell den Fehler nach, soweit es ohne Schlüssel geht, und beleg jede Ursache mit einer Ausgabe. Prüf zuerst Mangel 9 (Workspace) und Mangel 7 (Zertifikate). Frag mich nie nach dem Schlüssel im Chat und lies ihn nicht aus der Datenbank. Den Test mit Schlüssel mache ich selbst in der Oberfläche.
+Findest du die Ursache nicht, sag das ausdrücklich. Bau in jedem Fall die Diagnose (Punkte 2, 3 und 5), damit das Programm mir die Ursache künftig selbst nennt.
 Schalte nie die Prüfung von Zertifikaten ab.
 Danach mvnw clean verify, committen, docs/fortschritt.md nachziehen.
 ```

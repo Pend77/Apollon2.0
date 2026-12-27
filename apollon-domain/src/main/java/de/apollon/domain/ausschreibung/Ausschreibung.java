@@ -161,7 +161,7 @@ public record Ausschreibung(String titel, List<Abschnitt> abschnitte, List<Strin
 
     private static String beschreibung(Ausschreibungsdaten.Klasse k) {
         String e = leer(k.entfernung()) ? "" : k.entfernung().trim();
-        String f = leer(k.auflage()) ? "" : k.auflage().trim().toLowerCase(Locale.GERMAN).contains("auflage")
+        String f = leer(k.auflage()) ? "" : k.auflage().trim().toLowerCase(Locale.GERMAN).matches(".*(auflage|spot|scheibe).*")
                 ? k.auflage().trim() : k.auflage().trim() + " Auflage";
         if (e.isEmpty()) return f;
         return f.isEmpty() ? e : e + ", " + f;

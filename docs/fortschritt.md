@@ -857,6 +857,14 @@ Antworten des Anwenders: Nr. 61 eine Scheibenzahl für das ganze Turnier, Nr. 62
 - Am gebauten JAR mit eigenem Datenordner über die API durchgespielt: Bezirksmeisterschaft Halle, 20 Scheiben, 2 Startgruppen. 160 Plätze, gleichmäßig auf 3 Klassen 53, 54, 53, angelegt mit Finale nach L2, W2 „1 von 54“ mit Hinweis Mindestzahl, Limitrechner 40 Scheiben aus Station 1, Scheibenplan ohne Warnung. Nicht im Browser durchgeklickt (kein steuerbarer Browser in dieser Sitzung), die neuen Texte stehen im gebauten Bundle.
 - Offen: Schützen einer Klasse unter der Mindestzahl automatisch in die nächsthöhere Klasse setzen. Das gibt es bisher nur beim DBSV (Klasseneröffnung in W3). Für die anderen Regelwerke fragt W2, umgesetzt wird von Hand. Der Limitrechner rechnet weiter mit Scheiben je Klasse, die Plätze je Klasse aus W1 nutzt er noch nicht als Vorschlag.
 
+## L3: Ausschreibung herunterladen (27.12.2026)
+
+- Seite `/turnier/:id/ausschreibung` (nur Laptop), erreichbar aus der Übersicht des Turniers und aus W4. Jedes Feld speichert beim Verlassen, die Vorschau kommt vom Server. Fehlende Pflichtangaben stehen als „noch offen“ im Text und als Warnung auf der Seite.
+- Server: Paket `ausschreibung`, Tabelle `ausschreibung` (V44, eine Zeile je Turnier, wird mit dem Turnier gelöscht). Text- und Word-Datei schreiben dieselben Abschnitte aus dem Fachkern. Vorlagen tragen die Angaben ohne Meldeschluss.
+- Tests: `AusschreibungTest` im Server (5: vollständig in .txt und .docx mit gleichen Abschnitten, „noch offen“, keine Schützen im Text, Vorlage und Löschen, Tablet 403).
+- Im Browser durchgeklickt: W1 mit 10 Scheiben und Finale, Ausschreibung ausgefüllt, .txt geladen, 40 Schützen in W2 mit überfüllten Klassen, Limitrechner übernimmt 10 Scheiben und 4 je Scheibe aus W1.
+- Eine Kopie der echten Datenbank (Stand V39, vier Turniere) lief ohne Fehler auf V44 hoch, alle Stationen der alten Turniere antworten.
+
 # Phase M (`docs/14_Phase_M_Offene_Punkte_Anweisungen.md`)
 
 ## M0: Vorbereitung und Aufräumen (26.12.2026)

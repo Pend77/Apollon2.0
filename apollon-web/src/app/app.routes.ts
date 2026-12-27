@@ -33,6 +33,8 @@ export const routes: Routes = [
   { path: 'turnier/:id/gleichstaende', component: GleichstaendeSeite, canActivate: [nurLaptop], title: 'Gleichstände' },
   { path: 'turnier/:id/finale', component: FinaleSeite, canActivate: [nurLaptop], title: 'Finale' },
   { path: 'turnier/:id/drucken', component: DruckenSeite, canActivate: [nurLaptop], title: 'Drucken' },
+  /** Ausschreibung ausfüllen und herunterladen (11 L3) */
+  { path: 'turnier/:id/ausschreibung', loadComponent: () => import('./wizard/ausschreibung/ausschreibung-seite').then((m) => m.AusschreibungSeite), canActivate: [nurLaptop], title: 'Ausschreibung' },
   { path: 'turnier/:id/abschluss', component: AbschlussSeite, canActivate: [nurLaptop], title: 'Abschluss' },
   { path: 'turnier/:id/aenderungen', component: AenderungenSeite, canActivate: [nurLaptop], title: 'Änderungen' },
   { path: 'druck/:id/:dokument', component: Druckansicht, canActivate: [nurLaptop], title: 'Druck' },

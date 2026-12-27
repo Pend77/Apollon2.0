@@ -28,6 +28,7 @@ const AMPEL_TEXT: Record<Ampel, string> = {
       } @else if (zustand().ablauf; as a) {
         <div class="titelzeile">
           <h1>{{ a.turnier.name }}</h1>
+          <a class="knopf zweitrangig" [routerLink]="['/turnier', a.turnier.id, 'ausschreibung']">Ausschreibung</a>
           <a class="knopf zweitrangig" [href]="'/monitor/' + a.turnier.id" target="_blank" rel="noopener">Live-Ergebnisse</a>
         </div>
         <p class="leise">

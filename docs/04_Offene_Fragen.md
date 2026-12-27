@@ -174,10 +174,13 @@ Aus `14_Phase_M_Offene_Punkte_Anweisungen.md`. Werden zu Beginn der jeweiligen A
 | Nr. | Aufgabe | Frage | Vorschlag | Antwort |
 |---|---|---|---|---|
 | 66 | M2 | Wie oft und wohin wird automatisch gesichert? | Alle 10 Minuten, wenn sich etwas geändert hat, und beim Beenden. Unterordner `sicherungen`. Die letzten 20 und je Tag eine für 30 Tage. Zusätzlicher Ordner wählbar, z. B. USB-Stick | Alle 5 Minuten, wenn sich etwas geändert hat, sonst wie der Vorschlag (beim Beenden, Unterordner `sicherungen`, die letzten 20 und je Tag eine für 30 Tage, Zweitordner wählbar). Entschieden am 26.12.2026 |
-| 67 | M4 | Dürfen Schützen ganz gelöscht werden? | Nur ohne Start in einem Turnier. Sonst ausblenden | offen |
-| 68 | M6 | Von welchem Pflock schießen Klassen, die in der Tabelle der SpO fehlen? | Schüler A Blank und Compound sowie Schüler B und C gelb, als Annahme markiert | offen |
-| 69 | M8 | Braucht ein Mannschaftsturnier Ersatzschützen und Wechsel zwischen Durchgängen? | Nein, 3 bis 4 feste Schützen | offen |
-| 70 | M16 | Wird der Upload der Ergebnisse noch gebraucht? | Nein, die HTML-Datei reicht. Entfällt dann | offen |
+| 67 | M4 | Dürfen Schützen ganz gelöscht werden? | Nur ohne Start in einem Turnier. Sonst ausblenden | Ja, ganz löschen muss immer möglich sein (DSGVO). In alten Turnieren steht dann „Gelöschter Schütze“ oder „Gelöschte Schützin“ (27.12.2026) |
+| 68 | M6 | Von welchem Pflock schießen Klassen, die in der Tabelle der SpO fehlen? | Schüler A Blank und Compound sowie Schüler B und C gelb, als Annahme markiert | Kein Pflock. Apollon zeigt für diese Klassen keinen, das Büro legt ihn fest (27.12.2026) |
+| 69 | M8 | Braucht ein Mannschaftsturnier Ersatzschützen und Wechsel zwischen Durchgängen? | Nein, 3 bis 4 feste Schützen | Nein, 3 bis 4 feste Schützen (27.12.2026) |
+| 70 | M16 | Wird der Upload der Ergebnisse noch gebraucht? | Nein, die HTML-Datei reicht. Entfällt dann | Ja, der Upload wird gebaut (27.12.2026) |
+| 71 | M7 | Mixed-Team von Hand: Was gilt bei verschiedenen Altersklassen? | Nicht erlauben | Nicht erlauben, beide aus derselben Altersklasse (27.12.2026) |
+| 72 | M15 | Darf Jackcess (Apache-Lizenz 2.0) für den Import der .mdb eingebunden werden? | Ja | Ja, freigegeben (27.12.2026) |
+| 73 | M17 | Ist der Entwurf unter `/entwurf` freigegeben? | | Ja, freigegeben. Nach der ersten Seite ein Bildschirmfoto zeigen (27.12.2026) |
 
 ## Entscheidung zu L5 Punkt 11 (26.12.2026)
 

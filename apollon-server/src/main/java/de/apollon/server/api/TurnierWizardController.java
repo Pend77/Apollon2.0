@@ -361,6 +361,7 @@ class TurnierWizardController {
         Turnier gespeichert = turniere.save(t);
         // 07 F2: Welche Rekorde zählen hier? Ohne Angabe bei eingeschalteten Rekorden fragt der Server nach.
         rekordpruefung.speichern(gespeichert, a.rekordebenen());
+        vorlagen.ausschreibungAnwenden(gespeichert, a.vorlage());
         return TurnierDaten.von(gespeichert);
     }
 

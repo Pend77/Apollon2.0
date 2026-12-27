@@ -94,9 +94,12 @@ public class VorlageService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final RekordpruefungService rekordpruefung;
+    private final de.apollon.server.ausschreibung.AusschreibungService ausschreibung;
 
     public VorlageService(TurnierRepository turniere, JdbcTemplate jdbc, ObjectMapper json,
-                          RekordpruefungService rekordpruefung) {
+                          RekordpruefungService rekordpruefung,
+                          de.apollon.server.ausschreibung.AusschreibungService ausschreibung) {
+        this.ausschreibung = ausschreibung;
         this.turniere = turniere;
         this.jdbc = jdbc;
         this.json = json;
@@ -157,7 +160,7 @@ public class VorlageService {
                 t.getBankverbindung(), t.getStartkartenText(), t.getMonitorTempo(), t.isMonitorNaechste(), klassen,
                 rekordpruefung.angaben(t.getId()), t.getSchiessleitung(),
                 new Turniervorlage.Platzplanung(t.getScheiben(), t.getSchuetzenJeScheibe(), t.isPlaetzeJeKlasse(),
-                        t.getMindestzahlKlasse()));
+                        t.getMindestzahlKlasse()), ausschreibung.angaben(turnierId).ohneMeldeschluss());
     }
 
     // ------------------------------------------------------------------ Speichern, Datei, Löschen
@@ -356,6 +359,13 @@ public class VorlageService {
             if (Objects.equals(x.getQualiAnzahl(), erste.qualiAnzahl())) x.setQualiAnzahl(kv.qualiAnzahl());
             x.setLimitScheiben(kv.limitScheiben());
             x.setZulassungRinge(kv.zulassungRinge());
+        }
+    }
+
+    /** Angaben der Ausschreibung aus der Vorlage, erst nach dem Speichern des Turniers (11 L3 Punkt 8). */
+    public void ausschreibungAnwenden(Turnier gespeichert, Turniervorlage v) {
+        if (v != null && v.ausschreibung() != null) {
+            ausschreibung.ablegen(gespeichert.getId(), v.ausschreibung().ohneMeldeschluss());
         }
     }
 

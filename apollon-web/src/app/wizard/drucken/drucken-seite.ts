@@ -28,6 +28,7 @@ import { adresseMerken, gemerkteAdresse } from '../../shared/qr-adresse';
           <p class="hinweis erfolg">Alle Angaben sind vollständig.</p>
         }
 
+        <p><a class="knopf zweitrangig" [routerLink]="['/turnier', turnier(), 'ausschreibung']">Ausschreibung für die Vereine</a></p>
         <ul class="checkliste">
           @for (dok of d.dokumente; track dok.schluessel) {
             <li [class.erledigt]="dok.gedruckt">
