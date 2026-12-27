@@ -19,7 +19,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 | Nr. | Punkt | Befund |
 |---|---|---|
 | B1 | Teilnehmer aus Excel ohne KI | erledigt mit M5. Offen bleibt die alte Namentabelle `Namen_v10_1.xlsx`, dafür fehlt ein Muster |
-| B2 | Import der alten .mdb | fehlt, braucht Freigabe für Jackcess |
+| B2 | Import der alten .mdb | erledigt mit M15 (Seite `/altes-apollon`). Offen: Probe mit einem echten Ordner `Archivfiles`, siehe `15` |
 | B3 | Export mit eigenen Spalten | erledigt mit M12 |
 | B4 | Export als Excel, Mannschaften exportieren | erledigt mit M12 |
 | B5 | Urkunden nach alten Vorlagen | einfache Urkunde über den Browserdruck vorhanden, Vorlagen und PDF fehlen |

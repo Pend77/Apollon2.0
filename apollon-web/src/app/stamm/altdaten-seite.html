@@ -1,0 +1,208 @@
+<div class="seite">
+  <p><a routerLink="/">Zur Startseite</a></p>
+  <h1>Altes Apollon einlesen</h1>
+
+  @if (fertig(); as u) {
+    <p class="hinweis erfolg" role="status">{{ ergebnis(u) }}</p>
+    <p class="knopfreihe">
+      @if (u.turnierId) { <a class="knopf haupt" [routerLink]="['/turnier', u.turnierId]">Turnier ansehen</a> }
+      @if (u.rekorde) { <a class="knopf" routerLink="/rekorde">Rekorde ansehen</a> }
+      @if (u.schuetzen) { <a class="knopf" routerLink="/schuetzen">Schützen ansehen</a> }
+    </p>
+  }
+
+  @if (!vorschau()) {
+    <section class="karte">
+      <h2>Welche Dateien soll Apollon lesen?
+        <app-info text="Die Datenbank des alten Apollon endet auf .mdb. Archivierte Turniere liegen im Ordner Archivfiles, dort gehören die Dateien Ergebnisse.xml, Turnierdaten.xml und Namen_v10_1.xlsx zusammen." />
+      </h2>
+      <p>Gelesen wird nur eine Kopie, die alten Dateien bleiben unverändert. Zuerst kommt ein Probelauf, übernommen wird erst nach Ihrer Bestätigung.</p>
+      <p>Bei einem archivierten Turnier bitte alle Dateien des Turniers zusammen wählen, immer nur ein Turnier auf einmal.</p>
+      <p class="knopfreihe">
+        <label class="knopf haupt datei" [class.aus]="liest()">
+          {{ liest() ? 'Die Dateien werden gelesen …' : 'Dateien wählen' }}
+          <input type="file" accept=".mdb,.accdb,.xml,.xlsx,.xls" multiple hidden [disabled]="liest()" (change)="gewaehltDateien($event)" />
+        </label>
+      </p>
+    </section>
+  }
+
+  @if (vorschau(); as v) {
+    <p class="hinweis" role="status">Probelauf für <strong>{{ v.dateien.join(', ') }}</strong>. Es ist noch nichts gespeichert.</p>
+    @if (v.schonEingelesen) { <p class="hinweis warnung">{{ v.schonEingelesen }}</p> }
+
+    <section class="karte">
+      <h2>Was kommt neu dazu?</h2>
+      <ul>
+        <li>{{ anzahl(v.vereineNeu.length, 'Verein', 'Vereine') }}, schon da: {{ v.vereineVorhanden }}
+          @if (v.vereineNeu.length) { <details><summary>Neue Vereine zeigen</summary><ul>@for (n of v.vereineNeu; track n) { <li>{{ n }}</li> }</ul></details> }
+        </li>
+        <li>{{ anzahl(v.schuetzenNeu.length, 'Schütze', 'Schützen') }}, schon da: {{ v.schuetzenVorhanden }}
+          @if (v.schuetzenNeu.length) { <details><summary>Neue Schützen zeigen</summary><ul>@for (n of v.schuetzenNeu; track $index) { <li>{{ n }}</li> }</ul></details> }
+        </li>
+        <li>{{ anzahl(gewaehlt(), 'Rekord', 'Rekorde') }}</li>
+        <li>{{ v.turnier?.angabe?.uebernehmen ? '1 Turnier' : 'Kein Turnier' }}</li>
+      </ul>
+    </section>
+
+    @if (namenListe().length) {
+      <section class="karte">
+        <h2>Wie heißen diese Schützen?
+          <app-info text="In der Datei steht der Name nicht als Nachname, Vorname. Apollon rät nicht, welcher Teil der Nachname ist. Leer gelassen kommt der Schütze nicht mit." />
+        </h2>
+        @for (n of namenListe(); track n) {
+          <label class="feld"><span>{{ n }}</span>
+            <input type="text" placeholder="Nachname, Vorname" [value]="angaben()!.namen[n] ?? ''" (change)="nameErgaenzen(n, $any($event.target).value)" />
+          </label>
+        }
+      </section>
+    }
+
+    @if (v.fragen.length) {
+      <section class="karte">
+        <h2>Ist das dieselbe Person?
+          <app-info text="Name und Verein stimmen, das Geburtsdatum steht aber nur auf einer Seite. Ohne Haken legt Apollon einen neuen Schützen an." />
+        </h2>
+        <div class="tabelle-rahmen"><table class="tabelle">
+          <thead><tr><th>Dieselbe Person</th><th>In der alten Datei</th><th>Schon in Apollon</th></tr></thead>
+          <tbody>
+            @for (f of v.fragen; track f.schluessel) {
+              <tr>
+                <td><input type="checkbox" [attr.aria-label]="'Dieselbe Person: ' + f.datei" [checked]="f.gleich" (change)="gleichePerson(f.schluessel, $any($event.target).checked)" /></td>
+                <td>{{ f.datei }}</td><td>{{ f.stamm }}</td>
+              </tr>
+            }
+          </tbody>
+        </table></div>
+      </section>
+    }
+
+    @if (v.turnier; as t) {
+      <section class="karte">
+        <h2>Soll das Turnier übernommen werden?
+          <app-info text="Es kommt als abgeschlossenes Turnier mit Teilnehmern, Startplätzen, Ergebnissen und Mannschaften." />
+        </h2>
+        @if (t.hindernis) { <p class="hinweis warnung">{{ t.hindernis }}</p> }
+        @if (t.aehnlich) { <p class="hinweis warnung">{{ t.aehnlich }}</p> }
+        <label class="bestaetigung">
+          <input type="checkbox" [checked]="t.angabe.uebernehmen" [disabled]="!!t.hindernis" (change)="turnierAngabe({ uebernehmen: $any($event.target).checked })" />
+          Ja, {{ anzahl(t.teilnehmer, 'Teilnehmer', 'Teilnehmer') }} und {{ anzahl(t.mannschaften, 'Mannschaft', 'Mannschaften') }} übernehmen
+        </label>
+        <div class="vorlage-wahl">
+          <label>Wie hieß das Turnier? <input type="text" [value]="angaben()!.turnier!.name ?? ''" (change)="turnierAngabe({ name: $any($event.target).value })" /></label>
+          <label>Wo war es? <input type="text" [value]="angaben()!.turnier!.ort ?? ''" (change)="turnierAngabe({ ort: $any($event.target).value })" /></label>
+          <label>Wer hat es veranstaltet? <input type="text" [value]="angaben()!.turnier!.veranstalter ?? ''" (change)="turnierAngabe({ veranstalter: $any($event.target).value })" /></label>
+          <label>Wann war der erste Turniertag? <input type="date" [value]="angaben()!.turnier!.datum ?? ''" (change)="turnierAngabe({ datum: $any($event.target).value || null })" /></label>
+          <label>Wo wurde geschossen?
+            <select (change)="turnierAngabe({ runde: $any($event.target).value })">
+              @for (r of runden; track r.wert) { <option [value]="r.wert" [selected]="r.wert === t.angabe.runde">{{ r.name }}</option> }
+            </select>
+          </label>
+          <label>War es eine Meisterschaft?
+            <select (change)="turnierAngabe({ ebene: $any($event.target).value || null })">
+              <option value="" [selected]="!t.angabe.ebene">Nein</option>
+              <option value="VEREIN" [selected]="t.angabe.ebene === 'VEREIN'">Vereinsmeisterschaft</option>
+              <option value="KREIS" [selected]="t.angabe.ebene === 'KREIS'">Kreismeisterschaft</option>
+              <option value="BEZIRK" [selected]="t.angabe.ebene === 'BEZIRK'">Bezirksmeisterschaft</option>
+              <option value="LAND" [selected]="t.angabe.ebene === 'LAND'">Landesmeisterschaft</option>
+              <option value="DEUTSCH" [selected]="t.angabe.ebene === 'DEUTSCH'">Deutsche Meisterschaft</option>
+            </select>
+          </label>
+        </div>
+        <p>
+          @for (g of t.startgruppen; track g.nummer) {
+            Startgruppe {{ g.nummer }}: {{ datum(g.datum) }}{{ g.uhrzeit ? ', ' + g.uhrzeit.slice(0, 5) + ' Uhr' : '' }}, {{ g.teilnehmer }} Teilnehmer.
+          }
+        </p>
+        <h3>Stimmen die Plätze mit dem alten Apollon überein?</h3>
+        <div class="tabelle-rahmen"><table class="tabelle">
+          <thead><tr><th>Klasse</th><th>Teilnehmer</th><th>Vergleich</th></tr></thead>
+          <tbody>
+            @for (k of t.klassen; track k.name) {
+              <tr><td>{{ k.name }}</td><td>{{ k.teilnehmer }}</td>
+                <td>
+                  @if (!k.abweichungen.length) { alle Plätze gleich }
+                  @for (a of k.abweichungen; track $index) {
+                    <div>{{ a.name }}, {{ a.ringe }} Ringe: früher Platz {{ a.platzAlt ?? 'keiner' }}, jetzt {{ a.platzNeu ?? 'keiner' }}. {{ a.grund }}</div>
+                  }
+                </td></tr>
+            }
+          </tbody>
+        </table></div>
+      </section>
+    }
+
+    @if (v.rekorde; as r) {
+      <section class="karte">
+        <h2>Welche Rekorde sollen in den Stamm?
+          <app-info text="Bei einer Frage ist die Zeile nicht angekreuzt. Bitte die Runde prüfen und dann ankreuzen. Wer die Runde ändert, kreuzt die Zeile damit an." />
+        </h2>
+        <div class="vorlage-wahl">
+          <label>Welche Rekorde sind das?
+            <select (change)="rekordAngabe({ ebene: $any($event.target).value })">
+              @for (e of ebenen(); track e.schluessel) { <option [value]="e.schluessel" [selected]="e.schluessel === r.ebene">{{ e.name }}</option> }
+            </select>
+          </label>
+          @if (mitGebiet()) {
+            <label>Für welches Gebiet gelten sie? <input type="text" placeholder="Zum Beispiel Berlin" [value]="angaben()!.rekorde!.gebiet ?? ''" (change)="rekordAngabe({ gebiet: $any($event.target).value })" /></label>
+          }
+        </div>
+        @if (offeneFragen().length) {
+          <p class="knopfreihe"><button type="button" class="knopf" [disabled]="rechnet()" (click)="alleFragenJa()">Alle {{ offeneFragen().length }} Fragen mit Ja beantworten</button></p>
+        }
+        <div class="tabelle-rahmen"><table class="tabelle">
+          <thead><tr><th>Übernehmen</th><th>Klasse</th><th>Runde</th><th>Ringe</th><th>Inhaber</th><th>Tag und Ort</th><th>Hinweis</th></tr></thead>
+          <tbody>
+            @for (z of r.zeilen; track z.nr) {
+              <tr>
+                <td><input type="checkbox" [attr.aria-label]="'Rekord ' + z.nr + ' übernehmen'" [checked]="z.gewaehlt" [disabled]="!!z.fehler || z.vorhanden || rechnet()" (change)="rekordWaehlen(z, $any($event.target).checked)" /></td>
+                <td>{{ z.klasse }}{{ z.mannschaft ? ' (Mannschaft)' : '' }}</td>
+                <td><select class="alt-runde" [attr.aria-label]="'Runde von Rekord ' + z.nr" [disabled]="rechnet()" (change)="rekordRunde(z, $any($event.target).value)">
+                  @for (x of runden; track x.wert) { <option [value]="x.wert" [selected]="x.wert === z.runde">{{ x.name }}</option> }
+                </select></td>
+                <td>{{ z.ringe }}</td>
+                <td>{{ z.inhaber }}@if (z.verein) { <br /><span class="leise">{{ z.verein }}</span> }</td>
+                <td>{{ datum(z.datum) }}@if (z.ort) { <br /><span class="leise">{{ z.ort }}</span> }</td>
+                <td>
+                  @if (z.fehler || z.vorhanden) { <div>{{ stand(z) }}</div> }
+                  @if (z.frage && !z.vorhanden && !z.fehler) { <div>{{ z.frage }}</div> }
+                  @if (z.bemerkung) { <div class="leise">{{ z.bemerkung }}</div> }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table></div>
+      </section>
+    }
+
+    <section class="karte">
+      <h2>Was passt nicht?</h2>
+      @for (b of berichte(); track b.name) {
+        <h3>{{ b.name }}</h3>
+        @if (b.fehlt.length) {
+          <details [open]="b.fehlt.length <= 10"><summary>Kommt nicht mit: {{ b.fehlt.length }}</summary><ul>@for (m of b.fehlt; track $index) { <li>{{ m }}</li> }</ul></details>
+        }
+        @if (b.hinweise.length) {
+          <details [open]="b.hinweise.length <= 10"><summary>Hinweise: {{ b.hinweise.length }}</summary><ul>@for (m of b.hinweise; track $index) { <li>{{ m }}</li> }</ul></details>
+        }
+      } @empty { <p>Alles passt.</p> }
+      <p class="knopfreihe"><button type="button" class="knopf" [disabled]="rechnet()" (click)="berichtSpeichern()">Bericht als Datei speichern</button></p>
+    </section>
+
+    <section class="karte">
+      <h2>Soll das so übernommen werden?</h2>
+      <p>Vorher sichert Apollon den heutigen Stand. Geht etwas schief, wird nichts übernommen.</p>
+      @if (!v.neu) { <p class="hinweis">Es gibt nichts zu übernehmen. Alles steht schon in Apollon oder ist abgewählt.</p> }
+      <label class="bestaetigung">
+        <input type="checkbox" [checked]="bestaetigt()" [disabled]="!v.neu || rechnet()" (change)="bestaetigt.set($any($event.target).checked)" />
+        Ich habe den Probelauf geprüft.
+      </label>
+      @if (fehler()) { <p class="hinweis fehler" role="alert">{{ fehler() }}</p> }
+      <p class="knopfreihe">
+        <button type="button" class="knopf link" (click)="zuruecksetzen()">Andere Dateien wählen</button>
+        <button type="button" class="knopf haupt" [disabled]="!v.neu || !bestaetigt() || rechnet() || speichert()" (click)="uebernehmen()">{{ speichert() ? 'Wird übernommen …' : 'Jetzt übernehmen' }}</button>
+      </p>
+    </section>
+  }
+  @if (fehler() && !vorschau()) { <p class="hinweis fehler" role="alert">{{ fehler() }}</p> }
+</div>

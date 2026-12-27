@@ -328,6 +328,13 @@ public class RekordService {
         return new Uebernahme(neu, doppelt);
     }
 
+    /** Je Eintrag, ob genau dieser Rekord schon im Stamm steht (Vorschau beim Einlesen, 14 M15). */
+    @Transactional(readOnly = true)
+    public List<Boolean> vorhanden(List<Eintrag> eintraege) {
+        List<Rekord> stamm = alle().stream().map(Gespeichert::rekord).toList();
+        return eintraege.stream().map(this::pruefe).map(r -> stamm.stream().anyMatch(v -> gleich(v, r))).toList();
+    }
+
     /** Derselbe Rekord: gleicher Schlüssel, Ringe, Inhaber und Tag. */
     private static boolean gleich(Rekord a, Rekord b) {
         return a.schluessel().equals(b.schluessel()) && a.ringe() == b.ringe()

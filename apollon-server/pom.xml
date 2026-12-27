@@ -15,6 +15,7 @@
         <openpdf.version>3.0.7</openpdf.version>
         <!-- Excel lesen für Limitzahlen (07 E2), freigegeben in 04_Offene_Fragen Nr. 27 -->
         <poi.version>5.5.1</poi.version>
+        <jackcess.version>4.0.8</jackcess.version>
     </properties>
 
     <dependencies>
@@ -68,7 +69,12 @@
             <artifactId>poi-ooxml</artifactId>
             <version>${poi.version}</version>
         </dependency>
-        <!-- später: com.healthmarketscience.jackcess:jackcess (MDB-Import) -->
+        <!-- Alte Apollon-Datei (.mdb) nur lesen (14 M15), freigegeben in 04_Offene_Fragen Nr. 72 -->
+        <dependency>
+            <groupId>com.healthmarketscience.jackcess</groupId>
+            <artifactId>jackcess</artifactId>
+            <version>${jackcess.version}</version>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

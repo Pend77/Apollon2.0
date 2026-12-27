@@ -44,6 +44,11 @@ public final class Dubletten {
         return normal(name == null ? null : name.replaceAll("(?i)\\be\\s*\\.?\\s*v\\b\\.?", "")).replaceAll("[^\\p{L}\\p{N}]", "");
     }
 
+    /** Name zum Vergleich: ohne Groß- und Kleinschreibung, Akzente und Leerzeichen. */
+    public static String name(String vorname, String nachname) {
+        return normal(nachname) + "," + normal(vorname);
+    }
+
     static String normal(String s) {
         if (s == null) return "";
         String ohneAkzente = Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "");

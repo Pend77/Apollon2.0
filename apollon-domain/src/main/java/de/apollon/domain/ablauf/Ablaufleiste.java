@@ -47,6 +47,8 @@ public record Ablaufleiste(List<Eintrag> stationen, Optional<Station> naechste) 
             }));
             if (naechste == null && f != Fortschritt.ERLEDIGT) naechste = s;
         }
+        // Ein abgeschlossenes Turnier ist fertig, auch wenn nie ein Schießzettel gedruckt wurde (altes Apollon, 14 M15)
+        if (fortschritt.get(Station.ABSCHLUSS) == Fortschritt.ERLEDIGT) naechste = null;
         return new Ablaufleiste(List.copyOf(sichtbar), Optional.ofNullable(naechste));
     }
 }

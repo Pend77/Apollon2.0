@@ -60,7 +60,7 @@ Ohne Änderung bestätigt: 5, 7, 9, 17. Die übrigen stehen in der Tabelle.
 | 18 | Compound Halle immer Spot | erledigt |
 | 19 | Freiluft-Zettel und Tablet: Summe je Reihe | erledigt (Σ und Ges. je Reihe) |
 | 3 | Import und Export für die Meldekette Kreis, Bezirk, Land, DSB mit Qualifikationsringzahl je Klasse | teilweise. Meldedatei, Import mit Vorleistung und Limitrechner seit Phase E. Die Ansicht zum Zusammenführen folgt in M9 |
-| 6 | Import der .mdb mit allen Turnieren (Jackcess) | offen, Aufgabe M15, braucht die Freigabe für Jackcess |
+| 6 | Import der .mdb mit allen Turnieren (Jackcess) | erledigt mit M15 (27.12.2026), Seite `/altes-apollon`. Mit einem echten Archiv noch nicht geprüft |
 | 4 | Urkunden und Startkarten nach den Berichten der .mdb | offen, Aufgaben M14 (Urkunden) und M10 (Startkarten) |
 | 13 | Vereinsmannschaften: Klassen zusammenfassen einstellbar | offen, Aufgabe M11 |
 | 15 | Mannschafts- und Mixed-Finale | erledigt (`finale.Teamfinale`, `ergebnis/Teamauswertung`, Wettbewerb MANNSCHAFT und MIXED in W6 und W7). Mixed-Teams von Hand folgen in M7 |
@@ -192,7 +192,7 @@ Befund und Vorschläge stehen in `16_Freigaben_Phase_M.md`, M9 in `02_Wizards.md
 | 75 | M10 | In welcher Reihenfolge kommen die Drucksachen? | Wie in der Liste unten | offen, siehe `16` |
 | 76 | M11 | Welche Klassen bilden zusammen eine Vereinsmannschaft? | Gruppen wie in der Datei der DM 2026, änderbar | offen, siehe `16` |
 | 77 | M14 | Welche Urkunden werden gebraucht? | „Schlicht“, „Vordruck“ und eigene Vorlagen | offen, siehe `16` |
-| 78 | M15 | Passt die Zuordnung, und gibt es ein Archiv zum Testen? | | offen, siehe `16` |
+| 78 | M15 | Passt die Zuordnung, und gibt es ein Archiv zum Testen? | | Zuordnung: Ja (27.12.2026). Ein Archiv zum Testen fehlt noch |
 | 79 | M16 | Wie wird der Ländervergleich gerechnet? | Beste n je Klasse und Verband | offen, siehe `16` |
 | 80 | M16 | Darf für den Upload Apache Commons Net eingebunden werden? | Ja, sonst geht das Passwort unverschlüsselt über das Netz | offen, siehe `16` |
 | 81 | M20 | Kleine Lösung für die zweite Runde oder Umbau auf Bausteine? | Kleine Lösung | offen, siehe `16` |

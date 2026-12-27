@@ -159,6 +159,7 @@
 .i-vorlage { --icon: url("/icons/vorlage.svg"); }
 .i-einstellungen { --icon: url("/icons/einstellungen.svg"); }
 .i-sicherung { --icon: url("/icons/sicherung.svg"); }
+.i-einlesen { --icon: url("/icons/einlesen.svg"); }
 
 /* ---------- Knöpfe: gefüllt, getönt, schlicht ---------- */
 .ds-knopf {

@@ -1,6 +1,6 @@
 # 15 Import der alten Apollon-Datei (Aufgabe M15)
 
-Stand 27.12.2026. Gelesen wurde eine Kopie von `../Apollon_11_4.mdb`, das Original ist unverändert. Gebaut ist noch nichts, die Zuordnung wartet auf die Freigabe.
+Stand 27.12.2026. Gelesen wurde eine Kopie von `../Apollon_11_4.mdb`, das Original ist unverändert. Zuordnung freigegeben (04 Nr. 78) und am selben Tag gebaut, Abweichungen stehen unter „Gebaut“.
 
 ## Wichtigster Befund
 
@@ -8,7 +8,7 @@ Stand 27.12.2026. Gelesen wurde eine Kopie von `../Apollon_11_4.mdb`, das Origin
 
 | Tabelle | Inhalt | Brauchbar |
 |---|---|---|
-| `Rekorde` | 58 Zeilen, nur Halle, 42 Einzel- und 23 Mannschaftsrekorde | ja |
+| `Rekorde` | 58 Zeilen, 36 Einzel- und 23 Mannschaftsrekorde, alle als Halle eingetragen, 18 davon mit Rückfrage | ja |
 | `Klassen` | 105 Klassen mit Nummer und SpO-Ziffer je Turniertyp | als Schlüssel für alles andere |
 | `Verbände` | 20 Landesverbände, Kürzel wie in Apollon Neu | schon vorhanden (V46) |
 | `verein_mann_klasse` | Klassengruppen der Vereinsmannschaften | Vorbild für M11 |
@@ -35,7 +35,7 @@ Stand 27.12.2026. Gelesen wurde eine Kopie von `../Apollon_11_4.mdb`, das Origin
 | `VereinT`, `VereinsNrVT` | Verein | erst nach Nummer, dann nach Name |
 | `Geb_datumT` | Geburtsdatum | |
 | `Pass_NrT` | Passnummer | |
-| `KlasseT` | Bogen und Geschlecht | über `Klassen.K_Zif`, die Altersklasse wird aus dem Geburtsdatum gerechnet |
+| `KlasseT` | Bogen und Geschlecht | über die Klassennummer `K_Zahl`, die Altersklasse wird aus dem Geburtsdatum gerechnet |
 | `Quali_Einzel` | nicht übernehmen | gehört zu einem Turnier, nicht zum Schützen |
 
 Gleiche Person: Passnummer, sonst Name, Verein und Geburtsdatum. Zusammengeführt wird wie in M4 nur nach Vorschau.
@@ -49,7 +49,7 @@ Gleiche Person: Passnummer, sonst Name, Verein und Geburtsdatum. Zusammengeführ
 | `E_Ges`, `E_Name`, `E_Verein`, `E_Datum`, `E_Ort` | Einzelrekord |
 | `M_Ges`, `M_Name`, `M_Verein`, `M_Datum`, `M_Ort` | Mannschaftsrekord |
 
-Die Ebene steht nicht in der Tabelle. Laut Handbuch 13.1 sind es Deutsche Rekorde (DR), das wird vor der Übernahme gefragt. Zeilen ohne Namen (16 Einzel, 35 Mannschaft) sind Platzhalter und fallen weg, der Bericht nennt sie.
+Die Ebene steht nicht in der Tabelle. Laut Handbuch 13.1 sind es Deutsche Rekorde (DR), das wird vor der Übernahme gefragt. Zeilen ohne Namen (16 Einzel, 35 Mannschaft) oder mit dem Namen „neu“ und 1 Ring (6 Einzel) sind Platzhalter und fallen weg, der Bericht nennt sie.
 
 ### Turniere
 
@@ -84,8 +84,34 @@ Achtung bei der Freiluft: Apollon alt zählt zuerst X, dann 10. Apollon Neu spei
 - Die alte Datei enthält verknüpfte Tabellen auf einem Netzlaufwerk (Monitor und Terminals). Der Import folgt diesen Verweisen nie.
 - Die Tabelle `ftp-parameter` enthält Zugangsdaten. Sie wird nicht gelesen.
 
+## Gebaut (27.12.2026)
+
+Seite `/altes-apollon`, auf der Startseite unter Stammdaten. Regeln in `domain/altdaten`, Lesen und Übernehmen in `server/altdaten`, Tabelle `alt_import` (V52).
+
+Abweichungen von der Zuordnung oben, jeweils mit Grund:
+
+| Stelle | Gebaut | Grund |
+|---|---|---|
+| Klasse | über die Klassennummer (Hunderter = Bogen, Rest = Klasse der SpO), nicht über `K_Zif` | `K_Zif` ist in der Datei fehlerhaft: Schüler B und C tragen dieselbe Ziffer, Blankbogen im Feld ist verschoben |
+| Runde der Rekorde | `H` wird geprüft. Mehr Ringe als in der Halle möglich oder ein Datum im Sommer ergibt eine Rückfrage, vorgeschlagen wird „Im Freien“ | Alle 58 Zeilen tragen `H`, auch 696 Ringe und 1975 Ringe einer Mannschaft |
+| Abmeldungen (`Einzel_nein`) | wird „geht nicht zur nächsten Meisterschaft“ | So meint es das Handbuch (18.3). Als Abmeldung vom Turnier fiele der Schütze aus der Wertung |
+| Kein Ergebnis | als abgemeldet, steht nicht in der Ergebnisliste | Sonst bliebe das Turnier für immer ein Zwischenstand |
+| Freiluft | Zählt die Datei die 10er ohne die X, werden sie zusammengezählt. Erkannt daran, dass jemand mehr X als 10er hat | Steht nirgends beschrieben, für die Plätze ist es gleich |
+
+Was schon im Stamm steht, ändert der Import nie, Unterschiede nennt der Bericht. Gleiche Person: Der Name muss immer passen, auch bei gleicher Passnummer. Fehlt das Geburtsdatum auf einer Seite, fragt die Seite nach. Namen ohne Komma ergänzt das Büro auf der Seite.
+
+### Geprüft
+
+- Kopie der echten Datei: 59 Rekorde gelesen, 41 ohne Rückfrage, 18 mit. Prüfsumme des Originals vorher und nachher gleich.
+- Erfundenes Turnier als `.mdb` und als XML: Ringe, Plätze und Mannschaft stimmen, Abweichungen durch Stechen nennt die Seite. Ein zweiter Lauf legt nichts doppelt an, auch nicht aus der anderen Dateiart. Bei einem Fehler wird nichts übernommen.
+
+### Nicht geprüft
+
+- **Ein echtes Archiv.** Auf diesem Rechner gibt es keines. Das Format von `Ergebnisse.xml` und `Turnierdaten.xml` ist angenommen: so, wie Access Tabellen als XML ausgibt, mit den Tabellennamen von oben. Passt es nicht, nennt die Seite die gefundenen Namen und übernimmt nichts.
+- **Ein echtes Turnier** (14 M15 Punkt 6). Der Vergleich von Summen und Plätzen läuft bei jedem Import mit, mit echten Daten steht er aus.
+
 ## Fragen
 
-1. Gibt es einen Ordner `Archivfiles` mit einem ganzen Turnier (`Ergebnisse.xml`, `Turnierdaten.xml`, `Namen_v10_1.xlsx`)? Dieselbe Namensdatei fehlt noch für M5.
-2. Passt die Zuordnung?
-3. Sollen die Rekorde aus dieser Datei schon jetzt übernommen werden können? Sie sind das Einzige, was sich heute prüfen lässt.
+1. Offen: Gibt es einen Ordner `Archivfiles` mit einem ganzen Turnier (`Ergebnisse.xml`, `Turnierdaten.xml`, `Namen_v10_1.xlsx`)? Dieselbe Namensdatei fehlt noch für M5.
+2. Passt die Zuordnung? Ja (27.12.2026).
+3. Sollen die Rekorde aus dieser Datei schon jetzt übernommen werden können? Sie sind das Einzige, was sich heute prüfen lässt. Ja, gebaut.

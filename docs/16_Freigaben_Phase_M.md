@@ -10,7 +10,7 @@ Stand 27.12.2026. Diese Aufgaben aus `14` warten auf eine Entscheidung. Zu jeder
 | 75 | M10 | In welcher Reihenfolge kommen die Drucksachen? | Wie in der Liste unten |
 | 76 | M11 | Welche Klassen bilden zusammen eine Vereinsmannschaft? | Gruppen wie in der Datei der DM 2026, änderbar |
 | 77 | M14 | Welche Urkunden werden gebraucht? | „Schlicht“, „Vordruck“ und eigene Vorlagen |
-| 78 | M15 | Passt die Zuordnung, und gibt es ein Archiv zum Testen? | |
+| 78 | M15 | Passt die Zuordnung, und gibt es ein Archiv zum Testen? | Zuordnung freigegeben und gebaut (27.12.2026). Ein Archiv fehlt noch |
 | 79 | M16 | Wie wird der Ländervergleich gerechnet? | Beste n je Klasse und Verband |
 | 80 | M16 | Darf für den Upload Apache Commons Net eingebunden werden? | Ja, sonst geht das Passwort unverschlüsselt über das Netz |
 | 81 | M20 | Kleine Lösung für die zweite Runde oder Umbau auf Bausteine? | Kleine Lösung |

@@ -68,7 +68,7 @@ const AMPEL_TEXT: Record<Ampel, string> = {
             Als Nächstes: {{ n.text }}
           </a>
         } @else {
-          <p class="hinweis">Alle Stationen sind erledigt.</p>
+          <p class="hinweis">{{ a.turnier.abgeschlossen ? 'Das Turnier ist abgeschlossen.' : 'Alle Stationen sind erledigt.' }}</p>
         }
 
         @if (zeigeEinstellungen()) {

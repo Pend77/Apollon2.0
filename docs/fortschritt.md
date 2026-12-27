@@ -1055,3 +1055,13 @@ Checkliste für den Test mit einem echten Tablet und einer Person ohne Vorwissen
 - Aus dem ZIP in einen Testordner installiert und mit eigenem Datenordner gestartet: Start, alle Migrationen, Startseite und die Seite Einstellungen laufen. „Verbindung testen“ erreicht den Anbieter und meldet den fehlenden Schlüssel.
 - Nicht geprüft: Verknüpfungen und Firewall-Regel (bewusst übersprungen, um diesen Rechner nicht zu verändern), KI mit echtem Schlüssel.
 - `LIESMICH.txt` nennt jetzt die automatische Sicherung und das Zurückspielen.
+
+## M15: Altes Apollon einlesen (27.12.2026)
+
+- Seite `/altes-apollon` unter Stammdaten: Dateien wählen (`.mdb`, dazu `.xml` und `.xlsx` aus dem Archiv), Probelauf mit Bericht, ergänzen, übernehmen. Bild: `docs/bilder/m15-altes-apollon.png` (erfundene Namen).
+- Fachregeln in `domain/altdaten`, Server in `server/altdaten`, Tabelle `alt_import` (V52, ohne Namen). Jackcess 4.0.8 ist eingebunden (04 Nr. 72).
+- Vor der Übernahme sichert Apollon, danach läuft alles in einer Transaktion. Das Turnier kommt als abgeschlossen, die Ergebnisse gelten als amtlich.
+- Abweichungen von der Zuordnung und was ungeprüft ist, steht in `15_Import_mdb.md`. **Es fehlt ein echter Ordner `Archivfiles`.**
+- Nebenbei: Ein abgeschlossenes Turnier schlägt keinen nächsten Schritt mehr vor (`Ablaufleiste`), auch wenn nie ein Schießzettel gedruckt wurde.
+- Tests: Fachkern 315, Server 316, Oberfläche 110.
+- Das Installationspaket vom 27.12.2026 enthält M15 noch nicht.
