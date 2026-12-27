@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, ou
 import { firstValueFrom } from 'rxjs';
 import { EingabeApi, EingabeUebersicht, Eintrag, geraetename, ScheibeDaten } from '../api/eingabe-api';
 import { fehlertext } from '../api/turnier-api';
-import { Cursor, erstesLeeres, laufendeSummen, ohneLuecken, passe, passeKomplett, passenAnzahl, summe, weiter, vorgabeFuer } from './pfeile';
+import { Cursor, neuGesperrt, erstesLeeres, laufendeSummen, ohneLuecken, passe, passeKomplett, passenAnzahl, summe, weiter, vorgabeFuer } from './pfeile';
 
 /**
  * W5 elektronische Erfassung: jeder Pfeil wird eingegeben, Passensumme und Gesamtsumme rechnet das Programm.
@@ -21,6 +21,9 @@ import { Cursor, erstesLeeres, laufendeSummen, ohneLuecken, passe, passeKomplett
             <span class="pos">{{ s.position }}</span>
             <span><strong>{{ s.name }}</strong><span class="leise">{{ s.klasse }}@if (bisher(si)) {, vorige Durchgänge {{ bisher(si) }}}</span></span>
           </div>
+          @if (gesperrt()[si] && !pfeile()[si]?.length) {
+            <p class="leise">Ergebnis vom Zettel</p>
+          } @else {
           <table class="ze-tabelle">
             <thead><tr><th></th>@for (x of spalten(); track x) {<th>{{ x }}</th>}<th>Σ</th><th>Ges.</th></tr></thead>
             <tbody>
@@ -35,7 +38,7 @@ import { Cursor, erstesLeeres, laufendeSummen, ohneLuecken, passe, passeKomplett
                         <td class="zelle">
                           <button type="button" [class]="'ze-feld wert-' + farbe(w)"
                                   [class.cursor]="cursor()?.schuetze === si && cursor()?.pfeil === nr"
-                                  [attr.data-feld]="si + '-' + nr" (click)="feldWaehlen(si, nr)"
+                                  [attr.data-feld]="si + '-' + nr" [disabled]="gesperrt()[si]" (click)="feldWaehlen(si, nr)"
                                   [attr.aria-label]="s.name + ' ' + passenwort() + ' ' + (p + 1) + ' Pfeil ' + (r * spalten().length + i + 1)">{{ w ?? '' }}</button>
                         </td>
                       }
@@ -47,6 +50,7 @@ import { Cursor, erstesLeeres, laufendeSummen, ohneLuecken, passe, passeKomplett
               }
             </tbody>
           </table>
+          }
           <div class="ze-fuss"><span>Ringe</span><strong>{{ gesamt(si) }}</strong></div>
         </div>
       }
@@ -94,7 +98,7 @@ import { Cursor, erstesLeeres, laufendeSummen, ohneLuecken, passe, passeKomplett
         <span class="leise">Volle {{ passenwort() }}n werden automatisch gespeichert.</span>
         <button type="button" class="knopf zweitrangig" [disabled]="speichert()" (click)="speichern()">Jetzt speichern</button>
       </div>
-    } @else {
+    } @else if (!allesGesperrt()) {
       <p class="hinweis erfolg">Alle Pfeile dieses Durchgangs sind eingegeben.</p>
       <div class="eingabe-knoepfe">
         <button type="button" class="knopf zweitrangig" [disabled]="speichert()" (click)="speichern()">Speichern</button>
@@ -131,6 +135,12 @@ export class PfeilEingabe {
   /** Pfeile je Schütze in dieser Distanz aus seiner Rundenvorgabe, 0 = schießt diese Distanz nicht. */
   protected readonly soll = computed(() =>
     this.daten().schuetzen.map((s) => (s.distanzen >= this.distanz() ? vorgabeFuer(s, this.distanz()).pfeile : 0)));
+  /** Der Zettel ist im Büro erfasst, dann nimmt der Server hier keine Pfeile mehr an (14 M22 P3). */
+  protected readonly gesperrt = computed(() =>
+    this.daten().schuetzen.map((s) => !!s.ergebnisse.find((e) => e.distanz === this.distanz())?.zettel));
+  /** Wie soll, aber 0 für Schützen mit erfasstem Zettel: Dorthin springt die Eingabe nicht. */
+  private readonly einzugeben = computed(() => this.soll().map((n, i) => (this.gesperrt()[i] ? 0 : n)));
+  protected readonly allesGesperrt = computed(() => this.einzugeben().every((n) => n === 0));
   protected readonly passen = computed(() => passenAnzahl(Math.max(0, ...this.soll()), this.proPasse()));
   /** Tastatur mit den erlaubten Werten der Auflage des Schützen, bei dem der Cursor steht. */
   protected readonly tastatur = computed(() => {
@@ -160,14 +170,14 @@ export class PfeilEingabe {
         const p = d.schuetzen.map((s, si) => {
           const server = [...(s.ergebnisse.find((x) => x.distanz === dist)?.pfeile ?? [])] as (string | undefined)[];
           // Während des Speicherns weitergetippte Pfeile behalten: lokal beginnt mit dem Serverstand und ist länger
-          const l = gleicheDistanz ? lokal[si] ?? [] : [];
+          const l = gleicheDistanz && !this.gesperrt()[si] ? lokal[si] ?? [] : [];
           const istFortsetzung = l.length > server.length && server.every((x, i) => x === l[i]);
           return istFortsetzung ? [...l] : server;
         });
         this.geladeneDistanz = dist;
         this.geladeneScheibe = d.scheibe;
         this.pfeile.set(p);
-        const c = erstesLeeres(p, this.proPasse(), this.soll());
+        const c = erstesLeeres(p, this.proPasse(), this.einzugeben());
         this.cursor.set(c);
         this.sichtbarMachen();
       });
@@ -197,6 +207,7 @@ export class PfeilEingabe {
   }
 
   protected gesamt(si: number): number {
+    if (this.gesperrt()[si]) return this.daten().schuetzen[si].ergebnisse.find((e) => e.distanz === this.distanz())!.ringe;
     return summe(this.pfeile()[si] ?? []);
   }
 
@@ -220,7 +231,7 @@ export class PfeilEingabe {
   }
 
   protected feldWaehlen(si: number, nr: number): void {
-    if (nr >= this.soll()[si]) return;
+    if (nr >= this.einzugeben()[si]) return;
     this.cursor.set({ schuetze: si, pfeil: nr });
     this.meldung.set(null);
   }
@@ -240,11 +251,11 @@ export class PfeilEingabe {
     this.meldung.set(null);
     const passeNr = Math.floor(c.pfeil / this.proPasse());
     // nach einer Korrektur mitten drin an der ersten Lücke weitermachen
-    const naechster = weiter(c, this.proPasse(), this.soll());
-    const ziel = naechster && !p[naechster.schuetze][naechster.pfeil] ? naechster : erstesLeeres(p, this.proPasse(), this.soll());
+    const naechster = weiter(c, this.proPasse(), this.einzugeben());
+    const ziel = naechster && !p[naechster.schuetze][naechster.pfeil] ? naechster : erstesLeeres(p, this.proPasse(), this.einzugeben());
     this.cursor.set(ziel);
     this.sichtbarMachen();
-    if (passeKomplett(p, passeNr, this.proPasse(), this.soll())) void this.speichern();
+    if (passeKomplett(p, passeNr, this.proPasse(), this.einzugeben())) void this.speichern();
   }
 
   protected loeschen(): void {
@@ -285,7 +296,7 @@ export class PfeilEingabe {
     const eintraege: Eintrag[] = [];
     for (let si = 0; si < d.schuetzen.length; si++) {
       const s = d.schuetzen[si];
-      if (!this.soll()[si]) continue;
+      if (!this.einzugeben()[si]) continue;
       const liste = ohneLuecken(this.pfeile()[si] ?? []);
       if (liste === null) {
         this.fehler.set(`Bei ${s.name} fehlt ein Pfeil zwischen zwei eingegebenen.`);
@@ -308,10 +319,19 @@ export class PfeilEingabe {
       return neu;
     } catch (e) {
       this.fehler.set(fehlertext(e));
+      await this.zettelNachladen(d);
       return null;
     } finally {
       this.speichert.set(false);
     }
+  }
+
+  /** Hat das Büro inzwischen einen Zettel erfasst, zeigt die Seite das statt nur einer Fehlermeldung. */
+  private async zettelNachladen(alt: ScheibeDaten): Promise<void> {
+    const neu = await firstValueFrom(this.api.scheibe(this.turnier(), alt.durchgang, alt.scheibe)).catch(() => null);
+    if (!neu || !neuGesperrt(alt, neu, this.distanz(), 'zettel')) return;
+    this.fehler.set(null);
+    this.gespeichert.emit(neu);
   }
 
   protected async speichernUndWeiter(): Promise<void> {

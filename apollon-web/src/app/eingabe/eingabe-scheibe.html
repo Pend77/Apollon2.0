@@ -18,6 +18,16 @@
       <button type="button" [class.an]="art() === 'SUMMEN'" (click)="artWaehlen('SUMMEN')">Nur Summen</button>
     </div>
 
+    @if (gesperrt().length) {
+      <div class="hinweis warnung" role="status">
+        <p><strong>Der Zettel{{ allesGesperrt() ? '' : ' von ' + gesperrteNamen() }} ist schon im Büro erfasst.</strong>
+          Es gelten die Ringe vom Zettel. Korrekturen macht jetzt nur noch das Büro am Laptop.</p>
+        @if (allesGesperrt() && d.naechsteScheibe) {
+          <a class="knopf zweitrangig" [routerLink]="['/eingabe', id(), d.durchgang, d.naechsteScheibe]">Nächste {{ u()?.scheibenwort }}</a>
+        }
+      </div>
+    }
+
     @if (art() === 'PFEILE' && u(); as uu) {
       <app-pfeil-eingabe [turnier]="+id()" [u]="uu" [daten]="d" [distanz]="distanz()"
                          (gespeichert)="pfeileGespeichert($event)" (fertig)="pfeileFertig($event)" />
@@ -40,7 +50,7 @@
             <label>
               <span>Ringe</span>
               <input class="eingabefeld" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off"
-                     [value]="z?.ringe ?? ''" (input)="tippen(s, 'ringe', $any($event.target).value)"
+                     [value]="z?.ringe ?? ''" [disabled]="istGesperrt(s)" (input)="tippen(s, 'ringe', $any($event.target).value)"
                      (keydown.enter)="naechstesFeld($event)" />
             </label>
             @if (!nurRinge()) {
@@ -48,7 +58,7 @@
                 <label>
                   <span>{{ f.name }}</span>
                   <input class="eingabefeld" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off"
-                         [value]="z?.[schluessel(f)] ?? ''" (input)="tippen(s, schluessel(f), $any($event.target).value)"
+                         [value]="z?.[schluessel(f)] ?? ''" [disabled]="istGesperrt(s)" (input)="tippen(s, schluessel(f), $any($event.target).value)"
                          (keydown.enter)="naechstesFeld($event)" />
                 </label>
               }
@@ -62,12 +72,14 @@
     @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
     @if (meldung(); as m) { <p class="hinweis erfolg" role="status">{{ m }}</p> }
 
+    @if (!allesGesperrt()) {
     <div class="eingabe-knoepfe">
       <button type="button" class="knopf zweitrangig" [disabled]="speichert()" (click)="speichern(false)">Nur speichern</button>
       <button type="button" class="knopf haupt gross speichern-weiter" [disabled]="speichert() || hatFehler()" (click)="speichern(true)">
         Speichern und nächste {{ u()?.scheibenwort }}
       </button>
     </div>
+    }
     }
   } @else {
     @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> } @else { <p class="leise">Wird geladen ...</p> }

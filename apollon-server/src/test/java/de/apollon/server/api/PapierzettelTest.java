@@ -102,6 +102,30 @@ class PapierzettelTest {
         return s.toString();
     }
 
+    /**
+     * 14 M22 Fund P3: Das Tablet erfährt schon beim Öffnen der Scheibe, dass der Zettel erfasst ist, nicht erst beim
+     * Speichern. Der Laptop darf Summen weiter korrigieren.
+     */
+    @Test
+    void tabletErfaehrtVomErfasstenZettel() throws Exception {
+        long anton = t.ids.get("Anton");
+        mvc.perform(put(t.basis + "/eingabe/1/1").with(TABLET).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"distanz\":1,\"eintraege\":[{\"teilnehmerId\":" + anton + ",\"pfeile\":[" + pfeile(15, 15) + "]}]}"))
+                .andExpect(status().isOk());
+        String e = "$.schuetzen[?(@.teilnehmerId == " + anton + ")].ergebnisse[0]";
+        mvc.perform(get(t.basis + "/eingabe/1/1").with(TABLET))
+                .andExpect(jsonPath(e + ".zettel").value(false))
+                .andExpect(jsonPath(e + ".nurBuero").value(false));
+        zettelOhneTablet("Anton", 283, 13, 17, true).andExpect(status().isOk());
+        mvc.perform(get(t.basis + "/eingabe/1/1").with(TABLET))
+                .andExpect(jsonPath(e + ".ringe").value(283))
+                .andExpect(jsonPath(e + ".zettel").value(true))
+                .andExpect(jsonPath(e + ".nurBuero").value(true));
+        mvc.perform(get(t.basis + "/eingabe/1/1"))
+                .andExpect(jsonPath(e + ".zettel").value(true))
+                .andExpect(jsonPath(e + ".nurBuero").value(false));
+    }
+
     /** 07 D1 Test: Tablet 285, Zettel 283, es gilt 283 ohne Wahl. Danach ändert das Tablet nichts mehr. */
     @Test
     void zettelGiltOhneWahl() throws Exception {

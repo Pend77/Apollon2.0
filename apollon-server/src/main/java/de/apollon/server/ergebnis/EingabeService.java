@@ -59,9 +59,14 @@ public class EingabeService {
         }
     }
 
-    /** pfeile null = nur Summen erfasst. */
+    /**
+     * @param pfeile   null = nur Summen erfasst
+     * @param zettel   der Papierzettel ist im Büro erfasst, ringe ist sein Wert (07 D1)
+     * @param nurBuero das fragende Gerät darf hier nichts mehr ändern (14 M22 Fund P3). Am Laptop bleibt die Korrektur
+     *                 der Summen möglich
+     */
     public record DistanzWert(int distanz, int ringe, int zaehler1, int zaehler2, int zaehler3, List<String> pfeile,
-                              int version) {
+                              int version, boolean zettel, boolean nurBuero) {
     }
 
     /**
@@ -157,6 +162,7 @@ public class EingabeService {
     public ScheibeDaten scheibe(long turnierId, int durchgang, int scheibe) {
         Turnier t = turnier(turnierId);
         Map<Long, Auswertung.Stand> staende = auswertung.staende(turnierId);
+        boolean laptop = Aenderungskontext.aktuell().laptop();
         Map<Long, List<Ergebnis>> roh = new HashMap<>();
         ergebnisse.imTurnier(turnierId).forEach(e -> roh.computeIfAbsent(e.getTeilnehmer().getId(), k -> new ArrayList<>()).add(e));
         List<Schuetze> schuetzen = staende.values().stream()
@@ -170,7 +176,8 @@ public class EingabeService {
                             r.auflage() == null ? null : r.auflage().kurz(),
                             roh.getOrDefault(x.getId(), List.of()).stream().sorted(Comparator.comparingInt(Ergebnis::getDistanz))
                                     .map(e -> new DistanzWert(e.getDistanz(), e.wert().ringe(), e.wert().zaehler1(),
-                                            e.wert().zaehler2(), e.wert().zaehler3(), e.pfeile(), e.getVersion())).toList(),
+                                            e.wert().zaehler2(), e.wert().zaehler3(), e.pfeile(), e.getVersion(),
+                                            e.zettel() != null, e.zettel() != null && !laptop)).toList(),
                             r.eingabeart(), r.zonen(), DistanzVorgabe.von(r));
                 })
                 .toList();

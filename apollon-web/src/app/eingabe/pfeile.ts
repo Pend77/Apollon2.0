@@ -1,3 +1,5 @@
+import type { ScheibeDaten } from '../api/eingabe-api';
+
 /**
  * Hilfen für die Eingabe Pfeil für Pfeil (W5). Die Summen hier sind nur die sofortige Anzeige beim Tippen.
  * Maßgeblich rechnet der Server (Fachkern Pfeilwertung), auch die Zähler für Gleichstände.
@@ -132,4 +134,12 @@ export function vorgabeFuer<Z>(s: {
   }
   return { pfeile: s.pfeileProDistanz, pfeileProPasse: s.pfeileProPasse, pfeilwerte: s.pfeilwerte,
     zonen: s.eingabeart === 'TREFFER_NACH_PFEIL' ? zonenFuer(s.zonen, distanz) : null };
+}
+
+/** Ist ein Schütze in neu gesperrt, der es in alt noch nicht war (14 M22 P3)? */
+export function neuGesperrt(alt: ScheibeDaten, neu: ScheibeDaten, distanz: number, feld: 'zettel' | 'nurBuero'): boolean {
+  const gesperrt = (d: ScheibeDaten) =>
+    new Set(d.schuetzen.filter((s) => s.ergebnisse.some((e) => e.distanz === distanz && e[feld])).map((s) => s.teilnehmerId));
+  const vorher = gesperrt(alt);
+  return [...gesperrt(neu)].some((id) => !vorher.has(id));
 }

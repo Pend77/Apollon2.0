@@ -50,6 +50,10 @@ export interface DistanzWert {
   /** null = nur Summen erfasst */
   pfeile: string[] | null;
   version: number;
+  /** Der Papierzettel ist im Büro erfasst, ringe ist sein Wert (14 M22 P3). */
+  zettel?: boolean;
+  /** Dieses Gerät darf nichts mehr ändern. Am Laptop bleibt die Korrektur der Summen möglich. */
+  nurBuero?: boolean;
 }
 
 export interface EingabeSchuetze {
