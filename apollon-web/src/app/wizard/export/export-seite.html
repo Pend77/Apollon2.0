@@ -81,7 +81,7 @@
                     <td class="knoepfe">
                       <button type="button" class="knopf zweitrangig klein" [disabled]="i === 0" [attr.aria-label]="'Spalte ' + (i + 1) + ' nach oben'" (click)="schieben(i, -1)">Hoch</button>
                       <button type="button" class="knopf zweitrangig klein" [disabled]="i === v.spalten.length - 1" [attr.aria-label]="'Spalte ' + (i + 1) + ' nach unten'" (click)="schieben(i, 1)">Runter</button>
-                      <button type="button" class="knopf link" [attr.aria-label]="'Spalte ' + (i + 1) + ' entfernen'" (click)="entfernen(i)">Entfernen</button>
+                      <button type="button" class="knopf link gefahr" [attr.aria-label]="'Spalte ' + (i + 1) + ' entfernen'" (click)="entfernen(i)">Entfernen</button>
                     </td>
                   </tr>
                 }
@@ -141,7 +141,7 @@
           <a class="knopf" [class.haupt]="e.vorlage.datei === 'EXCEL'" [class.zweitrangig]="e.vorlage.datei !== 'EXCEL'" download [href]="link(e, 'EXCEL')">Als Excel</a>
           <a class="knopf" [class.haupt]="e.vorlage.datei === 'CSV'" [class.zweitrangig]="e.vorlage.datei !== 'CSV'" download [href]="link(e, 'CSV')">Als CSV</a>
           <button type="button" class="knopf zweitrangig" (click)="bearbeiten(e)">{{ e.mitgeliefert ? 'Als Grundlage nehmen' : 'Ändern' }}</button>
-          @if (!e.mitgeliefert) { <button type="button" class="knopf link" (click)="loeschen(e)">Löschen</button> }
+          @if (!e.mitgeliefert) { <button type="button" class="knopf link gefahr" (click)="loeschen(e)">Löschen</button> }
         </div>
       </section>
     }
