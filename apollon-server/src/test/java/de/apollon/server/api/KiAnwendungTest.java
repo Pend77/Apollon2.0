@@ -11,7 +11,7 @@ import de.apollon.server.ki.Zielschema;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -136,7 +136,7 @@ class KiAnwendungTest {
                 {"zeilen":[{"ebene":null,"gebiet":null,"runde":null,"klasse":"Recurve Herren","bogen":null,
                   "altersklasse":null,"geschlecht":null,"mannschaft":"Einzel","ringe":590,"inhaber":"Anna Alt",
                   "verein":"BSC","ort":"Celle","datum":"2025-01-12"}]}""";
-        java.util.function.Supplier<org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder> anfrage =
+        java.util.function.Supplier<org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder> anfrage =
                 () -> multipart("/api/ki/rekorde").file(new MockMultipartFile("datei", "rekorde.pdf", null, PDF))
                         .param("regelwerk", "DSB").param("runde", "HALLE").param("distanzen", "2").param("ebene", "LAND")
                         .param("gebiet", "Westfalen");

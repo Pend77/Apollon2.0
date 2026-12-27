@@ -109,7 +109,7 @@ class Fehlerbehandlung {
     /** Hochgeladene Datei über der Grenze aus {@code spring.servlet.multipart}. */
     @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
     ProblemDetail zuGross(org.springframework.web.multipart.MaxUploadSizeExceededException e) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.PAYLOAD_TOO_LARGE,
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONTENT_TOO_LARGE,
                 "Die Datei ist zu groß. Bitte eine kleinere Datei wählen.");
     }
 

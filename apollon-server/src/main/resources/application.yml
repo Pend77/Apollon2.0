@@ -22,6 +22,9 @@ apollon:
       gemini: gemini-4-hydrogen
 
 spring:
+  http:
+    converters:
+      preferred-json-mapper: jackson2
   datasource:
     # WRITE_DELAY=0: jede bestätigte Eingabe steht sofort auf der Platte.
     # Ohne das gehen bei Absturz oder leerem Akku die letzten Eingaben verloren (getestet).

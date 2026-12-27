@@ -2,7 +2,7 @@ package de.apollon.server.api;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -29,7 +29,7 @@ class HilfeTest {
     /** Nur für Tests im Klassenpfad oder leere Sammelpakete (Starter) ohne eigenen Code. */
     private static final Pattern NUR_TEST = Pattern.compile("^(junit|mockito|assertj|hamcrest|jsonassert|json-path|json-smart|"
             + "accessors-smart|awaitility|xmlunit|byte-buddy-agent|objenesis|opentest4j|apiguardian|android-json|asm|surefire|"
-            + "spring-test|spring-boot-test|spring-boot-starter|apollon-).*");
+            + "spring-test|spring-boot-test|spring-boot-webmvc-test|spring-boot-resttestclient|spring-boot-starter|apollon-).*");
 
     @Autowired
     MockMvc mvc;

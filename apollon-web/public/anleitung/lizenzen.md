@@ -24,10 +24,9 @@ Apollon Neu benutzt freie Bibliotheken. Vielen Dank an alle, die daran arbeiten.
 | commons-net | Hochladen auf die Internetseite | Apache 2.0 |
 | curvesapi |  | BSD |
 | flyway-core | Aufbau der Datenbank | Apache 2.0 |
-| gson |  | Apache 2.0 |
 | h2 | Datenbank | MPL 2.0 oder EPL 1.0 |
-| hibernate-commons-annotations |  | LGPL 2.1 |
-| hibernate-core | Zugriff auf die Datenbank | LGPL 2.1 |
+| hibernate-core | Zugriff auf die Datenbank | Apache 2.0 |
+| hibernate-models |  | Apache 2.0 |
 | hibernate-validator |  | Apache 2.0 |
 | HikariCP |  | Apache 2.0 |
 | istack-commons-runtime |  | EDL 1.0 |
@@ -35,7 +34,6 @@ Apollon Neu benutzt freie Bibliotheken. Vielen Dank an alle, die daran arbeiten.
 | jackson-annotations |  | Apache 2.0 |
 | jackson-core |  | Apache 2.0 |
 | jackson-databind |  | Apache 2.0 |
-| jackson-dataformat-toml |  | Apache 2.0 |
 | jackson-datatype-jdk8 |  | Apache 2.0 |
 | jackson-datatype-jsr310 |  | Apache 2.0 |
 | jackson-module-parameter-names |  | Apache 2.0 |
@@ -46,15 +44,15 @@ Apollon Neu benutzt freie Bibliotheken. Vielen Dank an alle, die daran arbeiten.
 | jakarta.transaction-api |  | EPL 2.0 oder GPL 2 mit Classpath-Ausnahme |
 | jakarta.validation-api |  | Apache 2.0 |
 | jakarta.xml.bind-api |  | EDL 1.0 |
-| jandex |  | Apache 2.0 |
 | jaxb-core |  | EDL 1.0 |
 | jaxb-runtime |  | EDL 1.0 |
 | jboss-logging |  | Apache 2.0 |
+| jspecify |  | Apache 2.0 |
 | jul-to-slf4j |  | MIT |
 | log4j-api |  | Apache 2.0 |
 | log4j-to-slf4j |  | Apache 2.0 |
-| logback-classic |  | EPL 1.0 oder LGPL 2.1 |
-| logback-core |  | EPL 1.0 oder LGPL 2.1 |
+| logback-classic |  | EPL 2.0 oder LGPL 2.1 |
+| logback-core |  | EPL 2.0 oder LGPL 2.1 |
 | micrometer-commons |  | Apache 2.0 |
 | micrometer-observation |  | Apache 2.0 |
 | openpdf | PDF-Dateien | LGPL 2.1 oder MPL 2.0 |
@@ -70,13 +68,29 @@ Apollon Neu benutzt freie Bibliotheken. Vielen Dank an alle, die daran arbeiten.
 | spring-beans |  | Apache 2.0 |
 | spring-boot | Grundgerüst des Servers | Apache 2.0 |
 | spring-boot-autoconfigure |  | Apache 2.0 |
+| spring-boot-data-commons |  | Apache 2.0 |
+| spring-boot-data-jpa |  | Apache 2.0 |
+| spring-boot-flyway |  | Apache 2.0 |
+| spring-boot-hibernate |  | Apache 2.0 |
+| spring-boot-http-converter |  | Apache 2.0 |
+| spring-boot-jackson |  | Apache 2.0 |
+| spring-boot-jackson2 |  | Apache 2.0 |
 | spring-boot-jarmode-tools |  | Apache 2.0 |
+| spring-boot-jdbc |  | Apache 2.0 |
+| spring-boot-jpa |  | Apache 2.0 |
+| spring-boot-persistence |  | Apache 2.0 |
+| spring-boot-servlet |  | Apache 2.0 |
+| spring-boot-sql |  | Apache 2.0 |
+| spring-boot-tomcat |  | Apache 2.0 |
+| spring-boot-transaction |  | Apache 2.0 |
+| spring-boot-validation |  | Apache 2.0 |
+| spring-boot-web-server |  | Apache 2.0 |
+| spring-boot-webmvc |  | Apache 2.0 |
 | spring-context |  | Apache 2.0 |
 | spring-core |  | Apache 2.0 |
 | spring-data-commons |  | Apache 2.0 |
 | spring-data-jpa |  | Apache 2.0 |
 | spring-expression |  | Apache 2.0 |
-| spring-jcl |  | Apache 2.0 |
 | spring-jdbc |  | Apache 2.0 |
 | spring-orm |  | Apache 2.0 |
 | spring-tx |  | Apache 2.0 |

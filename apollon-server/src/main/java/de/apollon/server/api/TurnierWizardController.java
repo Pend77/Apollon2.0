@@ -140,7 +140,7 @@ class TurnierWizardController {
                          String ort, String veranstalter, Integer durchgaenge, Integer distanzen,
                          List<LocalDateTime> startzeiten, List<TerminAngabe> termine,
                          boolean meisterschaft, boolean finale, boolean rekorde, Boolean mannschaften,
-                         @Valid List<KlassenAngabe> klassen,
+                         List<@Valid KlassenAngabe> klassen,
                          String mannschaftsregel, boolean vereinsmannschaften,
                          Meisterschaftsdaten meisterschaftsdaten, Boolean folgendesSportjahr,
                          Ebene ebene, Boolean international, de.apollon.domain.planung.Schiessleitung schiessleitung,
