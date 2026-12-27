@@ -18,6 +18,8 @@ public interface TeilnehmerRepository extends JpaRepository<Teilnehmer, Long> {
 
     Optional<Teilnehmer> findByIdAndTurnierId(long id, long turnierId);
 
+    List<Teilnehmer> findBySchuetzeId(long schuetzeId);
+
     long countByTurnierId(long turnierId);
 
     long countByKlasseId(long klasseId);

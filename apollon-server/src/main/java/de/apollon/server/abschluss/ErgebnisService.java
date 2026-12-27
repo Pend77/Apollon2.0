@@ -110,6 +110,7 @@ public class ErgebnisService {
     private final Auswertung auswertung;
     private final FinaleService finale;
     private final MannschaftRepository mannschaften;
+    private final de.apollon.server.teilnehmer.TeilnehmerRepository teilnehmer;
     private final JdbcTemplate jdbc;
     private final AenderungService protokoll;
     private final de.apollon.server.protokoll.AushangRepository aushaenge;
@@ -118,7 +119,9 @@ public class ErgebnisService {
     public ErgebnisService(TurnierRepository turniere, Auswertung auswertung, FinaleService finale,
                            MannschaftRepository mannschaften, JdbcTemplate jdbc, AenderungService protokoll,
                            de.apollon.server.protokoll.AushangRepository aushaenge,
-                           de.apollon.server.rekord.RekordpruefungService rekordpruefung) {
+                           de.apollon.server.rekord.RekordpruefungService rekordpruefung,
+                           de.apollon.server.teilnehmer.TeilnehmerRepository teilnehmer) {
+        this.teilnehmer = teilnehmer;
         this.rekordpruefung = rekordpruefung;
         this.aushaenge = aushaenge;
         this.protokoll = protokoll;
@@ -168,13 +171,13 @@ public class ErgebnisService {
                 Auswertung.Stand s = nachId.get(z.quali().eintrag().id());
                 Teilnehmer x = s.teilnehmer();
                 Ergebnis summe = s.summe();
-                return new Zeile(z.platz(), x.getId(), x.getSchuetze().getVorname(), x.getSchuetze().getNachname(),
-                        x.getSchuetze().vereinsname(), x.getDurchgang(),
+                return new Zeile(z.platz(), x.getId(), x.vorname(), x.nachname(),
+                        x.vereinsname(), x.getDurchgang(),
                         s.distanzen().values().stream().map(Ergebnis::ringe).toList(), summe.ringe(), summe.zaehler1(),
                         summe.zaehler2(), z.quali().kennzeichen(), z.ausFinale(), s.vollstaendig(), summe.zaehler3(), x.isGaststarter(),
-                        t.nation(x.getSchuetze()), de.apollon.domain.model.Nationen.flagge(t.nation(x.getSchuetze())),
+                        t.nation(x), de.apollon.domain.model.Nationen.flagge(t.nation(x)),
                         rekordtext(gefunden(funde, rekorde == null ? null : rekorde.einzel(s),
-                                x.getSchuetze().getVorname() + " " + x.getSchuetze().getNachname(), x.getSchuetze().vereinsname(), summe.ringe())));
+                                x.vorname() + " " + x.nachname(), x.vereinsname(), summe.ringe())));
             }).toList();
             klassen.add(new KlassenListe(k.getNummer(), k.getName(), k.getSpoZiffer(), !finalPlaetze.isEmpty(), zeilen));
             if (durchgang == null && de.apollon.server.teilnehmer.TeilnehmerService.weitermeldungFragen(t)) quali.add(quali(k, zeilen, staende));
@@ -242,7 +245,7 @@ public class ErgebnisService {
                 .sorted(Map.Entry.comparingByValue())
                 .map(e -> {
                     Teilnehmer x = staende.get(e.getKey()).teilnehmer();
-                    return new GesamtPlatz(e.getValue(), x.anzeigename(), x.getSchuetze().vereinsname(), x.getKlasse().getName());
+                    return new GesamtPlatz(e.getValue(), x.anzeigename(), x.vereinsname(), x.getKlasse().getName());
                 }).toList();
     }
 
@@ -321,15 +324,15 @@ public class ErgebnisService {
                 var k = m.getKlasse().kennung();
                 var kennung = mixed ? new de.apollon.domain.regelwerk.Klassenkennung(k.bogenklasse(), k.altersgruppe(),
                         de.apollon.domain.model.Geschlecht.GEMISCHT) : k;
-                String verein = m.getVerein() == null ? null : m.getVerein().getName();
+                String verein = m.vereinsname();
                 String namen = mitglieder.stream().filter(x -> !e.gestrichen().contains(String.valueOf(x.getId())))
-                        .map(x -> x.getSchuetze().getVorname() + " " + x.getSchuetze().getNachname())
+                        .map(x -> x.vorname() + " " + x.nachname())
                         .collect(Collectors.joining(", "));
                 rekord = rekordtext(gefunden(funde, rekorde.mannschaft(kennung, e.summe().ringe(), verein),
                         m.getName() + " (" + namen + ")", verein, e.summe().ringe()));
             }
             gruppen.computeIfAbsent(titel, g -> new Gruppe(m.getKlasse(), w, new ArrayList<>())).zeilen().add(
-                    new MannschaftZeile(null, m.getName(), m.getVerein() == null ? null : m.getVerein().getName(), mz,
+                    new MannschaftZeile(null, m.getName(), m.vereinsname(), mz,
                             e.geplatzt() ? null : e.summe().ringe(), e.geplatzt() ? null : e.summe().zaehler1(),
                             e.geplatzt() ? null : e.summe().zaehler2(), e.geplatzt(), m.getId(), false,
                             e.geplatzt() ? null : e.summe().zaehler3(), rekord));
@@ -405,10 +408,11 @@ public class ErgebnisService {
             Klasse k = t.klasse(q.nummer());
             for (Meldezeile z : q.meldungen()) {
                 if (!z.weiter()) continue;
-                var s = staende.get(z.teilnehmerId()).teilnehmer().getSchuetze();
-                List<Object> w = java.util.Arrays.asList(s.getVorname(), s.getNachname(), s.vereinsname(), k.getBogenklasse(),
+                Teilnehmer x = staende.get(z.teilnehmerId()).teilnehmer();
+                var s = x.getSchuetze();
+                List<Object> w = java.util.Arrays.asList(x.vorname(), x.nachname(), x.vereinsname(), k.getBogenklasse(),
                         s.getGeschlecht() == null ? null : s.getGeschlecht() == de.apollon.domain.model.Geschlecht.WEIBLICH ? "w" : "m",
-                        s.getGeburtsdatum() == null ? null : datum.format(s.getGeburtsdatum()), s.getPassnummer(), s.getNation(),
+                        s.getGeburtsdatum() == null ? null : datum.format(s.getGeburtsdatum()), s.getPassnummer(), x.nation(),
                         k.getName(), k.getSpoZiffer(), z.platz(), z.ringe(), "ja", z.statusText());
                 sb.append(w.stream().map(ErgebnisService::csvFeld).collect(Collectors.joining(";"))).append("\r\n");
             }
@@ -437,12 +441,12 @@ public class ErgebnisService {
                 Map<String, Object> m = new HashMap<>();
                 m.put("startplatz", x.startplatz() == null ? null : x.startplatz().toString());
                 m.put("startnummer", x.getStartnummer());
-                m.put("name", s.getNachname() + ", " + s.getVorname());
-                m.put("vorname", s.getVorname());
-                m.put("nachname", s.getNachname());
-                m.put("verein", s.vereinsname());
-                m.put("vereinsnummer", s.getVerein() == null ? null : s.getVerein().getVereinsnummer());
-                m.put("land", s.getVerein() == null ? null : s.getVerein().getLandesverband());
+                m.put("name", x.nachname() + ", " + x.vorname());
+                m.put("vorname", x.vorname());
+                m.put("nachname", x.nachname());
+                m.put("verein", x.vereinsname());
+                m.put("vereinsnummer", x.verein() == null ? null : x.verein().getVereinsnummer());
+                m.put("land", x.verein() == null ? null : x.verein().getLandesverband());
                 m.put("klasse_nr", klasse.getNummer());
                 m.put("klasse_name", klasse.getName());
                 m.put("spo_ziffer", klasse.getSpoZiffer());
@@ -483,6 +487,15 @@ public class ErgebnisService {
                     "abgeschlossen", "wieder geöffnet");
         }
         t.setAbgeschlossen(abgeschlossen);
+        if (abgeschlossen) namenFesthalten(turnierId);
+    }
+
+    /** Name und Verein festhalten (14 M4). Wer nach dem Wiederöffnen schon festgehalten ist, behält den Stand von damals. */
+    private void namenFesthalten(long turnierId) {
+        teilnehmer.alleImTurnier(turnierId).stream().filter(x -> !x.isFestgehalten()).forEach(Teilnehmer::festhalten);
+        List<Mannschaft> alle = new ArrayList<>(mannschaften.alleImTurnier(turnierId));
+        alle.addAll(mannschaften.mixedImTurnier(turnierId));
+        alle.forEach(Mannschaft::festhalten);
     }
 
     private Turnier turnier(long id) {

@@ -72,6 +72,7 @@ public class VorjahrService {
         Map<String, Schuetzenstart> starts = new LinkedHashMap<>();
         for (Teilnehmer x : teilnehmer.alleImTurnier(vorjahr.getId())) {
             Schuetze s = x.getSchuetze();
+            if (s.isGeloescht()) continue;
             String bogen = x.getKlasse().getBogenklasse();
             String k = schluessel(s.getId(), bogen);
             starts.putIfAbsent(k, new Schuetzenstart(s.getId(), s.getNachname() + ", " + s.getVorname(), s.vereinsname(),

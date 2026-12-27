@@ -95,18 +95,18 @@ public class DruckService {
             String mannschaft = ms.stream().filter(m -> !m.isAutomatisch() && m.getMitglieder().stream().anyMatch(y -> y.getId().equals(x.getId())))
                     .map(Mannschaft::getName).findFirst().orElse(null);
             var s = x.getSchuetze();
-            return new Person(x.getId(), x.getStartnummer(), s.getVorname(), s.getNachname(), s.vereinsname(),
+            return new Person(x.getId(), x.getStartnummer(), x.vorname(), x.nachname(), x.vereinsname(),
                     x.getKlasse().getName(), x.getKlasse().getNummer(), x.getDurchgang(), x.getScheibe(), x.getPosition(),
                     Auswertung.distanzen(x), t.isMeisterschaft() ? s.getGeburtsdatum() : null,
                     t.isMeisterschaft() ? s.getPassnummer() : null, x.getKlasse().getStartgeld(), mannschaft,
                     de.apollon.server.teilnehmer.Auflagen.kurz(x),
                     de.apollon.server.teilnehmer.Auflagen.vorgabe(x).map(de.apollon.domain.planung.Wettkampfvorgabe::entfernungMeter).orElse(null),
-                    t.nation(s), de.apollon.domain.model.Nationen.flagge(t.nation(s)));
+                    t.nation(x), de.apollon.domain.model.Nationen.flagge(t.nation(x)));
         }).sorted(Comparator.comparing(Person::durchgang).thenComparing(Person::scheibe, Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparing(Person::position, Comparator.nullsLast(Comparator.naturalOrder()))).toList();
 
         List<MannschaftDaten> mannschaftDaten = ms.stream().filter(m -> !m.isAutomatisch())
-                .map(m -> new MannschaftDaten(m.getName(), m.getKlasse().getName(), m.getVerein() == null ? null : m.getVerein().getName(),
+                .map(m -> new MannschaftDaten(m.getName(), m.getKlasse().getName(), m.vereinsname(),
                         m.getMitglieder().stream().map(Teilnehmer::anzeigename).sorted().toList())).toList();
 
         Set<String> gedruckt = t.getGedruckt();
@@ -135,7 +135,7 @@ public class DruckService {
         if (aktive.isEmpty()) w.add("Es ist noch niemand gemeldet.");
         long ohnePlatz = aktive.stream().filter(x -> x.startplatz() == null).count();
         if (ohnePlatz > 0) w.add(ohnePlatz + (ohnePlatz == 1 ? " Teilnehmer hat" : " Teilnehmer haben") + " noch keine " + wort + ".");
-        long ohneVerein = aktive.stream().filter(x -> x.getSchuetze().getVerein() == null).count();
+        long ohneVerein = aktive.stream().filter(x -> x.verein() == null).count();
         if (ohneVerein > 0) w.add(ohneVerein + " Teilnehmer ohne Verein.");
         if (t.isMeisterschaft()) {
             long ohneGeb = aktive.stream().filter(x -> x.getSchuetze().getGeburtsdatum() == null).count();

@@ -12,9 +12,9 @@ public interface SchuetzeRepository extends JpaRepository<Schuetze, Long> {
     /** Kandidaten, bei denen ein Wort in Vorname, Nachname oder Verein vorkommt. Zuletzt gestartete zuerst. */
     @Query("""
             select s from Schuetze s left join fetch s.verein v
-            where lower(s.vorname) like lower(concat('%', :wort, '%'))
+            where s.ausgeblendet = false and s.geloescht = false and (lower(s.vorname) like lower(concat('%', :wort, '%'))
                or lower(s.nachname) like lower(concat('%', :wort, '%'))
-               or lower(v.name) like lower(concat('%', :wort, '%'))
+               or lower(v.name) like lower(concat('%', :wort, '%')))
             order by s.zuletztAm desc nulls last, s.nachname, s.vorname
             """)
     List<Schuetze> kandidaten(@Param("wort") String wort, Pageable seite);

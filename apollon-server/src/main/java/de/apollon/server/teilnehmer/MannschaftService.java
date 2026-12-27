@@ -43,7 +43,7 @@ public class MannschaftService {
         Mannschaftsregel regel = Mannschaftsregel.vonSchluessel(t.getMannschaftsregel());
         // Wer zusammen eine Mannschaft bilden darf, sagt das Regelwerk (DSB dieselbe Klasse, DBSV WKO 1.13)
         List<String> fehler = new java.util.ArrayList<>(Mannschaftswertung.pruefeZusammensetzung(regel,
-                mitglieder.stream().map(m -> m.getSchuetze().vereinsname()).toList(),
+                mitglieder.stream().map(m -> m.vereinsname()).toList(),
                 mitglieder.stream().map(m -> gruppe(t, m.getKlasse())).toList(), t.regeln().mannschaftsgruppeFehler()));
         for (Teilnehmer m : mitglieder) {
             if (m.isAbmeldungMannschaft()) fehler.add(m.anzeigename() + " ist für die Mannschaft abgemeldet.");
@@ -56,7 +56,7 @@ public class MannschaftService {
         String g = gruppe(t, erster.getKlasse());
         de.apollon.server.turnier.Klasse anker = t.getKlassen().stream().filter(k -> gruppe(t, k).equals(g))
                 .min(java.util.Comparator.comparingInt(de.apollon.server.turnier.Klasse::getNummer)).orElse(erster.getKlasse());
-        return mannschaften.save(new Mannschaft(t, anker, name, erster.getSchuetze().getVerein(), false, mitglieder));
+        return mannschaften.save(new Mannschaft(t, anker, name, erster.verein(), false, mitglieder));
     }
 
     private static String gruppe(Turnier t, de.apollon.server.turnier.Klasse k) {

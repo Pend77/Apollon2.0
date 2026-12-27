@@ -109,7 +109,7 @@ public class RekordpruefungService {
         /** Für einen Schützen. Nur vollständige und nicht beanstandete Ergebnisse (07 F2 Punkt 4). */
         public Treffer einzel(Auswertung.Stand s) {
             Leistung l = new Leistung(s.teilnehmer().getKlasse().kennung(), false, s.soll(), s.summe().ringe(),
-                    s.teilnehmer().getSchuetze().vereinsname(), s.vollstaendig() && !s.beanstandet());
+                    s.teilnehmer().vereinsname(), s.vollstaendig() && !s.beanstandet());
             return treffer(Rekordpruefung.pruefe(turnier, l, stamm));
         }
 

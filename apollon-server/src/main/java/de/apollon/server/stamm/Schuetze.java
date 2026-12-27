@@ -52,8 +52,50 @@ public class Schuetze {
     @Column(name = "zuletzt_am")
     private LocalDate zuletztAm;
 
+    /** In W2 nicht mehr vorschlagen, z. B. wer länger nicht gestartet ist (14 M4). Ein neuer Start hebt es auf. */
+    @Column(nullable = false)
+    private boolean ausgeblendet;
+
+    /** Aus dem Stamm gelöscht (04 Nr. 67): keine persönlichen Daten mehr, nur noch Anker für alte Turniere. */
+    @Column(nullable = false)
+    private boolean geloescht;
+
     protected Schuetze() {
     }
+
+    public static String geloeschtVorname(Geschlecht g) { return g == Geschlecht.WEIBLICH ? "Gelöschte" : "Gelöschter"; }
+    public static String geloeschtNachname(Geschlecht g) { return g == Geschlecht.WEIBLICH ? "Schützin" : "Schütze"; }
+
+    /** Entfernt alle persönlichen Daten. Das Geschlecht bleibt, es steckt schon in der Klasse der alten Turniere. */
+    public void loeschen() {
+        vorname = geloeschtVorname(geschlecht);
+        nachname = geloeschtNachname(geschlecht);
+        geburtsdatum = null;
+        passnummer = null;
+        verein = null;
+        nation = null;
+        bogenart = null;
+        zuletztAm = null;
+        geloescht = true;
+        ausgeblendet = true;
+    }
+
+    /** Übernimmt beim Zusammenführen, was hier fehlt (14 M4). */
+    public void ergaenzen(Schuetze s) {
+        if (geburtsdatum == null) geburtsdatum = s.geburtsdatum;
+        if (passnummer == null) passnummer = s.passnummer;
+        if (verein == null) verein = s.verein;
+        if (nation == null) nation = s.nation;
+        if (s.zuletztAm != null && (zuletztAm == null || s.zuletztAm.isAfter(zuletztAm))) {
+            zuletztAm = s.zuletztAm;
+            bogenart = s.bogenart;
+        }
+        ausgeblendet = ausgeblendet && s.ausgeblendet;
+    }
+
+    public boolean isAusgeblendet() { return ausgeblendet; }
+    public void setAusgeblendet(boolean ausgeblendet) { this.ausgeblendet = ausgeblendet || geloescht; }
+    public boolean isGeloescht() { return geloescht; }
 
     public Schuetze(String vorname, String nachname, Geschlecht geschlecht) {
         aendern(vorname, nachname, geschlecht);
@@ -89,6 +131,7 @@ public class Schuetze {
 
     public void gestartet(String bogen, LocalDate am) {
         this.bogenart = bogen;
+        this.ausgeblendet = geloescht;
         if (zuletztAm == null || am.isAfter(zuletztAm)) this.zuletztAm = am;
     }
 

@@ -40,6 +40,9 @@ public class Mannschaft {
     @JoinColumn(name = "verein_id")
     private Verein verein;
 
+    @jakarta.persistence.Column(name = "fest_verein")
+    private String festVerein;
+
     /** TEAM = gemeldete oder automatische Mannschaft, MIXED = in Wizard 6 gebildetes Mixed-Team (Frau und Mann). */
     public enum Art { TEAM, MIXED }
 
@@ -127,6 +130,13 @@ public class Mannschaft {
     public Klasse getKlasse() { return klasse; }
     public String getName() { return name; }
     public Verein getVerein() { return verein; }
+
+    /** Name des Vereins, nach dem Abschluss der von damals (14 M4). */
+    public String vereinsname() { return festVerein != null ? festVerein : verein == null ? null : verein.getName(); }
+
+    public void festhalten() {
+        if (festVerein == null && verein != null) festVerein = verein.getName();
+    }
     public boolean isAutomatisch() { return automatisch; }
     public List<Teilnehmer> getMitglieder() { return List.copyOf(mitglieder); }
 }

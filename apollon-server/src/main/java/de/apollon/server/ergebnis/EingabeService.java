@@ -315,7 +315,7 @@ public class EingabeService {
 
     /** "Müller, Jürgen" */
     static String betrifft(Teilnehmer x) {
-        return x.getSchuetze().getNachname() + ", " + x.getSchuetze().getVorname();
+        return x.nachname() + ", " + x.vorname();
     }
 
     /** "281 Ringe (20/8), Pfeile X 10 9 ..." */

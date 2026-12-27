@@ -347,7 +347,7 @@ public class Turnier {
     public Integer getAushangfrist() { return aushangfrist; }
     public void setAushangfrist(Integer minuten) { this.aushangfrist = minuten; }
     /** Land des Schützen nach IOC, nur bei internationalen Turnieren, sonst null (07 C5). */
-    public String nation(de.apollon.server.stamm.Schuetze s) { return international ? s.getNation() : null; }
+    public String nation(de.apollon.server.teilnehmer.Teilnehmer x) { return international ? x.nation() : null; }
 
     /** Sportjahr, nach dem die Altersklassen ermittelt werden (SpO 0.1.5 und 0.7.1). */
     public int getSportjahr() {

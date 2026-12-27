@@ -311,13 +311,13 @@ public class GleichstandService {
             List<Vereinsmannschaften.Vorschlag> vorschlaege = Vereinsmannschaften.bilde(kandidaten.stream()
                             .map(s -> new Vereinsmannschaften.Kandidat(String.valueOf(s.teilnehmer().getId()),
                                     vereinId(s.teilnehmer()),
-                                    s.teilnehmer().getSchuetze().vereinsname(), s.summe())).toList(),
+                                    s.teilnehmer().vereinsname(), s.summe())).toList(),
                     3, t.gleichstand());
             for (Vereinsmannschaften.Vorschlag v : vorschlaege) {
                 List<Teilnehmer> mitglieder = v.mitglieder().stream().map(id -> nachId.get(id).teilnehmer()).toList();
                 Teilnehmer erster = mitglieder.get(0);
                 mannschaften.save(new Mannschaft(t, erster.getKlasse(), v.name() + " (" + bogen.name() + ")",
-                        erster.getSchuetze().getVerein(), true, mitglieder));
+                        erster.verein(), true, mitglieder));
             }
         }
         return uebersicht(turnierId);
@@ -413,7 +413,7 @@ public class GleichstandService {
         List<Beteiligter> b = f.beteiligte().stream().map(e -> {
             Teilnehmer x = nachId.get(e.id()).teilnehmer();
             var s = nachId.get(e.id()).summe();
-            return new Beteiligter(x.getId(), x.anzeigename(), x.getSchuetze().vereinsname(), s.ringe(), s.zaehler1(),
+            return new Beteiligter(x.getId(), x.anzeigename(), x.vereinsname(), s.ringe(), s.zaehler1(),
                     s.zaehler2(), ohneEntscheidung ? 0 : x.getStechen(), ohneEntscheidung ? 0 : x.getLos(), s.zaehler3());
         }).toList();
         return new Fall(f.art(), f.erledigt(), b.get(0).ringe(), f.plaetze(), b);
@@ -539,13 +539,13 @@ public class GleichstandService {
                     .collect(Collectors.toMap(s -> String.valueOf(s.teilnehmer().getId()), Auswertung.Stand::teilnehmer));
             List<Mixedbildung.Paar> paare = Mixedbildung.bilde(kandidaten.stream()
                     .map(s -> new Mixedbildung.Kandidat(String.valueOf(s.teilnehmer().getId()), vereinId(s.teilnehmer()),
-                            s.teilnehmer().getSchuetze().vereinsname(), s.teilnehmer().getKlasse() == frauen, s.summe()))
+                            s.teilnehmer().vereinsname(), s.teilnehmer().getKlasse() == frauen, s.summe()))
                     .toList(), t.gleichstand());
             for (Mixedbildung.Paar p : paare) {
                 Teilnehmer frau = nachId.get(p.frau());
                 Teilnehmer mann = nachId.get(p.mann());
                 mannschaften.save(Mannschaft.mixed(t, maenner, p.verein() + " " + Teamauswertung.mixedName(maenner),
-                        mann.getSchuetze().getVerein(), List.of(frau, mann)));
+                        mann.verein(), List.of(frau, mann)));
             }
         }
         return uebersicht(turnierId);
@@ -553,7 +553,7 @@ public class GleichstandService {
 
     /** Schlüssel für Vereinsmannschaften und Mixed-Teams (06_Umsetzung_Review Aufgabe 12), null ohne Verein. */
     private static String vereinId(Teilnehmer x) {
-        var v = x.getSchuetze().getVerein();
+        var v = x.verein();
         return v == null || v.getId() == null ? null : String.valueOf(v.getId());
     }
 
@@ -660,7 +660,7 @@ public class GleichstandService {
         List<Beteiligter> b = f.beteiligte().stream().map(e -> {
             Teamauswertung.Team x = nachId.get(e.id());
             Mannschaft m = x.mannschaft();
-            return new Beteiligter(m.getId(), m.getName(), m.getVerein() == null ? null : m.getVerein().getName(),
+            return new Beteiligter(m.getId(), m.getName(), m.vereinsname(),
                     x.summe().ringe(), x.summe().zaehler1(), x.summe().zaehler2(),
                     ohneEntscheidung ? 0 : m.getStechen(), ohneEntscheidung ? 0 : m.getLos(), x.summe().zaehler3());
         }).toList();

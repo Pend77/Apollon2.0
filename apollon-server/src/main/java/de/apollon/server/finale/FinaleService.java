@@ -631,11 +631,11 @@ public class FinaleService {
 
     static Seitendaten seite(Teilnehmer t, Mannschaft m, Integer setz) {
         if (m != null) {
-            return new Seitendaten(m.getId(), m.getName(), m.getVerein() == null ? null : m.getVerein().getName(), setz,
+            return new Seitendaten(m.getId(), m.getName(), m.vereinsname(), setz,
                     m.getMitglieder().stream().map(Teilnehmer::anzeigename).toList(), null);
         }
-        return t == null ? null : new Seitendaten(t.getId(), t.anzeigename(), t.getSchuetze().vereinsname(), setz, List.of(),
-                t.getTurnier().nation(t.getSchuetze()));
+        return t == null ? null : new Seitendaten(t.getId(), t.anzeigename(), t.vereinsname(), setz, List.of(),
+                t.getTurnier().nation(t));
     }
 
     private static List<Endplatz> platzierung(int groesse, List<Finalmatch> alle) {
@@ -657,10 +657,10 @@ public class FinaleService {
     private static Endplatz endplatz(int platz, Finalmatch m, boolean sieger) {
         Mannschaft team = sieger ? m.siegerMannschaft() : m.verliererMannschaft();
         if (team != null) {
-            return new Endplatz(platz, team.getId(), team.getName(), team.getVerein() == null ? null : team.getVerein().getName());
+            return new Endplatz(platz, team.getId(), team.getName(), team.vereinsname());
         }
         Teilnehmer t = sieger ? m.siegerTeilnehmer() : m.verliererTeilnehmer();
-        return new Endplatz(platz, t.getId(), t.anzeigename(), t.getSchuetze().vereinsname());
+        return new Endplatz(platz, t.getId(), t.anzeigename(), t.vereinsname());
     }
 
     /** Größe eines erstellten Baums: doppelt so viele Plätze wie Matches in Runde 1. */

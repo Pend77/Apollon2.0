@@ -242,12 +242,12 @@ public class ScheibenplanService {
                         .map(x -> new Scheibenplan.Belegung(x.startplatz(), Auflagen.einheit(x), belag(x))).toList();
                 List<Teilnehmer> neue = imDurchgang.stream().filter(x -> x.startplatz() == null).toList();
                 Map<String, Startplatz> plaetze = Scheibenplan.ergaenze(neue.stream().map(x -> new Scheibenplan.Schuetze(
-                        String.valueOf(x.getId()), x.getSchuetze().vereinsname(), Auflagen.einheit(x), belag(x))).toList(), vorhanden, proScheibe);
+                        String.valueOf(x.getId()), x.vereinsname(), Auflagen.einheit(x), belag(x))).toList(), vorhanden, proScheibe);
                 neue.forEach(x -> x.setStartplatz(plaetze.get(String.valueOf(x.getId()))));
                 continue;
             }
             List<Scheibenplan.Schuetze> liste = imDurchgang.stream().map(x -> new Scheibenplan.Schuetze(
-                    String.valueOf(x.getId()), x.getSchuetze().vereinsname(), Auflagen.einheit(x), belag(x))).toList();
+                    String.valueOf(x.getId()), x.vereinsname(), Auflagen.einheit(x), belag(x))).toList();
             Scheibenplan.Plan p = Scheibenplan.erstelle(liste, proScheibe, 1,
                     verteilung == Verteilung.MELDEREIHENFOLGE ? Scheibenplan.Verteilung.MELDEREIHENFOLGE
                             : Scheibenplan.Verteilung.AUSLOSEN_VEREINE_TRENNEN, zufall, t.schiessleitung());
@@ -379,7 +379,7 @@ public class ScheibenplanService {
     }
 
     private static Platz platz(Teilnehmer x, char position) {
-        return new Platz(position, x.getId(), x.anzeigename(), x.getSchuetze().vereinsname(), x.getKlasse().getName(), Auflagen.kurz(x));
+        return new Platz(position, x.getId(), x.anzeigename(), x.vereinsname(), x.getKlasse().getName(), Auflagen.kurz(x));
     }
 
     private static java.time.LocalDateTime startzeit(Turnier t, int startgruppe) {

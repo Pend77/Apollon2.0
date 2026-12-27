@@ -120,7 +120,7 @@ class TeilnehmerController {
         }).toList();
         long ohne = alle.stream().filter(tn -> tn.startplatz() == null && !tn.isAbmeldungEinzel()).count();
         List<MannschaftZeile> mz = ms.stream().map(m -> new MannschaftZeile(m.getId(), m.getName(), m.getKlasse().getName(),
-                m.getVerein() == null ? null : m.getVerein().getName(), m.isAutomatisch(),
+                m.vereinsname(), m.isAutomatisch(),
                 m.getMitglieder().stream().map(Teilnehmer::getId).toList(),
                 m.getMitglieder().stream().sorted(Comparator.comparing(Teilnehmer::anzeigename))
                         .map(Teilnehmer::anzeigename).toList())).toList();
@@ -198,7 +198,9 @@ class TeilnehmerController {
 
     private TeilnehmerZeile zeile(Teilnehmer tn, String mannschaft) {
         var s = tn.getSchuetze();
-        return new TeilnehmerZeile(tn.getId(), tn.getStartnummer(), s.getVorname(), s.getNachname(), s.vereinsname(),
+        return new TeilnehmerZeile(tn.getId(), tn.getStartnummer(),
+                // W2 zeigt den Stamm, denn hier wird er geändert. Von Gelöschten gibt es nur noch den Stand im Turnier (14 M4)
+                s.getVorname(), s.getNachname(), s.isGeloescht() ? tn.vereinsname() : s.vereinsname(),
                 s.getGeschlecht(), s.getGeburtsdatum(), s.getPassnummer(), tn.getKlasse().getBogenklasse(),
                 tn.getKlasse().getNummer(), tn.getKlasse().getName(), tn.getDurchgang(),
                 tn.startplatz() == null ? null : tn.startplatz().toString(),

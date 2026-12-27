@@ -192,8 +192,13 @@ public class TeilnehmerService {
         Turnier t = turnier(turnierId);
         Teilnehmer tn = laden(turnierId, id);
         Schuetze s = tn.getSchuetze();
-        pruefePflicht(t, a, s);
-        schuetzeAktualisieren(s, a);
+        // Von einem gelöschten Schützen (04 Nr. 67) kommen keine persönlichen Daten zurück
+        if (!s.isGeloescht()) {
+            pruefePflicht(t, a, s);
+            schuetzeAktualisieren(s, a);
+            // Korrektur in einem abgeschlossenen oder wieder geöffneten Turnier gilt auch dort (14 M4)
+            if (tn.isFestgehalten()) tn.festhalten();
+        }
         Klasse alt = tn.getKlasse();
         Klasse neu = a.klasseNummer() == null && a.bogen() == null ? alt : klasseWaehlen(t, a, s);
         pruefeDublette(t, s, neu, tn.getId());
@@ -281,10 +286,10 @@ public class TeilnehmerService {
                 // DBSV und DFBV: Die Wahl einer älteren Klasse gilt nur für diesen Start (07 Aufgabe B7.4)
                 h.add("Startet in diesem Turnier in einer älteren Klasse.");
             }
-        } else if (t.isMeisterschaft()) {
+        } else if (t.isMeisterschaft() && !s.isGeloescht()) {
             h.add("Geburtsdatum fehlt.");
         }
-        if (s.getVerein() == null) h.add("Verein fehlt.");
+        if (tn.verein() == null) h.add("Verein fehlt.");
         Integer soll = tn.getKlasse().getDurchgang();
         if (soll != null && soll != tn.getDurchgang()) {
             h.add("Die Klasse " + tn.getKlasse().getName() + " schießt in der " + soll + ". Startgruppe.");
@@ -450,7 +455,7 @@ public class TeilnehmerService {
 
     private Schuetze schuetzeFinden(Angaben a) {
         if (a.schuetzeId() != null) {
-            return schuetzen.findById(a.schuetzeId())
+            return schuetzen.findById(a.schuetzeId()).filter(s -> !s.isGeloescht())
                     .orElseThrow(() -> new IllegalArgumentException("Diesen Schützen gibt es im Stamm nicht."));
         }
         Dubletten.Person p = new Dubletten.Person(a.vorname(), a.nachname(), a.geburtsdatum(), a.passnummer());
