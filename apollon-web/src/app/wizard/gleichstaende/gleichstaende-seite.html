@@ -1,5 +1,4 @@
 <div class="seite" [class.druckmodus]="druck() !== null">
-  <a [routerLink]="['/turnier', turnier()]" class="zurueck-link">Zurück zur Übersicht</a>
   <h1>Gibt es Gleichstände zu klären?</h1>
   @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
 
