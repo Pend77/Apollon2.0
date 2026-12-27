@@ -359,6 +359,7 @@ public class Turnier {
     public String getEinladungText() { return einladungText; }
     public String getBankverbindung() { return bankverbindung; }
     public String getStartkartenText() { return startkartenText; }
+    public int getVersion() { return version; }
     public int getWizardSchritt() { return wizardSchritt; }
     public List<Durchgang> getDurchgangsplan() { return List.copyOf(durchgangsplan); }
     public de.apollon.domain.monitor.Monitoransicht getMonitorAnsicht() { return monitorAnsicht; }
@@ -464,7 +465,9 @@ public class Turnier {
         if (klassen.stream().anyMatch(v -> v.kennung().equals(k.kennung()))) {
             throw new IllegalArgumentException("Die Klasse " + k.name() + " ist doppelt gewählt.");
         }
-        klassen.add(new Klasse(this, klassen.size() + 1, k, finale ? finalgroesse : 0,
+        // Nicht die Anzahl: Nach dem Entfernen einer Klasse (14 M3) gäbe es Nummern sonst doppelt
+        int nummer = klassen.stream().mapToInt(Klasse::getNummer).max().orElse(0) + 1;
+        klassen.add(new Klasse(this, nummer, k, finale ? finalgroesse : 0,
                 durchgaenge > 1 ? durchgang : null));
     }
 
@@ -490,6 +493,71 @@ public class Turnier {
         if (qualiRinge != null && qualiRinge < 0) throw new IllegalArgumentException("Die Quali-Ringzahl darf nicht negativ sein.");
         if (qualiAnzahl != null && qualiAnzahl < 0) throw new IllegalArgumentException("Die Anzahl Quali-Plätze darf nicht negativ sein.");
         klassen.forEach(k -> k.setMeisterschaftsdaten(startgeld, qualiRinge, qualiAnzahl));
+        this.einladungText = einladung;
+        this.bankverbindung = bank;
+        this.startkartenText = startkarte;
+    }
+
+    // ---- Nachträglich ändern (14 M3). Ob es erlaubt ist, prüft TurnierAenderungService über Aenderbarkeit.
+
+    /** Neuer Name. Die Titel der Startgruppen und Schießzettel entstehen daraus neu. */
+    public void umbenennen(String name) {
+        if (name == null || name.isBlank()) throw new IllegalArgumentException("Wie soll das Turnier heißen?");
+        this.name = name.trim();
+        this.gesamttitel = this.name;
+        titelSetzen();
+    }
+
+    private void titelSetzen() {
+        for (Durchgang d : durchgangsplan) {
+            d.setTitel(durchgaenge == 1 ? gesamttitel : gesamttitel + ", " + d.getNummer() + ". Startgruppe");
+        }
+    }
+
+    public void setDatum(LocalDate datum) { this.datum = datum; }
+
+    /** Anderes Regelwerk oder andere Runde. Die Klassen gehören zur Runde und werden geleert. */
+    public void setRunde(Regelwerk regelwerk, Runde runde) {
+        regelwerk.definition().runde(runde.schluessel());
+        this.regelwerk = regelwerk;
+        this.runde = runde.schluessel();
+        this.typ = runde.grundform();
+        klassen.clear();
+    }
+
+    /**
+     * Zahl der Startgruppen und ihre Termine ändern. Anders als {@link #setAblauf} bleiben vorhandene Startgruppen
+     * bestehen, neue kommen hinten dazu, weggenommen wird nur hinten.
+     */
+    public void setStartgruppen(int durchgaenge, int distanzen, List<Termin> termine) {
+        if (durchgaenge < 1 || durchgaenge > Turniertyp.MAX_DURCHGAENGE) {
+            throw new IllegalArgumentException("Startgruppen 1 bis " + Turniertyp.MAX_DURCHGAENGE);
+        }
+        Runde r = runde();
+        if (distanzen < 1 || distanzen > r.maxDistanzen()) {
+            throw new IllegalArgumentException("Durchgänge je Startgruppe 1 bis " + r.maxDistanzen() + " bei " + r.name());
+        }
+        this.durchgaenge = durchgaenge;
+        this.distanzen = distanzen;
+        durchgangsplan.removeIf(d -> d.getNummer() > durchgaenge);
+        for (int n = 1; n <= durchgaenge; n++) {
+            Termin termin = n <= termine.size() && termine.get(n - 1) != null ? termine.get(n - 1) : new Termin(null, null);
+            LocalDate tag = termin.datum() == null ? datum : termin.datum();
+            if (tag.isBefore(datum)) {
+                throw new IllegalArgumentException("Die " + n + ". Startgruppe liegt vor dem ersten Turniertag.");
+            }
+            int nummer = n;
+            Durchgang vorhanden = durchgangsplan.stream().filter(d -> d.getNummer() == nummer).findFirst().orElse(null);
+            if (vorhanden == null) durchgangsplan.add(new Durchgang(this, n, null, tag, termin.uhrzeit()));
+            else vorhanden.setStartzeit(tag, termin.uhrzeit());
+        }
+        titelSetzen();
+    }
+
+    /** Die übrigen Klassen behalten ihre Nummer, gedruckte QR-Codes bleiben gültig. */
+    public void klasseEntfernen(Klasse k) { klassen.remove(k); }
+
+    public void setTexte(String einladung, String bank, String startkarte) {
         this.einladungText = einladung;
         this.bankverbindung = bank;
         this.startkartenText = startkarte;

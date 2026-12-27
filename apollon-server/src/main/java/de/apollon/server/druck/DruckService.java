@@ -47,6 +47,8 @@ public class DruckService {
             this.pflicht = pflicht;
             this.nurMeisterschaft = nurMeisterschaft;
         }
+
+        public String titel() { return titel; }
     }
 
     public record DokumentDaten(String schluessel, String titel, boolean pflicht, boolean gedruckt) {

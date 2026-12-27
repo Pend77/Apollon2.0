@@ -24,7 +24,11 @@ class TurnierController {
     private final TurnierRepository turniere;
     private final FortschrittService fortschrittService;
 
-    TurnierController(TurnierRepository turniere, FortschrittService fortschrittService) {
+    private final de.apollon.server.turnier.TurnierAenderungService aenderung;
+
+    TurnierController(TurnierRepository turniere, FortschrittService fortschrittService,
+                      de.apollon.server.turnier.TurnierAenderungService aenderung) {
+        this.aenderung = aenderung;
         this.turniere = turniere;
         this.fortschrittService = fortschrittService;
     }
@@ -53,6 +57,25 @@ class TurnierController {
                 a.stationen().stream().map(e -> new StationDaten(e.station().nummer(), e.station().name(),
                         e.station().titel(), e.ampel())).toList(),
                 a.naechste().map(s -> new NaechsterSchritt(s.nummer(), s.naechsterSchritt())).orElse(null));
+    }
+
+    /** Stand für W1 im Änderungsmodus mit den Gründen, was nicht mehr geht (14 M3). */
+    @GetMapping("/{id}/einstellungen")
+    de.apollon.server.turnier.TurnierAenderungService.Einstellungen einstellungen(@PathVariable long id) {
+        return aenderung.einstellungen(id);
+    }
+
+    /** Zeigt vor dem Speichern, was sich ändert und wer die Klasse wechselt. */
+    @org.springframework.web.bind.annotation.PostMapping("/{id}/einstellungen/vorschau")
+    de.apollon.server.turnier.TurnierAenderungService.Ergebnis vorschau(@PathVariable long id,
+            @org.springframework.web.bind.annotation.RequestBody de.apollon.server.turnier.TurnierAenderungService.Wunsch w) {
+        return aenderung.aendern(id, w, true);
+    }
+
+    @org.springframework.web.bind.annotation.PutMapping("/{id}/einstellungen")
+    de.apollon.server.turnier.TurnierAenderungService.Ergebnis aendern(@PathVariable long id,
+            @org.springframework.web.bind.annotation.RequestBody de.apollon.server.turnier.TurnierAenderungService.Wunsch w) {
+        return aenderung.aendern(id, w, false);
     }
 
     private Map<Station, Fortschritt> fortschritt(Turnier t) {

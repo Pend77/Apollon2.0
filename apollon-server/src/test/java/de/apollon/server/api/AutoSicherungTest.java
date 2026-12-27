@@ -35,7 +35,7 @@ class AutoSicherungTest {
     @DynamicPropertySource
     static void einstellungen(DynamicPropertyRegistry r) {
         r.add("apollon.datenverzeichnis", DATEN::toString);
-        r.add("spring.datasource.url", () -> "jdbc:h2:file:" + DATEN.toString().replace('\\', '/') + "/apollon;DB_CLOSE_ON_EXIT=FALSE");
+        r.add("spring.datasource.url", () -> "jdbc:h2:file:" + DATEN.toString().replace('\\', '/') + "/apollon;DB_CLOSE_ON_EXIT=FALSE;WRITE_DELAY=0");
         r.add("apollon.sicherung.abstand-ms", () -> "3600000");
     }
 

@@ -22,6 +22,8 @@ public enum Aenderungsart {
     FINALGROESSE("Finalgröße", true),
     FINALE("Finale", true),
     ABSCHLUSS("Abschluss", true),
+    /** Einstellung des Turniers, z. B. Name oder Klassen (14 M3). Kein Ergebnis ändert sich dadurch. */
+    TURNIER("Turnier", false),
     /** Neuer Rekord aus dem Turnier in den Stamm übernommen (07 F3). Ändert das Turnier nicht. */
     REKORD("Rekord", false);
 

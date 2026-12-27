@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -518,6 +519,52 @@ public class TeilnehmerService {
         tn.startplatzLoeschen();
         if (neu.getDurchgang() != null) tn.setDurchgang(neu.getDurchgang());
         if (tn.getAuflage() != null && !Auflagen.wahl(tn).contains(tn.getAuflage())) tn.setAuflage(null);
+    }
+
+    /** Wer durch ein anderes Turnierdatum die Klasse wechselt (14 M3). */
+    public record Klassenwechsel(String name, String von, String nach) {
+    }
+
+    /** Vorgeschlagene Klasse je Teilnehmer nach dem heutigen Stand des Turniers, 0 = keine passende. */
+    public java.util.Map<Long, Integer> klassenvorschlaege(Turnier t) {
+        java.util.Map<Long, Integer> m = new java.util.HashMap<>();
+        for (Teilnehmer x : teilnehmer.alleImTurnier(t.getId())) {
+            Schuetze s = x.getSchuetze();
+            Klassenvorschlag v = klassenvorschlag(t, x.getKlasse().getBogenklasse(), s.getGeschlecht(), s.getGeburtsdatum(),
+                    hoehermeldung(s, t));
+            m.put(x.getId(), v.klasseNummer() == null ? 0 : v.klasseNummer());
+        }
+        return m;
+    }
+
+    /**
+     * Setzt nach einem neuen Datum die Schützen um, die in ihrer vorgeschlagenen Klasse waren und nun in eine andere
+     * gehören. Wer von Hand in einer anderen Klasse steht, bleibt. Passt dort das Alter nicht mehr, gibt es einen Hinweis.
+     *
+     * @param vorher Vorschläge aus {@link #klassenvorschlaege} vor der Änderung
+     */
+    public List<Klassenwechsel> klassenNeuErmitteln(Turnier t, java.util.Map<Long, Integer> vorher, List<String> hinweise) {
+        java.util.Map<Long, Integer> nachher = klassenvorschlaege(t);
+        Mannschaftsregel regel = t.getMannschaftsregel() == null ? null : Mannschaftsregel.vonSchluessel(t.getMannschaftsregel());
+        List<Klassenwechsel> wechsel = new ArrayList<>();
+        for (Teilnehmer x : teilnehmer.alleImTurnier(t.getId())) {
+            Klasse alt = x.getKlasse();
+            int neu = nachher.getOrDefault(x.getId(), 0);
+            if (Objects.equals(vorher.get(x.getId()), alt.getNummer()) && neu != 0 && neu != alt.getNummer()) {
+                for (Mannschaft m : mannschaften.mitMitglied(x.getId())) {
+                    if (m.isAutomatisch() || (m.getArt() == Mannschaft.Art.TEAM && (regel == null || !regel.gleicheKlasse()))) continue;
+                    throw new IllegalArgumentException(x.anzeigename() + " wechselt durch das neue Datum die Klasse, steht aber in "
+                            + m.getName() + ". Bitte zuerst dort herausnehmen.");
+                }
+                Klasse ziel = t.klasse(neu);
+                umsetzen(x, ziel);
+                wechsel.add(new Klassenwechsel(x.anzeigename(), alt.getName(), ziel.getName()));
+            } else if (x.getSchuetze().getGeburtsdatum() != null && !t.regeln().alterPasst(x.getSchuetze().getGeburtsdatum(),
+                    t.getDatum(), t.isFolgendesSportjahr(), alt.getAltersgruppe()) && hoehermeldung(x.getSchuetze(), t) == null) {
+                hinweise.add(x.anzeigename() + ": Das Alter passt nicht zur Klasse " + alt.getName() + ".");
+            }
+        }
+        return wechsel;
     }
 
     private void pruefeDublette(Turnier t, Schuetze s, Klasse k, Long ausser) {

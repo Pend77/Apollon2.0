@@ -157,6 +157,21 @@ public class Klasse {
     public Geschlecht getGeschlecht() { return geschlecht; }
     public String getSpoZiffer() { return spoZiffer; }
     public int getFinalEinzel() { return finalEinzel; }
+    /** Obergrenze des Finales nachträglich ändern (14 M3). Eine in W6 festgelegte Größe gilt dann nicht mehr. */
+    public void setFinalEinzel(int groesse) {
+        turnier.pruefeFinalgroesse(groesse);
+        this.finalEinzel = groesse;
+        this.finalFestgelegt = null;
+    }
+
+    /** Feste Startgruppe der Klasse, null = frei (14 M3). */
+    public void setDurchgang(Integer durchgang) {
+        if (durchgang != null && (durchgang < 1 || durchgang > turnier.getDurchgaenge())) {
+            throw new IllegalArgumentException(name + ": Diese Startgruppe gibt es nicht.");
+        }
+        this.durchgang = durchgang;
+    }
+
     public Integer getFinalFestgelegt() { return finalFestgelegt; }
 
     public void setFinalFestgelegt(Integer groesse) {
