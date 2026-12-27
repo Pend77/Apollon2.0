@@ -20,7 +20,7 @@ export function quellenId(quelle: string): number {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
-      <p><a routerLink="/">Zur Startseite</a></p>
+      <a routerLink="/" class="zurueck-link">Zur Startseite</a>
       <h1>Vorlagen</h1>
       <p class="leise">Eine Vorlage enthält alle Einstellungen eines Turniers, aber keine Teilnehmer und Ergebnisse.
         Beim nächsten Turnier bietet Schritt 1 des Wizards sie zuerst an.</p>
@@ -39,7 +39,7 @@ export function quellenId(quelle: string): number {
                   <td class="leise">{{ v.beschreibung }}</td>
                   <td class="knopfreihe">
                     <a class="knopf zweitrangig" [href]="datei(v.quelle)" download>Als Datei speichern</a>
-                    <button type="button" class="knopf link" (click)="loeschen(v)">Löschen</button>
+                    <button type="button" class="knopf link gefahr" (click)="loeschen(v)">Löschen</button>
                   </td>
                 </tr>
               }
