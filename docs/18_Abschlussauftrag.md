@@ -34,7 +34,7 @@ Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 - [x] M9 Meldekette, mit Test für erneutes Einlesen derselben Herkunft
 - [x] M11 Vereinsmannschaften und Start in höherer Klasse
 - [x] M10 Drucksachen als PDF und Paket. Jedes PDF als Bild ansehen, nicht nur den Text prüfen
-- [ ] M14 Urkunden. Keine Unterschriften und Logos aus der alten Datei übernehmen
+- [x] M14 Urkunden. Keine Unterschriften und Logos aus der alten Datei übernehmen
 - [ ] M16 Ländervergleich und Upload. Apache Commons Net ist freigegeben, verschlüsselt (FTPS) ist die Vorgabe. Das Passwort steht nie in Datenbank, Sicherung oder Log. Tests nur gegen einen eigenen Testserver auf diesem Rechner
 - [ ] M20 Zweite Runde, kleine Lösung mit zwei verbundenen Turnieren (04 Nr. 48 bis 53 beachten)
 - [ ] M21 Liga nach `19`. Vorher alle PDF in `../Regelwerke/Ligaordnung` lesen und die Regeltabelle in `19` abgleichen. Bei Abweichungen gilt das PDF
@@ -84,3 +84,11 @@ Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 - Fehlt der Landesverband, steht der Verein am Ende unter „Ohne Landesverband“. Gedruckt wird trotzdem.
 - Im Paket sind Startkarten, Einladung und Startgeld je Verein einzeln, Verbandsliste und Abrechnung je Landesverband. Schießzettel, Auflagenplan und QR-Codes kommen erst dazu, wenn der Scheibenplan steht.
 - Startkarten gibt es in einem Aufbau, nicht in den sechs Layouts des alten Apollon.
+
+**M14**
+
+- Einen Meistertitel setzt Apollon nur beim DSB, nur im Einzel und nur auf Platz 1 (SpO 0.14.1). Für Mannschaften und die anderen Verbände steht kein Titel auf der Urkunde. Solange ein Finale offen ist, fehlt er ebenfalls.
+- Neue Rekorde stehen als Kürzel auf der Urkunde, zum Beispiel „Rekord: LR“.
+- Auf den Urkunden der Mitglieder steht unter dem Namen die Mannschaft.
+- Unterschriften und Logos aus der alten Datei sind nicht übernommen.
+- Der Test „Diese Drucksache gibt es noch nicht als PDF“ fragte nach URKUNDEN. Weil es sie jetzt gibt, fragt er nach einem unbekannten Dokument. Die geprüfte Meldung ist dieselbe.

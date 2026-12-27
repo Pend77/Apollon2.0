@@ -22,7 +22,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 | B2 | Import der alten .mdb | erledigt mit M15 (Seite `/altes-apollon`). Offen: Probe mit einem echten Ordner `Archivfiles`, siehe `15` |
 | B3 | Export mit eigenen Spalten | erledigt mit M12 |
 | B4 | Export als Excel, Mannschaften exportieren | erledigt mit M12 |
-| B5 | Urkunden nach alten Vorlagen | einfache Urkunde über den Browserdruck vorhanden, Vorlagen und PDF fehlen |
+| B5 | Urkunden nach alten Vorlagen | erledigt mit M14 |
 | B6 | Übrige Drucksachen als Server-PDF | erledigt mit M10 |
 | B7 | Meisterschaftspaket | erledigt mit M10 |
 | B8 | Meldekette | erledigt mit M9 |

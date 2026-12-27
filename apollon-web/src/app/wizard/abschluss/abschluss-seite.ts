@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AbschlussApi, Ergebnisse, Meldezeile } from '../../api/abschluss-api';
 import { fehlertext } from '../../api/turnier-api';
+import { UrkundeApi, UrkundeEintrag } from '../../api/urkunde-api';
 import { Info } from '../shared/info';
 import { FINALE_OFFEN, abschlussFrage } from './abschluss-logik';
 import { ergebnisHtml } from './ergebnis-html';
@@ -16,6 +17,8 @@ function fehlendeErgebnisse(e: Ergebnisse | null): number {
   return e.klassen.reduce((s, k) => s + k.zeilen.filter((z) => !z.vollstaendig).length, 0)
     + (e.nurMannschaften ? e.mannschaften.flatMap((m) => m.zeilen).flatMap((z) => z.mitglieder).filter((x) => x.ringe === null).length : 0);
 }
+
+const URKUNDE_MERKER = 'apollon.urkunde';
 
 type Art = 'EINZEL' | 'MANNSCHAFT';
 
@@ -58,6 +61,7 @@ export class AbschlussSeite {
       const d = this.durchgang();
       void this.laden(t, d);
     });
+    void firstValueFrom(inject(UrkundeApi).liste()).then((u) => this.urkunden.set(u.vorlagen)).catch(() => undefined);
   }
 
   private async laden(t: number, d: number | null): Promise<void> {
@@ -71,6 +75,20 @@ export class AbschlussSeite {
 
   protected durchgangNummern(): number[] {
     return Array.from({ length: this.e()?.durchgaenge ?? 1 }, (_, i) => i + 1);
+  }
+
+  /** Vorlage der Urkunden (14 M14), dieser Rechner merkt sich die letzte. */
+  protected readonly urkunden = signal<UrkundeEintrag[]>([]);
+  private readonly urkundeWahl = signal(localStorage.getItem(URKUNDE_MERKER) ?? 'SCHLICHT');
+  protected readonly urkunde = computed(() => (this.urkunden().some((u) => u.schluessel === this.urkundeWahl()) ? this.urkundeWahl() : 'SCHLICHT'));
+
+  protected urkundeWaehlen(schluessel: string): void {
+    this.urkundeWahl.set(schluessel);
+    localStorage.setItem(URKUNDE_MERKER, schluessel);
+  }
+
+  protected urkundenLink(): string {
+    return `/api/turnier/${this.turnier()}/pdf/URKUNDEN?bis=${this.bis()}&vorlage=${this.urkunde()}${this.jeMitglied() ? '&jeMitglied=true' : ''}`;
   }
 
   protected druckLink(dokument: string): string {

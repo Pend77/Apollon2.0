@@ -119,7 +119,7 @@ class PdfControllerTest {
                 Vorname;Nachname;Verein;Bogen;Geschlecht;Geburtsdatum
                 Anna;Abel;BSC;R;m;01.01.1980
                 """);
-        mvc.perform(get(t.basis + "/pdf/URKUNDEN"))
+        mvc.perform(get(t.basis + "/pdf/STARTNUMMERN"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Diese Drucksache gibt es noch nicht als PDF."));
     }

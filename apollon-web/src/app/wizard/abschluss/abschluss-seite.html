@@ -96,9 +96,17 @@
           </label>
         }
       </div>
+      @if (urkunden().length > 1) {
+        <label class="feld">
+          <span>Welche Urkunde? <a routerLink="/urkunden">Vorlagen ansehen und ändern</a></span>
+          <select (change)="urkundeWaehlen(wert($event))">
+            @for (u of urkunden(); track u.schluessel) { <option [value]="u.schluessel" [selected]="u.schluessel === urkunde()">{{ u.name }}</option> }
+          </select>
+        </label>
+      }
       <div class="knopfreihe siegerehrung-knoepfe">
         <a class="knopf zweitrangig" target="_blank" rel="noopener" [href]="druckLink('SIEGEREHRUNG')">Liste für die Siegerehrung</a>
-        <a class="knopf zweitrangig" target="_blank" rel="noopener" [href]="druckLink('URKUNDEN')">Urkunden</a>
+        <a class="knopf zweitrangig" target="_blank" rel="noopener" [href]="urkundenLink()">Urkunden als PDF</a>
       </div>
       @if (e.titellimits?.length) {
         <app-titellimit [turnier]="turnier()" [zeilen]="e.titellimits!" (geaendert)="neuLaden()" />

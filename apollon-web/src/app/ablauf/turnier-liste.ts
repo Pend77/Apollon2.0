@@ -137,6 +137,7 @@ export class TurnierListe {
   protected readonly stammdaten = [
     { ziel: '/schuetzen', icon: 'teilnehmer', name: 'Schützen', text: 'Suchen, ändern, zusammenführen' },
     { ziel: '/vereine', icon: 'verein', name: 'Vereine', text: 'Vereinsnummer und Landesverband' },
+    { ziel: '/urkunden', icon: 'drucken', name: 'Urkunden', text: 'Vorlagen, Hintergrund, Unterschriften' },
     { ziel: '/logos', icon: 'bild', name: 'Logos', text: 'Wappen für Listen und Monitor' },
     { ziel: '/rekorde', icon: 'rekord', name: 'Rekorde', text: 'Eintragen, einlesen und nachsehen' },
     { ziel: '/vorlagen', icon: 'vorlage', name: 'Vorlagen', text: 'Einstellungen für das nächste Turnier' },

@@ -48,6 +48,7 @@ export const routes: Routes = [
   { path: 'schuetzen', loadComponent: () => import('./stamm/schuetzen-seite').then((m) => m.SchuetzenSeite), canActivate: [nurLaptop], title: 'Schützen' },
   { path: 'vereine', loadComponent: () => import('./stamm/vereine-seite').then((m) => m.VereineSeite), canActivate: [nurLaptop], title: 'Vereine' },
   /** Stammdaten: Logos und Wappen (14 M13) */
+  { path: 'urkunden', loadComponent: () => import('./stamm/urkunden-seite').then((m) => m.UrkundenSeite), canActivate: [nurLaptop], title: 'Urkunden' },
   { path: 'logos', loadComponent: () => import('./stamm/logos-seite').then((m) => m.LogosSeite), canActivate: [nurLaptop], title: 'Logos und Wappen' },
   { path: 'vorlagen', loadComponent: () => import('./stamm/vorlagen-seite').then((m) => m.VorlagenSeite), canActivate: [nurLaptop], title: 'Vorlagen' },
   /** Einstellungen am Laptop, bisher nur die KI (07 I1) */

@@ -35,6 +35,7 @@ class PdfController {
     private final de.apollon.server.druck.QrCodesPdf qrcodes;
     private final de.apollon.server.abschluss.SiegerehrungPdf siegerehrung;
     private final de.apollon.server.druck.DruckpaketService paket;
+    private final de.apollon.server.urkunde.UrkundenPdf urkunden;
 
     @org.springframework.beans.factory.annotation.Value("${server.port:8080}")
     private int port;
@@ -46,7 +47,8 @@ class PdfController {
                   de.apollon.server.druck.SchiesszettelPdf schiesszettel, de.apollon.server.druck.ListenPdf listen,
                   de.apollon.server.druck.VereinsunterlagenPdf vereine, de.apollon.server.druck.QrCodesPdf qrcodes,
                   de.apollon.server.abschluss.SiegerehrungPdf siegerehrung,
-                  de.apollon.server.druck.DruckpaketService paket) {
+                  de.apollon.server.druck.DruckpaketService paket, de.apollon.server.urkunde.UrkundenPdf urkunden) {
+        this.urkunden = urkunden;
         this.schiesszettel = schiesszettel;
         this.listen = listen;
         this.vereine = vereine;
@@ -72,7 +74,9 @@ class PdfController {
      * @param runde      nur FINALZETTEL: eine Runde (0 = um Platz 3), sonst alle
      * @param papier     FINALZETTEL und SCHIESSZETTEL: Ergebnisse nur auf Papier, dann zwei Exemplare (07 D2, 14 M10)
      * @param adresse    FINALZETTEL, SCHIESSZETTEL und QRCODES: Adresse des Laptops im WLAN (07 D5), sonst die erste
-     * @param bis        nur SIEGEREHRUNG: bis zu welchem Platz geehrt wird, sonst 3
+     * @param bis        SIEGEREHRUNG und URKUNDEN: bis zu welchem Platz geehrt wird, sonst 3
+     * @param vorlage    nur URKUNDEN: Schlüssel der Vorlage, sonst Schlicht (14 M14)
+     * @param jeMitglied nur URKUNDEN: eine je Mannschaftsmitglied statt einer je Mannschaft
      */
     @GetMapping("/api/turnier/{turnierId}/pdf/{dokument}")
     ResponseEntity<byte[]> pdf(@PathVariable long turnierId, @PathVariable String dokument,
@@ -84,7 +88,9 @@ class PdfController {
                                @RequestParam(required = false) Integer runde,
                                @RequestParam(defaultValue = "false") boolean papier,
                                @RequestParam(required = false) String adresse,
-                               @RequestParam(required = false) Integer bis) {
+                               @RequestParam(required = false) Integer bis,
+                               @RequestParam(required = false) String vorlage,
+                               @RequestParam(defaultValue = "false") boolean jeMitglied) {
         return switch (dokument) {
             case "ERGEBNISLISTE" -> antwort(ergebnisliste.erzeuge(turnierId, durchgang), ergebnisliste.dateiname(turnierId, durchgang));
             case "GEMELDETE" -> antwort(gemeldete.erzeuge(turnierId), gemeldete.dateiname(turnierId));
@@ -109,6 +115,7 @@ class PdfController {
             case "STARTGELD" -> antwort(vereine.startgeld(turnierId, null), listen.dateiname("Startgeld", turnierId));
             case "ABRECHNUNG" -> antwort(vereine.abrechnung(turnierId, null), listen.dateiname("Abrechnung Landesverband", turnierId));
             case "SIEGEREHRUNG" -> antwort(siegerehrung.erzeuge(turnierId, bis), siegerehrung.dateiname(turnierId));
+            case "URKUNDEN" -> antwort(urkunden.erzeuge(turnierId, vorlage, bis, jeMitglied), urkunden.dateiname(turnierId));
             default -> throw new IllegalArgumentException("Diese Drucksache gibt es noch nicht als PDF.");
         };
     }

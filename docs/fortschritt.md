@@ -1104,5 +1104,14 @@ Checkliste für den Test mit einem echten Tablet und einer Person ohne Vorwissen
 - W1 fragt bei Meisterschaften nach dem Startgeld je Mannschaft (V55). Browseransicht und PDF rechnen gleich.
 - Beim Ansehen gefunden und behoben: Das Raster der Schießzettel rutschte auf eine zweite Seite, auf dem QR-Blatt fehlten die Codes, schmale Spalten brachen mitten im Wort um.
 - Die Browseransicht der Schießzettel druckt bei Runden mit „Treffer nach Pfeil“ (DFBV, DBSV Wald) zu wenige Zeilen. Das PDF macht es richtig und ist jetzt die Vorgabe.
-- Geprüft: Schießzettel für 29 Runden aller vier Regelwerke, jeder auf einem Blatt. Nicht geprüft: Druck auf Papier und Scannen der Codes vom Papier.
+- Geprüft: Schießzettel für 28 Runden aller vier Regelwerke und das Hallenturnier, jeder auf einem Blatt. Nicht geprüft: Druck auf Papier und Scannen der Codes vom Papier.
 - Tests: Fachkern 337, Server 352, Oberfläche 129.
+
+## M14: Urkunden (27.12.2026)
+
+- Station 8 druckt Urkunden als PDF, eine je Seite. Zur Wahl stehen „Schlicht“, „Vordruck“ für vorgedrucktes Papier und eigene Vorlagen. Die Ansicht im Browser bleibt als Ausweg.
+- Auf der Seite `/urkunden` lassen sich Vorlagen kopieren und ändern: Text mit Platzhaltern, Größen, Abstände, Logo, Hintergrund, zwei Unterzeichner mit Unterschrift, mit Vorschau.
+- Den Meistertitel setzt Apollon nach SpO 0.14.1.
+- Geprüft: V56 an einer Kopie der echten Datenbank, im Browser angelegt, geändert, mit Hintergrund gedruckt, drei PDF als Bild angesehen. Nicht geprüft: Druck auf echtes Vordruckpapier.
+- Tests: Fachkern 342, Server 357, Oberfläche 129.
+- Berichtigung zu M10: Geprüft waren Schießzettel für 28 Runden und das Hallenturnier. Nicht erzeugt wurden drei Runden, darunter DFBV Flint und Flint kurz.

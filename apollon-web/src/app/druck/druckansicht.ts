@@ -91,14 +91,14 @@ export class Druckansicht {
   protected readonly jetzt = new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
   protected readonly titel = computed(() => DOKUMENT_TITEL[this.dokument()] ?? 'Druck');
   protected readonly bisPlatz = computed(() => Math.max(1, Number(this.bis()) || 3));
-  /** PDF-Datei aus dem Server. Urkunden folgen mit 14 M14. */
+  /** PDF-Datei aus dem Server. */
   protected readonly pdfLink = computed(() => {
-    if (this.dokument() === 'URKUNDEN') return null;
     if (this.dokument() !== 'ERGEBNISLISTE') {
       const q = new URLSearchParams();
       if (this.adresse()) q.set('adresse', this.adresse());
       if (this.papier() === '1') q.set('papier', 'true');
-      if (this.dokument() === 'SIEGEREHRUNG') q.set('bis', String(this.bisPlatz()));
+      if (this.dokument() === 'URKUNDEN' && this.jeMitglied() === '1') q.set('jeMitglied', 'true');
+      if (['SIEGEREHRUNG', 'URKUNDEN'].includes(this.dokument())) q.set('bis', String(this.bisPlatz()));
       return `/api/turnier/${this.id()}/pdf/${this.dokument()}${q.size ? '?' + q : ''}`;
     }
     const dg = Number(this.durchgang()) || null;

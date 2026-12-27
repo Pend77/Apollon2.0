@@ -34,10 +34,15 @@ public record Logobild(String typ, byte[] daten, int breite, int hoehe) {
     }
 
     static Logobild aus(byte[] datei) {
+        return aus(datei, KANTE);
+    }
+
+    /** @param kante längste Kante nach dem Verkleinern, für Urkunden größer als für Logos (14 M14) */
+    public static Logobild aus(byte[] datei, int kante) {
         if (datei == null || datei.length == 0) throw new IllegalArgumentException("Die Datei ist leer.");
         if (datei.length > HOECHSTENS_BYTES) throw new IllegalArgumentException("Das Bild ist zu groß, höchstens 20 MB.");
         String typ = typ(datei);
-        BufferedImage bild = verkleinert(lies(datei, typ), "PNG".equals(typ));
+        BufferedImage bild = verkleinert(lies(datei, typ), "PNG".equals(typ), kante);
         return new Logobild(typ, schreibe(bild, typ), bild.getWidth(), bild.getHeight());
     }
 
@@ -77,8 +82,8 @@ public record Logobild(String typ, byte[] daten, int breite, int hoehe) {
     }
 
     /** Halbiert schrittweise, das bleibt schärfer als ein großer Sprung. Kleine Bilder werden nie vergrößert. */
-    private static BufferedImage verkleinert(BufferedImage b, boolean durchsichtig) {
-        double f = Math.min(1, (double) KANTE / Math.max(b.getWidth(), b.getHeight()));
+    private static BufferedImage verkleinert(BufferedImage b, boolean durchsichtig, int kante) {
+        double f = Math.min(1, (double) kante / Math.max(b.getWidth(), b.getHeight()));
         int zielB = Math.max(1, (int) Math.round(b.getWidth() * f));
         int zielH = Math.max(1, (int) Math.round(b.getHeight() * f));
         BufferedImage bild = b;
