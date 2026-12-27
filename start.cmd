@@ -28,7 +28,16 @@ set "JAVA=java"
 if defined JAVA_HOME set "JAVA=%JAVA_HOME%\bin\java.exe"
 "%JAVA%" -version >nul 2>&1
 if errorlevel 1 (
-    echo Java wurde nicht gefunden. Apollon Neu braucht Java 21.
+    echo Java wurde nicht gefunden. Apollon Neu braucht Java 25, zum Beispiel Eclipse Temurin.
+    pause
+    exit /b 1
+)
+rem Mit einem älteren Java startet Apollon nicht und meldet nur "UnsupportedClassVersionError"
+set "JAVA_NR=0"
+for /f "tokens=3" %%V in ('""%JAVA%" -version 2>&1 | findstr /c:" version ""') do for /f "delims=.-" %%N in ("%%~V") do set "JAVA_NR=%%N"
+if %JAVA_NR% lss 25 (
+    echo Gefunden wurde Java %JAVA_NR%. Apollon Neu braucht Java 25, zum Beispiel Eclipse Temurin.
+    echo Ist es schon installiert, bitte JAVA_HOME auf seinen Ordner setzen und dieses Fenster neu öffnen.
     pause
     exit /b 1
 )

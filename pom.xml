@@ -26,7 +26,7 @@
     </licenses>
 
     <properties>
-        <java.version>21</java.version>
+        <java.version>25</java.version>
         <!-- Fest: Spring Boot bringt eine neuere Version mit. Vorhandene Datenbanken und Sicherungen sind mit 2.2.224 geschrieben,
              eine neuere H2 kann sie in ein Format heben, das ältere Installationen nicht mehr öffnen. -->
         <h2.version>2.2.224</h2.version>

@@ -8,7 +8,7 @@ Apollon Neu benutzt freie Bibliotheken. Vielen Dank an alle, die daran arbeiten.
 |---|---|---|
 | Angular, RxJS, tslib | Oberfläche | MIT, Apache 2.0, 0BSD |
 | flag-icons | Flaggen der Länder | MIT |
-| Java | im Installationspaket enthalten | Je nach Java, mit dem das Paket gebaut wurde. Der Text liegt im Programmordner unter runtime\legal |
+| Java | im Installationspaket enthalten, Eclipse Temurin 25 | GPL 2 mit Classpath-Ausnahme, die Texte liegen im Programmordner unter runtime\legal |
 | angus-activation |  | EDL 1.0 |
 | antlr4-runtime |  | BSD |
 | aspectjweaver |  | EPL 2.0 |

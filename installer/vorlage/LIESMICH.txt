@@ -9,7 +9,7 @@ Installieren
    sodass Handys und Tablets im WLAN den Laptop erreichen.
 3. Fertig. Auf dem Desktop liegt die Verknüpfung "Apollon Neu".
 
-Java muss nicht installiert werden, es ist im Programm enthalten.
+Java muss nicht installiert werden, es ist im Programm enthalten (Java 25, Eclipse Temurin).
 Internet wird weder zum Installieren noch am Turniertag gebraucht.
 
 Starten

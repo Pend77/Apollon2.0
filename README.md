@@ -56,7 +56,7 @@ Auf dem Laptop das ZIP entpacken und `installieren.cmd` doppelklicken. Es kopier
 für die Tablets frei (fragt dafür einmal nach Administratorrechten). Die Turnierdaten liegen getrennt in
 `%USERPROFILE%\ApollonNeu\daten` und bleiben bei einer neuen Version erhalten.
 
-Zum Bauen wird nur ein JDK 21 gebraucht (mit `jpackage`). Node lädt der Maven-Build selbst.
+Zum Bauen wird nur das JDK 25 von Eclipse Temurin gebraucht, `JAVA_HOME` zeigt darauf. Node lädt der Maven-Build selbst.
 
 ## Bauen
 

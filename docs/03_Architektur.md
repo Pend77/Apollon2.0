@@ -26,7 +26,7 @@
 
 | Modul | Inhalt | Abhängigkeiten |
 |---|---|---|
-| `apollon-domain` | Fachlogik: Turniertypen, Klassenermittlung, Plausibilität, Rangliste, Stechen/Los, Mannschaften, Scheibenplan, Umgruppieren | nur Java 21 |
+| `apollon-domain` | Fachlogik: Turniertypen, Klassenermittlung, Plausibilität, Rangliste, Stechen/Los, Mannschaften, Scheibenplan, Umgruppieren | nur Java 25 |
 | `apollon-server` | Spring Boot: REST-API, Persistenz, PDF, Excel, Import/Export, Live-Updates | Spring Boot 3, H2, Flyway, OpenPDF, Apache POI |
 | `apollon-web` | Angular: Ablaufleiste, Wizards, Eingabe für Tablets, Monitoransicht | Angular, wird in das Server-JAR eingebettet |
 
