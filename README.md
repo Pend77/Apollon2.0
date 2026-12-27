@@ -151,7 +151,7 @@ Stand je Aufgabe in `docs/fortschritt.md`.
 - Erledigt (M10, M14): Startkarten und Urkunden mit eigenen Vorlagen.
 - Erledigt (M15): altes Apollon einlesen (`docs/15_Import_mdb.md`). Mit einem echten Archiv noch nicht geprüft.
 - Erledigt (M9): Meldekette Kreis, Bezirk, Land, DSB mit Abgleich berichtigter Dateien.
-- Erledigt (M21): Liga nach `docs/19_Liga.md`. Die Ausschreibung des RSB fehlt noch.
+- Erledigt (M21): Liga nach `docs/19_Liga.md`. Seit M24 nach der Ausschreibung des RSB, mit Meldezetteln und Startnummern.
 - Erledigt (M18): Hilfe im Programm unter `/hilfe`, „Über Apollon“ mit Lizenzen.
 
 ## Nächste Schritte

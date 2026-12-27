@@ -1,4 +1,4 @@
-import { mannschaftenFuerServer, saetzeAus, saisonVorschlag, stechgruppen, tageAuf, verschiebe, zeilenAus } from './liga-logik';
+import { mannschaftenFuerServer, ringfarbe, saetzeAus, saisonVorschlag, stechgruppen, tageAuf, verschiebe, zeilenAus } from './liga-logik';
 import { LigaZeile } from '../api/liga-api';
 
 describe('Liga (14 M21)', () => {
@@ -11,6 +11,20 @@ describe('Liga (14 M21)', () => {
     expect(saetzeAus(z).saetze[0].pfeileA).toBeNull();
     z[2] = { ...z[2], a: '50', b: '50' };
     expect(saetzeAus(z).fehler).toContain('Satz 2');
+  });
+
+  it('nimmt bei kampflosem Sieg nur die Ringe der angetretenen Mannschaft', () => {
+    const z = zeilenAus([{ ringeA: 58, ringeB: 51, abzugA: 10, abzugB: 0, pfeileA: null, pfeileB: null }]);
+    expect(saetzeAus(z, 'B').saetze).toEqual([{ ringeA: 0, ringeB: 51, abzugA: 0, abzugB: 0, pfeileA: null, pfeileB: null }]);
+    // Wer allein schießt, muss nichts eintragen
+    expect(saetzeAus(zeilenAus([]), 'A')).toEqual({ saetze: [], fehler: null });
+    z[2] = { ...z[2], b: '50' };
+    expect(saetzeAus(z, 'B').fehler).toContain('Satz 2');
+  });
+
+  it('färbt die Tasten wie die Vollauflage des Blankbogens', () => {
+    expect(['X', '10', '9', '8', '7', '6', '5', '4', '3', '2', '1', 'M'].map((w) => ringfarbe(w).slice(5)))
+      .toEqual(['gold', 'gold', 'gold', 'rot', 'rot', 'blau', 'blau', 'schwarz', 'schwarz', 'weiss', 'weiss', 'm']);
   });
 
   it('nimmt den Verein als Namen und zählt die Setzplätze durch', () => {

@@ -1196,3 +1196,16 @@ Auf leerer Datenbank, eigener Datenordner.
 - `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` aus Commit ec58fe2 (127 MB, Datenbank bis V59). Das vorige Paket liegt daneben mit dem Zusatz `alt-2026-12-27-nachmittag`.
 - Aus dem ZIP entpackt und mit leerem Datenordner gestartet: alle 59 Migrationen, Startseite, Hilfe und Liga antworten. `installieren.cmd` wurde nicht ausgeführt.
 - Achtung: `installer-bauen.cmd` löscht vorher den ganzen Ordner `installer/ausgabe`, auch die alten Pakete.
+
+## M24: Liga nach RSB (27.12.2026)
+
+- Ausschreibung (`domain/liga/Ausschreibung`, V60): RSB oder DSB je Liga, danach richten sich Rangfolge, Vergleich bei Gleichstand, Bogenarten und die Hinweise zu Auf- und Abstieg. Vorhandene Ligen werden RSB und behalten ihre Startnummern.
+- Erlaubte Pfeilwerte je Bogenart, Grund „falsche Aufstellung“ für kampflose Matches, bei denen die andere Mannschaft trotzdem Ringe schießt.
+- Ausdrucke in der Reihenfolge des Wettkampfs, dazu der Meldezettel je Mannschaft und die Startnummern zum Ausschneiden (`LigaMeldezettel`, `LigaStartnummern`, gezeichnet mit `pdf/PdfZeichner`).
+- Startnummern im 100er Bereich je Mannschaft oder fortlaufend. Neu vergeben lassen sie sich nur, solange nichts geschossen ist.
+- Festlegungen beim Bauen stehen in `19_Liga.md` unter „Annahmen zu M24“.
+- Im Browser durchgespielt: Blankbogenliga mit zwei Tagen zu je 28 Begegnungen, ein Teil am Bildschirm, der Rest über die API, bis zum Abbruch der Liga.
+- V60 an einer Kopie der echten Daten (neueste automatische Sicherung): Die Tabelle der vorhandenen Liga ist gleich geblieben.
+- Meldezettel, Startnummern und Matchzettel als Bild angesehen, auch mit sehr langen Namen.
+- Tests: Fachkern 368, Server 390, Oberfläche 149.
+- Nicht geprüft: echter Drucker und echtes Tablet.

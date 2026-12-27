@@ -54,6 +54,7 @@ import { HilfeKnopf } from '../hilfe/hilfe-knopf';
             <h2 class="ds-gruppe-titel">Tabelle</h2>
             <app-liga-tabelle [zeilen]="d.tabelle" />
             @if (d.vorlaeufig) { <p class="ds-gruppe-fuss">Vorläufig: Es zählen Matches mit, deren Zettel noch nicht erfasst ist.</p> }
+            @if (d.aufAbstieg) { <p class="ds-gruppe-fuss">{{ d.aufAbstieg }}</p> }
           </section>
 
           <section class="ds-gruppe">
@@ -92,6 +93,8 @@ import { HilfeKnopf } from '../hilfe/hilfe-knopf';
             <h2 class="ds-gruppe-titel">Drucken und zeigen</h2>
             <ul class="ds-liste">
               <li><a class="ds-zeile" [href]="api.pdf(d.liga.id, 'TABELLE')" target="_blank"><span class="ds-zeile-text">Tabelle als PDF</span><span class="ds-icon i-weiter" aria-hidden="true"></span></a></li>
+              @if (gemeldete()) { <li><a class="ds-zeile" [href]="api.pdf(d.liga.id, 'STARTNUMMERN')" target="_blank"><span class="ds-zeile-text"><span>Startnummern für den Köcher</span>
+                <span class="ds-unterzeile">Vier auf einem Blatt zum Ausschneiden. Einzelne gibt es auf der Seite der Mannschaft.</span></span><span class="ds-icon i-weiter" aria-hidden="true"></span></a></li> }
               <li><a class="ds-zeile" [href]="api.html(d.liga.id)"><span class="ds-zeile-text">Tabelle für die Internetseite herunterladen</span><span class="ds-icon i-weiter" aria-hidden="true"></span></a></li>
               <li><a class="ds-zeile" [routerLink]="['/monitor/liga', d.liga.id]" target="_blank"><span class="ds-zeile-text">Anzeige für den Fernseher öffnen</span><span class="ds-icon i-weiter" aria-hidden="true"></span></a></li>
             </ul>
@@ -106,6 +109,10 @@ import { HilfeKnopf } from '../hilfe/hilfe-knopf';
                 <li><button type="button" class="ds-zeile" (click)="oeffnen()"><span class="ds-zeile-text">Saison wieder öffnen</span></button></li>
               } @else {
                 <li><a class="ds-zeile" [routerLink]="['/liga', d.liga.id, 'einstellungen']"><span class="ds-zeile-text">Namen, Termine und Mannschaften ändern</span><span class="ds-icon i-weiter" aria-hidden="true"></span></a></li>
+                @if (d.liga.startnummern === 'FORTLAUFEND' && !begonnen()) {
+                  <li><button type="button" class="ds-zeile" (click)="neuNummerieren()"><span class="ds-zeile-text"><span>Startnummern neu nummerieren</span>
+                    <span class="ds-unterzeile">Bisher zählt jede Mannschaft ab 1. Danach hat jede ihren 100er Bereich: 101, 102 für die erste</span></span></button></li>
+                }
                 @if (alleFertig()) {
                   <li><button type="button" class="ds-zeile" (click)="abschliessen(false)"><span class="ds-zeile-text"><span class="ds-ueberschrift">Saison abschließen</span></span></button></li>
                 } @else {
@@ -152,6 +159,7 @@ export class LigaSeite {
   });
   protected readonly alleFertig = computed(() => !!this.daten()?.tage.every((t) => t.fertig));
   protected readonly begonnen = computed(() => !!this.daten()?.tage.some((t) => t.amtlich > 0));
+  protected readonly gemeldete = computed(() => !!this.daten()?.mannschaften.some((m) => m.meldungen.length));
   protected readonly gruppen = computed(() => (this.daten()?.liga.abschluss ? [] : stechgruppen(this.daten()?.tabelle ?? [])));
 
   constructor() {
@@ -198,6 +206,10 @@ export class LigaSeite {
     const frage = abbruch ? 'Soll die Saison wirklich vorzeitig enden? Danach wird nichts mehr geschossen.' : this.gruppen().length
       ? 'Einige Mannschaften stehen gleich, das Stechen fehlt noch. Soll die Saison trotzdem abgeschlossen werden?' : 'Soll die Saison abgeschlossen werden?';
     if (confirm(frage)) void this.tun(this.api.abschliessen(Number(this.id()), abbruch));
+  }
+
+  protected neuNummerieren(): void {
+    if (confirm('Sollen alle Schützen neue Startnummern bekommen? Schon gedruckte Nummern gelten dann nicht mehr.')) void this.tun(this.api.neuNummerieren(Number(this.id())));
   }
 
   protected oeffnen(): void {

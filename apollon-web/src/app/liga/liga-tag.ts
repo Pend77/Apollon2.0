@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, On
 import { RouterLink } from '@angular/router';
 import { firstValueFrom, Observable } from 'rxjs';
 import { datumLesbar } from '../ablauf/stationen';
-import { LigaApi, LigaWettkampftag } from '../api/liga-api';
+import { LigaApi, LigaDokument, LigaWettkampftag } from '../api/liga-api';
 import { fehlertext } from '../api/turnier-api';
 import { gemerkteAdresse } from '../shared/qr-adresse';
 import { ergebnis, nachMatch, scheiben, STATUS } from './liga-logik';
@@ -25,6 +25,8 @@ const ABFRAGE_MS = 10_000;
             <p class="ds-unterzeile">{{ d.tag.datum ? datum(d.tag.datum) : 'Datum noch offen' }}@if (d.tag.ort) {, {{ d.tag.ort }}}@if (d.tag.ausrichter) {, Ausrichter {{ d.tag.ausrichter }}}</p>
           </header>
           @if (fehler(); as f) { <div class="ds-hinweis fehler ds-gruppe" role="alert"><span class="ds-icon i-info" aria-hidden="true"></span><p>{{ f }}</p></div> }
+
+          @for (h of d.hinweise; track h) { <div class="ds-hinweis ds-gruppe"><span class="ds-icon i-info" aria-hidden="true"></span><p>{{ h }}</p></div> }
 
           @if (!d.tag.gesetzt) {
             <section class="ds-karte ds-stapel ds-gruppe">
@@ -68,8 +70,13 @@ const ABFRAGE_MS = 10_000;
             <section class="ds-gruppe">
               <h2 class="ds-gruppe-titel">Drucken und zeigen</h2>
               <ul class="ds-liste">
+                <li><div class="ds-zeile">
+                  <span class="ds-zeile-text"><span>Für wen werden die Zettel gedruckt?</span><span class="ds-unterzeile">Gilt für Meldezettel und Matchzettel</span></span>
+                  <select class="ds-eingabe liga-feld" aria-label="Für welchen Verein?" (change)="verein.set(+$any($event.target).value || null)"><option value="">alle Vereine</option>@for (s of d.setzliste; track s.id) { <option [value]="s.id">{{ s.name }}</option> }</select>
+                  <select class="ds-eingabe liga-feld" aria-label="Welches Match? Nur für Matchzettel" (change)="match.set(+$any($event.target).value || null)"><option value="">alle Matches</option>@for (m of matches(); track m.match) { <option [value]="m.match">nur Match {{ m.match }}</option> }</select>
+                </div></li>
                 @for (p of drucke; track p.dokument) {
-                  <li><a class="ds-zeile" [href]="api.pdf(+id(), p.dokument, d.tag.nummer, adresse)" target="_blank"><span class="ds-zeile-text"><span>{{ p.name }}</span><span class="ds-unterzeile">{{ p.text }}</span></span><span class="ds-icon i-weiter" aria-hidden="true"></span></a></li>
+                  <li><a class="ds-zeile" [href]="druck(p.dokument, d.tag.nummer)" target="_blank"><span class="ds-zeile-text"><span>{{ p.name }}</span><span class="ds-unterzeile">{{ p.text }}</span></span><span class="ds-icon i-weiter" aria-hidden="true"></span></a></li>
                 }
                 <li><a class="ds-zeile" [routerLink]="['/monitor/liga', id()]" target="_blank"><span class="ds-zeile-text"><span>Anzeige für den Fernseher</span><span class="ds-unterzeile">Tabelle und laufende Matches</span></span><span class="ds-icon i-weiter" aria-hidden="true"></span></a></li>
               </ul>
@@ -108,6 +115,9 @@ export class LigaTagSeite implements OnDestroy {
   protected readonly fehler = signal<string | null>(null);
   protected readonly meldung = signal<string | null>(null);
   protected readonly adresse = gemerkteAdresse();
+  /** Auswahl für den Druck, null = alle. */
+  protected readonly verein = signal<number | null>(null);
+  protected readonly match = signal<number | null>(null);
   protected readonly datum = datumLesbar;
   protected readonly status = STATUS;
   protected readonly scheiben = scheiben;
@@ -121,7 +131,8 @@ export class LigaTagSeite implements OnDestroy {
   protected readonly leer = computed(() => (this.daten()?.begegnungen ?? []).every((b) => ['OFFEN', 'SPIELFREI', 'GESTRICHEN'].includes(b.status)));
   protected readonly drucke = [
     { dokument: 'SPIELPLAN' as const, name: 'Spielplan', text: 'Alle Matches mit Scheiben, zum Aushängen' },
-    { dokument: 'MATCHZETTEL' as const, name: 'Matchzettel', text: 'Ein Blatt je Begegnung, mit Code für das Tablet' },
+    { dokument: 'MELDEZETTEL' as const, name: 'Meldezettel', text: 'Eine Seite je Verein mit allen Matches zum Ausschneiden, für die Aufstellung' },
+    { dokument: 'MATCHZETTEL' as const, name: 'Matchzettel', text: 'Je Verein ein eigenes Exemplar, nach Verein und Match sortiert, mit Code für das Tablet' },
     { dokument: 'WETTKAMPFTAG' as const, name: 'Ergebnis des Wettkampftages', text: 'Alle Begegnungen und die Tabelle' },
   ];
 
@@ -157,6 +168,11 @@ export class LigaTagSeite implements OnDestroy {
     } catch (e) {
       this.fehler.set(fehlertext(e));
     }
+  }
+
+  protected druck(dokument: LigaDokument, tag: number): string {
+    const zettel = dokument === 'MATCHZETTEL';
+    return this.api.pdf(Number(this.id()), dokument, { tag, adresse: this.adresse, mannschaft: zettel || dokument === 'MELDEZETTEL' ? this.verein() : null, match: zettel ? this.match() : null });
   }
 
   protected verwerfen(): void {

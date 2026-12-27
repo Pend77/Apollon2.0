@@ -1,6 +1,7 @@
 package de.apollon.server.liga;
 
 import de.apollon.domain.liga.Aufstellung;
+import de.apollon.domain.liga.Ausschreibung;
 import de.apollon.domain.liga.Ligamatch;
 import de.apollon.domain.liga.Ligamatch.Wertung;
 import de.apollon.domain.protokoll.Begruendungspflicht;
@@ -56,11 +57,21 @@ public class LigaMatchService {
         Set<Long> andere = leser.andereMatches(b, ligaId);
         Long naechstes = s.amTag(b.tag()).stream().filter(x -> x.id() != matchId)
                 .filter(x -> x.status() == Status.OFFEN || x.status() == Status.LAEUFT || x.status() == Status.VORLAEUFIG).map(Begegnung::id).findFirst().orElse(null);
-        return new Match(b, leser.tablet(ligaId, matchId), a, c, ids(imA), ids(imB), pruefe(imA, a, andere), pruefe(imB, c, andere), naechstes);
+        return new Match(b, leser.tablet(ligaId, matchId), a, c, ids(imA), ids(imB), hinweise(s, b, imA, a, andere), hinweise(s, b, imB, c, andere), naechstes);
     }
 
     private static List<Long> ids(List<Meldung> m) {
         return m.stream().map(Meldung::id).toList();
+    }
+
+    private List<String> hinweise(LigaLeser.Stand s, Begegnung b, List<Meldung> imMatch, List<Meldung> liste, Set<Long> andere) {
+        List<String> h = new ArrayList<>(pruefe(imMatch, liste, andere));
+        if (s.kopf().ausschreibung() != Ausschreibung.RSB || imMatch.isEmpty()) return h;
+        var einsaetze = leser.andereLigen(s.kopf(), b.id());
+        for (Meldung m : imMatch) {
+            h.addAll(Aufstellung.pruefeEinsatz(m.name(), s.kopf().stufe(), b.tag(), s.tag(b.tag()).datum(), einsaetze.getOrDefault(m.schuetzeId(), List.of())));
+        }
+        return h;
     }
 
     /** Ohne Aufstellung keine Hinweise, sie wird oft erst nach dem Match eingetragen. */
@@ -79,7 +90,8 @@ public class LigaMatchService {
         if (b.status() == Status.GESTRICHEN) throw new IllegalArgumentException("Eine der Mannschaften ist gestrichen. Dieses Match zählt nicht.");
         Wertung w = a.wertung() == null ? Wertung.GESCHOSSEN : a.wertung();
         if (w != Wertung.GESCHOSSEN && a.grund() == null) throw new IllegalArgumentException("Warum verliert die Mannschaft das Match?");
-        List<Satz> saetze = w == Wertung.GESCHOSSEN ? pruefeSaetze(a.saetze()) : List.of();
+        List<Satz> saetze = pruefeSaetze(s.kopf().bogenklasse(), a.saetze());
+        if (w != Wertung.GESCHOSSEN) saetze = allein(w, saetze);
         Ligamatch.Stand stand = Ligamatch.werte(w, saetze.stream().map(Satz::gewertet).toList());
         if (a.amtlich() && !stand.fertig()) throw new IllegalArgumentException("Das Match ist noch nicht zu Ende. Es fehlen Sätze.");
 
@@ -127,7 +139,11 @@ public class LigaMatchService {
 
     private static String text(Wertung w, Ligamatch.Grund grund, List<Satz> saetze, Ligamatch.Stand stand) {
         String punkte = stand.satzpunkteA() + " : " + stand.satzpunkteB();
-        if (w != Wertung.GESCHOSSEN) return punkte + " (" + (w == Wertung.BEIDE_VERLIEREN ? "beide " : "") + (grund == null ? "" : grund.bezeichnung()) + ")";
+        if (w != Wertung.GESCHOSSEN) {
+            String ringe = saetze.isEmpty() ? "" : ", allein geschossen " + saetze.stream().map(s -> String.valueOf(w == Wertung.A_VERLIERT ? s.gewertet().gewertetB() : s.gewertet().gewertetA()))
+                    .collect(Collectors.joining(", "));
+            return punkte + " (" + (w == Wertung.BEIDE_VERLIEREN ? "beide " : "") + (grund == null ? "" : grund.bezeichnung()) + ringe + ")";
+        }
         return punkte + saetze.stream().map(s -> s.ringeA() + (s.abzugA() > 0 ? "-" + s.abzugA() : "") + ":" + s.ringeB() + (s.abzugB() > 0 ? "-" + s.abzugB() : ""))
                 .collect(Collectors.joining(", ", " (", ")"));
     }
@@ -151,7 +167,7 @@ public class LigaMatchService {
         Set<Long> a = new HashSet<>(m.aufstellungA());
         Set<Long> c = new HashSet<>(m.aufstellungB());
         return new Tabletmatch(b, m.tablet(), m.meldelisteA().stream().filter(x -> a.contains(x.id())).map(Meldung::name).toList(),
-                m.meldelisteB().stream().filter(x -> c.contains(x.id())).map(Meldung::name).toList(), sperre(ligaId, b));
+                m.meldelisteB().stream().filter(x -> c.contains(x.id())).map(Meldung::name).toList(), leser.lies(ligaId).kopf().pfeilwerte(), sperre(ligaId, b));
     }
 
     private String sperre(long ligaId, Begegnung b) {
@@ -160,15 +176,16 @@ public class LigaMatchService {
             case SPIELFREI -> "In diesem Match ist die Mannschaft spielfrei.";
             case GESTRICHEN -> "Dieses Match zählt nicht mehr.";
             case AMTLICH -> "Der Zettel ist im Büro erfasst. Änderungen gehen nur noch dort.";
-            default -> b.wertung() == Wertung.GESCHOSSEN ? null : "Dieses Match wird nicht geschossen.";
+            default -> b.wertung() == Wertung.GESCHOSSEN ? null : "Dieses Match ist entschieden. Schießt eine Mannschaft allein, trägt das Büro ihre Ringe ein.";
         };
     }
 
     public Tabletmatch tabletSpeichern(long ligaId, long matchId, TabletAngabe a) {
-        Begegnung b = leser.lies(ligaId).begegnung(matchId);
+        LigaLeser.Stand s = leser.lies(ligaId);
+        Begegnung b = s.begegnung(matchId);
         String sperre = sperre(ligaId, b);
         if (sperre != null) throw new IllegalArgumentException(sperre);
-        List<Satz> saetze = pruefeSaetze(a.saetze());
+        List<Satz> saetze = pruefeSaetze(s.kopf().bogenklasse(), a.saetze());
         Ligamatch.werte(Wertung.GESCHOSSEN, saetze.stream().map(Satz::gewertet).toList());
         erhoehe(matchId, a.version());
         schreibeSaetze(matchId, "TABLET", saetze);
@@ -179,13 +196,25 @@ public class LigaMatchService {
 
     // ------------------------------------------------------------------ Hilfen
 
+    /** Von der Mannschaft, die kampflos verliert, bleibt nichts stehen (RSB-A 2.4). */
+    private static List<Satz> allein(Wertung w, List<Satz> saetze) {
+        List<Ligamatch.Satz> g = Ligamatch.alleinGeschossen(w, saetze.stream().map(Satz::gewertet).toList());
+        List<Satz> out = new ArrayList<>();
+        for (int i = 0; i < g.size(); i++) {
+            Ligamatch.Satz x = g.get(i);
+            boolean a = w == Wertung.B_VERLIERT;
+            out.add(new Satz(x.ringeA(), x.ringeB(), x.abzugA(), x.abzugB(), a ? saetze.get(i).pfeileA() : null, a ? null : saetze.get(i).pfeileB()));
+        }
+        return out;
+    }
+
     /** Sind Pfeile da, kommt die Summe aus ihnen. */
-    private static List<Satz> pruefeSaetze(List<Satz> saetze) {
+    private static List<Satz> pruefeSaetze(String bogenklasse, List<Satz> saetze) {
         List<Satz> out = new ArrayList<>();
         for (Satz s : saetze == null ? List.<Satz>of() : saetze) {
             List<String> a = s.pfeileA() == null || s.pfeileA().isEmpty() ? null : s.pfeileA();
             List<String> b = s.pfeileB() == null || s.pfeileB().isEmpty() ? null : s.pfeileB();
-            out.add(new Satz(a == null ? s.ringeA() : Ligamatch.ringe(a), b == null ? s.ringeB() : Ligamatch.ringe(b), s.abzugA(), s.abzugB(), a, b));
+            out.add(new Satz(a == null ? s.ringeA() : Ligamatch.ringe(bogenklasse, a), b == null ? s.ringeB() : Ligamatch.ringe(bogenklasse, b), s.abzugA(), s.abzugB(), a, b));
         }
         return out;
     }

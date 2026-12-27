@@ -138,8 +138,8 @@ class LigaControllerTest {
             byte[] b = mvc.perform(get(liga + "/pdf/" + d)).andReturn().getResponse().getContentAsByteArray();
             PdfReader r = new PdfReader(b);
             String text = new PdfTextExtractor(r).getTextFromPage(1);
-            assertTrue(text.contains(d.startsWith("MATCHZETTEL") ? "Team 4" : "Team 8"), d + ": " + text);
-            if (d.startsWith("MATCHZETTEL")) assertEquals(28, r.getNumberOfPages());
+            assertTrue(text.contains("Team 8"), d + ": " + text);
+            if (d.startsWith("MATCHZETTEL")) assertEquals(56, r.getNumberOfPages());
         }
         String html = mvc.perform(get(liga + "/tabelle.html")).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertTrue(html.contains("Team 8") && html.contains("2. Wettkampftag"));
@@ -269,7 +269,7 @@ class LigaControllerTest {
         }
         ruf(400, MockMvcRequestBuilders.post(liga + "/mannschaften/" + team5 + "/meldungen"), "{\"schuetzeId\":" + s.get(0) + "}");
         JsonNode liste = lies(liga).at("/mannschaften/4/meldungen");
-        assertEquals(4, liste.get(3).get("startnummer").asInt());
+        assertEquals(504, liste.get(3).get("startnummer").asInt());
         long id = sende(liga + "/tage/1/spielplan", null).at("/begegnungen/0/id").asLong();
         String ids = liste.get(0).get("id") + "," + liste.get(1).get("id") + "," + liste.get(2).get("id");
         JsonNode m = setze(liga + "/match/" + id, "{\"saetze\":[],\"aufstellungA\":[" + ids + "],\"amtlich\":false,\"version\":0}");
@@ -327,5 +327,240 @@ class LigaControllerTest {
         ruf(400, MockMvcRequestBuilders.post("/api/liga"), angaben(8, 4).replace("Team 2", "team 1"));
         ruf(400, MockMvcRequestBuilders.post("/api/liga"), angaben(8, 4).replace("\"setzplatz\":2", "\"setzplatz\":1"));
         ruf(400, MockMvcRequestBuilders.post("/api/liga"), angaben(8, 0));
+    }
+
+    // ------------------------------------------------------------------ M24
+
+    private List<String> seiten(String pfad) throws Exception {
+        var antwort = mvc.perform(get(pfad)).andReturn().getResponse();
+        assertEquals(200, antwort.getStatus(), antwort.getContentAsString(StandardCharsets.UTF_8));
+        // Zum Ansehen nach jedem Umbau, siehe CLAUDE.md
+        java.nio.file.Path ordner = java.nio.file.Files.createDirectories(java.nio.file.Path.of("target/liga-pdf"));
+        java.nio.file.Files.write(ordner.resolve(pfad.replaceAll("^/api/liga/\\d+/pdf/", "").replaceAll("\\W+", "-") + ".pdf"), antwort.getContentAsByteArray());
+        PdfReader r = new PdfReader(antwort.getContentAsByteArray());
+        List<String> out = new ArrayList<>();
+        for (int i = 1; i <= r.getNumberOfPages(); i++) out.add(new PdfTextExtractor(r).getTextFromPage(i).replaceAll("\\s+", " "));
+        return out;
+    }
+
+    private static int wieOft(String text, String was) {
+        return text.split(java.util.regex.Pattern.quote(was), -1).length - 1;
+    }
+
+    private static List<JsonNode> liste(JsonNode n) {
+        return StreamSupport.stream(n.spliterator(), false).toList();
+    }
+
+    private long melden(String liga, long team, String vorname, String nachname, boolean a) throws Exception {
+        long wer = schuetze(vorname, nachname);
+        sende(liga + "/mannschaften/" + team + "/meldungen", "{\"schuetzeId\":" + wer + ",\"auslaender\":" + a + ",\"gemeldetAm\":\"2026-09-01\"}");
+        return wer;
+    }
+
+    /** RSB-A 7.8: Jeder Verein schreibt sein eigenes Exemplar. Verein 1 mit Match 1 bis 7, dann Verein 2. */
+    @Test
+    void matchzettelJeVereinSortiert() throws Exception {
+        String liga = anlegen(8, 1);
+        JsonNode plan = sende(liga + "/tage/1/spielplan", null);
+        List<String> s = seiten(liga + "/pdf/MATCHZETTEL?tag=1");
+        assertEquals(56, s.size());
+        for (int i = 0; i < 56; i++) {
+            assertTrue(s.get(i).contains("Exemplar für Team " + (i / 7 + 1) + " "), s.get(i));
+            assertTrue(s.get(i).contains("Match " + (i % 7 + 1) + ","), s.get(i));
+        }
+        // Jede Begegnung zweimal, A steht auf beiden Exemplaren oben
+        for (JsonNode b : plan.get("begegnungen")) {
+            String a = "A " + b.at("/a/name").asText() + " (Scheibe";
+            String c = "B " + b.at("/b/name").asText() + " (Scheibe";
+            List<String> beide = s.stream().filter(x -> x.contains("Match " + b.get("match").asInt() + ",") && x.contains(a) && x.contains(c)).toList();
+            assertEquals(2, beide.size());
+            assertTrue(beide.stream().allMatch(x -> x.indexOf(a) < x.indexOf(c)));
+        }
+        long team3 = plan.at("/setzliste/2/id").asLong();
+        assertEquals(7, seiten(liga + "/pdf/MATCHZETTEL?tag=1&mannschaft=" + team3).size());
+        assertEquals(1, seiten(liga + "/pdf/MATCHZETTEL?tag=1&match=4&mannschaft=" + team3).size());
+
+        String sieben = anlegen(7, 1);
+        sende(sieben + "/tage/1/spielplan", null);
+        List<String> z = seiten(sieben + "/pdf/MATCHZETTEL?tag=1");
+        assertEquals(42, z.size());
+        for (int i = 1; i <= 7; i++) {
+            String team = "Exemplar für Team " + i + " ";
+            assertEquals(6, z.stream().filter(x -> x.contains(team)).count());
+        }
+    }
+
+    /** RSB-A 3.6: eine Seite je Verein mit zweimal sieben kleinen Zetteln und der Meldeliste. */
+    @Test
+    void meldezettel() throws Exception {
+        String liga = "/api/liga/" + ruf(201, MockMvcRequestBuilders.post("/api/liga"), angaben(8, 1)
+                .replace("\"name\":\"Team 5\"", "\"name\":\"Bogensportgemeinschaft Köln-Mülheim und Bergisch Gladbach 1962 e. V. II\"")).get("id").asLong();
+        List<JsonNode> teams = liste(lies(liga).get("mannschaften"));
+        long lang = teams.get(4).get("id").asLong();
+        for (int i = 1; i <= 14; i++) melden(liga, lang, "Käthe-Elisabeth", "Müller-Lüdenscheidt" + (char) ('A' + i - 1), i == 3);
+        for (int i = 1; i <= 8; i++) melden(liga, teams.get(0).get("id").asLong(), "Jörg", "Weiß" + (char) ('A' + i - 1), i == 8);
+        JsonNode meldungen = lies(liga).at("/mannschaften/4/meldungen");
+        JsonNode plan = sende(liga + "/tage/1/spielplan", null);
+        assertTrue(plan.at("/hinweise/0").asText().startsWith("Ohne Meldeliste: Team 2, Team 3, Team 4, Team 6"), plan.get("hinweise").toString());
+
+        // Eine Aufstellung ist schon eingetragen, eine Schützin ist disqualifiziert
+        long match1 = plan.at("/begegnungen/0/id").asLong();
+        setze(liga + "/match/" + match1, "{\"saetze\":[],\"aufstellungA\":[" + meldungen.get(0).get("id") + "," + meldungen.get(1).get("id") + "," + meldungen.get(3).get("id")
+                + "],\"amtlich\":false,\"version\":0}");
+        List<String> s = seiten(liga + "/pdf/MELDEZETTEL?tag=1");
+        assertEquals(8, s.size());
+        for (String x : s) {
+            assertEquals(7, wieOft(x, "für den Kampfrichter"));
+            assertEquals(7, wieOft(x, "für die Mannschaft"));
+            for (int m = 1; m <= 7; m++) assertEquals(2, wieOft(x.replace(" ", ""), "Match" + m + "Scheibe"), x);
+        }
+        assertTrue(s.get(4).contains("K. Müller-LüdenscheidtN") && s.get(4).contains("LüdenscheidtC (A)"), s.get(4));
+        assertEquals(3, wieOft(s.get(4), "504"), "einmal in der Liste, auf beiden Zetteln von Match 1");
+        assertEquals(1, wieOft(s.get(4), "503"));
+
+        setze(liga + "/meldungen/" + meldungen.get(4).get("id"), "{\"gesperrt\":true}");
+        melden(liga, lang, "Anna", "Fünfzehnte", false);
+        assertEquals(1, seiten(liga + "/pdf/MELDEZETTEL?tag=1&mannschaft=" + lang).size());
+        melden(liga, lang, "Berta", "Sechzehnte", false);
+        List<String> zwei = seiten(liga + "/pdf/MELDEZETTEL?tag=1&mannschaft=" + lang);
+        assertEquals(2, zwei.size());
+        assertEquals(7, wieOft(zwei.get(0), "für den Kampfrichter"));
+        assertTrue(zwei.get(1).contains("Sechzehnte") && !zwei.get(1).contains("LüdenscheidtE"));
+
+        String sieben = anlegen(7, 1);
+        sende(sieben + "/tage/1/spielplan", null);
+        for (String x : seiten(sieben + "/pdf/MELDEZETTEL?tag=1")) assertEquals(2, wieOft(x, "spielfrei"));
+    }
+
+    /** RSB-A 3.4: 100er Bereich je Mannschaft, eindeutig nur innerhalb der Mannschaft. */
+    @Test
+    void startnummern() throws Exception {
+        String liga = anlegen(8, 1);
+        List<JsonNode> teams = liste(lies(liga).get("mannschaften"));
+        for (int i = 0; i < 6; i++) melden(liga, teams.get(i / 3).get("id").asLong(), "Vör" + i, "Nach" + i, i == 1);
+        JsonNode u = lies(liga);
+        assertEquals("BEREICH", u.at("/liga/startnummern").asText());
+        assertEquals(101, u.at("/mannschaften/0/meldungen/0/startnummer").asInt());
+        assertEquals(203, u.at("/mannschaften/1/meldungen/2/startnummer").asInt());
+        long erste = u.at("/mannschaften/0/meldungen/0/id").asLong();
+        ruf(400, MockMvcRequestBuilders.put(liga + "/meldungen/" + erste), "{\"startnummer\":102}");
+        ruf(400, MockMvcRequestBuilders.put(liga + "/meldungen/" + erste), "{\"startnummer\":0}");
+        assertEquals(203, setze(liga + "/meldungen/" + erste, "{\"startnummer\":203}").at("/mannschaften/0/meldungen/2/startnummer").asInt());
+        melden(liga, teams.get(0).get("id").asLong(), "Neu", "Gemeldet", false);
+        assertEquals(101, lies(liga).at("/mannschaften/0/meldungen/0/startnummer").asInt(), "die nächste freie");
+
+        List<String> alle = seiten(liga + "/pdf/STARTNUMMERN");
+        assertEquals(2, alle.size());
+        assertTrue(alle.get(0).contains("Vör1 Nach1") && alle.get(0).contains("Rheinlandliga Recurve 2026/27"), alle.get(0));
+        List<String> eine = seiten(liga + "/pdf/STARTNUMMERN?meldung=" + erste);
+        assertEquals(1, eine.size());
+        assertEquals(1, wieOft(eine.get(0), "Rheinlandliga"));
+        assertTrue(eine.get(0).contains("203"));
+        assertEquals(1, seiten(liga + "/pdf/STARTNUMMERN?mannschaft=" + teams.get(1).get("id")).size());
+
+        // Setzplätze tauschen vor dem ersten Spielplan: Die Nummer der Mannschaft bleibt
+        String getauscht = angaben(8, 1);
+        for (int i = 1; i <= 8; i++) {
+            int platz = i == 1 ? 2 : i == 2 ? 1 : i;
+            getauscht = getauscht.replace("{\"name\":\"Team " + i + "\",\"setzplatz\":" + i + "}",
+                    "{\"id\":" + teams.get(i - 1).get("id") + ",\"name\":\"Team " + i + "\",\"setzplatz\":" + platz + "}");
+        }
+        setze(liga, getauscht);
+        melden(liga, teams.get(1).get("id").asLong(), "Spät", "Gemeldet", false);
+        assertEquals(204, lies(liga).at("/mannschaften/0/meldungen/3/startnummer").asInt());
+    }
+
+    /** Laufende Ligen zählen je Mannschaft ab 1, bis der Ligaleiter umstellt. */
+    @Test
+    void neuNummerieren() throws Exception {
+        String liga = "/api/liga/" + ruf(201, MockMvcRequestBuilders.post("/api/liga"), angaben(8, 1).replaceFirst("\\{", "{\"startnummern\":\"FORTLAUFEND\",")).get("id").asLong();
+        long team5 = lies(liga).at("/mannschaften/4/id").asLong();
+        for (int i = 0; i < 3; i++) melden(liga, team5, "V" + i, "N" + i, false);
+        JsonNode m = lies(liga).at("/mannschaften/4/meldungen");
+        assertEquals(3, m.at("/2/startnummer").asInt());
+        JsonNode b = sende(liga + "/tage/1/spielplan", null).at("/begegnungen/0");
+        setze(liga + "/match/" + b.get("id"), "{\"saetze\":[],\"aufstellungA\":[" + m.at("/0/id") + "],\"amtlich\":false,\"version\":0}");
+        assertEquals(503, sende(liga + "/startnummern", null).at("/mannschaften/4/meldungen/2/startnummer").asInt());
+        // Nur wer schon eingesetzt war, steht im Protokoll
+        assertEquals("[\"501\"]", JSON.writeValueAsString(liste(lies(liga + "/protokoll")).stream().map(x -> x.get("neu").asText()).toList()));
+        match(liga, lies(liga + "/tage/1").at("/begegnungen/0"), A_GEWINNT);
+        ruf(400, MockMvcRequestBuilders.post(liga + "/startnummern"), null);
+    }
+
+    /** RSB-A 2.4, 3.3 und 8.7: Der Gegner schießt allein, seine Ringe stehen im Ergebnis und ändern die Punkte nicht. */
+    @Test
+    void kampflosMitRingen() throws Exception {
+        String liga = anlegen(8, 1);
+        long id = sende(liga + "/tage/1/spielplan", null).at("/begegnungen/0/id").asLong();
+        JsonNode m = setze(liga + "/match/" + id, "{\"wertung\":\"A_VERLIERT\",\"grund\":\"FALSCHE_AUFSTELLUNG\",\"saetze\":[{\"ringeA\":58,\"ringeB\":51},{\"ringeA\":57,\"ringeB\":49}],"
+                + "\"amtlich\":true,\"version\":0}");
+        assertEquals(2, m.at("/begegnung/saetze").size());
+        assertEquals(0, m.at("/begegnung/saetze/0/ringeA").asInt());
+        assertEquals(49, m.at("/begegnung/saetze/1/ringeB").asInt());
+        assertEquals(6, m.at("/begegnung/stand/satzpunkteB").asInt());
+        assertEquals(2, m.at("/begegnung/stand/matchpunkteB").asInt());
+        String s = seiten(liga + "/pdf/WETTKAMPFTAG?tag=1").get(0);
+        assertTrue(s.contains("falsche Aufstellung, Team 4 allein: 51 49"), s);
+    }
+
+    /** RSB-A 2.7.2: Die Tasten kommen vom Server. Hinweis zur Bogenart nur noch beim DSB. */
+    @Test
+    void blankbogenUndAusschreibung() throws Exception {
+        String a = angaben(8, 1).replace("\"RECURVE\"", "\"BLANKBOGEN\"");
+        String liga = "/api/liga/" + ruf(201, MockMvcRequestBuilders.post("/api/liga"), a).get("id").asLong();
+        assertEquals("RSB", lies(liga).at("/liga/ausschreibung").asText());
+        assertEquals(0, lies(liga).get("hinweise").size());
+        String tablet = liga + "/eingabe/" + sende(liga + "/tage/1/spielplan", null).at("/begegnungen/0/id").asLong();
+        assertEquals(12, lies(tablet).get("pfeilwerte").size());
+        String pfeile = "[{\"ringeA\":0,\"ringeB\":20,\"pfeileA\":[\"10\",\"5\",\"4\",\"3\",\"1\",\"M\"]}]";
+        assertEquals(23, tabletSetze(200, tablet, pfeile, 0).at("/begegnung/saetze/0/ringeA").asInt());
+
+        String dsb = "/api/liga/" + ruf(201, MockMvcRequestBuilders.post("/api/liga"), a.replaceFirst("\\{", "{\"ausschreibung\":\"DSB\",")).get("id").asLong();
+        assertTrue(lies(dsb).at("/hinweise/0").asText().contains("Blankbogen"));
+        String recurve = anlegen(8, 1);
+        String t2 = recurve + "/eingabe/" + sende(recurve + "/tage/1/spielplan", null).at("/begegnungen/0/id").asLong();
+        assertEquals(7, lies(t2).get("pfeilwerte").size());
+        tabletSetze(400, t2, pfeile, 0);
+    }
+
+    /** RSB-A 5: Hinweis nur unter der Abschlusstabelle. */
+    @Test
+    void aufUndAbstiegUnterDerAbschlusstabelle() throws Exception {
+        String liga = anlegen(8, 1);
+        sende(liga + "/tage/1/spielplan", null);
+        spieleTag(liga, 1, false);
+        assertTrue(lies(liga).get("aufAbstieg").isNull());
+        assertTrue(sende(liga + "/abschliessen", null).get("aufAbstieg").asText().contains("Platz 7 und 8"));
+        assertTrue(seiten(liga + "/pdf/TABELLE").get(0).contains("Platz 7 und 8"));
+    }
+
+    /** RSB-A 3.7: Hinweis bei zwei Ligen am selben Tag und nach zwei Wettkampftagen in der höheren Liga. */
+    @Test
+    void einsatzInHoehererLiga() throws Exception {
+        String hoch = anlegen(2, 3);
+        String tief = "/api/liga/" + ruf(201, MockMvcRequestBuilders.post("/api/liga"), angaben(2, 3).replace("\"Rheinlandliga\"", "\"Landesliga\"")
+                .replace("Rheinlandliga Recurve", "Landesliga Recurve").replace("2026-11-1", "2026-11-2")).get("id").asLong();
+        long wer = melden(hoch, lies(hoch).at("/mannschaften/0/id").asLong(), "Anna", "Ast", false);
+        sende(tief + "/mannschaften/" + lies(tief).at("/mannschaften/0/id") + "/meldungen", "{\"schuetzeId\":" + wer + "}");
+        List<Integer> hinweise = new ArrayList<>();
+        for (int tag = 1; tag <= 3; tag++) {
+            // Am dritten Tag schießt Anna nur noch unten
+            if (tag < 3) einsatz(hoch, tag);
+            hinweise.add((int) liste(einsatz(tief, tag).get("hinweiseA")).stream().filter(x -> x.asText().contains("3.7")).count()
+                    + (int) liste(einsatz(tief, tag).get("hinweiseB")).stream().filter(x -> x.asText().contains("3.7")).count());
+        }
+        // Tag 1 und 2: andere Liga am selben Wettkampftag. Tag 3: zweimal höher eingesetzt
+        assertEquals(List.of(1, 1, 1), hinweise);
+    }
+
+    /** Stellt Anna auf, schießt das Match und liefert es zurück. */
+    private JsonNode einsatz(String liga, int tag) throws Exception {
+        JsonNode plan = lies(liga + "/tage/" + tag);
+        if (plan.get("begegnungen").isEmpty()) plan = sende(liga + "/tage/" + tag + "/spielplan", null);
+        JsonNode b = liste(plan.get("begegnungen")).stream().filter(x -> !x.get("status").asText().equals("SPIELFREI")).findFirst().orElseThrow();
+        if (b.get("status").asText().equals("AMTLICH")) return lies(liga + "/match/" + b.get("id"));
+        String seite = b.at("/a/name").asText().equals("Team 1") ? "A" : "B";
+        long meldung = lies(liga).at("/mannschaften/0/meldungen/0/id").asLong();
+        return setze(liga + "/match/" + b.get("id"), "{\"saetze\":" + A_GEWINNT + ",\"aufstellung" + seite + "\":[" + meldung + "],\"amtlich\":true,\"version\":0}");
     }
 }

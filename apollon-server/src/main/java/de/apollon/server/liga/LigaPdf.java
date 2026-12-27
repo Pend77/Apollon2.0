@@ -33,19 +33,26 @@ import java.util.stream.Collectors;
 import static de.apollon.server.pdf.PdfTabelle.text;
 import static de.apollon.server.pdf.PdfTabelle.zahl;
 
-/** Drucksachen der Liga: Spielplan, Matchzettel, Ergebnis des Wettkampftages und Tabelle (14 M21), dazu die HTML-Datei. */
+/**
+ * Drucksachen der Liga: Spielplan, Matchzettel, Meldezettel, Startnummern, Ergebnis des Wettkampftages und Tabelle
+ * (14 M21, 19 M24), dazu die HTML-Datei.
+ */
 @Service
 @Transactional(readOnly = true)
 public class LigaPdf {
 
     public enum Dokument {
-        SPIELPLAN("Spielplan"), MATCHZETTEL("Matchzettel"), WETTKAMPFTAG("Ergebnis"), TABELLE("Tabelle");
+        SPIELPLAN("Spielplan"), MATCHZETTEL("Matchzettel"), MELDEZETTEL("Meldezettel"), STARTNUMMERN("Startnummern"), WETTKAMPFTAG("Ergebnis"), TABELLE("Tabelle");
 
         private final String name;
 
         Dokument(String name) {
             this.name = name;
         }
+    }
+
+    /** Was gedruckt wird, null heißt jeweils alles. Eine Meldung ist ein Schütze auf der Meldeliste. */
+    public record Auswahl(Integer tag, Integer match, Long mannschaft, Long meldung) {
     }
 
     private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.yyyy");
@@ -61,12 +68,14 @@ public class LigaPdf {
         this.leser = leser;
     }
 
-    /** @param match nur dieses Match beim Matchzettel, null = alle */
-    public byte[] erzeuge(long id, Dokument d, Integer tag, Integer match, String basis) {
-        if (d != Dokument.TABELLE && tag == null) throw new IllegalArgumentException("Für welchen Wettkampftag?");
+    public byte[] erzeuge(long id, Dokument d, Auswahl w, String basis) {
+        Integer tag = w.tag();
+        if (d != Dokument.TABELLE && d != Dokument.STARTNUMMERN && tag == null) throw new IllegalArgumentException("Für welchen Wettkampftag?");
         return switch (d) {
             case SPIELPLAN -> spielplan(ligen.tag(id, tag));
-            case MATCHZETTEL -> matchzettel(ligen.tag(id, tag), match, basis);
+            case MATCHZETTEL -> matchzettel(ligen.tag(id, tag), w, basis);
+            case MELDEZETTEL -> LigaMeldezettel.erzeuge(kopf("Meldezettel", leser.lies(id).kopf(), leser.lies(id).tag(tag)), leser.lies(id), ligen.tag(id, tag), w.mannschaft(), leser);
+            case STARTNUMMERN -> LigaStartnummern.erzeuge(leser.lies(id), w.mannschaft(), w.meldung());
             case WETTKAMPFTAG -> wettkampftag(id, tag);
             case TABELLE -> tabelle(id);
         };
@@ -114,19 +123,35 @@ public class LigaPdf {
 
     // ---------------------------------------------------------------- Matchzettel
 
-    private byte[] matchzettel(Wettkampftag w, Integer match, String basis) {
-        List<Begegnung> liste = w.begegnungen().stream().filter(b -> b.status() != Status.SPIELFREI && b.status() != Status.GESTRICHEN)
-                .filter(b -> match == null || b.match() == match).toList();
+    /** Ein Blatt für eine Mannschaft. */
+    private record Blatt(Seite fuer, Begegnung begegnung) {
+    }
+
+    /**
+     * Je Verein ein eigenes Exemplar („Es wird doppelt geschrieben“, RSB-A 7.8), nach Setzplatz sortiert und darin nach Match,
+     * so lässt sich der Stapel gleich an die Vereine verteilen.
+     */
+    private byte[] matchzettel(Wettkampftag w, Auswahl wahl, String basis) {
+        List<Blatt> liste = new ArrayList<>();
+        for (Seite s : w.setzliste()) {
+            if (wahl.mannschaft() != null && wahl.mannschaft() != s.id()) continue;
+            w.begegnungen().stream().filter(b -> b.status() != Status.SPIELFREI && b.status() != Status.GESTRICHEN)
+                    .filter(b -> wahl.match() == null || b.match() == wahl.match())
+                    .filter(b -> b.a().id() == s.id() || b.b().id() == s.id()).forEach(b -> liste.add(new Blatt(s, b)));
+        }
         if (liste.isEmpty()) throw new IllegalArgumentException("Es gibt kein Match zu drucken.");
+        Map<Long, Match> gelesen = liste.stream().map(x -> x.begegnung().id()).distinct().collect(Collectors.toMap(x -> x, x -> matches.lesen(w.liga().id(), x)));
         return PdfDokument.erzeugeBlaetter(kopf("Matchzettel", w.liga(), w.tag()), pdf -> {
             boolean erstes = true;
-            for (Begegnung b : liste) {
+            for (Blatt blatt : liste) {
+                Begegnung b = blatt.begegnung();
                 if (!erstes) pdf.neueSeite();
                 erstes = false;
-                Match m = matches.lesen(w.liga().id(), b.id());
+                Match m = gelesen.get(b.id());
                 PdfPTable kopf = tabelle(4, 1);
                 PdfPCell links = ohneRahmen();
-                links.addElement(new Phrase(w.liga().name(), PdfSchrift.fett(14)));
+                links.addElement(new Phrase("Exemplar für " + blatt.fuer().name(), PdfSchrift.fett(14)));
+                links.addElement(new Phrase(w.liga().name(), PdfSchrift.fett(11)));
                 links.addElement(new Phrase(kopf("Matchzettel", w.liga(), w.tag()).untertitel(), PdfSchrift.normal(10)));
                 links.addElement(new Phrase("Match " + b.match() + ", Scheiben " + b.scheibe() + " und " + (b.scheibe() + 1), PdfSchrift.fett(16)));
                 kopf.addCell(links);
@@ -143,7 +168,8 @@ public class LigaPdf {
                 }
                 pdf.element(u);
                 pdf.hinweis("Gewonnener Satz 2 Punkte, gleiche Ringe je 1 Punkt. Ende bei 6 Satzpunkten. Abzug: 10 Ringe je Verstoß. "
-                        + "Der Code öffnet die Eingabe am Tablet. Der unterschriebene Zettel gilt.");
+                        + "Der Code öffnet die Eingabe am Tablet. Der unterschriebene Zettel gilt. "
+                        + "Jede Mannschaft schreibt ihr eigenes Exemplar. Weichen beide voneinander ab, entscheidet der Kampfrichter.");
             }
         });
     }
@@ -217,7 +243,13 @@ public class LigaPdf {
 
     private static String saetze(Begegnung b) {
         if (b.status() == Status.GESTRICHEN) return "gestrichen";
-        if (b.wertung() != Wertung.GESCHOSSEN) return "nicht geschossen, " + (b.grund() == null ? "" : b.grund().bezeichnung());
+        if (b.wertung() != Wertung.GESCHOSSEN) {
+            String warum = b.grund() == null ? "kampflos" : b.grund().bezeichnung();
+            if (b.saetze().isEmpty()) return warum;
+            boolean a = b.wertung() == Wertung.B_VERLIERT;
+            return warum + ", " + (a ? b.a() : b.b()).name() + " allein: "
+                    + b.saetze().stream().map(x -> String.valueOf(a ? x.gewertet().gewertetA() : x.gewertet().gewertetB())).collect(Collectors.joining("  "));
+        }
         return b.saetze().stream().map(x -> x.gewertet().gewertetA() + ":" + x.gewertet().gewertetB()).collect(Collectors.joining("  "));
     }
 
@@ -240,6 +272,7 @@ public class LigaPdf {
         String titel = s.kopf().abschluss() == LigaDaten.Abschluss.GESTRICHEN ? "Saison gestrichen" : s.kopf().abschluss() != null ? "Abschlusstabelle" : "Tabelle";
         return PdfDokument.erzeuge(kopf(titel, s.kopf(), null), pdf -> {
             pdf.tabelle(tabelle(bis == 0 ? "Noch kein Wettkampftag" : "Stand nach dem " + bis + ". Wettkampftag", s.tabelle(bis)));
+            if (LigaService.aufAbstieg(s.kopf()) != null) pdf.hinweis(LigaService.aufAbstieg(s.kopf()));
             fuss(pdf, s, bis);
         });
     }
@@ -247,7 +280,8 @@ public class LigaPdf {
     private static void fuss(PdfDokument pdf, LigaLeser.Stand s, int bis) {
         for (LigaDaten.Mannschaft m : s.mannschaften()) if (m.gestrichen() != null) pdf.hinweis(m.name() + " ist gestrichen: " + m.gestrichen() + ". Alle Ergebnisse mit dieser Mannschaft zählen nicht.");
         s.abzuege().forEach((id, n) -> { if (n > 0) pdf.hinweis(s.mannschaft(id).name() + ": " + n + (n == 1 ? " Satzpunkt" : " Satzpunkte") + " abgezogen."); });
-        pdf.hinweis("Reihenfolge: Matchpunkte, dann Satzpunktdifferenz, dann direkter Vergleich." + (s.vorlaeufig(bis) ? " Vorläufig, es fehlen noch unterschriebene Zettel." : ""));
+        pdf.hinweis("Reihenfolge: Matchpunkte, dann Satzpunktdifferenz, dann direkter Vergleich"
+                + (s.kopf().ausschreibung().vergleichNurAktuellerTag(bis, s.tage().size()) ? " am aktuellen Wettkampftag." : ".") + (s.vorlaeufig(bis) ? " Vorläufig, es fehlen noch unterschriebene Zettel." : ""));
     }
 
     // ---------------------------------------------------------------- HTML
@@ -269,6 +303,7 @@ public class LigaPdf {
             h.append("</td></tr>\n");
         }
         h.append("</table>");
+        if (LigaService.aufAbstieg(s.kopf()) != null) h.append("<p>").append(esc(LigaService.aufAbstieg(s.kopf()))).append("</p>");
         for (Tag t : s.tage()) {
             if (!t.gesetzt()) continue;
             h.append("<h2>").append(t.nummer()).append(". Wettkampftag").append(t.datum() == null ? "" : ", " + TAG.format(t.datum())).append(t.ort() == null ? "" : ", " + esc(t.ort())).append("</h2><table>");

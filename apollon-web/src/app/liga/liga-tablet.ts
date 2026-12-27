@@ -5,7 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { LigaAnzeige, LigaApi, LigaSatz, LigaTabletmatch } from '../api/liga-api';
 import { fehlertext } from '../api/turnier-api';
 import { DsSegment } from '../design/bausteine';
-import { ergebnis, nachMatch, PFEILE, pfeilsumme, scheiben, STATUS, TASTEN } from './liga-logik';
+import { ergebnis, nachMatch, PFEILE, pfeilsumme, ringfarbe, scheiben, STATUS } from './liga-logik';
 import { LigaTabelle } from './liga-tabelle';
 
 const ART = 'apollon.liga.eingabe';
@@ -132,8 +132,8 @@ function gemerkteArt(): Art {
                     @for (w of s.felder; track $index) { <button type="button" class="ds-pfeil" [class.cursor]="cursor() === s.ab + $index" [attr.aria-label]="s.name + ', Pfeil ' + ($index + 1)" (click)="cursor.set(s.ab + $index)">{{ w }}</button> }
                   </div>
                 }
-                <div class="ds-tastatur liga-tasten">
-                  @for (t of tasten; track t) { <button type="button" [class]="'ds-taste ' + farbe(t)" (click)="taste(t)">{{ t }}</button> }
+                <div class="ds-tastatur liga-tasten" [class.viele]="tasten().length > 7">
+                  @for (t of tasten(); track t) { <button type="button" [class]="'ds-taste ' + farbe(t)" (click)="taste(t)">{{ t }}</button> }
                 </div>
               }
               <div class="ds-wizard-fuss liga-fuss">
@@ -150,7 +150,7 @@ function gemerkteArt(): Art {
     .liga-stand > div { display: flex; flex-direction: column; } .liga-stand strong { font: var(--ds-titel-2); } .rechts { text-align: right; } .liga-punkte { font: var(--ds-grosser-titel); white-space: nowrap; font-variant-numeric: tabular-nums; }
     .liga-zwei { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ds-4); } .liga-gross { font: var(--ds-titel); min-height: 64px; text-align: center; }
     .liga-pfeilreihe { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--ds-2); } .liga-reihenkopf { grid-column: 1 / -1; display: flex; justify-content: space-between; } .liga-pfeilreihe .ds-pfeil { min-width: 0; padding: 0; }
-    .liga-tasten { position: static; margin: 0; padding: 0; box-shadow: none; background: none; } .liga-fuss { margin-top: 0; } .liga-mitte { text-align: center; font-variant-numeric: tabular-nums; }`,
+    .liga-tasten { position: static; margin: 0; padding: 0; box-shadow: none; background: none; } .liga-tasten.viele { grid-template-columns: repeat(6, 1fr); } .liga-fuss { margin-top: 0; } .liga-mitte { text-align: center; font-variant-numeric: tabular-nums; }`,
 })
 export class LigaTabletMatch {
   private readonly api = inject(LigaApi);
@@ -169,7 +169,9 @@ export class LigaTabletMatch {
   private readonly pfeile = signal<string[]>(Array(2 * PFEILE).fill(''));
   protected readonly cursor = signal(0);
 
-  protected readonly tasten = TASTEN;
+  /** Der Blankbogen schießt auf Vollauflagen und hat mehr Tasten, das sagt der Server. */
+  protected readonly tasten = computed(() => this.daten()?.pfeilwerte ?? []);
+  protected readonly farbe = ringfarbe;
   protected readonly scheiben = scheiben;
   protected readonly arten = [{ wert: 'SUMME' as Art, text: 'Summe' }, { wert: 'PFEILE' as Art, text: 'Pfeile' }];
   protected readonly pfeilseiten = computed(() => {
@@ -239,10 +241,6 @@ export class LigaTabletMatch {
     this.pfeile.update((l) => l.map((x, i) => (i === c ? w : x)));
     const leer = this.pfeile().findIndex((x, i) => i > c && !x);
     this.cursor.set(leer >= 0 ? leer : Math.min(c + 1, 2 * PFEILE - 1));
-  }
-
-  protected farbe(t: string): string {
-    return t === 'M' ? 'ring-m' : t === 'X' || t === '10' || t === '9' ? 'ring-gold' : t === '6' ? 'ring-blau' : 'ring-rot';
   }
 
   protected async speichern(): Promise<void> {

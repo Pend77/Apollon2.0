@@ -4,7 +4,6 @@ import de.apollon.domain.wertung.Pfeilwertung;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 /**
  * Ein Match der Liga: bis zu fünf Sätze mit sechs Pfeilen, zwei Satzpunkte für den gewonnenen, je einer für den
@@ -29,6 +28,8 @@ public final class Ligamatch {
         NICHT_ANGETRETEN("nicht angetreten"),
         UNVOLLSTAENDIG("nicht vollständig"),
         NICHT_STARTBERECHTIGT("nicht startberechtigter Schütze"),
+        /** Geschossen hat jemand, der nicht auf dem Meldezettel steht (RSB-A 8.7). */
+        FALSCHE_AUFSTELLUNG("falsche Aufstellung"),
         REGELVERSTOSS("Entscheidung des Kampfrichters");
 
         private final String bezeichnung;
@@ -77,10 +78,17 @@ public final class Ligamatch {
     public record Stand(int saetze, int satzpunkteA, int satzpunkteB, boolean fertig, int matchpunkteA, int matchpunkteB) {
     }
 
-    /** Werte der Dreifachauflage (DSB 2.5): 10 bis 6, alles andere ist ein Fehlschuss. */
-    private static final Set<String> WERTE = Set.of("X", "10", "9", "8", "7", "6", "M");
+    /** Werte der Dreifachauflage für Recurve und Compound (DSB 2.5): 10 bis 6, alles andere ist ein Fehlschuss. */
+    private static final List<String> DREIFACH = List.of("X", "10", "9", "8", "7", "6", "M");
+    /** Werte der 40er Vollauflage, auf die der Blankbogen schießt (RSB-A 2.7.2). */
+    private static final List<String> VOLL = List.of("X", "10", "9", "8", "7", "6", "5", "4", "3", "2", "1", "M");
 
     private Ligamatch() {
+    }
+
+    /** Erlaubte Pfeilwerte einer Bogenart, von hoch nach niedrig. */
+    public static List<String> pfeilwerte(String bogenklasse) {
+        return "BLANKBOGEN".equals(bogenklasse) ? VOLL : DREIFACH;
     }
 
     public static Stand werte(Wertung wertung, List<Satz> saetze) {
@@ -108,12 +116,25 @@ public final class Ligamatch {
         return new Stand(saetze.size(), a, b, fertig, ma, fertig ? 2 - ma : 0);
     }
 
+    /**
+     * Sätze eines kampflos verlorenen Matches: Die angetretene Mannschaft schießt allein, ihre Ringe werden festgehalten
+     * (RSB-A 2.4, 3.3). Auf Satzpunkte und Tabelle haben sie keinen Einfluss.
+     */
+    public static List<Satz> alleinGeschossen(Wertung wertung, List<Satz> saetze) {
+        if (wertung != Wertung.A_VERLIERT && wertung != Wertung.B_VERLIERT) return List.of();
+        if (saetze.size() > Ligaregel.SAETZE) throw new IllegalArgumentException("Ein Match hat höchstens " + Ligaregel.SAETZE + " Sätze.");
+        return saetze.stream().map(s -> wertung == Wertung.A_VERLIERT ? new Satz(0, s.ringeB(), 0, s.abzugB()) : new Satz(s.ringeA(), 0, s.abzugA(), 0)).toList();
+    }
+
     /** Ringe eines Satzes aus seinen Pfeilen. */
-    public static int ringe(List<String> pfeile) {
+    public static int ringe(String bogenklasse, List<String> pfeile) {
+        List<String> werte = pfeilwerte(bogenklasse);
         List<String> norm = new ArrayList<>();
         for (String p : pfeile) {
             String w = p == null ? "" : p.trim().toUpperCase(java.util.Locale.ROOT);
-            if (!WERTE.contains(w)) throw new IllegalArgumentException("Eine " + w + " gibt es hier nicht. Erlaubt sind 10 bis 6 und M.");
+            if (!werte.contains(w)) {
+                throw new IllegalArgumentException("Eine " + w + " gibt es hier nicht. Erlaubt sind 10 bis " + werte.get(werte.size() - 2) + " und M.");
+            }
             norm.add(w);
         }
         if (norm.size() != Ligaregel.PFEILE) throw new IllegalArgumentException("Ein Satz hat " + Ligaregel.PFEILE + " Pfeile je Mannschaft.");

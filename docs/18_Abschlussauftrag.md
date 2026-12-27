@@ -112,8 +112,8 @@ Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 
 **M21**
 
-- Die Regeln des DSB sind am Wortlaut der Ausschreibung 2026/27 geprüft (öffentliches PDF des DSB). Die Ausschreibung des RSB fehlt weiter. Weicht sie ab, muss die Liga angepasst werden.
-- Blankbogen und Compound rechnen wie Recurve in Sätzen. Beim Anlegen steht dazu ein Hinweis.
+- Die Regeln des DSB sind am Wortlaut der Ausschreibung 2026/27 geprüft (öffentliches PDF des DSB). Die Ausschreibung des RSB kam danach, die Abweichungen sind mit M24 (`19`) behoben.
+- Blankbogen und Compound rechnen wie Recurve in Sätzen. Der Hinweis dazu steht seit M24 nur noch bei Ligen nach DSB.
 - Mit weniger als 8 Mannschaften ist der freie Setzplatz spielfrei und bringt keine Punkte. Mehr als 8 gehen nicht.
 - Der direkte Vergleich von drei oder mehr Mannschaften ist eine kleine Tabelle nur aus ihren Begegnungen.
 - Auf- und Abstieg rechnet Apollon nicht.
@@ -150,7 +150,7 @@ Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 
 **Fertig:** P4, M9, M10, M11, M14, M16, M17, M18 mit J1, M20, M21, zweiter Probelauf, Doku, Installationspaket.
 
-**Nicht fertig, weil Dateien fehlen:** Abgleich der Liga mit der Ausschreibung des RSB, alte Namentabelle (M5).
+**Nicht fertig, weil Dateien fehlen:** alte Namentabelle (M5). Der Abgleich der Liga mit der Ausschreibung des RSB ist mit M24 erledigt.
 
 **Ungeprüft:**
 

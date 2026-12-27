@@ -7,8 +7,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Tabelle einer Liga (DSB 2.3): Matchpunkte, dann Satzpunktdifferenz, dann der direkte Vergleich der gleichen Mannschaften
- * über alle bisherigen Wettkampftage, zuletzt das Stechen am letzten Wettkampftag.
+ * Tabelle einer Liga (DSB 2.3, RSB-A 2.3): Matchpunkte, dann Satzpunktdifferenz, dann der direkte Vergleich der gleichen
+ * Mannschaften, zuletzt das Stechen am letzten Wettkampftag. Welche Wettkampftage im direkten Vergleich zählen, sagt die
+ * {@link Ausschreibung}.
  */
 public final class Ligatabelle {
 
@@ -22,7 +23,7 @@ public final class Ligatabelle {
     }
 
     /** Eine beendete Begegnung. */
-    public record Begegnung(long a, long b, Ligamatch.Stand stand) {
+    public record Begegnung(int tag, long a, long b, Ligamatch.Stand stand) {
     }
 
     /**
@@ -54,8 +55,13 @@ public final class Ligatabelle {
     private Ligatabelle() {
     }
 
-    public static List<Zeile> berechne(List<Mannschaft> mannschaften, List<Begegnung> begegnungen) {
+    /** @param wettkampftage so viele hat die Saison, am letzten zählen im direkten Vergleich immer alle */
+    public static List<Zeile> berechne(List<Mannschaft> mannschaften, List<Begegnung> begegnungen, Ausschreibung ausschreibung, int wettkampftage) {
         List<Mannschaft> aktiv = mannschaften.stream().filter(m -> !m.gestrichen()).toList();
+        // Aktuell ist der letzte Tag, an dem schon ein Match zu Ende ist. Ein neuer Spielplan allein ändert die Tabelle nicht.
+        int aktuell = begegnungen.stream().filter(b -> b.stand().fertig()).mapToInt(Begegnung::tag).max().orElse(0);
+        List<Begegnung> fuerVergleich = ausschreibung.vergleichNurAktuellerTag(aktuell, wettkampftage)
+                ? begegnungen.stream().filter(b -> b.tag() == aktuell).toList() : begegnungen;
         Map<Long, Summe> gesamt = summen(aktiv, begegnungen);
         aktiv.forEach(m -> gesamt.get(m.id()).sp -= m.abzug());
         Comparator<Mannschaft> punkte = Comparator.comparingInt((Mannschaft m) -> -gesamt.get(m.id()).mp)
@@ -67,8 +73,8 @@ public final class Ligatabelle {
             int bis = i;
             while (bis < sortiert.size() && punkte.compare(sortiert.get(i), sortiert.get(bis)) == 0) bis++;
             List<Mannschaft> gleiche = sortiert.subList(i, bis);
-            // Direkter Vergleich: kleine Tabelle nur aus den Begegnungen der gleichen Mannschaften (DSB 2.3 c)
-            Map<Long, Summe> direkt = summen(gleiche, begegnungen);
+            // Direkter Vergleich: kleine Tabelle nur aus den Begegnungen der gleichen Mannschaften (DSB 2.3 c, RSB-A 2.3 c)
+            Map<Long, Summe> direkt = summen(gleiche, fuerVergleich);
             Comparator<Mannschaft> vergleich = Comparator.comparingInt((Mannschaft m) -> -direkt.get(m.id()).mp)
                     .thenComparingInt(m -> -direkt.get(m.id()).differenz())
                     .thenComparing(Mannschaft::stechen, Comparator.nullsLast(Comparator.naturalOrder()));
@@ -104,7 +110,7 @@ public final class Ligatabelle {
      * Mannschaften in der Reihenfolge ihrer Setzplätze (DSB 1.3, 1.4): am ersten Tag nach dem Setzplatz der Saison, danach
      * nach der aktuellen Tabelle. Gestrichene fehlen, der letzte Setzplatz bleibt dann frei und sein Gegner ist spielfrei.
      */
-    public static List<Long> setzliste(List<Mannschaft> mannschaften, List<Begegnung> begegnungen) {
-        return berechne(mannschaften, begegnungen).stream().filter(z -> !z.gestrichen()).map(Zeile::id).toList();
+    public static List<Long> setzliste(List<Mannschaft> mannschaften, List<Begegnung> begegnungen, Ausschreibung ausschreibung, int wettkampftage) {
+        return berechne(mannschaften, begegnungen, ausschreibung, wettkampftage).stream().filter(z -> !z.gestrichen()).map(Zeile::id).toList();
     }
 }

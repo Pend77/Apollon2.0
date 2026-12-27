@@ -40,27 +40,31 @@ import { HilfeKnopf } from '../hilfe/hilfe-knopf';
             }
           </section>
 
-          @if (wertung() === 'GESCHOSSEN') {
+          @if (wertung() !== 'BEIDE_VERLIEREN') {
             <section class="ds-gruppe">
-              <h2 class="ds-gruppe-titel">Ringe je Satz vom Zettel</h2>
+              <h2 class="ds-gruppe-titel">{{ allein() ? 'Ringe der Mannschaft, die allein schießt (kann leer bleiben)' : 'Ringe je Satz vom Zettel' }}</h2>
               <div class="ds-tabellenrahmen">
                 <table class="ds-tabelle">
-                  <thead><tr><th>Satz</th><th>{{ b.a?.name }}</th><th>Abzug</th><th>{{ b.b?.name }}</th><th>Abzug</th><th class="zahl">Stand</th></tr></thead>
+                  <thead><tr><th>Satz</th>@if (allein() !== 'B') { <th>{{ b.a?.name }}</th><th>Abzug</th> }@if (allein() !== 'A') { <th>{{ b.b?.name }}</th><th>Abzug</th> }@if (!allein()) { <th class="zahl">Stand</th> }</tr></thead>
                   <tbody>
                     @for (z of zeilen(); track $index; let i = $index) {
                       <tr>
                         <td>{{ i + 1 }}</td>
+                        @if (allein() !== 'B') {
                         <td><input class="ds-eingabe liga-ringe" inputmode="numeric" maxlength="2" [value]="z.a" [attr.aria-label]="'Satz ' + (i + 1) + ', Ringe ' + b.a?.name" (input)="zeile(i, { a: $any($event.target).value })" (keydown.enter)="enter($event)" /></td>
                         <td><button type="button" class="ds-knopf schlicht" [attr.aria-label]="'Satz ' + (i + 1) + ', Abzug ' + b.a?.name" (click)="zeile(i, { abzugA: naechsterAbzug(z.abzugA) })">{{ z.abzugA ? '−' + z.abzugA : '0' }}</button></td>
+                        }
+                        @if (allein() !== 'A') {
                         <td><input class="ds-eingabe liga-ringe" inputmode="numeric" maxlength="2" [value]="z.b" [attr.aria-label]="'Satz ' + (i + 1) + ', Ringe ' + b.b?.name" (input)="zeile(i, { b: $any($event.target).value })" (keydown.enter)="enter($event)" /></td>
                         <td><button type="button" class="ds-knopf schlicht" [attr.aria-label]="'Satz ' + (i + 1) + ', Abzug ' + b.b?.name" (click)="zeile(i, { abzugB: naechsterAbzug(z.abzugB) })">{{ z.abzugB ? '−' + z.abzugB : '0' }}</button></td>
-                        <td class="zahl">{{ geaendert() ? '' : b.standJeSatz[i] }}</td>
+                        }
+                        @if (!allein()) { <td class="zahl">{{ geaendert() ? '' : b.standJeSatz[i] }}</td> }
                       </tr>
                     }
                   </tbody>
                 </table>
               </div>
-              <p class="ds-gruppe-fuss">Nach 6 Satzpunkten ist Schluss, die übrigen Zeilen bleiben leer. Ein Tipp auf den Abzug zieht je Verstoß 10 Ringe ab.</p>
+              <p class="ds-gruppe-fuss">{{ allein() ? 'Die Ringe stehen im Ergebnis. An 2 : 0 Matchpunkten und 6 : 0 Satzpunkten ändern sie nichts.' : 'Nach 6 Satzpunkten ist Schluss, die übrigen Zeilen bleiben leer.' }} Ein Tipp auf den Abzug zieht je Verstoß 10 Ringe ab.</p>
             </section>
           }
 
@@ -108,6 +112,8 @@ export class LigaMatchSeite {
   protected readonly gruende = GRUENDE;
   protected readonly scheiben = scheiben;
   protected readonly meldungText = meldungText;
+  /** Bei einem kampflosen Sieg die Mannschaft, die angetreten ist. */
+  protected readonly allein = computed(() => (this.wertung() === 'A_VERLIERT' ? 'B' : this.wertung() === 'B_VERLIERT' ? 'A' : null));
   protected readonly wertungen = computed<{ wert: MatchWertung; text: string }[]>(() => {
     const m = this.daten()?.begegnung;
     return [
@@ -153,6 +159,9 @@ export class LigaMatchSeite {
   }
 
   protected wertungSetzen(w: MatchWertung): void {
+    const d = this.daten();
+    // War das Match kampflos, stehen beide Seiten nur noch in den Werten vom Tablet
+    if (w === 'GESCHOSSEN' && d && d.begegnung.wertung !== 'GESCHOSSEN' && this.wertung() !== w) this.zeilen.set(zeilenAus(d.tablet));
     this.wertung.set(w);
     if (w === 'GESCHOSSEN') this.grund.set(null);
     if (!this.zeilen().length) this.zeilen.set(Array.from({ length: 5 }, leereZeile));
@@ -177,14 +186,14 @@ export class LigaMatchSeite {
     const felder = [...document.querySelectorAll<HTMLInputElement>('.liga-ringe')];
     const i = felder.indexOf(e.target as HTMLInputElement);
     // Enter in einer leeren Zeile oder im letzten Feld heißt: fertig
-    if (i === felder.length - 1 || (i % 2 === 0 && !felder[i].value.trim())) void this.speichern(true);
+    if (i === felder.length - 1 || ((this.allein() || i % 2 === 0) && !felder[i].value.trim())) void this.speichern(true);
     else felder[i + 1].select();
   }
 
   protected async speichern(amtlich: boolean): Promise<void> {
     const d = this.daten();
     if (!d || this.speichert()) return;
-    const { saetze, fehler } = this.wertung() === 'GESCHOSSEN' ? saetzeAus(this.zeilen()) : { saetze: [], fehler: null };
+    const { saetze, fehler } = this.wertung() === 'BEIDE_VERLIEREN' ? { saetze: [], fehler: null } : saetzeAus(this.zeilen(), this.allein());
     if (fehler) return this.fehler.set(fehler);
     this.speichert.set(true);
     try {

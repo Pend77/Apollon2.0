@@ -99,6 +99,11 @@ class LigaController {
         return ligen.meldungAendern(id, meldung, a);
     }
 
+    @PostMapping("/{id}/startnummern")
+    LigaDaten.Uebersicht neuNummerieren(@PathVariable long id) {
+        return ligen.neuNummerieren(id);
+    }
+
     @DeleteMapping("/{id}/meldungen/{meldung}")
     LigaDaten.Uebersicht meldungLoeschen(@PathVariable long id, @PathVariable long meldung) {
         return ligen.meldungLoeschen(id, meldung);
@@ -178,8 +183,9 @@ class LigaController {
 
     @GetMapping("/{id}/pdf/{dokument}")
     ResponseEntity<byte[]> pdf(@PathVariable long id, @PathVariable LigaPdf.Dokument dokument, @RequestParam(required = false) Integer tag,
-                               @RequestParam(required = false) Integer match, @RequestParam(required = false) String adresse) {
-        byte[] b = pdf.erzeuge(id, dokument, tag, match, de.apollon.server.web.Netzadressen.basis(adresse, port));
+                               @RequestParam(required = false) Integer match, @RequestParam(required = false) Long mannschaft,
+                               @RequestParam(required = false) Long meldung, @RequestParam(required = false) String adresse) {
+        byte[] b = pdf.erzeuge(id, dokument, new LigaPdf.Auswahl(tag, match, mannschaft, meldung), de.apollon.server.web.Netzadressen.basis(adresse, port));
         return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline().filename(pdf.dateiname(id, dokument, tag), StandardCharsets.UTF_8).build().toString())
                 .contentType(MediaType.APPLICATION_PDF).body(b);
     }

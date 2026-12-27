@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { LigaApi, LigaAngaben, LigaBogen, MannschaftAngabe, TagAngabe } from '../api/liga-api';
+import { LigaApi, LigaAngaben, LigaAusschreibung, LigaBogen, LigaStartnummern, MannschaftAngabe, TagAngabe } from '../api/liga-api';
 import { StammpflegeApi } from '../api/stammpflege-api';
 import { fehlertext } from '../api/turnier-api';
 import { DsSegment } from '../design/bausteine';
@@ -39,11 +39,20 @@ const LEER = (): MannschaftAngabe => ({ id: null, name: '', vereinId: null, vere
               <label class="ds-feld"><span>Welche Stufe? (kann leer bleiben)</span>
                 <input class="ds-eingabe" type="text" list="liga-stufen" [value]="stufe()" (input)="stufe.set($any($event.target).value)" />
                 <datalist id="liga-stufen"><option value="Rheinlandliga"></option><option value="Landesoberliga"></option><option value="Landesliga"></option></datalist></label>
+              <div class="ds-feld"><span>Nach welcher Ausschreibung?</span>
+                <div><ds-segment [optionen]="ausschreibungen" beschriftung="Ausschreibung" [gross]="true" [(wert)]="ausschreibung" /></div>
+                <span class="ds-fussnote">{{ ausschreibung() === 'RSB' ? 'Für Rheinlandliga, Landesoberliga und Landesliga. Im direkten Vergleich zählt nur der aktuelle Wettkampftag, am letzten zählen alle.'
+                  : 'Für Bundesliga und Regionalliga. Im direkten Vergleich zählen immer alle bisherigen Wettkampftage.' }}</span></div>
               @if (!fest()) {
                 <div class="ds-feld"><span>Womit wird geschossen?</span>
                   <div><ds-segment [optionen]="bogenarten" beschriftung="Bogenart" [gross]="true" [(wert)]="bogen" /></div></div>
               }
-              @if (bogen() !== 'RECURVE') {
+              @if (!id()) {
+                <div class="ds-feld"><span>Wie werden die Startnummern vergeben?</span>
+                  <div><ds-segment [optionen]="nummernarten" beschriftung="Startnummern" [gross]="true" [(wert)]="startnummern" /></div>
+                  <span class="ds-fussnote">{{ startnummern() === 'BEREICH' ? 'Die erste Mannschaft bekommt 101, 102 und so weiter, die achte 801, 802.' : 'Jede Mannschaft zählt 1, 2, 3 und so weiter.' }}</span></div>
+              }
+              @if (bogen() !== 'RECURVE' && ausschreibung() === 'DSB') {
                 <div class="ds-hinweis"><span class="ds-icon i-info" aria-hidden="true"></span>
                   <p>Apollon wertet hier wie bei Recurve in Sätzen. Ob das in dieser Liga so gilt, steht in ihrer Ausschreibung.</p></div>
               }
@@ -121,6 +130,12 @@ export class LigaAnlegen {
   protected readonly saison = signal(saisonVorschlag(new Date()));
   protected readonly stufe = signal('');
   protected readonly bogen = signal<LigaBogen>('RECURVE');
+  protected readonly ausschreibung = signal<LigaAusschreibung>('RSB');
+  protected readonly startnummern = signal<LigaStartnummern>('BEREICH');
+  protected readonly ausschreibungen: { wert: LigaAusschreibung; text: string }[] = [{ wert: 'RSB', text: 'RSB' }, { wert: 'DSB', text: 'DSB' }];
+  protected readonly nummernarten: { wert: LigaStartnummern; text: string }[] = [
+    { wert: 'BEREICH', text: '100er Bereich je Mannschaft' }, { wert: 'FORTLAUFEND', text: 'je Mannschaft ab 1' },
+  ];
   protected readonly mannschaften = signal<MannschaftAngabe[]>(Array.from({ length: 8 }, LEER));
   protected readonly tage = signal<TagAngabe[]>(tageAuf([], 4));
   protected readonly vereine = signal<string[]>([]);
@@ -159,6 +174,8 @@ export class LigaAnlegen {
     this.saison.set(a.saison);
     this.stufe.set(a.stufe ?? '');
     this.bogen.set(a.bogenklasse);
+    this.ausschreibung.set(a.ausschreibung);
+    this.startnummern.set(a.startnummern);
     this.vorige = a.vorigeId;
     const m = a.mannschaften.map((x) => ({ id: x.id, name: x.name, vereinId: x.vereinId, verein: x.verein, setzplatz: x.setzplatz }));
     if (!this.id() || m.length < 8) while (m.length < 8) m.push(LEER());
@@ -191,7 +208,7 @@ export class LigaAnlegen {
 
   protected async speichern(): Promise<void> {
     const a: LigaAngaben = {
-      name: this.name().trim(), saison: this.saison(), stufe: this.stufe().trim() || null, bogenklasse: this.bogen(), vorigeId: this.vorige,
+      name: this.name().trim(), saison: this.saison(), stufe: this.stufe().trim() || null, ausschreibung: this.ausschreibung(), startnummern: this.startnummern(), bogenklasse: this.bogen(), vorigeId: this.vorige,
       mannschaften: mannschaftenFuerServer(this.mannschaften()), tage: this.tage(),
     };
     this.speichert.set(true);

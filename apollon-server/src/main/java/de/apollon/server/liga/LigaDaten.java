@@ -1,8 +1,10 @@
 package de.apollon.server.liga;
 
+import de.apollon.domain.liga.Ausschreibung;
 import de.apollon.domain.liga.Ligamatch;
 import de.apollon.domain.liga.Ligamatch.Grund;
 import de.apollon.domain.liga.Ligamatch.Wertung;
+import de.apollon.domain.liga.Startnummern;
 import de.apollon.domain.model.Geschlecht;
 
 import java.time.LocalDate;
@@ -16,8 +18,12 @@ public final class LigaDaten {
     /** VORLAEUFIG = am Tablet zu Ende geschossen, der Zettel fehlt noch. GESTRICHEN = eine Mannschaft ist ausgeschieden. */
     public enum Status { SPIELFREI, OFFEN, LAEUFT, VORLAEUFIG, AMTLICH, GESTRICHEN }
 
-    /** @param saison Jahr, in dem die Saison beginnt, 2026 steht für 2026/27 */
-    public record Kopf(long id, String name, int saison, String saisonText, String stufe, String bogenklasse, String bogen,
+    /**
+     * @param saison Jahr, in dem die Saison beginnt, 2026 steht für 2026/27
+     * @param pfeilwerte erlaubte Werte, danach richten sich die Tasten am Tablet
+     */
+    public record Kopf(long id, String name, int saison, String saisonText, String stufe, Ausschreibung ausschreibung,
+                       Startnummern startnummern, String bogenklasse, String bogen, List<String> pfeilwerte,
                        Abschluss abschluss, int tage, int tageFertig, Integer laufenderTag, LocalDate naechstes) {
     }
 
@@ -27,11 +33,12 @@ public final class LigaDaten {
     }
 
     /**
+     * @param nummer         bleibt die ganze Saison, danach richtet sich der Bereich der Startnummern
      * @param gestrichen     Grund, null wenn die Mannschaft dabei ist
      * @param ausfaelle      Wettkampftage, an denen sie nicht angetreten ist
      * @param ausschluss     true, wenn sie nach der Ligaordnung auszuschließen ist
      */
-    public record Mannschaft(long id, String name, Long vereinId, String verein, int setzplatz, Integer stechen,
+    public record Mannschaft(long id, String name, Long vereinId, String verein, int setzplatz, int nummer, Integer stechen,
                              String gestrichen, int ausfaelle, boolean ausschluss, List<Meldung> meldungen) {
     }
 
@@ -67,14 +74,17 @@ public final class LigaDaten {
     }
 
     /** Dasselbe für das Tablet, nur mit den Namen der Aufstellung. */
-    public record Tabletmatch(Begegnung begegnung, List<Satz> tablet, List<String> namenA, List<String> namenB, String gesperrt) {
+    public record Tabletmatch(Begegnung begegnung, List<Satz> tablet, List<String> namenA, List<String> namenB,
+                              List<String> pfeilwerte, String gesperrt) {
     }
 
+    /** @param aufAbstieg Hinweis unter der Abschlusstabelle, sonst null */
     public record Uebersicht(Kopf liga, List<Mannschaft> mannschaften, List<Tag> tage, List<Zeile> tabelle, boolean vorlaeufig,
-                             List<String> hinweise) {
+                             String aufAbstieg, List<String> hinweise) {
     }
 
-    public record Wettkampftag(Kopf liga, Tag tag, List<Seite> setzliste, List<Begegnung> begegnungen, Integer aktuellesMatch) {
+    public record Wettkampftag(Kopf liga, Tag tag, List<Seite> setzliste, List<Begegnung> begegnungen, Integer aktuellesMatch,
+                               List<String> hinweise) {
     }
 
     /** Für Fernseher und Handys: ohne Meldelisten. */
@@ -90,7 +100,8 @@ public final class LigaDaten {
     public record TagAngabe(LocalDate datum, String ort, String ausrichter) {
     }
 
-    public record Angaben(String name, Integer saison, String stufe, String bogenklasse, Long vorigeId,
+    /** @param startnummern nur beim Anlegen, danach stellt „Neu nummerieren“ um */
+    public record Angaben(String name, Integer saison, String stufe, Ausschreibung ausschreibung, Startnummern startnummern, String bogenklasse, Long vorigeId,
                           List<MannschaftAngabe> mannschaften, List<TagAngabe> tage) {
     }
 
@@ -98,7 +109,8 @@ public final class LigaDaten {
     public record NeuerSchuetze(String vorname, String nachname, Geschlecht geschlecht, LocalDate geburtsdatum) {
     }
 
-    public record MeldungAngabe(Long schuetzeId, NeuerSchuetze neu, boolean auslaender, boolean gesperrt, LocalDate gemeldetAm) {
+    /** @param startnummer null = nächste freie, beim Ändern bleibt sie */
+    public record MeldungAngabe(Long schuetzeId, NeuerSchuetze neu, boolean auslaender, boolean gesperrt, LocalDate gemeldetAm, Integer startnummer) {
     }
 
     /** @param aufstellungA null = nicht ändern */

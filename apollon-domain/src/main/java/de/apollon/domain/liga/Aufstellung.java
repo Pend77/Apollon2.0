@@ -16,7 +16,39 @@ public final class Aufstellung {
     public record Schuetze(long id, String name, boolean auslaender, boolean gesperrt) {
     }
 
+    /**
+     * Ein Einsatz in einer anderen Liga derselben Saison und Bogenart.
+     *
+     * @param tag   Nummer des Wettkampftages, der Vergleich geht über sie, weil Termine verschoben sein können (RSB-A 3.7)
+     * @param datum darf null sein
+     */
+    public record Einsatz(String liga, String stufe, int tag, LocalDate datum) {
+    }
+
     private Aufstellung() {
+    }
+
+    /**
+     * Einsatz in mehreren Ligen (RSB-A 3.7): je Wettkampftag nur in einer Liga, und nach zwei Wettkampftagen in einer höheren
+     * Liga nicht mehr in einer niedrigeren.
+     *
+     * @param andere Einsätze des Schützen in anderen Ligen
+     */
+    public static List<String> pruefeEinsatz(String name, String stufe, int tag, LocalDate datum, List<Einsatz> andere) {
+        List<String> h = new ArrayList<>();
+        andere.stream().filter(e -> e.tag() == tag).map(Einsatz::liga).distinct()
+                .forEach(l -> h.add(name + " steht am " + tag + ". Wettkampftag schon in der Liga " + l + " (Ausschreibung RSB 3.7)."));
+        int rang = Ausschreibung.rang(stufe);
+        long hoeher = andere.stream().filter(e -> Ausschreibung.rang(e.stufe()) >= 0 && Ausschreibung.rang(e.stufe()) < rang)
+                .filter(e -> e.tag() != tag && vorher(e, tag, datum)).map(Einsatz::tag).distinct().count();
+        if (hoeher >= Ligaregel.EINSAETZE_HOEHER) {
+            h.add(name + " war schon an " + hoeher + " Wettkampftagen in einer höheren Liga dabei und darf hier nicht mehr starten (Ausschreibung RSB 3.7).");
+        }
+        return h;
+    }
+
+    private static boolean vorher(Einsatz e, int tag, LocalDate datum) {
+        return e.datum() != null && datum != null ? e.datum().isBefore(datum) : e.tag() < tag;
     }
 
     /**

@@ -1,8 +1,10 @@
 package de.apollon.server.liga;
 
+import de.apollon.domain.liga.Ausschreibung;
 import de.apollon.domain.liga.Ligamatch.Wertung;
 import de.apollon.domain.liga.Ligaregel;
 import de.apollon.domain.liga.Ligatabelle;
+import de.apollon.domain.liga.Startnummern;
 import de.apollon.domain.model.Geschlecht;
 import de.apollon.domain.protokoll.Begruendungspflicht;
 import de.apollon.server.liga.LigaDaten.Abschluss;
@@ -76,12 +78,17 @@ public class LigaService {
             }
         }
         if (s.tabelle(bis).stream().anyMatch(Zeile::stechen)) {
-            h.add("Mannschaften stehen auch nach dem direkten Vergleich gleich. Jetzt entscheidet ein Stechen (DSB 2.3).");
+            h.add("Mannschaften stehen auch nach dem direkten Vergleich gleich. Jetzt entscheidet ein Stechen (Ausschreibung 2.3).");
         }
-        if ("COMPOUND".equals(s.kopf().bogenklasse()) || "BLANKBOGEN".equals(s.kopf().bogenklasse())) {
+        if (!s.kopf().ausschreibung().nenntAlleBogenarten() && !"RECURVE".equals(s.kopf().bogenklasse())) {
             h.add("Apollon wertet " + s.kopf().bogen() + " wie Recurve in Sätzen. Bitte mit der Ausschreibung der Liga vergleichen.");
         }
-        return new Uebersicht(s.kopf(), s.mannschaften(), s.tage(), s.tabelle(bis), s.vorlaeufig(bis), h);
+        return new Uebersicht(s.kopf(), s.mannschaften(), s.tage(), s.tabelle(bis), s.vorlaeufig(bis), aufAbstieg(s.kopf()), h);
+    }
+
+    /** Nur unter einer gültigen Abschlusstabelle (RSB-A 5). */
+    static String aufAbstieg(Kopf k) {
+        return k.abschluss() == null || k.abschluss() == Abschluss.GESTRICHEN ? null : k.ausschreibung().aufAbstieg(k.stufe());
     }
 
     private static int letzterGesetzter(LigaLeser.Stand s) {
@@ -96,7 +103,11 @@ public class LigaService {
                 ? s.amTag(nummer).stream().flatMap(b -> java.util.stream.Stream.of(b.a(), b.b())).filter(Objects::nonNull).distinct()
                 .sorted(Comparator.comparingInt(Seite::setzplatz)).toList()
                 : setzliste(s, nummer);
-        return new Wettkampftag(s.kopf(), t, liste, s.amTag(nummer), s.aktuellesMatch(nummer));
+        List<String> h = new ArrayList<>();
+        String ohne = liste.stream().map(x -> s.mannschaft(x.id())).filter(m -> m.gestrichen() == null && m.meldungen().isEmpty()).map(Mannschaft::name)
+                .collect(java.util.stream.Collectors.joining(", "));
+        if (!ohne.isEmpty()) h.add("Ohne Meldeliste: " + ohne + ". Der Meldezettel wird dann mit leeren Zeilen gedruckt.");
+        return new Wettkampftag(s.kopf(), t, liste, s.amTag(nummer), s.aktuellesMatch(nummer), h);
     }
 
     /** Vorschlag der Setzliste: am ersten Tag die Saison, danach die Tabelle (DSB 1.3, 1.4). */
@@ -127,17 +138,18 @@ public class LigaService {
         }
         int alt = s.kopf().saison();
         String name = s.kopf().name().replace(LigaLeser.saisonText(alt), LigaLeser.saisonText(alt + 1));
-        return new Angaben(name, alt + 1, s.kopf().stufe(), s.kopf().bogenklasse(), vorige, m, s.tage().stream().map(t -> new TagAngabe(null, null, null)).toList());
+        return new Angaben(name, alt + 1, s.kopf().stufe(), s.kopf().ausschreibung(), Startnummern.BEREICH, s.kopf().bogenklasse(), vorige, m, s.tage().stream().map(t -> new TagAngabe(null, null, null)).toList());
     }
 
     // ------------------------------------------------------------------ Anlegen und ändern
 
     public long anlegen(Angaben a) {
         pruefe(a);
-        jdbc.update("INSERT INTO liga (name, saison, stufe, bogenklasse, vorige_liga_id) VALUES (?,?,?,?,?)", a.name().trim(), a.saison(),
-                leer(a.stufe()), a.bogenklasse(), a.vorigeId());
+        jdbc.update("INSERT INTO liga (name, saison, stufe, ausschreibung, startnummern, bogenklasse, vorige_liga_id) VALUES (?,?,?,?,?,?,?)", a.name().trim(), a.saison(),
+                leer(a.stufe()), (a.ausschreibung() == null ? Ausschreibung.RSB : a.ausschreibung()).name(),
+                (a.startnummern() == null ? Startnummern.BEREICH : a.startnummern()).name(), a.bogenklasse(), a.vorigeId());
         long id = jdbc.queryForObject("SELECT MAX(id) FROM liga", Long.class);
-        for (MannschaftAngabe m : a.mannschaften()) mannschaftAnlegen(id, m);
+        for (MannschaftAngabe m : a.mannschaften()) mannschaftAnlegen(id, m, m.setzplatz());
         tageSetzen(id, a.tage(), List.of());
         return id;
     }
@@ -156,12 +168,22 @@ public class LigaService {
                         + "Eine Mannschaft, die aufhört, bitte streichen.");
             }
         }
-        jdbc.update("UPDATE liga SET name = ?, saison = ?, stufe = ?, bogenklasse = ? WHERE id = ?", a.name().trim(), a.saison(), leer(a.stufe()), a.bogenklasse(), id);
+        // Sie steuert den direkten Vergleich und damit auch eine Tabelle, die schon feststeht
+        Ausschreibung nach = a.ausschreibung() == null ? s.kopf().ausschreibung() : a.ausschreibung();
+        if (begonnen) schreibe(id, s.kopf().name(), "Ausschreibung", s.kopf().ausschreibung(), nach);
+        jdbc.update("UPDATE liga SET name = ?, saison = ?, stufe = ?, ausschreibung = ?, bogenklasse = ? WHERE id = ?", a.name().trim(), a.saison(), leer(a.stufe()), nach.name(), a.bogenklasse(), id);
         for (Mannschaft m : s.mannschaften()) {
             if (a.mannschaften().stream().noneMatch(x -> Objects.equals(x.id(), m.id()))) jdbc.update("DELETE FROM liga_mannschaft WHERE id = ?", m.id());
         }
+        Set<Integer> nummern = new HashSet<>(s.mannschaften().stream().filter(m -> a.mannschaften().stream().anyMatch(x -> Objects.equals(x.id(), m.id())))
+                .map(Mannschaft::nummer).toList());
         for (MannschaftAngabe m : a.mannschaften()) {
-            if (m.id() == null) mannschaftAnlegen(id, m);
+            if (m.id() == null) {
+                // Eine Mannschaft, die nachrückt, bekommt den ersten freien Bereich
+                int nr = nummern.contains(m.setzplatz()) ? 1 : m.setzplatz();
+                while (!nummern.add(nr)) nr++;
+                mannschaftAnlegen(id, m, nr);
+            }
             else {
                 Mannschaft alt = s.mannschaft(m.id());
                 if (begonnen) schreibe(id, alt.name(), "Name der Mannschaft", alt.name(), m.name().trim());
@@ -172,8 +194,8 @@ public class LigaService {
         return uebersicht(id);
     }
 
-    private void mannschaftAnlegen(long ligaId, MannschaftAngabe m) {
-        jdbc.update("INSERT INTO liga_mannschaft (liga_id, verein_id, name, setzplatz) VALUES (?,?,?,?)", ligaId, verein(m), m.name().trim(), m.setzplatz());
+    private void mannschaftAnlegen(long ligaId, MannschaftAngabe m, int nummer) {
+        jdbc.update("INSERT INTO liga_mannschaft (liga_id, verein_id, name, setzplatz, nummer) VALUES (?,?,?,?,?)", ligaId, verein(m), m.name().trim(), m.setzplatz(), nummer);
     }
 
     private Long verein(MannschaftAngabe m) {
@@ -233,11 +255,20 @@ public class LigaService {
         if (a.schuetzeId() == null && a.neu() == null) throw new IllegalArgumentException("Welcher Schütze wird gemeldet?");
         long wer = a.schuetzeId() != null ? a.schuetzeId() : schuetze(a.neu(), m.vereinId());
         if (m.meldungen().stream().anyMatch(x -> x.schuetzeId() == wer)) throw new IllegalArgumentException("Dieser Schütze steht schon auf der Meldeliste.");
-        // Die Startnummer gilt bis zum Ende der Saison (DSB 3.5)
-        int nr = m.meldungen().stream().mapToInt(Meldung::startnummer).max().orElse(0) + 1;
+        // Die Startnummer gilt bis zum Ende der Saison (DSB 3.5, RSB-A 3.4)
+        int nr = a.startnummer() != null ? a.startnummer() : s.kopf().startnummern().naechste(m.nummer(), m.meldungen().stream().map(Meldung::startnummer).toList());
+        pruefeStartnummer(m, nr, null);
         jdbc.update("INSERT INTO liga_meldung (mannschaft_id, schuetze_id, startnummer, auslaender, gesperrt, gemeldet_am) VALUES (?,?,?,?,?,?)",
                 mannschaft, wer, nr, a.auslaender(), a.gesperrt(), a.gemeldetAm() == null ? LocalDate.now() : a.gemeldetAm());
         return uebersicht(id);
+    }
+
+    /** Innerhalb einer Mannschaft gibt es jede Nummer einmal. In verschiedenen Mannschaften darf sie gleich sein. */
+    private static void pruefeStartnummer(Mannschaft m, int nr, Long ausser) {
+        if (nr < 1 || nr > Startnummern.HOECHSTE) throw new IllegalArgumentException("Eine Startnummer geht von 1 bis " + Startnummern.HOECHSTE + ".");
+        m.meldungen().stream().filter(x -> x.startnummer() == nr && !Objects.equals(x.id(), ausser)).findFirst().ifPresent(x -> {
+            throw new IllegalArgumentException("Die Startnummer " + nr + " hat in dieser Mannschaft schon " + x.name() + ".");
+        });
     }
 
     /** Wer mit Namen und Geburtsdatum schon im Stamm steht, wird nicht doppelt angelegt. */
@@ -257,10 +288,32 @@ public class LigaService {
         LigaLeser.Stand s = offen(id);
         Mannschaft m = mitMeldung(s, meldung);
         Meldung alt = m.meldungen().stream().filter(x -> x.id() == meldung).findFirst().orElseThrow();
-        jdbc.update("UPDATE liga_meldung SET auslaender = ?, gesperrt = ?, gemeldet_am = ? WHERE id = ?", a.auslaender(), a.gesperrt(), a.gemeldetAm(), meldung);
+        int nr = a.startnummer() == null ? alt.startnummer() : a.startnummer();
+        pruefeStartnummer(m, nr, meldung);
+        jdbc.update("UPDATE liga_meldung SET auslaender = ?, gesperrt = ?, gemeldet_am = ?, startnummer = ? WHERE id = ?", a.auslaender(), a.gesperrt(), a.gemeldetAm(), nr, meldung);
         String wer = m.name() + ", Startnummer " + alt.startnummer();
-        if (alt.eingesetzt()) schreibe(id, wer, "Kennzeichen A", ja(alt.auslaender()), ja(a.auslaender()));
+        if (alt.eingesetzt()) {
+            schreibe(id, wer, "Startnummer", alt.startnummer(), nr);
+            schreibe(id, wer, "Kennzeichen A", ja(alt.auslaender()), ja(a.auslaender()));
+        }
         schreibe(id, wer, "Disqualifiziert", ja(alt.gesperrt()), ja(a.gesperrt()));
+        return uebersicht(id);
+    }
+
+    /** Stellt eine Liga auf den 100er Bereich je Mannschaft um, solange noch kein Match amtlich ist. */
+    public Uebersicht neuNummerieren(long id) {
+        LigaLeser.Stand s = offen(id);
+        if (jdbc.queryForObject("SELECT COUNT(*) FROM liga_begegnung b JOIN liga_tag t ON t.id = b.tag_id WHERE t.liga_id = ? AND b.amtlich", Integer.class, id) > 0) {
+            throw new IllegalArgumentException("Es gibt schon amtliche Ergebnisse. Die Startnummern gelten bis zum Ende der Saison.");
+        }
+        for (Mannschaft m : s.mannschaften()) {
+            int nr = Startnummern.BEREICH.erste(m.nummer());
+            for (Meldung x : m.meldungen()) {
+                if (x.eingesetzt()) schreibe(id, m.name() + ", Startnummer " + x.startnummer(), "Startnummer", x.startnummer(), nr);
+                jdbc.update("UPDATE liga_meldung SET startnummer = ? WHERE id = ?", nr++, x.id());
+            }
+        }
+        jdbc.update("UPDATE liga SET startnummern = ? WHERE id = ?", Startnummern.BEREICH.name(), id);
         return uebersicht(id);
     }
 
@@ -355,7 +408,7 @@ public class LigaService {
 
     private static List<Integer> ohneStechen(LigaLeser.Stand s, List<Long> reihenfolge) {
         List<Mannschaft> ohne = s.mannschaften().stream().map(m -> reihenfolge.contains(m.id()) ? new Mannschaft(m.id(), m.name(), m.vereinId(), m.verein(),
-                m.setzplatz(), null, m.gestrichen(), m.ausfaelle(), m.ausschluss(), m.meldungen()) : m).toList();
+                m.setzplatz(), m.nummer(), null, m.gestrichen(), m.ausfaelle(), m.ausschluss(), m.meldungen()) : m).toList();
         return new LigaLeser.Stand(s.kopf(), ohne, s.tage(), s.begegnungen(), s.abzuege()).rechne(s.tage().size()).stream()
                 .filter(z -> reihenfolge.contains(z.id())).map(Ligatabelle.Zeile::platz).distinct().toList();
     }

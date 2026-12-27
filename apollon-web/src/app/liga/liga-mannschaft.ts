@@ -31,7 +31,9 @@ import { HilfeKnopf } from '../hilfe/hilfe-knopf';
                 @for (x of m.meldungen; track x.id) {
                   <li>
                     <div class="ds-zeile">
-                      <span class="ds-pos" [attr.aria-label]="'Startnummer ' + x.startnummer">{{ x.startnummer }}</span>
+                      @if (offen()) {
+                        <input #nr class="ds-eingabe liga-nummer" type="number" min="1" max="9999" [value]="x.startnummer" [attr.aria-label]="'Startnummer, ' + x.vorname + ' ' + x.nachname" (change)="nummer(x, nr)" />
+                      } @else { <span class="ds-pos liga-nummer" [attr.aria-label]="'Startnummer ' + x.startnummer">{{ x.startnummer }}</span> }
                       <span class="ds-zeile-text">
                         <span class="ds-ueberschrift">{{ x.vorname }} {{ x.nachname }}</span>
                         @if (x.gesperrt) { <span class="ds-fussnote">Disqualifiziert, darf nicht mehr eingesetzt werden</span> }
@@ -45,11 +47,13 @@ import { HilfeKnopf } from '../hilfe/hilfe-knopf';
                         </span>
                         @if (!x.eingesetzt) { <button type="button" class="ds-knopf gefahr rund" [attr.aria-label]="x.vorname + ' ' + x.nachname + ' entfernen'" (click)="tun(api.meldungLoeschen(+id(), x.id))"><span class="ds-icon i-loeschen" aria-hidden="true"></span></button> }
                       } @else if (x.auslaender) { <span class="ds-plakette">A</span> }
+                      <a class="ds-knopf schlicht rund" [href]="api.pdf(+id(), 'STARTNUMMERN', { meldung: x.id })" target="_blank" [attr.aria-label]="'Startnummer drucken, ' + x.vorname + ' ' + x.nachname" title="Startnummer drucken"><span class="ds-icon i-drucken" aria-hidden="true"></span></a>
                     </div>
                   </li>
                 }
               </ul>
               <p class="ds-gruppe-fuss">Vorn steht die Startnummer, sie gilt die ganze Saison. „A“ steht für Ausländer.</p>
+              <div class="ds-gruppe"><a class="ds-knopf getoent" [href]="api.pdf(+id(), 'STARTNUMMERN', { mannschaft: m.id })" target="_blank">Startnummern dieser Mannschaft drucken</a></div>
             } @else { <p class="ds-unterzeile">Noch niemand gemeldet.</p> }
           </section>
 
@@ -97,7 +101,7 @@ import { HilfeKnopf } from '../hilfe/hilfe-knopf';
       </div>
     </div>
   `,
-  styles: `.ds { min-height: 100vh; } .liga-warnung { color: var(--ds-orange); } .liga-rot { color: var(--ds-rot); } .liga-datum { width: 150px; padding: 0 var(--ds-2); }
+  styles: `.ds { min-height: 100vh; } .liga-warnung { color: var(--ds-orange); } .liga-rot { color: var(--ds-rot); } .liga-nummer { width: 84px; flex: none; font-variant-numeric: tabular-nums; } .liga-datum { width: 150px; padding: 0 var(--ds-2); }
     .liga-treffer { border: 1px solid var(--ds-trenner); } .ds-zeile { flex-wrap: wrap; } .ds-zeile-text { min-width: 160px; }`,
 })
 export class LigaMannschaftSeite {
@@ -175,6 +179,12 @@ export class LigaMannschaftSeite {
 
   protected aendern(m: LigaMeldung, a: Partial<MeldungAngabe>): void {
     void this.tun(this.api.meldungAendern(Number(this.id()), m.id, { schuetzeId: m.schuetzeId, auslaender: m.auslaender, gesperrt: m.gesperrt, gemeldetAm: m.gemeldetAm, ...a }));
+  }
+
+  protected async nummer(m: LigaMeldung, feld: HTMLInputElement): Promise<void> {
+    // Eine abgelehnte Nummer soll nicht im Feld stehen bleiben
+    const ok = !!feld.value && (await this.tun(this.api.meldungAendern(Number(this.id()), m.id, { schuetzeId: m.schuetzeId, auslaender: m.auslaender, gesperrt: m.gesperrt, gemeldetAm: m.gemeldetAm, startnummer: Number(feld.value) })));
+    if (!ok) feld.value = String(m.startnummer);
   }
 
   protected streichen(grund: string): void {

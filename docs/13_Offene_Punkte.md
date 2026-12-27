@@ -43,7 +43,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 | C7 | WA Mannschaft im Feld (je ein Schütze jeder Bogenart) | erledigt mit M19, auch im 3D |
 | C8 | J1 Hilfe im Programm, Seite „Über Apollon“ mit Lizenzen | erledigt mit M18 |
 | C9 | A3 Neues Design auf allen Seiten | erledigt mit M17 |
-| C10 | H3 Liga | erledigt mit M21 (`19`). Offen: Abgleich mit der Ausschreibung des RSB |
+| C10 | H3 Liga | erledigt mit M21 und M24 (`19`), nach der Ausschreibung des RSB vom 06.02.2026 |
 
 ## D. Gebaut, aber nicht richtig ausprobiert
 
@@ -63,7 +63,6 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 
 ## F. Nur du kannst das erledigen
 
-- Ausschreibung RhL, LOL, LL Bogen des RSB besorgen und mit `19` abgleichen.
 - DBSV fragen, von welchem Pflock U10 im Feld schießt.
 - bogenfax.de und Detlev Ahlers.
 - Hälftenregel bestätigen: links A und C, rechts B und D (04 Nr. 56).
@@ -72,6 +71,5 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 ## Empfohlene Reihenfolge
 
 1. D3: Test auf einem echten Tablet und mit einer Person ohne Vorwissen, Checkliste `17`
-2. F: Ausschreibung des RSB besorgen, bevor eine Liga mit Apollon ausgewertet wird
-3. B2: Probe mit einem echten Ordner `Archivfiles`
-4. B12 und D1: Hochladen auf den eigenen Webserver, KI mit echtem Schlüssel
+2. B2: Probe mit einem echten Ordner `Archivfiles`
+3. B12 und D1: Hochladen auf den eigenen Webserver, KI mit echtem Schlüssel

@@ -4,7 +4,6 @@ import { LigaBegegnung, LigaMeldung, LigaSatz, LigaZeile, MannschaftAngabe, Matc
 
 export const SAETZE = 5;
 export const PFEILE = 6;
-export const TASTEN = ['X', '10', '9', '8', '7', '6', 'M'] as const;
 
 export const STATUS: Record<MatchStatus, { text: string; farbe: string }> = {
   SPIELFREI: { text: 'spielfrei', farbe: '' },
@@ -19,6 +18,7 @@ export const GRUENDE: { wert: MatchGrund; text: string }[] = [
   { wert: 'NICHT_ANGETRETEN', text: 'nicht angetreten' },
   { wert: 'UNVOLLSTAENDIG', text: 'nicht vollständig' },
   { wert: 'NICHT_STARTBERECHTIGT', text: 'Schütze ohne Startrecht' },
+  { wert: 'FALSCHE_AUFSTELLUNG', text: 'falsche Aufstellung' },
   { wert: 'REGELVERSTOSS', text: 'Entscheidung des Kampfrichters' },
 ];
 
@@ -41,6 +41,13 @@ export function scheiben(b: LigaBegegnung): string {
 export function ergebnis(b: LigaBegegnung): string {
   if (b.status === 'SPIELFREI' || b.status === 'OFFEN' || b.status === 'GESTRICHEN') return '';
   return `${b.stand.satzpunkteA} : ${b.stand.satzpunkteB}`;
+}
+
+/** Farbe einer Taste wie auf der Auflage. */
+export function ringfarbe(w: string): string {
+  if (w === 'M') return 'ring-m';
+  const n = pfeilwert(w);
+  return n >= 9 ? 'ring-gold' : n >= 7 ? 'ring-rot' : n >= 5 ? 'ring-blau' : n >= 3 ? 'ring-schwarz' : 'ring-weiss';
 }
 
 /** Wert eines Pfeils, nur für die Anzeige beim Tippen. */
@@ -72,8 +79,12 @@ export function zeilenAus(saetze: LigaSatz[]): SatzZeile[] {
   return out;
 }
 
-/** Getippte Zeilen für den Server. Leere Zeilen am Ende fallen weg, eine Lücke ist ein Fehler. */
-export function saetzeAus(zeilen: SatzZeile[]): { saetze: LigaSatz[]; fehler: string | null } {
+/**
+ * Getippte Zeilen für den Server. Leere Zeilen am Ende fallen weg, eine Lücke ist ein Fehler.
+ * @param allein nur diese Mannschaft hat geschossen, die andere verliert kampflos
+ */
+export function saetzeAus(eingabe: SatzZeile[], allein: 'A' | 'B' | null = null): { saetze: LigaSatz[]; fehler: string | null } {
+  const zeilen = !allein ? eingabe : eingabe.map((z) => (allein === 'A' ? { ...z, b: z.a.trim() && '0', abzugB: 0, pfeileB: null } : { ...z, a: z.b.trim() && '0', abzugA: 0, pfeileA: null }));
   let letzte = zeilen.length;
   while (letzte && !zeilen[letzte - 1].a.trim() && !zeilen[letzte - 1].b.trim()) letzte--;
   const saetze: LigaSatz[] = [];

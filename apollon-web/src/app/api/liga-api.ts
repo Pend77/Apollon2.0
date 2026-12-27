@@ -7,7 +7,10 @@ export type LigaBogen = 'RECURVE' | 'BLANKBOGEN' | 'COMPOUND';
 export type LigaAbschluss = 'REGULAER' | 'ABBRUCH' | 'GESTRICHEN';
 export type MatchStatus = 'SPIELFREI' | 'OFFEN' | 'LAEUFT' | 'VORLAEUFIG' | 'AMTLICH' | 'GESTRICHEN';
 export type MatchWertung = 'GESCHOSSEN' | 'A_VERLIERT' | 'B_VERLIERT' | 'BEIDE_VERLIEREN';
-export type MatchGrund = 'NICHT_ANGETRETEN' | 'UNVOLLSTAENDIG' | 'NICHT_STARTBERECHTIGT' | 'REGELVERSTOSS';
+export type MatchGrund = 'NICHT_ANGETRETEN' | 'UNVOLLSTAENDIG' | 'NICHT_STARTBERECHTIGT' | 'FALSCHE_AUFSTELLUNG' | 'REGELVERSTOSS';
+export type LigaAusschreibung = 'RSB' | 'DSB';
+/** BEREICH = 101, 102 für die erste Mannschaft, FORTLAUFEND = je Mannschaft ab 1. */
+export type LigaStartnummern = 'BEREICH' | 'FORTLAUFEND';
 
 export interface LigaKopf {
   id: number;
@@ -15,8 +18,12 @@ export interface LigaKopf {
   saison: number;
   saisonText: string;
   stufe: string | null;
+  ausschreibung: LigaAusschreibung;
+  startnummern: LigaStartnummern;
   bogenklasse: LigaBogen;
   bogen: string;
+  /** Tasten für die Eingabe je Pfeil, von hoch nach niedrig. */
+  pfeilwerte: string[];
   abschluss: LigaAbschluss | null;
   tage: number;
   tageFertig: number;
@@ -43,6 +50,7 @@ export interface LigaMannschaft {
   vereinId: number | null;
   verein: string | null;
   setzplatz: number;
+  nummer: number;
   stechen: number | null;
   gestrichen: string | null;
   ausfaelle: number;
@@ -112,6 +120,8 @@ export interface LigaUebersicht {
   tage: LigaTag[];
   tabelle: LigaZeile[];
   vorlaeufig: boolean;
+  /** Hinweis unter der Abschlusstabelle. */
+  aufAbstieg: string | null;
   hinweise: string[];
 }
 
@@ -121,6 +131,7 @@ export interface LigaWettkampftag {
   setzliste: LigaSeite[];
   begegnungen: LigaBegegnung[];
   aktuellesMatch: number | null;
+  hinweise: string[];
 }
 
 export interface LigaAnzeige {
@@ -149,6 +160,7 @@ export interface LigaTabletmatch {
   tablet: LigaSatz[];
   namenA: string[];
   namenB: string[];
+  pfeilwerte: string[];
   gesperrt: string | null;
 }
 
@@ -170,6 +182,8 @@ export interface LigaAngaben {
   name: string;
   saison: number;
   stufe: string | null;
+  ausschreibung: LigaAusschreibung;
+  startnummern: LigaStartnummern;
   bogenklasse: LigaBogen;
   vorigeId: number | null;
   mannschaften: MannschaftAngabe[];
@@ -182,6 +196,8 @@ export interface MeldungAngabe {
   auslaender: boolean;
   gesperrt: boolean;
   gemeldetAm: string | null;
+  /** Ohne Angabe die nächste freie, beim Ändern bleibt sie. */
+  startnummer?: number;
 }
 
 export interface MatchAngabe {
@@ -203,7 +219,16 @@ export interface LigaProtokoll {
   grund: string | null;
 }
 
-export type LigaDokument = 'SPIELPLAN' | 'MATCHZETTEL' | 'WETTKAMPFTAG' | 'TABELLE';
+export type LigaDokument = 'SPIELPLAN' | 'MATCHZETTEL' | 'MELDEZETTEL' | 'STARTNUMMERN' | 'WETTKAMPFTAG' | 'TABELLE';
+
+/** Was gedruckt wird. Ohne Angabe alles. */
+export interface LigaDruckwahl {
+  tag?: number;
+  match?: number | null;
+  mannschaft?: number | null;
+  meldung?: number;
+  adresse?: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class LigaApi {
@@ -243,6 +268,10 @@ export class LigaApi {
 
   meldungAendern(id: number, meldung: number, a: MeldungAngabe): Observable<LigaUebersicht> {
     return this.http.put<LigaUebersicht>(this.pfad(id, `/meldungen/${meldung}`), a);
+  }
+
+  neuNummerieren(id: number): Observable<LigaUebersicht> {
+    return this.http.post<LigaUebersicht>(this.pfad(id, '/startnummern'), null);
   }
 
   meldungLoeschen(id: number, meldung: number): Observable<LigaUebersicht> {
@@ -306,10 +335,9 @@ export class LigaApi {
     return this.http.get<LigaProtokoll[]>(this.pfad(id, '/protokoll'));
   }
 
-  pdf(id: number, dokument: LigaDokument, tag?: number, adresse?: string): string {
+  pdf(id: number, dokument: LigaDokument, wahl: LigaDruckwahl = {}): string {
     const p = new URLSearchParams();
-    if (tag != null) p.set('tag', String(tag));
-    if (adresse) p.set('adresse', adresse);
+    for (const [k, v] of Object.entries(wahl)) if (v != null && v !== '') p.set(k, String(v));
     const s = p.toString();
     return this.pfad(id, `/pdf/${dokument}`) + (s ? `?${s}` : '');
   }

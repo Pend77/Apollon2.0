@@ -31,6 +31,8 @@ public final class Ligaregel {
     public static final int RINGABZUG = 10;
     /** Mehr als so oft nicht angetreten heißt Ausschluss (RSB 5.2.1 c). */
     public static final int NICHT_ANGETRETEN_ERLAUBT = 2;
+    /** Nach so vielen Wettkampftagen in einer höheren Liga ist die niedrigere gesperrt (RSB-A 3.7). */
+    public static final int EINSAETZE_HOEHER = 2;
     /** Mit so vielen vollständigen Wettkampftagen gilt bei einem Abbruch die Tabelle als Abschluss (RSB 3.16). */
     public static final int TAGE_FUER_ABSCHLUSS = 2;
 

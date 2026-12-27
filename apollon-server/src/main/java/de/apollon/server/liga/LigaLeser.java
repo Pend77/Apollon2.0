@@ -1,11 +1,13 @@
 package de.apollon.server.liga;
 
 import de.apollon.domain.liga.Aufstellung;
+import de.apollon.domain.liga.Ausschreibung;
 import de.apollon.domain.liga.Ligamatch;
 import de.apollon.domain.liga.Ligamatch.Grund;
 import de.apollon.domain.liga.Ligamatch.Wertung;
 import de.apollon.domain.liga.Ligaregel;
 import de.apollon.domain.liga.Ligatabelle;
+import de.apollon.domain.liga.Startnummern;
 import de.apollon.domain.model.Bogenart;
 import de.apollon.server.liga.LigaDaten.Abschluss;
 import de.apollon.server.liga.LigaDaten.Begegnung;
@@ -60,7 +62,7 @@ class LigaLeser {
         List<Ligatabelle.Zeile> rechne(int bisTag) {
             return Ligatabelle.berechne(fuerTabelle(bisTag), begegnungen.stream()
                     .filter(b -> b.tag() <= bisTag && b.a() != null && b.b() != null)
-                    .map(b -> new Ligatabelle.Begegnung(b.a().id(), b.b().id(), b.stand())).toList());
+                    .map(b -> new Ligatabelle.Begegnung(b.tag(), b.a().id(), b.b().id(), b.stand())).toList(), kopf.ausschreibung(), tage.size());
         }
 
         private List<Ligatabelle.Mannschaft> fuerTabelle(int bisTag) {
@@ -118,7 +120,7 @@ class LigaLeser {
     Stand lies(long id) {
         List<Mannschaft> ohneMeldungen = jdbc.query("SELECT m.*, v.name AS verein FROM liga_mannschaft m LEFT JOIN verein v ON v.id = m.verein_id "
                 + "WHERE m.liga_id = ? ORDER BY m.setzplatz, m.id", (rs, i) -> new Mannschaft(rs.getLong("id"), rs.getString("name"),
-                rs.getObject("verein_id", Long.class), rs.getString("verein"), rs.getInt("setzplatz"), rs.getObject("stechen", Integer.class),
+                rs.getObject("verein_id", Long.class), rs.getString("verein"), rs.getInt("setzplatz"), rs.getInt("nummer"), rs.getObject("stechen", Integer.class),
                 rs.getString("gestrichen_grund"), 0, false, List.of()), id);
         Map<Long, Mannschaft> nachId = ohneMeldungen.stream().collect(Collectors.toMap(Mannschaft::id, m -> m));
         Map<Long, Map<Integer, Integer>> plaetze = new HashMap<>();
@@ -137,8 +139,9 @@ class LigaLeser {
             Seite b = seite(rs, "mannschaft_b", tag, nachId, plaetze);
             long bid = rs.getLong("id");
             boolean amtlich = rs.getBoolean("amtlich");
-            List<Satz> s = zettel.getOrDefault(bid, amtlich ? List.of() : tablet.getOrDefault(bid, List.of()));
             Wertung w = Wertung.valueOf(rs.getString("wertung"));
+            // Kampflos zählt nur, was das Büro für die angetretene Mannschaft eingetragen hat
+            List<Satz> s = zettel.getOrDefault(bid, amtlich || w != Wertung.GESCHOSSEN ? List.of() : tablet.getOrDefault(bid, List.of()));
             Ligamatch.Stand stand = Ligamatch.werte(w, s.stream().map(Satz::gewertet).toList());
             List<String> jeSatz = new ArrayList<>();
             for (int n = 1; n <= s.size() && w == Wertung.GESCHOSSEN; n++) {
@@ -170,14 +173,15 @@ class LigaLeser {
             Integer laeuft = tage.stream().filter(t -> t.gesetzt() && !t.fertig()).map(Tag::nummer).findFirst().orElse(null);
             LocalDate naechstes = tage.stream().filter(t -> !t.fertig()).map(Tag::datum).filter(Objects::nonNull).findFirst().orElse(null);
             return new Kopf(id, rs.getString("name"), rs.getInt("saison"), saisonText(rs.getInt("saison")), rs.getString("stufe"),
-                    rs.getString("bogenklasse"), bogen(rs.getString("bogenklasse")), ab == null ? null : Abschluss.valueOf(ab), tage.size(),
+                    Ausschreibung.valueOf(rs.getString("ausschreibung")), Startnummern.valueOf(rs.getString("startnummern")),
+                    rs.getString("bogenklasse"), bogen(rs.getString("bogenklasse")), Ligamatch.pfeilwerte(rs.getString("bogenklasse")), ab == null ? null : Abschluss.valueOf(ab), tage.size(),
                     (int) tage.stream().filter(Tag::fertig).count(), laeuft, naechstes);
         }, id).stream().findFirst().orElseThrow(() -> new IllegalArgumentException("Diese Liga gibt es nicht."));
 
         Map<Long, List<Meldung>> meldungen = meldungen(kopf);
         List<Mannschaft> mannschaften = ohneMeldungen.stream().map(m -> {
             int ausfaelle = (int) begegnungen.stream().filter(b -> b.grund() == Grund.NICHT_ANGETRETEN && verliert(b, m.id())).map(Begegnung::tag).distinct().count();
-            return new Mannschaft(m.id(), m.name(), m.vereinId(), m.verein(), m.setzplatz(), m.stechen(), m.gestrichen(), ausfaelle,
+            return new Mannschaft(m.id(), m.name(), m.vereinId(), m.verein(), m.setzplatz(), m.nummer(), m.stechen(), m.gestrichen(), ausfaelle,
                     m.gestrichen() == null && ausfaelle > Ligaregel.NICHT_ANGETRETEN_ERLAUBT, meldungen.getOrDefault(m.id(), List.of()));
         }).toList();
         return new Stand(kopf, mannschaften, tage, begegnungen, abzuege);
@@ -222,6 +226,19 @@ class LigaLeser {
     java.util.Set<Long> andereMatches(Begegnung b, long ligaId) {
         return new java.util.HashSet<>(jdbc.queryForList("SELECT a.meldung_id FROM liga_aufstellung a JOIN liga_begegnung b ON b.id = a.begegnung_id "
                 + "JOIN liga_tag t ON t.id = b.tag_id WHERE t.liga_id = ? AND t.nummer = ? AND b.id <> ?", Long.class, ligaId, b.tag(), b.id()));
+    }
+
+    /** Einsätze der Schützen eines Matches in anderen Ligen derselben Saison und Bogenart (RSB-A 3.7), nach Schütze. */
+    Map<Long, List<Aufstellung.Einsatz>> andereLigen(Kopf kopf, long begegnungId) {
+        Map<Long, List<Aufstellung.Einsatz>> out = new HashMap<>();
+        jdbc.query("SELECT DISTINCT e.schuetze_id, l.id, l.name, l.stufe, t.nummer, t.datum FROM liga_aufstellung a JOIN liga_meldung e ON e.id = a.meldung_id "
+                + "JOIN liga_begegnung b ON b.id = a.begegnung_id JOIN liga_tag t ON t.id = b.tag_id JOIN liga l ON l.id = t.liga_id "
+                + "WHERE l.id <> ? AND l.saison = ? AND l.bogenklasse = ? AND e.schuetze_id IN (SELECT m.schuetze_id FROM liga_aufstellung x "
+                + "JOIN liga_meldung m ON m.id = x.meldung_id WHERE x.begegnung_id = ?) ORDER BY t.nummer, l.name", rs -> {
+            out.computeIfAbsent(rs.getLong("schuetze_id"), k -> new ArrayList<>())
+                    .add(new Aufstellung.Einsatz(rs.getString("name"), rs.getString("stufe"), rs.getInt("nummer"), rs.getObject("datum", LocalDate.class)));
+        }, kopf.id(), kopf.saison(), kopf.bogenklasse(), begegnungId);
+        return out;
     }
 
     private Map<Long, List<Meldung>> meldungen(Kopf kopf) {

@@ -74,7 +74,17 @@ public final class PdfDokument {
         return zweimal(kopf, new Format(true, false, 23, 38), inhalt);
     }
 
-    /** @param rand links, rechts und oben in Punkt, unten steht die Fußzeile */
+    /** Blätter mit so wenig Rand wie möglich, z. B. der Meldezettel mit 14 kleinen Zetteln (19 M24). */
+    public static byte[] erzeugeDichteBlaetter(Kopf kopf, Consumer<PdfDokument> inhalt) {
+        return zweimal(kopf, new Format(false, false, 28, 34), inhalt);
+    }
+
+    /** Karten zum Ausschneiden im Querformat, ohne Rand und Fußzeile. Gezeichnet wird mit {@link #fest}. */
+    public static byte[] erzeugeKarten(Kopf kopf, Consumer<PdfDokument> inhalt) {
+        return zweimal(kopf, new Format(true, false, 0, 0), inhalt);
+    }
+
+    /** @param rand links, rechts und oben in Punkt, unten steht die Fußzeile. Unten 0 heißt ohne Fußzeile. */
     private record Format(boolean quer, boolean mitKopf, float rand, float unten) {
     }
 
@@ -90,7 +100,7 @@ public final class PdfDokument {
         ByteArrayOutputStream puffer = new ByteArrayOutputStream();
         Document d = new Document(f.quer() ? PageSize.A4.rotate() : PageSize.A4, f.rand(), f.rand(), f.rand(), f.unten());
         PdfWriter w = PdfWriter.getInstance(d, puffer);
-        w.setPageEvent(new Fusszeile(kopf, seitenGesamt));
+        if (f.unten() > 0) w.setPageEvent(new Fusszeile(kopf, seitenGesamt));
         d.addTitle(kopf.titel());
         d.addCreator("Apollon Neu");
         d.open();
