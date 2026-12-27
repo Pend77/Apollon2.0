@@ -1139,3 +1139,13 @@ Checkliste für den Test mit einem echten Tablet und einer Person ohne Vorwissen
 - Streichen, Stechen, Abzug des Kampfrichters, kampflose Matches, Abbruch der Saison, Protokoll. Zusammenführen und Löschen im Stamm kennen die Liga.
 - Geprüft: V59 an einer Kopie der echten Datenbank, im Browser zwei Wettkampftage mit 8 Mannschaften, alle vier PDF als Bild angesehen.
 - Tests: Fachkern 362, Server 378 (davon 1 übersprungen), Oberfläche 133.
+
+## M17: Neues Design auf allen Seiten (27.12.2026)
+
+- Alle Seiten haben das Aussehen der Startseite. Bilder: `docs/bilder/m17-uebersicht.png`, `docs/bilder/m17-scheibenplan.png`.
+- Die acht Stationen begleiten durch das ganze Turnier und ändern sich sofort, wenn etwas gespeichert wird.
+- Seiten werden erst geladen, wenn sie gebraucht werden: Startbündel 385 kB statt 816 kB. Fehlt nach einem Update eine Datei, lädt sich die Seite einmal neu.
+- Dabei gefunden und behoben: In der Eingabe eines Finalmatches war die rechte Seite so schmal, dass sie nicht zu treffen war. Das Feld für das Passwort und die Dateiauswahl hatten kein Aussehen.
+- `/entwurf` und die Kopfleiste sind entfernt.
+- Geprüft in Fenstergröße von Laptop, Tablet (hoch und quer), Handy und Fernseher, dazu die Dialoge und der Druck. Auf echten Geräten nicht geprüft, das steht in `17`.
+- Tests: Fachkern 362, Server 378 (davon 1 übersprungen), Oberfläche 136.

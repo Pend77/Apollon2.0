@@ -125,8 +125,7 @@ Regeln:
 
 ### Design
 
-- Entwurf fertig (07_Neue_Anforderungen A3): Designsystem im Stil von Apple in `apollon-web/src/design.css` mit Bausteinen in `src/app/design`. Zum Anschauen `/entwurf` öffnen (Startseite, Turnier mit Ablaufleiste, Wizard-Schritt, Tablet-Eingabe, Monitor, Bausteine, hell und dunkel, Laptop und Tablet).
-- Offen zu A3: Freigabe durch den Anwender. Danach alle Seiten umstellen, `styles.css` auf die neuen Token zurückführen und die Seite `/entwurf` entfernen.
+- A3 (neues Design) ist auf allen Seiten umgesetzt (14 M17). Token und Bausteine in `apollon-web/src/design.css`, gemeinsame Klassen in `styles.css`.
 - Einheitliche Abstände, Schriftgrößen und Knöpfe in allen Wizards, Darstellung auf Tablet und Handy, Druckansichten.
 - Wappen einbinden, wahlweise von Verein, Kreis, Bezirk und Landesverband (Startseite, Monitor, Drucksachen, Urkunden).
 

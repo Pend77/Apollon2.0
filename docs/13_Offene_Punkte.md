@@ -43,7 +43,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 | C6 | IFAA Mixed Mannschaft und Meistertitel | erledigt mit M19. Unklare Stellen im Regeltext stehen in `fortschritt.md` |
 | C7 | WA Mannschaft im Feld (je ein Schütze jeder Bogenart) | erledigt mit M19, auch im 3D |
 | C8 | J1 Hilfe im Programm, Seite „Über Apollon“ mit Lizenzen | am besten nach dem Design |
-| C9 | A3 Neues Design auf allen Seiten | Startseite umgestellt (M17), Rückmeldung dazu, dann die übrigen Seiten |
+| C9 | A3 Neues Design auf allen Seiten | erledigt mit M17 |
 | C10 | H3 Liga | erledigt mit M21 (`19`). Offen: Abgleich mit der Ausschreibung des RSB |
 
 ## D. Gebaut, aber nicht richtig ausprobiert
@@ -58,13 +58,12 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 ## E. Kleinere bekannte Lücken
 
 - Erledigt mit M23: Limitzahlen und Rekorde werden protokolliert, eine Vorleistung lässt sich leeren.
-- Startbündel der Oberfläche 675 kB, Warnung ab 500 kB (Stand G1).
+- Erledigt mit M17: Startbündel der Oberfläche 385 kB (vorher 816 kB).
 - Erledigt mit M0: README und `04_Offene_Fragen.md` führten Erledigtes noch als offen (z. B. Nr. 15 und Nr. 27).
 - Der Ordner `.claude/` ist nicht eingecheckt und nicht ignoriert. So gewollt (Anwender am 26.12.2026, M0).
 
 ## F. Nur du kannst das erledigen
 
-- Entwurf unter `/entwurf` ansehen und freigeben.
 - Ausschreibung RhL, LOL, LL Bogen des RSB besorgen und mit `19` abgleichen.
 - DBSV fragen, von welchem Pflock U10 im Feld schießt.
 - bogenfax.de und Detlev Ahlers.

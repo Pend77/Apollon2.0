@@ -41,7 +41,7 @@ Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 
 ### Block C: Oberfläche
 
-- [ ] M17 Neues Design auf allen übrigen Seiten, je Seite ein Commit. Tablet und Monitor in passender Fenstergröße prüfen, der Test auf echten Geräten steht in `17`. Startbündel unter 500 kB. Danach `/entwurf` entfernen, das ist freigegeben
+- [x] M17 Neues Design auf allen übrigen Seiten, je Seite ein Commit. Tablet und Monitor in passender Fenstergröße prüfen, der Test auf echten Geräten steht in `17`. Startbündel unter 500 kB. Danach `/entwurf` entfernen, das ist freigegeben
 - [ ] M18 Hilfe im Programm mit J1 aus `07`. Markdown mit dem vorhandenen Umwandler `shared/markdown.ts`. Knopfnamen am laufenden Programm prüfen
 
 ### Block D: Abschluss
@@ -124,3 +124,11 @@ Einzelheiten in `14`, freigegebene Vorschläge in `16`, die Meldekette in `02`.
 - Eine amtliche Begegnung lässt sich nur mit Begründung ändern. Das Protokoll nennt Startnummern, keine Namen.
 - Schützennamen kommen immer aus dem Stamm, auch bei abgeschlossenen Ligen. Heißt jemand später anders, steht der neue Name auch in alten Aufstellungen.
 - Die Tabelle gibt es als HTML zum Herunterladen, sie wird nicht von selbst hochgeladen.
+
+**M17**
+
+- Das Programm bleibt hell, auch wenn der Rechner dunkel eingestellt ist. Listen, Zettel und der Turniertag in der Halle sind so am besten lesbar.
+- Alle Seiten eines Turniers haben links die acht Stationen, in einem schmalen Fenster unten. Die blaue Kopfleiste ist weg, jede andere Seite führt selbst zur Startseite.
+- Die Übersicht eines Turniers zeigt den nächsten Schritt und die Einstellungen. Die Stationen stehen nur noch in der Leiste.
+- Die gemeinsamen Klassen in `styles.css` haben das neue Aussehen bekommen. Deshalb steckt der größte Teil im ersten Commit, die Commits je Seite sind klein.
+- Rot ist nur noch, was löscht oder verwirft. Vorher waren auch „Ändern“ und „Abbrechen“ rot.
