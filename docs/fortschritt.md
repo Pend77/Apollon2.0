@@ -1048,3 +1048,10 @@ Checkliste für den Test mit einem echten Tablet und einer Person ohne Vorwissen
 - Neu gegenüber dem Entwurf: Der Ring zeigt je offenem Turnier, wie viele Stationen erledigt sind, darunter steht, was als Nächstes kommt. Die Stammdaten sind eine Liste mit einem Satz je Eintrag.
 - Seiten im neuen Design haben keine blaue Kopfleiste mehr (`OHNE_KOPF` in `app.ts`).
 - Das Thema ist fest auf hell gestellt (`data-thema="hell"`), bis alle Seiten umgestellt sind. Sonst wechselt ein dunkel eingestellter Laptop zwischen dunkler Startseite und hellen alten Seiten.
+
+## L7, Rest: Installationspaket (27.12.2026)
+
+- `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` neu gebaut (124 MB, Stand M17 Startseite, Datenbank bis V51). Das Paket vom 06.12.2026 liegt daneben mit dem Zusatz `alt-2026-12-06`.
+- Aus dem ZIP in einen Testordner installiert und mit eigenem Datenordner gestartet: Start, alle Migrationen, Startseite und die Seite Einstellungen laufen. „Verbindung testen“ erreicht den Anbieter und meldet den fehlenden Schlüssel.
+- Nicht geprüft: Verknüpfungen und Firewall-Regel (bewusst übersprungen, um diesen Rechner nicht zu verändern), KI mit echtem Schlüssel.
+- `LIESMICH.txt` nennt jetzt die automatische Sicherung und das Zurückspielen.

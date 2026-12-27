@@ -33,7 +33,9 @@ Die Turniere bleiben erhalten.
 Wo liegen die Daten?
 --------------------
 C:\Benutzer\<Ihr Name>\ApollonNeu\daten
-Eine Sicherung gibt es auch in Apollon Neu unter Abschluss, "Sicherung herunterladen".
+Apollon Neu sichert die Daten nach jeder Änderung selbst, etwa alle 5 Minuten, in den Unterordner sicherungen.
+Auf der Startseite unter Sicherung lässt sich ein USB-Stick als zweiter Ort eintragen.
+Dort wird eine Sicherung auch zurückgespielt, zum Beispiel auf einem anderen Laptop.
 Wird ein Turnier gelöscht, bleibt sein Änderungsprotokoll als PDF im Unterordner protokolle.
 
 Entfernen

@@ -72,7 +72,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 
 ## Empfohlene Reihenfolge
 
-1. Phase L aus `11` (erledigt bis auf das neue Installationspaket aus L7)
+1. Phase L aus `11` (erledigt, Installationspaket vom 27.12.2026)
 2. A1 und A2, dann A3 und A4
 3. B1, C1, C2, C5
 4. Meisterschaft: B7, B8, B9, C3
