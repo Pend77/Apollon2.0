@@ -1286,3 +1286,4 @@ Auf leerer Datenbank, eigener Datenordner.
 
 - `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` aus Commit 8b8f7cc, gebaut in einer Kopie. Das vorige Paket liegt daneben mit dem Zusatz `alt-2026-12-27-java21`.
 - 118 MB statt 127 MB, eingebautes Java 117 MB statt 150 MB. Start im Mittel 6,9 statt 10,8 Sekunden (je drei Starts am selben Rechner).
+- Am selben Abend auf dem Endstand neu gebaut (Commit 0247080): `apollon-neu.jar` mit `start.cmd neu` und das Paket mit allen Tests (Fachkern 372, Server 407). Aus dem ZIP mit leerem Datenordner gestartet. Das Paket davor trägt den Zusatz `alt-2026-12-27-java25`.
