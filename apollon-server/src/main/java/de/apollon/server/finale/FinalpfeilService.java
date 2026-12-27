@@ -6,7 +6,6 @@ import de.apollon.domain.finale.Matchstatus;
 import de.apollon.domain.finale.Matchwertung;
 import de.apollon.domain.finale.Matchwertung.Matchpfeile;
 import de.apollon.domain.finale.Matchwertung.Seite;
-import de.apollon.domain.finale.Teamfinale;
 import de.apollon.domain.finale.Wettbewerb;
 import de.apollon.domain.protokoll.Aenderungsart;
 import de.apollon.domain.protokoll.Begruendungspflicht;
@@ -240,11 +239,12 @@ public class FinalpfeilService {
         int groesse = FinaleService.groesse(m.getKlasse(), alle);
         Matchformat f = FinaleService.format(m.getKlasse(), m.getWettbewerb());
         return Matchwertung.werte(f, FinaleService.finalrunde(groesse, m.getRunde()),
-                m.getTurnier().regeln().stechregel(m.getWettbewerb()), stechenPfeile(m.getWettbewerb()), p);
+                m.getTurnier().regeln().stechregel(m.getTurnier().runde(), m.getWettbewerb()), stechenPfeile(m), p);
     }
 
-    private static int stechenPfeile(Wettbewerb w) {
-        return w == Wettbewerb.MANNSCHAFT || w == Wettbewerb.MIXED ? Teamfinale.mitglieder(w) : 1;
+    private static int stechenPfeile(Finalmatch m) {
+        Wettbewerb w = m.getWettbewerb();
+        return w == Wettbewerb.MANNSCHAFT || w == Wettbewerb.MIXED ? m.getTurnier().regeln().teamgroesse(m.getTurnier().runde(), w) : 1;
     }
 
     /** Pfeilwerte gegen die Auflage jeder Seite, dann den Aufbau (Sätze, Ende, Stechen) im Fachkern. */
@@ -382,7 +382,7 @@ public class FinalpfeilService {
         return new MatchEingabe(m.getId(), m.getTurnier().getName(), name, Finalbaum.medaillenname(groesse, m.getRunde()),
                 m.getScheibe(), FinaleService.seite(m.getTeilnehmerA(), m.getMannschaftA(), m.getSetzA()),
                 FinaleService.seite(m.getTeilnehmerB(), m.getMannschaftB(), m.getSetzB()), Matchwertung.wort(f),
-                f.pfeileProPasse(), f.maxPassen(finalrunde), f.satzsystem(), stechenPfeile(m.getWettbewerb()),
+                f.pfeileProPasse(), f.maxPassen(finalrunde), f.satzsystem(), stechenPfeile(m),
                 werte(f, m.getTeilnehmerA(), m.getMannschaftA()), werte(f, m.getTeilnehmerB(), m.getMannschaftB()),
                 p.saetzeA(), p.saetzeB(), p.stechenA(), p.stechenB(), p.naeher(), s.passenA(), s.passenB(), s.standJeSatz(),
                 s.stand().punkteA(), s.stand().punkteB(), s.stand().status(), s.stand().sieger(), s.weitererSatz(),

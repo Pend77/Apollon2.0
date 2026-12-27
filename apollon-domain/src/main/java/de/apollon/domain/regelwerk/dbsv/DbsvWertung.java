@@ -59,6 +59,17 @@ public final class DbsvWertung {
             new Zaehler("Jagdrunde", 1, new SummeAndererRunde(DREI_D_JAGDRUNDE)),
             new Zaehler("15er Wald", 2, new Anzahl(Set.of("15"), DREI_D_WALDRUNDE))));
 
+    /**
+     * Wald- und Jagdrunde an zwei Tagen (14 M20). Die Felder sind dieselben wie bei {@link #GLEICHSTAND_3D}, die Summe beider
+     * Tage entscheidet deshalb nach WKO 10.7.4. Was erst am anderen Tag geschossen wird, bleibt 0 (Distanz 0 gibt es nicht).
+     */
+    public static final Gleichstandsregel GLEICHSTAND_3D_WALD = Gleichstandsregel.von(List.of(
+            new Zaehler("Jagdrunde", 1, new SummeAndererRunde(0)),
+            new Zaehler("15er Wald", 2, new Anzahl(Set.of("15")))));
+    public static final Gleichstandsregel GLEICHSTAND_3D_JAGD = Gleichstandsregel.von(List.of(
+            new Zaehler("Jagdrunde", 1, new SummeAndererRunde(1)),
+            new Zaehler("15er Wald", 2, new SummeAndererRunde(0))));
+
     /** Scheibe im Freien, 144er, 720er, 900er (WKO 3.7, 5.7, 6.7): mehr 10er einschließlich X, dann mehr X. */
     public static final Gleichstandsregel GLEICHSTAND_SCHEIBE = Gleichstandsregel.von(List.of(
             new Zaehler("10er", 1, new Anzahl(Set.of("10", "X"))),

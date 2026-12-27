@@ -34,6 +34,11 @@ public final class Klassenwahl {
     private Klassenwahl() {
     }
 
+    /** Reihenfolge zum Ausweichen, wenn die Klasse nicht ausgeschrieben ist. */
+    public static List<Altersklasse> ausweichen(Altersklasse a) {
+        return AUSWEICHEN.get(a);
+    }
+
     /**
      * @param ermittelt  Ergebnis der {@link Klassenermittlung}
      * @param geschlecht tatsächliches Geschlecht des Schützen (nie GEMISCHT), nötig beim Wechsel in eine

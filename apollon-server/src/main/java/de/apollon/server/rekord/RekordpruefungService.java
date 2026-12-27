@@ -35,6 +35,12 @@ public class RekordpruefungService {
 
     /** Ein neuer Rekord eines Schützen oder einer Mannschaft, für Liste, Monitor und W8 (F3). */
     public record Treffer(List<Markierung> markierungen, String text) {
+
+        /** Das Kürzel für Listen und Monitor, nur wenn kein anderer im Turnier besser war (04 Nr. 82). Sonst null. */
+        public String kuerzel(int ringe, Map<Rekord.Schluessel, Integer> beste) {
+            List<Markierung> m = Rekordpruefung.nurBeste(markierungen, ringe, beste);
+            return m.isEmpty() ? null : Rekordpruefung.text(m);
+        }
     }
 
     private final JdbcTemplate jdbc;
@@ -107,10 +113,18 @@ public class RekordpruefungService {
         }
 
         /** Für einen Schützen. Nur vollständige und nicht beanstandete Ergebnisse (07 F2 Punkt 4). */
-        public Treffer einzel(Auswertung.Stand s) {
+        public Treffer einzel(Auswertung.Stand beide) {
+            // Ein Rekord gilt für eine Runde, nicht für zwei zusammen (14 M20)
+            Auswertung.Stand s = beide.nurEigene();
             Leistung l = new Leistung(s.teilnehmer().getKlasse().kennung(), false, s.soll(), s.summe().ringe(),
-                    s.teilnehmer().getSchuetze().vereinsname(), s.vollstaendig() && !s.beanstandet());
+                    s.teilnehmer().vereinsname(), s.vollstaendig() && !s.beanstandet());
             return treffer(Rekordpruefung.pruefe(turnier, l, stamm));
+        }
+
+        /** Das beste Ergebnis je gebrochenem Rekord unter allen Schützen des Turniers. */
+        public Map<Rekord.Schluessel, Integer> beste(java.util.Collection<Auswertung.Stand> alle) {
+            return Rekordpruefung.beste(alle.stream().flatMap(s -> java.util.Optional.ofNullable(einzel(s))
+                    .map(x -> new Rekordpruefung.Fund(x.markierungen(), s.nurEigene().summe().ringe())).stream()).toList());
         }
 
         /** Für eine Mannschaft mit vollständigem Ergebnis. */

@@ -54,6 +54,12 @@ class RekordController {
                 mannschaft, abgeloeste));
     }
 
+    /** Änderungen an Rekorden außerhalb eines Turniers (14 M23). */
+    @GetMapping("/aenderungen")
+    java.util.List<de.apollon.server.stamm.StammProtokoll.Eintrag> aenderungen() {
+        return service.aenderungen();
+    }
+
     @GetMapping("/auswahl")
     Auswahl auswahl() {
         return service.auswahl();

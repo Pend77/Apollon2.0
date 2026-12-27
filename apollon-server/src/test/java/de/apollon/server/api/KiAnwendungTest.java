@@ -136,13 +136,22 @@ class KiAnwendungTest {
                 {"zeilen":[{"ebene":null,"gebiet":null,"runde":null,"klasse":"Recurve Herren","bogen":null,
                   "altersklasse":null,"geschlecht":null,"mannschaft":"Einzel","ringe":590,"inhaber":"Anna Alt",
                   "verein":"BSC","ort":"Celle","datum":"2025-01-12"}]}""";
-        var ohne = multipart("/api/ki/rekorde").file(new MockMultipartFile("datei", "rekorde.pdf", null, PDF))
-                .param("regelwerk", "DSB").param("runde", "HALLE").param("distanzen", "2").param("ebene", "LAND")
-                .param("gebiet", "Westfalen");
-        mvc.perform(ohne).andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail", containsString("Zustimmung")));
+        java.util.function.Supplier<org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder> anfrage =
+                () -> multipart("/api/ki/rekorde").file(new MockMultipartFile("datei", "rekorde.pdf", null, PDF))
+                        .param("regelwerk", "DSB").param("runde", "HALLE").param("distanzen", "2").param("ebene", "LAND")
+                        .param("gebiet", "Westfalen");
+        mvc.perform(anfrage.get()).andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail", containsString("Zustimmung")));
         assertThat(ki.aufrufe).isZero();
 
-        mvc.perform(ohne.param("zustimmung", "true"))
+        // Die Zustimmung galt einem anderen Anbieter oder nennt keinen: nichts geht hinaus (11 L5 Punkt 5 und 6)
+        mvc.perform(anfrage.get().param("zustimmung", "true").param("anbieter", "OPENAI"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail", containsString("noch einmal bestätigen")));
+        mvc.perform(anfrage.get().param("zustimmung", "true"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail", containsString("noch einmal bestätigen")));
+        assertThat(ki.aufrufe).isZero();
+        var ohne = anfrage.get();
+
+        mvc.perform(ohne.param("zustimmung", "true").param("anbieter", "ANTHROPIC"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.vorschau.lesbar").value(1))
                 .andExpect(jsonPath("$.vorschau.zeilen[0].eintrag.ringe").value(590))
@@ -164,7 +173,7 @@ class KiAnwendungTest {
                            {"vorname":"Berta","nachname":"Bogen","verein":"BSC","bogen":"Recurve","geschlecht":"w",
                             "geburtsdatum":"1990-05-17","pass":null,"startgruppe":null}]}""";
         mvc.perform(multipart(t.basis + "/ki/meldung").param("text", "Hallo, wir melden Anton A und Berta Bogen.")
-                        .param("zustimmung", "true"))
+                        .param("zustimmung", "true").param("anbieter", "ANTHROPIC"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.vorschau[0].status").value("DUBLETTE"))
                 .andExpect(jsonPath("$.vorschau[0].stamm").value(true))
@@ -189,7 +198,7 @@ class KiAnwendungTest {
                  "klassen":[{"bogenklasse":"RECURVE","altersgruppe":"HERREN","geschlecht":"MAENNLICH"},
                             {"bogenklasse":"ARMBRUST","altersgruppe":"HERREN","geschlecht":"MAENNLICH"}]}""";
         mvc.perform(multipart("/api/ki/ausschreibung").file(new MockMultipartFile("datei", "ausschreibung.pdf", null, PDF))
-                        .param("zustimmung", "true"))
+                        .param("zustimmung", "true").param("anbieter", "ANTHROPIC"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.regelwerk").value("DSB"))
                 .andExpect(jsonPath("$.runde").value("HALLE"))
@@ -208,13 +217,35 @@ class KiAnwendungTest {
         assertThat(ki.ziel.anweisung()).contains("Regelwerk IFAA").contains("RECURVE = Recurve");
     }
 
+    /** 11 L2: Mit Finale bekommt nur die Vorauswahl eine Finalgröße, die anderen Klassen kein Finale. */
+    @Test
+    void ausschreibungMitFinaleNimmtDieVorauswahl() throws Exception {
+        ki.antwort = """
+                {"name":"Vereinsturnier","datum":"2027-06-12","ort":null,"veranstalter":null,"regelwerk":"DSB","runde":"FREILUFT",
+                 "meisterschaft":false,"ebene":null,"finale":true,"mannschaften":false,"startgeld":null,"startgruppen":[],
+                 "scheiben":18,
+                 "klassen":[{"bogenklasse":"RECURVE","altersgruppe":"HERREN","geschlecht":"WEIBLICH","plaetze":24},
+                            {"bogenklasse":"RECURVE","altersgruppe":"SCHUELER_A","geschlecht":"MAENNLICH"}]}""";
+        mvc.perform(multipart("/api/ki/ausschreibung").file(new MockMultipartFile("datei", "ausschreibung.pdf", null, PDF))
+                        .param("zustimmung", "true").param("anbieter", "ANTHROPIC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.finale").value(true))
+                .andExpect(jsonPath("$.klassen[0].finalgroesse").value(8))
+                .andExpect(jsonPath("$.klassen[1].finalgroesse").value(0))
+                // 11 L1 Punkt 9: Scheiben und Plätze, wenn die Ausschreibung sie nennt
+                .andExpect(jsonPath("$.plaetze.scheiben").value(18))
+                .andExpect(jsonPath("$.plaetze.plaetzeJeKlasse").value(true))
+                .andExpect(jsonPath("$.klassen[0].plaetze").value(24))
+                .andExpect(jsonPath("$.klassen[1].plaetze").isEmpty());
+    }
+
     /** Ohne Netz kommt ein verständlicher Fehler, es geht von Hand weiter. */
     @Test
     void ohneNetz() throws Exception {
         ki.fehler = new KiFehler(KiFehler.KEIN_NETZ);
         mvc.perform(multipart(t.basis + "/ki/limitzahlen").file(new MockMultipartFile("datei", "limits.pdf", null, PDF)))
                 .andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.detail").value("Braucht Internet. Bitte von Hand eingeben."));
+                .andExpect(jsonPath("$.detail").value(KiFehler.KEIN_NETZ));
         mvc.perform(post("/api/ki/ausschreibung")).andExpect(status().isBadRequest());
     }
 }

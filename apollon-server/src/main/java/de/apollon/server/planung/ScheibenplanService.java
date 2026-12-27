@@ -7,6 +7,7 @@ import de.apollon.domain.planung.Scheibenbelegung;
 import de.apollon.domain.planung.Scheibenplan;
 import de.apollon.domain.planung.Startplatz;
 import de.apollon.domain.planung.Wettkampfvorgabe;
+import de.apollon.domain.regelwerk.Pflock;
 import de.apollon.server.teilnehmer.Auflagen;
 import de.apollon.server.teilnehmer.Teilnehmer;
 import de.apollon.server.teilnehmer.TeilnehmerRepository;
@@ -31,9 +32,16 @@ import java.util.TreeMap;
 public class ScheibenplanService {
 
     /** NUR_NEUE: Nachmeldungen auf freie Plätze, die bestehende Einteilung bleibt. */
-    public enum Verteilung { AUSLOSEN, MELDEREIHENFOLGE, NUR_NEUE }
+    /** ERSTE_RUNDE bildet die Gruppen der zweiten Runde nach dem Ergebnis der ersten (Handbuch Kapitel 20, 14 M20). */
+    public enum Verteilung { AUSLOSEN, MELDEREIHENFOLGE, NUR_NEUE, ERSTE_RUNDE }
 
-    public record Platz(char position, long teilnehmerId, String name, String verein, String klasse, String auflage) {
+    /** @param mannschaft nur im reinen Mannschaftsturnier (07 H2), sonst null */
+    public record Platz(char position, long teilnehmerId, String name, String verein, String klasse, String auflage,
+                        Pflock pflock, String mannschaft) {
+    }
+
+    /** Klasse, für die das Regelwerk keinen Pflock nennt (04 Nr. 68). @param pflock vom Büro gewählt oder null */
+    public record KlassePflock(int nummer, String klasse, Pflock pflock) {
     }
 
     /**
@@ -72,15 +80,22 @@ public class ScheibenplanService {
 
     /** @param schiessleitung LINKS, RECHTS oder null, wenn nicht sortiert wird (09 K6) */
     public record Plan(Turniertyp typ, String scheibenwort, int proScheibeVorschlag, int maxProScheibe, int maxScheiben,
-                       List<DurchgangPlan> durchgaenge, String entfernungEinheit, String schiessleitung) {
+                       List<DurchgangPlan> durchgaenge, String entfernungEinheit, String schiessleitung,
+                       List<KlassePflock> pflockOffen, List<Pflock> pflockWahl, boolean zweiteRunde) {
     }
 
     private final TurnierRepository turniere;
     private final TeilnehmerRepository teilnehmer;
     private final de.apollon.server.protokoll.AenderungService protokoll;
+    private final de.apollon.server.teilnehmer.MannschaftRepository mannschaften;
+    private final de.apollon.server.ergebnis.Auswertung auswertung;
 
     public ScheibenplanService(TurnierRepository turniere, TeilnehmerRepository teilnehmer,
-                               de.apollon.server.protokoll.AenderungService protokoll) {
+                               de.apollon.server.protokoll.AenderungService protokoll,
+                               de.apollon.server.teilnehmer.MannschaftRepository mannschaften,
+                               de.apollon.server.ergebnis.Auswertung auswertung) {
+        this.auswertung = auswertung;
+        this.mannschaften = mannschaften;
         this.turniere = turniere;
         this.teilnehmer = teilnehmer;
         this.protokoll = protokoll;
@@ -90,6 +105,7 @@ public class ScheibenplanService {
     public Plan plan(long turnierId) {
         Turnier t = turnier(turnierId);
         List<Teilnehmer> alle = aktive(turnierId);
+        Map<Long, de.apollon.server.teilnehmer.Mannschaft> teams = teams(t);
         List<DurchgangPlan> dps = new ArrayList<>();
         for (int d = 1; d <= t.getDurchgaenge(); d++) {
             int dg = d;
@@ -97,7 +113,7 @@ public class ScheibenplanService {
             Map<Integer, List<Teilnehmer>> jeScheibe = new TreeMap<>();
             List<Platz> ohne = new ArrayList<>();
             for (Teilnehmer x : imDurchgang) {
-                if (x.getScheibe() == null) ohne.add(platz(x, ' '));
+                if (x.getScheibe() == null) ohne.add(platz(x, ' ', teams));
                 else jeScheibe.computeIfAbsent(x.getScheibe(), k -> new ArrayList<>()).add(x);
             }
             List<Scheibe> scheiben = new ArrayList<>();
@@ -114,7 +130,7 @@ public class ScheibenplanService {
                         .collect(java.util.stream.Collectors.joining(" und "));
                 scheiben.add(new Scheibe(e.getKey(), auflagen.isEmpty() ? null : auflagen,
                         v.map(Wettkampfvorgabe::entfernungMeter).orElse(null),
-                        belegt.stream().map(x -> platz(x, x.getPosition())).toList(),
+                        belegt.stream().map(x -> platz(x, x.getPosition(), teams)).toList(),
                         bilder.stream().map(ScheibenplanService::bild).toList(),
                         Auflagenschema.figuren(bilder).stream().map(Figur::aus).toList(), freieHaelfte(bilder)));
                 for (Teilnehmer x : belegt) {
@@ -125,10 +141,16 @@ public class ScheibenplanService {
                 }
                 for (var bild : bilder) material.computeIfAbsent(bild.auflage().bezeichnung(), k -> new int[2])[1] += bild.anzahl();
             }
-            if (!jeScheibe.isEmpty() && ((TreeMap<Integer, ?>) jeScheibe).lastKey() > t.runde().maxScheiben()) {
-                warnungen.add("Es werden mehr als " + t.runde().maxScheiben() + " " + wort(t)
-                        + "n gebraucht. Eine weitere Startgruppe wäre sinnvoll.");
+            int gebraucht = hoechsteScheibe(imDurchgang);
+            if (gebraucht > t.runde().maxScheiben()) {
+                warnungen.add("Es werden mehr als " + t.runde().maxScheiben() + " " + wort(t) + "n gebraucht. "
+                        + ratBeiZuVielen(t, alle, d));
+            } else if (t.getScheiben() != null && gebraucht > t.getScheiben()) {
+                // 11 L1 Punkt 7: schon warnen, wenn mehr gebraucht werden als in Station 1 angegeben
+                warnungen.add("Gebraucht werden " + gebraucht + " " + t.scheibenwort()
+                        + ", es stehen aber nur " + t.getScheiben() + " zur Verfügung (Station 1). " + ratBeiZuVielen(t, alle, d));
             }
+            if (t.isNurMannschaften()) mannschaftsWarnungen(t, imDurchgang, teams, warnungen);
             dps.add(new DurchgangPlan(d, scheiben, ohne,
                     material.entrySet().stream().map(e -> new Material(e.getKey(), e.getValue()[0],
                             scheibenJeAuflage.get(e.getKey()).size(), e.getValue()[1])).toList(),
@@ -137,7 +159,45 @@ public class ScheibenplanService {
         }
         int max = t.runde().gruppeMax();
         return new Plan(t.getTyp(), wort(t), Math.min(4, max), max, t.runde().maxScheiben(), dps, t.runde().einheit().kurz(),
-                t.schiessleitung().sortiert() ? t.schiessleitung().name() : null);
+                t.schiessleitung().sortiert() ? t.schiessleitung().name() : null,
+                t.getKlassen().stream().filter(Klasse::pflockWaehlbar).filter(k -> alle.stream().anyMatch(x -> x.getKlasse() == k))
+                        .map(k -> new KlassePflock(k.getNummer(), k.getName(), k.getPflockFestgelegt())).toList(),
+                t.regeln().pflockWahl(t.runde()), t.getErsteRunde() != null);
+    }
+
+    private static int hoechsteScheibe(List<Teilnehmer> imDurchgang) {
+        return imDurchgang.stream().map(Teilnehmer::getScheibe).filter(java.util.Objects::nonNull).mapToInt(Integer::intValue).max().orElse(0);
+    }
+
+    /**
+     * Was hilft, wenn eine Startgruppe zu voll ist (14 M22 Fund P2): Haben andere Startgruppen noch Scheiben frei, dorthin
+     * umsetzen. Erst wenn alle voll sind, hilft eine weitere. Wer noch keinen Platz hat, zählt mit vier je Scheibe.
+     */
+    private static String ratBeiZuVielen(Turnier t, List<Teilnehmer> alle, int startgruppe) {
+        int grenze = t.getScheiben() == null ? t.runde().maxScheiben() : Math.min(t.getScheiben(), t.runde().maxScheiben());
+        int jeScheibe = Math.min(4, t.runde().gruppeMax());
+        List<Integer> frei = new ArrayList<>();
+        for (int d = 1; d <= t.getDurchgaenge(); d++) {
+            int dg = d;
+            List<Teilnehmer> dort = alle.stream().filter(x -> x.getDurchgang() == dg).toList();
+            int ohne = (int) dort.stream().filter(x -> x.getScheibe() == null).count();
+            if (d != startgruppe && hoechsteScheibe(dort) + (ohne + jeScheibe - 1) / jeScheibe < grenze) frei.add(d);
+        }
+        if (frei.isEmpty()) return "Eine weitere Startgruppe wäre sinnvoll.";
+        String gruppen = frei.stream().map(n -> n + ".").collect(java.util.stream.Collectors.joining(", "));
+        int komma = gruppen.lastIndexOf(", ");
+        if (komma > 0) gruppen = gruppen.substring(0, komma) + " und " + gruppen.substring(komma + 2);
+        return "In der " + gruppen + " Startgruppe ist noch Platz. Bitte Schützen in Station 2 oder ganze Klassen in Station 1 dorthin umsetzen.";
+    }
+
+    /** „Von welchem Pflock schießt diese Klasse?“ null = keiner. Gilt für die nächste Einteilung (04 Nr. 68). */
+    public Plan pflock(long turnierId, int klasseNummer, Pflock pflock) {
+        Klasse k = turnier(turnierId).getKlassen().stream().filter(x -> x.getNummer() == klasseNummer).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Diese Klasse gibt es im Turnier nicht."));
+        if (!k.pflockWaehlbar()) throw new IllegalArgumentException("Den Pflock dieser Klasse legt die Sportordnung fest.");
+        k.setPflockFestgelegt(pflock);
+        turniere.flush();
+        return plan(turnierId);
     }
 
     private static Map<Integer, Integer> entfernungenVon(List<Scheibe> scheiben) {
@@ -225,24 +285,40 @@ public class ScheibenplanService {
         }
         Random zufall = zufallsSamen == null ? new Random() : new Random(zufallsSamen);
         List<Teilnehmer> alle = aktive(turnierId);
+        Map<Long, de.apollon.server.teilnehmer.Mannschaft> teams = teams(t);
         for (int d = 1; d <= t.getDurchgaenge(); d++) {
             if (durchgang != null && durchgang != d) continue;
             int dg = d;
             // nach Klassenreihenfolge, damit gleiche Einheiten zusammen liegen und die Liste lesbar bleibt
+            // im reinen Mannschaftsturnier je Klasse Mannschaft für Mannschaft (07 H2)
             List<Teilnehmer> imDurchgang = alle.stream().filter(x -> x.getDurchgang() == dg)
-                    .sorted(Comparator.comparingInt((Teilnehmer x) -> x.getKlasse().getNummer()).thenComparing(Teilnehmer::getId))
+                    .sorted(Comparator.comparingInt((Teilnehmer x) -> (teams.containsKey(x.getId())
+                                    ? teams.get(x.getId()).getKlasse() : x.getKlasse()).getNummer())
+                            .thenComparing(x -> teams.containsKey(x.getId()) ? teams.get(x.getId()).getId() : Long.MAX_VALUE)
+                            .thenComparing(Teilnehmer::getId))
                     .toList();
             if (verteilung == Verteilung.NUR_NEUE) {
                 List<Scheibenplan.Belegung> vorhanden = imDurchgang.stream().filter(x -> x.startplatz() != null)
-                        .map(x -> new Scheibenplan.Belegung(x.startplatz(), Auflagen.einheit(x), belag(x))).toList();
+                        .map(x -> new Scheibenplan.Belegung(x.startplatz(), Auflagen.einheit(x), belag(x), schluessel(x, teams))).toList();
                 List<Teilnehmer> neue = imDurchgang.stream().filter(x -> x.startplatz() == null).toList();
                 Map<String, Startplatz> plaetze = Scheibenplan.ergaenze(neue.stream().map(x -> new Scheibenplan.Schuetze(
-                        String.valueOf(x.getId()), x.getSchuetze().vereinsname(), Auflagen.einheit(x), belag(x))).toList(), vorhanden, proScheibe);
+                        String.valueOf(x.getId()), x.vereinsname(), Auflagen.einheit(x), belag(x), schluessel(x, teams))).toList(), vorhanden, proScheibe);
                 neue.forEach(x -> x.setStartplatz(plaetze.get(String.valueOf(x.getId()))));
                 continue;
             }
+            if (verteilung == Verteilung.ERSTE_RUNDE) {
+                if (t.getErsteRunde() == null) throw new IllegalArgumentException("Dieses Turnier ist keine zweite Runde.");
+                var staende = auswertung.staende(turnierId);
+                Map<String, Startplatz> neu = de.apollon.domain.planung.Umgruppierung.nachErgebnis(imDurchgang.stream().map(x -> {
+                    var erste = staende.get(x.getId()).erste();
+                    return new de.apollon.domain.planung.Umgruppierung.Eintrag(String.valueOf(x.getId()), Auflagen.einheit(x), x.getKlasse().getName(),
+                            erste == null ? null : erste.summe());
+                }).toList(), proScheibe, 1);
+                imDurchgang.forEach(x -> x.setStartplatz(neu.get(String.valueOf(x.getId()))));
+                continue;
+            }
             List<Scheibenplan.Schuetze> liste = imDurchgang.stream().map(x -> new Scheibenplan.Schuetze(
-                    String.valueOf(x.getId()), x.getSchuetze().vereinsname(), Auflagen.einheit(x), belag(x))).toList();
+                    String.valueOf(x.getId()), x.vereinsname(), Auflagen.einheit(x), belag(x), schluessel(x, teams))).toList();
             Scheibenplan.Plan p = Scheibenplan.erstelle(liste, proScheibe, 1,
                     verteilung == Verteilung.MELDEREIHENFOLGE ? Scheibenplan.Verteilung.MELDEREIHENFOLGE
                             : Scheibenplan.Verteilung.AUSLOSEN_VEREINE_TRENNEN, zufall, t.schiessleitung());
@@ -342,6 +418,12 @@ public class ScheibenplanService {
                 .sorted(Comparator.comparingInt(Teilnehmer::getDurchgang).thenComparing(Teilnehmer::getScheibe)
                         .thenComparing(Teilnehmer::getPosition))
                 .toList();
+        if (turnier(turnierId).getErsteRunde() != null) {
+            // In der zweiten Runde behält jeder seine Startnummer, nur neue bekommen eine dazu (14 M20)
+            int hoechste = mitPlatz.stream().filter(x -> x.getStartnummer() != null).mapToInt(Teilnehmer::getStartnummer).max().orElse(0);
+            for (Teilnehmer x : mitPlatz) if (x.getStartnummer() == null) x.setStartnummer(++hoechste);
+            return;
+        }
         int n = 1;
         for (Teilnehmer x : mitPlatz) x.setStartnummer(n++);
     }
@@ -373,8 +455,37 @@ public class ScheibenplanService {
         return t.runde().parcours() ? "Gruppe" : "Scheibe";
     }
 
-    private static Platz platz(Teilnehmer x, char position) {
-        return new Platz(position, x.getId(), x.anzeigename(), x.getSchuetze().vereinsname(), x.getKlasse().getName(), Auflagen.kurz(x));
+    /** Mannschaft je Teilnehmer, nur im reinen Mannschaftsturnier (07 H2), sonst leer. */
+    private Map<Long, de.apollon.server.teilnehmer.Mannschaft> teams(Turnier t) {
+        Map<Long, de.apollon.server.teilnehmer.Mannschaft> out = new java.util.HashMap<>();
+        if (t.isNurMannschaften()) {
+            mannschaften.alleImTurnier(t.getId()).stream().filter(m -> !m.isAutomatisch())
+                    .forEach(m -> m.getMitglieder().forEach(x -> out.put(x.getId(), m)));
+        }
+        return out;
+    }
+
+    private static String schluessel(Teilnehmer x, Map<Long, de.apollon.server.teilnehmer.Mannschaft> teams) {
+        return teams.containsKey(x.getId()) ? String.valueOf(teams.get(x.getId()).getId()) : null;
+    }
+
+    /** Wer ohne Mannschaft schießt oder nicht mit seiner Mannschaft auf einer Scheibe steht. Nur Hinweise. */
+    private static void mannschaftsWarnungen(Turnier t, List<Teilnehmer> imDurchgang,
+                                             Map<Long, de.apollon.server.teilnehmer.Mannschaft> teams, List<String> warnungen) {
+        List<String> ohne = imDurchgang.stream().filter(x -> !teams.containsKey(x.getId())).map(Teilnehmer::anzeigename).toList();
+        if (!ohne.isEmpty()) warnungen.add("Ohne Mannschaft und damit ohne Wertung: " + String.join(", ", ohne) + ".");
+        Map<de.apollon.server.teilnehmer.Mannschaft, java.util.Set<Integer>> scheiben = new java.util.LinkedHashMap<>();
+        imDurchgang.stream().filter(x -> x.getScheibe() != null && teams.containsKey(x.getId()))
+                .forEach(x -> scheiben.computeIfAbsent(teams.get(x.getId()), k -> new java.util.TreeSet<>()).add(x.getScheibe()));
+        scheiben.forEach((m, s) -> {
+            if (s.size() > 1) warnungen.add("Die Mannschaft " + m.getName() + " schießt auf mehreren " + wort(t) + "n: "
+                    + s.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(", ")) + ".");
+        });
+    }
+
+    private static Platz platz(Teilnehmer x, char position, Map<Long, de.apollon.server.teilnehmer.Mannschaft> teams) {
+        return new Platz(position, x.getId(), x.anzeigename(), x.vereinsname(), x.getKlasse().getName(), Auflagen.kurz(x),
+                x.getKlasse().pflock(), teams.containsKey(x.getId()) ? teams.get(x.getId()).getName() : null);
     }
 
     private static java.time.LocalDateTime startzeit(Turnier t, int startgruppe) {

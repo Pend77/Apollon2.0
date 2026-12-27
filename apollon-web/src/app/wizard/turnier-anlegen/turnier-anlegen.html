@@ -2,19 +2,32 @@
   <div class="seite">
     <div class="hinweis fehler" role="alert"><p>{{ lf }}</p></div>
   </div>
-} @else {
+} @else if (bereit()) {
   <app-wizard-rahmen
-    titel="Turnier anlegen"
+    [titel]="aendern() ? 'Einstellungen ändern' : 'Turnier anlegen'"
     [frage]="frage()"
+    [hilfe]="'turnier#' + anker(schrittKurz[e().schritt])"
     [schritte]="schritte()"
     [aktuell]="e().schritt"
     [fehler]="fehler()"
-    abschlussText="Turnier anlegen"
+    [abschlussText]="aendern() ? 'Änderungen speichern' : 'Turnier anlegen'"
+    [verlassenText]="aendern() ? 'Ohne Speichern verlassen' : 'Später weitermachen'"
     [beschaeftigt]="speichert()"
     (zurueck)="zurueck()"
     (weiter)="weiter()"
     (verlassen)="verlassen()"
   >
+    @if (aendern()) {
+      <nav class="schrittwahl" aria-label="Was soll geändert werden?">
+        @for (n of schritte(); track n) {
+          <button type="button" [class.an]="e().schritt === n" [attr.aria-current]="e().schritt === n ? 'step' : null"
+                  (click)="springen(n)">{{ schrittKurz[n] }}</button>
+        }
+      </nav>
+      @if (einstellungen()?.abgeschlossen) {
+        <p class="hinweis warnung">Das Turnier ist abgeschlossen. Beim Speichern fragt Apollon nach einer Begründung.</p>
+      }
+    }
     @switch (e().schritt) {
       <!-- Schritt 1: Turnierart -->
       @case (1) {
@@ -52,6 +65,7 @@
             </fieldset>
           }
         }
+        @if (!aendern()) {
         <details class="vorlage-wahl ki-ausschreibung">
           <summary>Gibt es eine Ausschreibung als PDF, Foto oder Text?
             <app-info text="Die KI liest die Ausschreibung und schlägt die Einstellungen vor. Gespeichert wird erst am Ende des Wizards." />
@@ -78,10 +92,12 @@
           }
           @if (kiFehler()) { <p class="hinweis fehler">{{ kiFehler() }}</p> }
         </details>
+        }
         @if (e().vorlageName) {
           <p class="leise">Die Einstellungen stammen aus „{{ e().vorlageName }}“.</p>
         }
-        <h3 class="unterfrage">Nach welchen Regeln wird geschossen?</h3>
+        <fieldset class="sperre" [disabled]="!!sperre('GRUNDLAGEN')">
+<h3 class="unterfrage">Nach welchen Regeln wird geschossen?</h3>
         <div class="kacheln regelwerke" role="radiogroup" aria-label="Regelwerk">
           @for (r of regelwerke(); track r.schluessel) {
             <button type="button" class="kachel" role="radio" [attr.aria-checked]="e().regelwerk === r.schluessel"
@@ -129,6 +145,8 @@
             </button>
           }
         </div>
+@if (sperre('GRUNDLAGEN'); as grund) { <p class="leise">{{ grund }}</p> }
+</fieldset>
         @if (typ()?.hinweis; as h) { <p class="hinweis">{{ h }}</p> }
       }
 
@@ -139,10 +157,14 @@
             <span>Name des Turniers</span>
             <input type="text" [value]="e().name" (input)="nameAendern($event)" required autocomplete="off" />
           </label>
-          <label class="feld">
+          <fieldset class="sperre" [disabled]="!!sperre('DATUM')">
+<label class="feld">
             <span>An welchem Tag?</span>
             <input type="date" [value]="e().datum" (input)="datumAendern($event)" required />
           </label>
+@if (sperre('DATUM'); as grund) { <p class="leise">{{ grund }}</p> }
+</fieldset>
+
           <label class="feld">
             <span>Wo? <small>(freiwillig)</small></span>
             <input type="text" [value]="e().ort" (input)="setze('ort', text($event))" placeholder="z. B. Sporthalle am Markt" />
@@ -152,6 +174,21 @@
             <input type="text" [value]="e().veranstalter" (input)="setze('veranstalter', text($event))"
                    placeholder="z. B. BSC Musterstadt" />
           </label>
+          <fieldset class="feld">
+            <legend>Welches Logo soll auf Listen und Monitor stehen? <small>(freiwillig)</small></legend>
+            @if (logos().length) {
+              <div class="logowahl">
+                <button type="button" class="kachel" [class.gewaehlt]="!e().logo" [attr.aria-pressed]="!e().logo" (click)="setze('logo', null)">Kein Logo</button>
+                @for (l of logos(); track l.id) {
+                  <button type="button" class="kachel" [class.gewaehlt]="e().logo === l.id" [attr.aria-pressed]="e().logo === l.id" (click)="setze('logo', l.id)">
+                    <img [src]="logoBild(l.id)" alt="" /><span>{{ l.name }}</span>
+                  </button>
+                }
+              </div>
+            } @else {
+              <p class="leise">Noch kein Logo hochgeladen. Das geht auf der Startseite unter „Logos“, auch später noch.</p>
+            }
+          </fieldset>
           <p class="hinweis">
             Aus dem Namen entsteht der Titel für Listen und Schießzettel
             <app-info text="Der Schießzettel ist das Blatt, auf dem die Ringe je Schütze eingetragen werden." />.
@@ -163,17 +200,42 @@
       <!-- Schritt 3: Startgruppen (im Code durchgaenge), Durchgänge je Startgruppe (im Code distanzen), Termine -->
       @case (3) {
         <div class="formular">
+          <fieldset class="sperre" [disabled]="!!sperre('SCHEIBEN')">
+<label class="feld">
+            <span>Wie viele {{ scheibenwort() }} stehen zur Verfügung?
+              <app-info text="Die Zahl gilt für jede Startgruppe, weil dieselben Scheiben mehrfach benutzt werden. Daraus folgen die Plätze im Turnier. Leer lassen, wenn es noch nicht feststeht." />
+            </span>
+            <input type="number" min="1" [max]="typ()?.maxScheiben ?? 200" [value]="e().scheiben ?? ''"
+                   (input)="scheibenAendern($event)" placeholder="noch offen" />
+          </label>
+          <label class="feld">
+            <span>Wie viele Schützen schießen auf {{ scheibenwort() === 'Ziele' ? 'ein Ziel' : 'eine Scheibe' }}?</span>
+            <select (change)="setze('schuetzenJeScheibe', +text($event))">
+              @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+                <option [value]="n" [selected]="(e().schuetzenJeScheibe ?? 4) === n">{{ n }}</option>
+              }
+            </select>
+          </label>
+@if (sperre('SCHEIBEN'); as grund) { <p class="leise">{{ grund }}</p> }
+</fieldset>
+          @if (e().scheiben && platz()?.gesamt) {
+            <p class="hinweis">
+              Das sind <strong>{{ platz()!.gesamt }} Plätze</strong>
+              @if (e().durchgaenge > 1) { ({{ platz()!.jeStartgruppe.length }} Startgruppen mit je {{ platz()!.jeStartgruppe[0] }}) }.
+            </p>
+          }
           <label class="feld">
             <span>Wie viele Startgruppen?
               <app-info text="In einer Startgruppe schießen die gemeldeten Schützen gleichzeitig. Bei vielen Teilnehmern oder Meisterschaften gibt es mehrere Startgruppen nacheinander, oft an verschiedenen Tagen." />
             </span>
             <select (change)="durchgaengeAendern($event)">
               @for (n of [1, 2, 3, 4, 5, 6]; track n) {
-                <option [value]="n" [selected]="e().durchgaenge === n">{{ n }}</option>
+                <option [value]="n" [disabled]="startgruppenGesperrt(n)" [selected]="e().durchgaenge === n">{{ n }}</option>
               }
             </select>
           </label>
-          <label class="feld">
+          <fieldset class="sperre" [disabled]="!!sperre('GRUNDLAGEN')">
+<label class="feld">
             <span>Wie viele Durchgänge je Startgruppe?
               <app-info text="Ein Durchgang sind zum Beispiel 30 Pfeile. In der Halle gibt es meist zwei Durchgänge mit einer Pause dazwischen." />
             </span>
@@ -185,6 +247,9 @@
               }
             </select>
           </label>
+@if (sperre('GRUNDLAGEN'); as grund) { <p class="leise">{{ grund }}</p> }
+</fieldset>
+
           <fieldset class="feld">
             <legend>Wann schießt jede Startgruppe?
               <app-info text="Meisterschaften laufen oft über mehrere Tage, zum Beispiel Freitag Senioren, Samstag Junioren und Sonntag Damen und Herren mit Finale. Die Uhrzeit ist freiwillig." />
@@ -200,9 +265,10 @@
               </div>
             }
           </fieldset>
-          <p class="hinweis">Je Startgruppe sind bis zu {{ typ()?.maxScheiben }} Scheiben möglich.</p>
+          <p class="hinweis">Je Startgruppe sind bis zu {{ typ()?.maxScheiben }} {{ scheibenwort() }} möglich.</p>
           @if (typ()?.schiessleitung?.length) {
-            <div class="janein">
+            <fieldset class="sperre" [disabled]="!!sperre('SCHIESSLEITUNG')">
+<div class="janein">
               <span>Wo steht die Schießleitung?
                 <app-info text="Die Schießleitung muss das ganze Feld sehen. Deshalb liegt die größte Entfernung auf ihrer Seite und die Entfernungen werden zu ihr hin sortiert." />
               </span>
@@ -212,6 +278,9 @@
                 }
               </div>
             </div>
+@if (sperre('SCHIESSLEITUNG'); as grund) { <p class="leise">{{ grund }}</p> }
+</fieldset>
+
           }
         </div>
       }
@@ -219,7 +288,8 @@
       <!-- Schritt 4: Optionen -->
       @case (4) {
         <div class="formular">
-          <div class="janein">
+          <fieldset class="sperre" [disabled]="!!sperre('GRUNDLAGEN')">
+<div class="janein">
             <span>Ist es eine Meisterschaft?
               <app-info text="Bei einer Meisterschaft gelten die Klassen und Mannschaften streng nach Sportordnung. Dazu kommen Startgeld und Quali-Ringzahl." />
             </span>
@@ -240,9 +310,12 @@
               </div>
             </div>
           }
+@if (sperre('GRUNDLAGEN'); as grund) { <p class="leise">{{ grund }}</p> }
+</fieldset>
           @if (e().meisterschaft && e().ebene && sportjahr(); as sj) {
             @if (sj.folgendesSportjahr) {
-              <div class="janein">
+              <fieldset class="sperre" [disabled]="!!sperre('DATUM')">
+<div class="janein">
                 <span>Gelten schon die Klassen von {{ sj.folgendes }}?
                   @if (sj.begruendung) { <app-info [text]="sj.begruendung" /> }
                 </span>
@@ -252,9 +325,13 @@
                 </div>
                 @if (!e().sportjahrGewaehlt) { <span class="leise">Vorschlag nach {{ regelwerkText() }}.</span> }
               </div>
+@if (sperre('DATUM'); as grund) { <p class="leise">{{ grund }}</p> }
+</fieldset>
+
             }
           }
-          <div class="janein">
+          <fieldset class="sperre" [disabled]="!!sperre('FINALE')">
+<div class="janein">
             <span>Wird ein Finale geschossen?
               <app-info text="Die Besten jeder Klasse schießen nach der Qualifikation im K.-o.-System gegeneinander." />
             </span>
@@ -267,6 +344,9 @@
               <span class="leise">Bei {{ typ()?.bezeichnung }} gibt es kein Finale.</span>
             }
           </div>
+@if (sperre('FINALE'); as grund) { <p class="leise">{{ grund }}</p> }
+</fieldset>
+
           <div class="janein">
             <span>Sollen Rekorde geprüft werden?
               <app-info text="Apollon vergleicht die Ergebnisse mit den bekannten Rekorden und markiert neue." />
@@ -318,23 +398,90 @@
               <button type="button" [class.an]="e().international" (click)="setze('international', true)">Ja</button>
             </div>
           </div>
-          <div class="janein">
+          <fieldset class="sperre" [disabled]="!!sperre('MANNSCHAFTEN')">
+<div class="janein">
             <span>Gibt es eine Mannschaftswertung?</span>
             <div class="umschalter">
               <button type="button" [class.an]="!e().mannschaften" (click)="setze('mannschaften', false)">Nein</button>
               <button type="button" [class.an]="e().mannschaften" (click)="setze('mannschaften', true)">Ja</button>
             </div>
           </div>
+          @if (e().mannschaften) {
+            <div class="janein">
+              <span>Zählt nur die Mannschaft?
+                <app-info text="Dann gibt es keine Einzelplätze und keine Einzelurkunden. Jede Mannschaft hat 3 bis 4 Schützen und bekommt eine Scheibe für sich." />
+              </span>
+              <div class="umschalter">
+                <button type="button" [class.an]="!e().nurMannschaften" (click)="setze('nurMannschaften', false)">Nein</button>
+                <button type="button" [class.an]="e().nurMannschaften" (click)="setze('nurMannschaften', true)">Ja</button>
+              </div>
+            </div>
+            @if (e().nurMannschaften && e().finale) {
+              <p class="leise">{{ typ()?.mannschaftsfinale ? 'Das Finale schießen die Mannschaften, ein Einzelfinale gibt es nicht.' : 'Bei ' + typ()?.bezeichnung + ' gibt es kein Finale für Mannschaften. Die Qualifikation entscheidet.' }}</p>
+            }
+          }
+@if (sperre('MANNSCHAFTEN'); as grund) { <p class="leise">{{ grund }}</p> }
+</fieldset>
+
         </div>
       }
 
       <!-- Schritt 5: Klassen -->
       @case (5) {
         <p class="hinweis">
-          Alle Klassen nach {{ regelwerkText() }} sind schon ausgewählt. Bitte nur abwählen, was nicht angeboten wird.
+          @if (aendern()) { Neue Klassen lassen sich immer dazunehmen. Abwählen geht nur, solange niemand dort gemeldet ist. }
+          @else { Alle Klassen nach {{ regelwerkText() }} sind schon ausgewählt. Bitte nur abwählen, was nicht angeboten wird. }
           Gewählt: <strong>{{ gewaehlteKlassen().length }}</strong> von {{ e().klassen.length }}.
         </p>
         @for (h of klassenHinweise(); track h) { <p class="hinweis">{{ h }}</p> }
+        <fieldset class="sperre" [disabled]="!!sperre('SCHEIBEN')">
+@if (e().scheiben && platz()?.gesamt) {
+          <div class="hinweis plaetze">
+            <div class="janein">
+              <span>Sollen die {{ platz()!.gesamt }} Plätze auf die Klassen verteilt werden?
+                <app-info text="Dann steht je Klasse fest, wie viele Schützen starten können. Ist eine Klasse voll, warnt Station 2, gemeldet werden kann trotzdem." />
+              </span>
+              <div class="umschalter">
+                <button type="button" [class.an]="!e().plaetzeJeKlasse" (click)="setze('plaetzeJeKlasse', false)">Nein</button>
+                <button type="button" [class.an]="e().plaetzeJeKlasse" (click)="setze('plaetzeJeKlasse', true)">Ja</button>
+              </div>
+            </div>
+            @if (e().plaetzeJeKlasse) {
+              <p>
+                Verteilt <strong>{{ platz()!.verteilt }}</strong> von {{ platz()!.gesamt }} Plätzen.
+                @if (platz()!.zuViel) { <strong class="warnung">Das sind mehr Plätze, als es gibt.</strong> }
+              </p>
+              <p class="knopfreihe">
+                @if (meldungenBekannt()) {
+                  <button type="button" class="knopf zweitrangig" (click)="plaetzeVerteilen('meldungen')">Vorschlag nach dem Vorjahr wiederherstellen</button>
+                }
+                <button type="button" class="knopf zweitrangig" (click)="plaetzeVerteilen('gleich')">Gleichmäßig verteilen</button>
+              </p>
+            }
+          </div>
+        }
+        <label class="feld mindestzahl">
+          <span>Wie viele Schützen braucht eine Klasse mindestens?
+            <app-info text="Hat eine Klasse weniger Meldungen, wird sie nicht angeboten und ihre Schützen melden sich in die nächsthöhere Klasse. Leer lassen, wenn jede Klasse angeboten wird." />
+          </span>
+          <input type="number" min="1" max="20" [value]="e().mindestzahl ?? ''" (input)="mindestzahlAendern($event)" placeholder="keine Grenze" />
+        </label>
+@if (sperre('SCHEIBEN'); as grund) { <p class="leise">{{ grund }}</p> }
+</fieldset>
+        @if (e().finale && !nurMannschaft()) {
+          <div class="hinweis finalklassen">
+            <p>
+              <strong>Welche Klassen schießen ein Finale?</strong>
+              @if (klassenMitFinale().length) { {{ klassenMitFinale().join(', ') }}. }
+              @else { Bisher keine. }
+              Vorausgewählt sind Recurve und Compound der Damen und Herren. Jede andere Klasse lässt sich unten einschalten.
+            </p>
+            <p class="knopfreihe">
+              <button type="button" (click)="finalVorauswahlWiederherstellen()">Vorauswahl wiederherstellen</button>
+              <button type="button" (click)="alleKlassenMitFinale()">Alle Klassen mit Finale</button>
+            </p>
+          </div>
+        }
         @if (e().durchgaenge > 1) {
           <p class="hinweis">
             Bei mehreren Startgruppen lässt sich festlegen, wann jede Klasse schießt. Teilnehmer kommen dann automatisch
@@ -383,7 +530,7 @@
             @for (x of g.klassen; track x.index) {
               <div class="klassenzeile">
                 <label class="haken">
-                  <input type="checkbox" [checked]="x.k.gewaehlt"
+                  <input type="checkbox" [checked]="x.k.gewaehlt" [disabled]="!!x.k.sperre?.entfernen && x.k.gewaehlt" [title]="x.k.sperre?.entfernen ?? ''"
                          (change)="klasseAendern(x.index, { gewaehlt: haken($event) })" />
                   {{ x.k.vorschlag.bezeichnung }}
                 </label>
@@ -393,7 +540,7 @@
                 @if (e().durchgaenge > 1 && x.k.gewaehlt) {
                   <label class="finalgroesse">
                     <span>Startgruppe</span>
-                    <select (change)="klasseAendern(x.index, { durchgang: +text($event) || null })">
+                    <select [disabled]="!!x.k.sperre?.startgruppe" [title]="x.k.sperre?.startgruppe ?? ''" (change)="klasseAendern(x.index, { durchgang: +text($event) || null })">
                       <option value="" [selected]="x.k.durchgang === null">frei</option>
                       @for (n of durchgangNummern(); track n) {
                         <option [value]="n + 1" [selected]="x.k.durchgang === n + 1">{{ n + 1 }}.</option>
@@ -401,11 +548,18 @@
                     </select>
                   </label>
                 }
-                @if (e().finale && x.k.gewaehlt) {
+                @if (e().scheiben && e().plaetzeJeKlasse && x.k.gewaehlt) {
+                  <label class="finalgroesse">
+                    <span>Plätze</span>
+                    <input type="number" min="0" class="plaetze-feld" [disabled]="!!sperre('SCHEIBEN')" [value]="x.k.plaetze ?? ''" (input)="plaetzeAendern(x.index, $event)"
+                           [attr.aria-label]="'Plätze ' + x.k.vorschlag.bezeichnung" />
+                  </label>
+                }
+                @if (e().finale && !nurMannschaft() && x.k.gewaehlt) {
                   <label class="finalgroesse">
                     <span>Finale mit</span>
-                    <select (change)="klasseAendern(x.index, { finalgroesse: +text($event) })"
-                            title="Die genaue Größe schlägt das Programm nach den Ergebnissen vor (Station 6).">
+                    <select (change)="klasseAendern(x.index, { finalgroesse: +text($event) })" [disabled]="!!x.k.sperre?.finale"
+                            [title]="x.k.sperre?.finale ?? 'Die genaue Größe schlägt das Programm nach den Ergebnissen vor (Station 6).'">
                       @for (n of finalgroessen(); track n) {
                         <option [value]="n" [selected]="x.k.finalgroesse === n">{{ n === 32 ? 'so vielen wie passen' : 'höchstens ' + n }}</option>
                       }
@@ -422,26 +576,31 @@
       <!-- Schritt 6: Mannschaften -->
       @case (6) {
         <div class="formular">
+<fieldset class="sperre" [disabled]="!!sperre('MANNSCHAFTEN')">
           <div class="kacheln schmal" role="radiogroup" aria-label="Mannschaftsregel">
             @for (r of regeln(); track r.schluessel) {
               <button type="button" class="kachel" role="radio" [attr.aria-checked]="e().mannschaftsregel === r.schluessel"
                       [class.gewaehlt]="e().mannschaftsregel === r.schluessel" (click)="setze('mannschaftsregel', r.schluessel)">
-                <span class="kachel-titel">{{ r.bezeichnung }}</span>
+                <span class="kachel-titel">{{ regelName(r.bezeichnung) }}</span>
                 @if (r.vorgeschlagen) {
                   <span class="kachel-klein">Vorschlag für {{ e().meisterschaft ? 'Meisterschaften' : 'dieses Turnier' }}</span>
                 }
               </button>
             }
           </div>
+          @if (!nurMannschaft()) { <app-mannschaftsgruppen [entwurf]="e()" (geaendert)="setze('klassen', $event)" /> }
           <div class="janein">
             <span>Sollen zusätzlich Vereinsmannschaften automatisch gebildet werden?
-              <app-info text="Apollon stellt nach dem Turnier je Verein aus den besten Schützen mehrerer Klassen Mannschaft I, II und so weiter zusammen." />
+              <app-info text="Apollon stellt nach dem Turnier je Verein aus den besten Schützen der zusammengelegten Klassen Mannschaft I, II und so weiter zusammen." />
             </span>
             <div class="umschalter">
               <button type="button" [class.an]="!e().vereinsmannschaften" (click)="setze('vereinsmannschaften', false)">Nein</button>
               <button type="button" [class.an]="e().vereinsmannschaften" (click)="setze('vereinsmannschaften', true)">Ja</button>
             </div>
           </div>
+
+@if (sperre('MANNSCHAFTEN'); as grund) { <p class="leise">{{ grund }}</p> }
+</fieldset>
         </div>
       }
 
@@ -456,7 +615,17 @@
             <input type="number" min="0" step="0.5" inputmode="decimal" [value]="e().startgeld ?? ''"
                    (input)="setze('startgeld', zahl($event))" />
           </label>
-          <label class="feld">
+          @if (e().mannschaften) {
+            <label class="feld">
+              <span>Startgeld je Mannschaft in Euro
+                <app-info text="Kommt in der Abrechnung zum Startgeld der Schützen dazu. Leer lassen, wenn Mannschaften nichts bezahlen." />
+              </span>
+              <input type="number" min="0" step="0.5" inputmode="decimal" [value]="e().startgeldMannschaft ?? ''"
+                     (input)="setze('startgeldMannschaft', zahl($event))" />
+            </label>
+          }
+          @if (!aendern()) {
+<label class="feld">
             <span>Wie viele Ringe braucht man für die Qualifikation?
               <app-info text="Die Quali-Ringzahl ist das Mindestergebnis, mit dem ein Schütze zur nächsten Meisterschaft weitergemeldet werden kann." />
             </span>
@@ -468,6 +637,7 @@
             <input type="number" min="0" inputmode="numeric" [value]="e().qualiAnzahl ?? ''"
                    (input)="setze('qualiAnzahl', zahl($event))" />
           </label>
+} @else { <p class="leise">Die Limitzahlen der nächsten Meisterschaft stehen in Station 8.</p> }
           <label class="feld">
             <span>Text für die Einladung</span>
             <textarea rows="3" [value]="e().einladung" (input)="setze('einladung', text($event))"></textarea>
@@ -486,7 +656,22 @@
 
       <!-- Schritt 8: Zusammenfassung -->
       @case (8) {
-        <p>Das ist jetzt eingestellt:</p>
+        @if (aendern()) {
+          @if (aenderungen(); as a) {
+            @if (a.geaendert.length) {
+              <p>Das ändert sich beim Speichern:</p>
+              <ul>@for (g of a.geaendert; track $index) { <li>{{ g }}</li> }</ul>
+            } @else { <p class="hinweis">Es ist nichts geändert.</p> }
+            @if (a.wechsel.length) {
+              <div class="hinweis warnung">
+                <p>{{ a.wechsel.length === 1 ? '1 Schütze wechselt' : a.wechsel.length + ' Schützen wechseln' }} durch das neue Datum die Klasse:</p>
+                <ul>@for (w of a.wechsel; track $index) { <li>{{ w.name }}: von {{ w.von }} zu {{ w.nach }}</li> }</ul>
+              </div>
+            }
+            @for (x of a.hinweise; track $index) { <p class="hinweis warnung">{{ x }}</p> }
+            @if (a.neuDrucken.length) { <p class="hinweis warnung">Bitte neu drucken: {{ a.neuDrucken.join(', ') }}.</p> }
+          }
+        } @else { <p>Das ist jetzt eingestellt:</p> }
         <dl class="zusammenfassung">
           <dt>Regelwerk</dt><dd>{{ regelwerkText() }}</dd>
           <dt>Runde</dt><dd>{{ typ()?.bezeichnung }}</dd>
@@ -505,13 +690,17 @@
           <dt>Meisterschaft</dt>
           <dd>{{ e().meisterschaft ? (ebeneText() ?? 'ja') : 'nein' }}@if (e().meisterschaft && e().folgendesSportjahr && sportjahr(); as sj) {, Klassen von {{ sj.folgendes }}}</dd>
           @if (typ()?.finaleMoeglich) { <dt>Finale</dt><dd>{{ e().finale ? 'ja' : 'nein' }}</dd> }
+          @if (e().scheiben) {
+            <dt>{{ scheibenwort() }}</dt><dd>{{ e().scheiben }} mit je {{ e().schuetzenJeScheibe ?? 4 }} Schützen@if (platz(); as p) {@if (p.gesamt) {, {{ plaetzeText(p, !!e().plaetzeJeKlasse) }}}}</dd>
+          }
           <dt>Rekorde prüfen</dt><dd>{{ e().rekorde ? (rekordText() || 'ja') : 'nein' }}</dd>
           <dt>Länder</dt><dd>{{ e().international ? 'mit Flaggen' : 'nein' }}</dd>
           @if (typ()?.schiessleitung?.length) { <dt>Schießleitung</dt><dd>{{ schiessleitungText() }}</dd> }
           <dt>Mannschaften</dt>
           <dd>
             @if (e().mannschaften) {
-              {{ regel()?.bezeichnung }}
+              @if (e().nurMannschaften) { nur Mannschaften, keine Einzelwertung, je 3 bis 4 Schützen<br /> }
+              {{ regelName(regel()?.bezeichnung) }}
               @if (e().vereinsmannschaften) { <br />dazu automatische Vereinsmannschaften }
             } @else {
               nein
@@ -519,18 +708,18 @@
           </dd>
           <dt>Klassen</dt>
           <dd>
-            {{ gewaehlteKlassen().length }} Klassen
+            {{ anzahl(gewaehlteKlassen().length, 'Klasse', 'Klassen') }}
             <details>
               <summary>anzeigen</summary>
               <ul class="klassenliste">
                 @for (k of gewaehlteKlassen(); track k.vorschlag.bezeichnung) {
-                  <li>{{ k.vorschlag.bezeichnung }}@if (e().durchgaenge > 1 && k.durchgang) {, {{ k.durchgang }}. Startgruppe}@if (e().finale && k.finalgroesse) {, Finale mit {{ k.finalgroesse === 32 ? 'so vielen wie passen' : 'höchstens ' + k.finalgroesse }}}</li>
+                  <li>{{ k.vorschlag.bezeichnung }}@if (e().durchgaenge > 1 && k.durchgang) {, {{ k.durchgang }}. Startgruppe}@if (e().finale && !nurMannschaft() && k.finalgroesse) {, Finale mit {{ k.finalgroesse === 32 ? 'so vielen wie passen' : 'höchstens ' + k.finalgroesse }}}@if (e().scheiben && e().plaetzeJeKlasse && k.plaetze != null) {, {{ anzahl(k.plaetze, 'Platz', 'Plätze') }}}</li>
                 }
               </ul>
             </details>
           </dd>
           @if (e().meisterschaft) {
-            <dt>Startgeld</dt><dd>{{ e().startgeld !== null ? e().startgeld + ' Euro' : 'nicht angegeben' }}</dd>
+            <dt>Startgeld</dt><dd>{{ e().startgeld !== null ? e().startgeld + ' Euro' : 'nicht angegeben' }}@if (e().mannschaften && e().startgeldMannschaft != null) {, je Mannschaft {{ e().startgeldMannschaft }} Euro}</dd>
             <dt>Quali</dt>
             <dd>
               {{ e().qualiRinge !== null ? 'ab ' + e().qualiRinge + ' Ringen' : 'keine Ringzahl' }},
@@ -539,7 +728,7 @@
           }
         </dl>
         <p class="leise">Mit "Zurück" lässt sich jede Angabe noch ändern.</p>
-        <button type="button" class="knopf link" (click)="neuBeginnen()">Alles verwerfen und neu beginnen</button>
+        @if (!aendern()) { <button type="button" class="knopf link gefahr" (click)="neuBeginnen()">Alles verwerfen und neu beginnen</button> }
       }
     }
   </app-wizard-rahmen>

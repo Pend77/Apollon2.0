@@ -27,4 +27,21 @@
         <module>apollon-web</module>
         <module>apollon-server</module>
     </modules>
+
+    <profiles>
+        <profile>
+            <!-- Nur in VS Code und Eclipse aktiv (m2e setzt m2e.version). Die IDE übersetzt im Hintergrund mit einem
+                 eigenen Compiler. Schreibt sie nach target/classes, überschreibt sie dort Klassen eines laufenden
+                 Maven-Builds, und die Tests scheitern mit NoClassDefFoundError (z. B. AnthropicAnbieter$1). -->
+            <id>ide</id>
+            <activation>
+                <property>
+                    <name>m2e.version</name>
+                </property>
+            </activation>
+            <build>
+                <directory>${project.basedir}/target-ide</directory>
+            </build>
+        </profile>
+    </profiles>
 </project>

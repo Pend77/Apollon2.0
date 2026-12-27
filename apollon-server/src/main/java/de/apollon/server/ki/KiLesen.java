@@ -4,14 +4,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import de.apollon.domain.finale.Finaltabelle;
-import de.apollon.domain.finale.Wettbewerb;
 import de.apollon.domain.meldung.Limitliste;
 import de.apollon.domain.model.Ebene;
 import de.apollon.domain.model.Geschlecht;
 import de.apollon.domain.regelwerk.Altersgruppe;
 import de.apollon.domain.regelwerk.Bogenklasse;
-import de.apollon.domain.regelwerk.Finalregel;
+import de.apollon.domain.regelwerk.Klassenkennung;
 import de.apollon.domain.regelwerk.Regelwerk;
 import de.apollon.domain.regelwerk.Regelwerksdefinition;
 import de.apollon.domain.regelwerk.Runde;
@@ -122,13 +120,13 @@ public class KiLesen {
     // ------------------------------------------------------------------ Rekorde (F1)
 
     /** PDF der Rekordliste eines Verbands. Enthält Namen. */
-    public Gelesen<RekordService.Vorschau> rekorde(Dokument d, Rekordliste.Vorgabe vorgabe, boolean zustimmung) {
+    public Gelesen<RekordService.Vorschau> rekorde(Dokument d, Rekordliste.Vorgabe vorgabe, boolean zustimmung, Anbieter anbieter) {
         zustimmung(zustimmung);
         JsonNode a = ki.lies(d, new Zielschema("""
                 Das Dokument ist eine Rekordliste im Bogenschießen. Lies je Rekord eine Zeile. Steht etwas für viele \
                 Zeilen nur einmal da, etwa die Klasse als Zwischenüberschrift, die Runde oder die Ebene im Titel, \
                 schreibe es in jede Zeile. Bogen, Altersklasse und Geschlecht nur, wenn sie getrennt von der Klasse \
-                stehen.""", KiTabelle.schema(json, REKORD)));
+                stehen.""", KiTabelle.schema(json, REKORD)), anbieter);
         List<List<String>> t = KiTabelle.tabelle(a, REKORD);
         leer(t, "Rekorde");
         Map<Rekordliste.Spalte, Integer> spalten = new EnumMap<>(Rekordliste.Spalte.class);
@@ -151,14 +149,14 @@ public class KiLesen {
      * Vereinsmeldung als PDF, Foto, Excel oder E-Mail-Text. Liefert die Prüfung des Imports (W2), nichts wird
      * gespeichert. Wer schon im Schützenstamm steht, ist in der Vorschau markiert.
      */
-    public Gelesen<List<TeilnehmerService.ImportZeile>> meldung(long turnierId, Dokument d, boolean zustimmung) {
+    public Gelesen<List<TeilnehmerService.ImportZeile>> meldung(long turnierId, Dokument d, boolean zustimmung, Anbieter anbieter) {
         zustimmung(zustimmung);
         JsonNode a = ki.lies(d, new Zielschema("""
                 Das Dokument ist eine Meldung von Schützen zu einem Bogenturnier, etwa eine Liste oder eine E-Mail \
                 eines Vereins. Lies je gemeldeten Start eine Zeile. Steht der Verein nur einmal da, etwa als Absender, \
                 schreibe ihn in jede Zeile. Startet jemand mit zwei Bögen, sind das zwei Zeilen. Teile Namen in Vorname \
                 und Nachname. Das Geschlecht nur, wenn es im Dokument steht oder aus der Klasse folgt, etwa Damen oder \
-                Herren.""", KiTabelle.schema(json, MELDUNG)));
+                Herren.""", KiTabelle.schema(json, MELDUNG)), anbieter);
         List<List<String>> t = KiTabelle.tabelle(a, MELDUNG);
         leer(t, "Meldungen");
         String csv = KiTabelle.csv(t);
@@ -171,9 +169,9 @@ public class KiLesen {
      * Ausschreibung als PDF, Foto oder Text. Liefert die Vorbelegung für W1 wie bei einer Vorlage. Klassen, die es in
      * der Runde nicht gibt, fallen mit Hinweis weg.
      */
-    public VorlageService.Vorbelegung ausschreibung(Dokument d, boolean zustimmung) {
+    public VorlageService.Vorbelegung ausschreibung(Dokument d, boolean zustimmung, Anbieter anbieter) {
         zustimmung(zustimmung);
-        JsonNode a = ki.lies(d, new Zielschema(ausschreibungAnweisung(), ausschreibungSchema()));
+        JsonNode a = ki.lies(d, new Zielschema(ausschreibungAnweisung(), ausschreibungSchema()), anbieter);
         List<String> hinweise = new ArrayList<>();
         hinweise.add("Aus der Ausschreibung gelesen. Bitte jeden Schritt prüfen.");
 
@@ -201,15 +199,20 @@ public class KiLesen {
         if (datum == null) hinweise.add("Das Datum steht nicht in der Ausschreibung.");
 
         boolean finale = a.path("finale").asBoolean(false);
-        int finalgroesse = finale ? regeln.finale(runde, Wettbewerb.EINZEL).map(Finalregel::vorschlag)
-                .orElse(Finaltabelle.GROESSE_VORSCHLAG) : 0;
         BigDecimal startgeld = a.path("startgeld").isNumber() ? a.path("startgeld").decimalValue() : null;
         List<Turniervorlage.KlasseVorlage> klassen = new ArrayList<>();
         for (JsonNode k : a.path("klassen")) {
             Geschlecht g = enumWert(Geschlecht.class, k.path("geschlecht").asText(null));
             if (g == null) continue;
-            klassen.add(new Turniervorlage.KlasseVorlage(k.path("bogenklasse").asText(""), k.path("altersgruppe").asText(""),
-                    g, finalgroesse, null, startgeld, null, null, null, null));
+            String bogen = k.path("bogenklasse").asText("");
+            String alter = k.path("altersgruppe").asText("");
+            // Vorauswahl der Finalklassen je Klasse (11 L2)
+            int finalgroesse = finale && !bogen.isBlank() && !alter.isBlank()
+                    ? regeln.finalgroesseVorschlag(runde, new Klassenkennung(bogen, alter, g)) : 0;
+            // Plätze je Klasse, wenn die Ausschreibung sie nennt (11 L1 Punkt 9)
+            Integer plaetze = k.path("plaetze").isIntegralNumber() && k.path("plaetze").asInt() > 0 ? k.path("plaetze").asInt() : null;
+            klassen.add(new Turniervorlage.KlasseVorlage(bogen, alter,
+                    g, finalgroesse, null, startgeld, null, null, null, null, plaetze, null, null, null, null));
         }
         if (klassen.isEmpty()) hinweise.add("In der Ausschreibung stehen keine Klassen, bitte in Schritt 6 wählen.");
 
@@ -220,9 +223,17 @@ public class KiLesen {
                 runde.schluessel(), a.path("ort").asText(null), a.path("veranstalter").asText(null),
                 runde.standardDistanzen(), gruppen, meisterschaft, finale, false, a.path("mannschaften").asBoolean(false),
                 meisterschaft ? ebene : null, false, null, null, false, null, null, null, null, null, null, null, null,
-                null, klassen, List.of(), null);
+                null, klassen, List.of(), null, platzplanung(a, klassen), null, false, null, null);
         return vorlagen.vorbelegung(v, "ki:ausschreibung", d.name() == null ? "Ausschreibung" : d.name(), null, datum,
                 false, hinweise);
+    }
+
+    /** Scheiben und Plätze, wenn die Ausschreibung sie nennt (11 L1 Punkt 9), sonst null. */
+    private static Turniervorlage.Platzplanung platzplanung(JsonNode a, List<Turniervorlage.KlasseVorlage> klassen) {
+        Integer scheiben = a.path("scheiben").isIntegralNumber() && a.path("scheiben").asInt() > 0 ? a.path("scheiben").asInt() : null;
+        boolean jeKlasse = klassen.stream().anyMatch(k -> k.plaetze() != null);
+        if (scheiben == null && !jeKlasse) return null;
+        return new Turniervorlage.Platzplanung(scheiben, null, scheiben != null && jeKlasse, null);
     }
 
     /** Liste aller Regelwerke mit Runden, Bögen und Altersgruppen, damit die KI Schlüssel statt Texte liefert. */
@@ -234,6 +245,8 @@ public class KiLesen {
                 (Geschlecht WEIBLICH oder MAENNLICH, gemischte Klassen GEMISCHT). Startgruppen sind die Starts mit
                 eigenem Datum und eigener Uhrzeit (Einlass oder Beginn des Schießens). datum ist der erste Turniertag.
                 Uhrzeiten als HH:MM. startgeld ist das Startgeld für Erwachsene in Euro.
+                scheiben ist die Zahl der Scheiben oder Ziele, plaetze die Zahl der Startplätze einer Klasse, nur wenn
+                sie in der Ausschreibung stehen.
 
                 """);
         for (Regelwerk r : Regelwerk.values()) {
@@ -272,6 +285,8 @@ public class KiLesen {
         ((ArrayNode) s.get("required")).add("mannschaften");
         p.putObject("startgeld").putArray("type").add("number").add("null");
         ((ArrayNode) s.get("required")).add("startgeld");
+        // Freiwillig, damit ältere Antworten gültig bleiben (11 L1 Punkt 9)
+        p.putObject("scheiben").putArray("type").add("integer").add("null");
 
         ObjectNode gruppe = objekt();
         feld(gruppe, "datum", "string", "Tag als JJJJ-MM-TT");
@@ -287,6 +302,7 @@ public class KiLesen {
         kp.putObject("altersgruppe").put("type", "string");
         ArrayNode ge = kp.putObject("geschlecht").put("type", "string").putArray("enum");
         Arrays.stream(Geschlecht.values()).forEach(g -> ge.add(g.name()));
+        kp.putObject("plaetze").putArray("type").add("integer").add("null");
         ((ArrayNode) klasse.get("required")).add("bogenklasse").add("altersgruppe").add("geschlecht");
         ObjectNode klassen = p.putObject("klassen");
         klassen.put("type", "array");
@@ -312,20 +328,23 @@ public class KiLesen {
         ((ArrayNode) objekt.get("required")).add(name);
     }
 
+    /**
+     * Auswahl oder null, Pflichtfeld. Als anyOf mit eigenem Zweig für null, so verlangt es die Doku bei enum
+     * (platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules, Nonstandard keywords, gelesen am
+     * 26.12.2026, 11 L4 Punkt 6).
+     */
     private static void aufzaehlung(ObjectNode objekt, String name, List<String> werte) {
         ObjectNode f = ((ObjectNode) objekt.get("properties")).putObject(name);
-        f.putArray("type").add("string").add("null");
-        ArrayNode e = f.putArray("enum");
-        werte.forEach(e::add);
-        e.addNull();
+        KiTabelle.auswahlOderNull(f, "string", werte);
         ((ArrayNode) objekt.get("required")).add(name);
     }
 
     // ------------------------------------------------------------------ Hilfen
 
-    private static void zustimmung(boolean zustimmung) {
+    /** Die Frage nennt den eingestellten Anbieter (11 L5 Punkt 5), auf diesem Rechner sagt sie das. */
+    private void zustimmung(boolean zustimmung) {
         if (!zustimmung) {
-            throw new IllegalArgumentException("Das Dokument enthält Namen. Soll es zur Auswertung an Anthropic gesendet werden? "
+            throw new IllegalArgumentException("Das Dokument enthält Namen. Soll es zur Auswertung " + ki.ziel() + " gesendet werden? "
                     + "Ohne Zustimmung geht es nicht an die KI.");
         }
     }

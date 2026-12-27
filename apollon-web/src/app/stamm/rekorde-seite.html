@@ -1,8 +1,8 @@
 <div class="seite breit rekorde">
-  <a routerLink="/" class="zurueck-link">Zur Turnierliste</a>
+  <a routerLink="/" class="zurueck-link">Zur Startseite</a>
   <h1>Rekorde
     <app-info text="Rekorde gehören zu keinem Turnier und bleiben erhalten, auch wenn ein Turnier gelöscht wird. Ein neuer Rekord löst den bisherigen derselben Ebene, Runde und Klasse ab. Der alte bleibt sichtbar." />
-  </h1>
+   <app-hilfe stelle="stammdaten#rekorde" /></h1>
 
   @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
   @if (meldung(); as m) { <div class="hinweis erfolg" role="status"><p>{{ m }}</p></div> }
@@ -261,7 +261,7 @@
 
         @if (vorschau(); as v) {
           <h3>Stimmt die Vorschau?</h3>
-          <p>{{ v.lesbar }} Rekorde gelesen@if (v.vorhanden) {, {{ v.vorhanden }} stehen schon im Stamm}@if (v.fehler) {, {{ v.fehler }} Zeilen lassen sich nicht lesen}.</p>
+          <p>{{ vorschauText(v) }}</p>
           <div class="zeile spaltenwahl">
             @for (s of v.spaltenNamen; track s.schluessel) {
               <label class="feld">
@@ -307,7 +307,7 @@
             </table>
           </div>
           <div class="knopfreihe">
-            <button type="button" class="knopf link" (click)="vorschau.set(null)">Verwerfen</button>
+            <button type="button" class="knopf link gefahr" (click)="vorschau.set(null)">Verwerfen</button>
             <button type="button" class="knopf haupt" [disabled]="!anzahlGewaehlt()" (click)="uebernehmen()">{{ anzahlGewaehlt() }} Rekorde übernehmen</button>
           </div>
         }
@@ -325,7 +325,7 @@
               @for (r of liste; track r.id) {
                 <tr [class.abgeloest]="r.abgeloestDurch !== null">
                   <td><strong>{{ r.kuerzel }}</strong> {{ r.gebiet ?? '' }}</td>
-                  <td>{{ r.rundeName }}@if (r.distanzen) { <small class="leise">, {{ r.distanzen }} Durchgänge</small> }
+                  <td>{{ r.rundeName }}@if (r.distanzen) { <small class="leise">, {{ r.distanzen }} {{ r.distanzen === 1 ? 'Durchgang' : 'Durchgänge' }}</small> }
                     <br /><small class="leise">{{ r.regelwerkName }}</small></td>
                   <td>{{ r.klasseName }}@if (r.mannschaft) { <br /><small class="leise">Mannschaft</small> }</td>
                   <td class="zahl">{{ r.ringe }}</td>
@@ -334,7 +334,7 @@
                     @if (r.abgeloestText; as t) { <br /><small class="leise">{{ t }}</small> }</td>
                   <td class="knoepfe">
                     <button type="button" class="knopf link" (click)="aendern(r)">Ändern</button>
-                    <button type="button" class="knopf link" (click)="loeschen(r)">Löschen</button>
+                    <button type="button" class="knopf link gefahr" (click)="loeschen(r)">Löschen</button>
                   </td>
                 </tr>
               }
@@ -345,6 +345,26 @@
         <p class="leise">Es gibt noch keine passenden Rekorde. Sie lassen sich von Hand eintragen oder aus einer Datei des Verbands einlesen.</p>
       }
     }
+    <details class="karte" (toggle)="aenderungenZeigen($any($event.target).open)">
+      <summary>Was wurde an den Rekorden geändert?</summary>
+      @if (aenderungen(); as l) {
+        @if (l.length) {
+          <div class="tabelle-rahmen">
+            <table class="tabelle">
+              <thead><tr><th>Wann</th><th>Rekord</th><th>Was</th><th>Vorher</th><th>Nachher</th></tr></thead>
+              <tbody>
+                @for (a of l; track $index) {
+                  <tr><td>{{ zeitpunkt(a.zeitpunkt) }}@if (a.geraet) { <br /><small class="leise">{{ a.geraet }}</small> }</td><td>{{ a.betrifft }}</td><td>{{ a.feld }}</td><td>{{ a.alt ?? '' }}</td><td>{{ a.neu ?? '' }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="leise">Noch keine Änderung.</p>
+        }
+      }
+      <p class="leise">Rekorde, die aus einem Turnier übernommen wurden, stehen im Änderungsprotokoll des Turniers.</p>
+    </details>
   } @else if (!fehler()) {
     <p class="leise">Wird geladen ...</p>
   }

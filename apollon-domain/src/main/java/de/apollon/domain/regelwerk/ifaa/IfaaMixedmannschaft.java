@@ -10,13 +10,15 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Mixed Mannschaft der DFBV (Sportordnung 7.1.3, Daten in docs/08_Regelwerke.md Abschnitt 3): 5 Schützen eines
- * Vereins, mindestens 3 Stilarten und beide Visierstile. Jedes Einzelergebnis wird mit dem Multiplikator seiner
- * Wettbewerbsklasse gewichtet: Mittelwert der ersten 5 Plätze der besten Klasse geteilt durch den Mittelwert der ersten
- * 5 Plätze der eigenen Klasse, auf 2 Nachkommastellen.
+ * Mixed Mannschaft der DFBV (Sportordnung 09/2026, 7.1.2, Daten in docs/08_Regelwerke.md Abschnitt 3): 5 Teilnehmer,
+ * vor Ort gebildet, mindestens 3 Stilarten und beide Visierstile (7.1.2.2). Sie müssen nicht aus einem Verein kommen
+ * (7.1.2.1: „ohne Berücksichtigung von Artikel 7.1“, dort steht der gemeinsame Verein). Jedes Einzelergebnis wird mit
+ * dem Multiplikator seiner Wettbewerbsklasse gewichtet: höchster Mittelwert aller Klassen geteilt durch den der eigenen
+ * Klasse, auf 2 Nachkommastellen (7.1.2.6). Der Mittelwert zählt die ersten 5 Plätze, bei weniger Teilnehmern die
+ * vorhandenen Ergebnisse (7.1.2.5). Die höchste Summe gewinnt (7.1.2.7).
  * <p>
- * Annahmen: kaufmännisch gerundet. Hat eine Klasse weniger als 5 Schützen, zählt der Mittelwert der vorhandenen.
- * "Beste Klasse" ist die mit dem höchsten Mittelwert. Profis zählen zu den Erwachsenen.
+ * Annahmen: Der Multiplikator wird kaufmännisch gerundet („bis auf zwei signifikante Stellen hinter dem Komma“ lässt
+ * auch Abschneiden zu, das Beispiel 536 : 478 = 1,12 passt zu beidem). Profis zählen zu den Erwachsenen.
  */
 public final class IfaaMixedmannschaft {
 
@@ -58,6 +60,16 @@ public final class IfaaMixedmannschaft {
     /** Gewichtetes Ergebnis eines Schützen, auf 2 Nachkommastellen. */
     public static BigDecimal gewichtet(int ergebnis, BigDecimal multiplikator) {
         return multiplikator.multiply(BigDecimal.valueOf(ergebnis)).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    /** Summe der gewichteten Einzelergebnisse (7.1.2.7). */
+    public static BigDecimal summe(List<BigDecimal> gewichtet) {
+        return gewichtet.stream().reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+    }
+
+    /** true, wenn das Mitglied in der Wertung der Schüler und Junioren startet (7.1.2.3). */
+    public static boolean jugend(String altersgruppe) {
+        return JUGEND.contains(altersgruppe);
     }
 
     /** Prüft die Zusammensetzung. Leer, wenn alles passt. */

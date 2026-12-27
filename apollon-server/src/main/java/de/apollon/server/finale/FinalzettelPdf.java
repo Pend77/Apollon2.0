@@ -114,7 +114,8 @@ public class FinalzettelPdf {
         }
         List<Blatt> out = new ArrayList<>();
         for (int r : runden) {
-            Finalzettel z = Finalzettel.fuer(f, FinaleService.finalrunde(groesse, r), kf.wettbewerb());
+            Finalzettel z = Finalzettel.fuer(f, FinaleService.finalrunde(groesse, r), kf.wettbewerb(),
+                    t.regeln().teamgroesse(t.runde(), kf.wettbewerb()));
             String name = Finalbaum.medaillenname(groesse, r);
             Optional<FinaleService.Runde> vorhanden = kf.runden().stream().filter(x -> x.runde() == r).findFirst();
             if (vorhanden.isPresent() && !vorhanden.get().matches().isEmpty()) {

@@ -1,6 +1,5 @@
 <div class="seite">
-  <a [routerLink]="['/turnier', turnier()]" class="zurueck-link">Zurück zur Übersicht</a>
-  <h1>Wer schießt mit?</h1>
+  <h1>Wer schießt mit? <app-hilfe [stelle]="hilfe()" /></h1>
 
   @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
 
@@ -13,6 +12,19 @@
         <span class="zaehler warnung"><strong>{{ mitHinweisen() }}</strong> mit Hinweis</span>
       }
     </div>
+
+    <!-- 07 H2: im reinen Mannschaftsturnier meldet man ganze Mannschaften -->
+    @if (l.nurMannschaften) {
+      @if (l.ohneMannschaft?.length) {
+        <div class="hinweis warnung" role="status">
+          <p><strong>{{ l.ohneMannschaft!.length === 1 ? '1 Schütze hat' : l.ohneMannschaft!.length + ' Schützen haben' }} noch keine Mannschaft.</strong> Gewertet werden nur Mannschaften. Zuordnen geht unten unter „Welche Mannschaften gibt es?“.</p>
+        </div>
+      }
+      <app-mannschaft-anmelden [turnier]="turnier()" [liste]="l" (angemeldet)="laden()" />
+    }
+
+    <!-- 14 M9: Meldedateien der Kreise oder Bezirke -->
+    <app-untere-meldungen [turnier]="turnier()" (geaendert)="laden()" />
 
     <!-- 07 G1: Teilnehmer des Vorjahres -->
     <app-vorjahr [turnier]="turnier()" [anzahl]="l.teilnehmer.length" (angelegt)="laden()" />
@@ -29,11 +41,11 @@
     <div class="reiter-inhalt">
       @switch (einstieg()) {
         @case ('neu') {
-          <app-neu-eingeben [turnier]="turnier()" [klassen]="l.klassen" [durchgaenge]="l.durchgaenge"
+          <app-neu-eingeben [turnier]="turnier()" [boegen]="l.boegen" [klassen]="l.klassen" [durchgaenge]="l.durchgaenge"
                             [meisterschaft]="l.meisterschaft" [weitermeldungFragen]="l.weitermeldungFragen ?? false" (angelegt)="laden()" />
         }
         @case ('stamm') {
-          <app-stamm-uebernehmen [turnier]="turnier()" [durchgaenge]="l.durchgaenge" (angelegt)="laden()" />
+          <app-stamm-uebernehmen [turnier]="turnier()" [boegen]="l.boegen" [durchgaenge]="l.durchgaenge" (angelegt)="laden()" />
         }
         @case ('datei') {
           <app-datei-import [turnier]="turnier()" (angelegt)="laden()" />
@@ -85,9 +97,27 @@
       }
 
       <h3 class="unterueberschrift">Teilnehmer je Klasse</h3>
+      @if (l.plaetzeGesamt) {
+        <p>Gemeldet sind <strong>{{ l.gemeldetGesamt }}</strong> von {{ l.plaetzeGesamt }} Plätzen.</p>
+      }
+      @for (k of volleKlassen(); track k.nummer) {
+        <p class="hinweis warnung">{{ k.name }} ist voll ({{ k.gemeldet }} von {{ k.plaetze }} Plätzen). Gemeldet werden kann trotzdem.</p>
+      }
+      @for (k of kleineKlassen(); track k.nummer) {
+        <p class="hinweis warnung">
+          {{ k.name }} hat nur {{ k.gemeldet }} {{ k.gemeldet === 1 ? 'Meldung' : 'Meldungen' }}, angeboten wird eine Klasse ab {{ l.mindestzahl }}.
+          Sollen die Schützen in die nächsthöhere Klasse wechseln? Das geht je Schütze mit „Ändern“.
+        </p>
+      }
       <ul class="klassenzaehler">
         @for (k of l.klassen; track k.nummer) {
-          @if (k.anzahl) { <li><span>{{ k.name }}</span><strong>{{ k.anzahl }}</strong></li> }
+          @if (k.anzahl || k.plaetze != null) {
+            <li [class.voll]="k.voll">
+              <span>{{ k.name }}</span>
+              @if (k.plaetze != null) { <strong>{{ k.gemeldet }} von {{ k.plaetze }}</strong> }
+              @else { <strong>{{ k.anzahl }}</strong> }
+            </li>
+          }
         }
       </ul>
       @if (leereKlassen().length) {
@@ -175,9 +205,9 @@
           </label>
           @if (l.meisterschaft) {
             <label class="feld">
-              <span>Mit wie vielen Ringen wurde gemeldet? <small>(Vorleistung aus der unteren Meisterschaft)</small></span>
+              <span>Mit wie vielen Ringen wurde gemeldet? <small>(Vorleistung aus der unteren Meisterschaft, leer = keine)</small></span>
               <input type="number" min="0" [value]="b.vorleistung ?? ''"
-                     (change)="wert($event) && speichern(b, { vorleistung: +wert($event) })" />
+                     (change)="speichern(b, { vorleistung: wert($event) ? +wert($event) : null })" />
             </label>
           }
           @if (l.weitermeldungFragen) {
@@ -190,7 +220,7 @@
           @for (h of b.hinweise; track h) { <p class="hinweis warnung">{{ h }}</p> }
           <p class="leise">Änderungen werden sofort gespeichert. Ein Wechsel der Klasse oder Startgruppe löscht den Startplatz.</p>
           <div class="knopfreihe">
-            <button type="button" class="knopf link" (click)="loeschen(b)">Aus dem Turnier löschen</button>
+            <button type="button" class="knopf link gefahr" (click)="loeschen(b)">Aus dem Turnier löschen</button>
             <button type="button" class="knopf haupt" (click)="bearbeitet.set(null)">Fertig</button>
           </div>
         </div>

@@ -26,7 +26,36 @@ public final class Mixedbildung {
     public record Paar(String vereinId, String verein, String frau, String mann, Ergebnis summe) {
     }
 
+    /**
+     * Eine Person, die von Hand in ein Team kommt (07 H1).
+     *
+     * @param gruppe Bogenart und Altersklasse, gleicher Schlüssel heißt gleiche Gruppe
+     */
+    public record Partner(String name, String vereinId, String gruppe, boolean weiblich) {
+    }
+
     private Mixedbildung() {
+    }
+
+    /**
+     * Prüft ein von Hand gebildetes Team, leer = in Ordnung. SpO 6.5.3.3.2: eine Frau und ein Mann. Gleicher Verein und
+     * gleiche Bogenart nach 07 H1, gleiche Altersklasse nach 04 Nr. 71, sonst wäre offen, in welchem Finale das Team
+     * schießt.
+     */
+    public static List<String> pruefe(List<Partner> team) {
+        if (team.size() != 2 || team.get(0).weiblich() == team.get(1).weiblich()) {
+            return List.of("Ein Mixed-Team besteht aus einer Frau und einem Mann (SpO 6.5.3.3.2).");
+        }
+        Partner a = team.get(0);
+        Partner b = team.get(1);
+        List<String> fehler = new ArrayList<>();
+        if (a.vereinId() == null || !a.vereinId().equals(b.vereinId())) {
+            fehler.add(a.name() + " und " + b.name() + " schießen nicht für denselben Verein.");
+        }
+        if (!a.gruppe().equals(b.gruppe())) {
+            fehler.add(a.name() + " und " + b.name() + " brauchen dieselbe Bogenart und Altersklasse.");
+        }
+        return fehler;
     }
 
     /** Ohne Vereins-ID oder ohne vollständiges Ergebnis wird niemand berücksichtigt. Bei Gleichheit zählt die Reihenfolge. */

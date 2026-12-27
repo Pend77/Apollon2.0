@@ -746,3 +746,472 @@ Dabei gefunden und behoben: Im Monitor-Vorlauf stand die Spalte Scheibe weiß au
 
 Offen: Im Raster von W3 und im Auflagenplan laufen die Scheiben zeilenweise. Bei RECHTS steht die letzte Scheibe deshalb nicht immer ganz rechts, der Hinweis sagt die Richtung in Worten.
 
+
+# Phase L: Scheibenzahl, Finalvorauswahl, Ausschreibung und KI-Anbieter
+
+Aufgaben und Reihenfolge in `11_Phase_L_Scheiben_Finale_Ausschreibung_KI.md`. Ausgangspunkt am 26.12.2026 auf dem Branch `phase-l`: 261 Tests im Fachkern, 82 in der Oberfläche, 176 im Server.
+
+## L4: KI-Verbindung prüfen und reparieren (Teil 1: Diagnose)
+
+Stand 26.12.2026. Die Ursache des Fehlers beim Anwender ist **noch nicht belegt**. Den Fehlertext hat der Anwender nicht. Deshalb wurde nach 11 L4 zuerst die Diagnose gebaut (Punkte 2, 3 und 5, dazu Mangel 6).
+
+Nachgestellt ohne Schlüssel (am Laptop des Anwenders, im selben Netz wie beim Fehler):
+- `curl.exe -i https://api.anthropic.com/v1/models` gibt `401 Unauthorized`.
+- Java 21.0.12 aus dem PATH (wie `start.cmd`) und das Java des Installationspakets geben mit demselben `HttpClient` wie Apollon `HTTP 401`, „x-api-key header is required“.
+- Damit sind Internet, Namensauflösung und Zertifikate für Java in diesem Netz in Ordnung. Ein Proxy ist nicht eingetragen.
+
+Verbleibende Ursachen nach der Dokumentation von Anthropic (gelesen am 26.12.2026, platform.claude.com/docs/en/api/errors und .../structured-outputs/schema-rules):
+- Schlüssel, fehlendes Guthaben (402, bisher als „hat nicht geantwortet“ gemeldet) oder ein selbst gesetztes Ausgabenlimit (400, bisher „kann dieses Dokument nicht lesen“).
+- Mangel 8: Die Doku verlangt für ein Feld mit `enum` und `null` ausdrücklich `anyOf` mit einem eigenen Zweig `{"type": "null"}`. Apollon schickt `type: ["string","null"]` mit `enum`. Betroffen sind Meldung (Geschlecht), Ausschreibung (Regelwerk, Ebene) und jede `KiTabelle` mit Auswahlwerten. Ob die API das mit 400 ablehnt, ist nicht belegt.
+- Der Status (`/v1/models/{modell}`) prüft die eigentliche Anfrage nicht. „Die KI ist bereit“ konnte also erscheinen, obwohl jede Auswertung scheitert.
+
+Gebaut:
+- `ki/KiFehlerart` trennt kein Netz, Name nicht gefunden, Proxy, Zertifikat, Zeitlimit, Schlüssel (401), Berechtigung (403), Guthaben (402), Ausgabengrenze (429 mit `enforced_spend_limit_reached`, ohne zweiten Versuch), abgelehnt (400), Modell (404), zu groß (413) und überlastet (429, 5xx, 529). Netzfehler werden über die ganze Kette der Ursachen zugeordnet (`SSLException` und `GeneralSecurityException` sind Zertifikat). `KiFehler.art()` trägt die Ursache.
+- Log (Punkt 3): `KI-Fehler <Art> beim <Lesen|Status|Verbindungstest>: HTTP <Code> <Typ> (<Fehlercode>): <Meldung des Anbieters>`, bei Netzfehlern der Weg (direkt, Proxy der Einstellungen oder des Rechners) und die Kette der Ausnahmen. Alles, was wie ein Schlüssel aussieht (`sk-…`), wird entfernt. Dokumentinhalt kommt nie ins Log.
+- „Verbindung testen“ (Punkt 5, `POST /api/ki/test`, nur Laptop): Adresse erreichbar (ohne Schlüssel, jede Antwort der API reicht), Schlüssel gültig (`/v1/models`), Modell vorhanden, kleine Testfrage. Die Testfrage ist dieselbe Anfrage wie eine echte Auswertung (`anfrage`, `output_config.format`, Ausweichen) mit einem Schema aus `KiTabelle` samt Auswahlfeld mit `null`, also genau der Form aus Mangel 8. Bei einem Fehler zeigt der Schritt Code und Meldung des Anbieters. Nach dem ersten Fehler sind die übrigen Schritte ausgelassen. Der Test umgeht den gemerkten Status und setzt ihn zurück.
+- Mangel 6: „Speichern und prüfen“ fragt `/api/ki/status?neu=true`.
+- Oberfläche: Knopf „Verbindung testen“ in den Einstellungen mit Ergebnis je Schritt und dem Hinweis auf die Kosten (weniger als ein Cent). An ausgegrauten KI-Knöpfen stand bisher „Braucht Internet“ auch dann, wenn der Status noch lud oder die Abfrage selbst scheiterte. Jetzt „Die KI wird noch geprüft“, „Apollon kann den Zustand der KI gerade nicht abfragen“ oder der Grund vom Server.
+- Tests `KiVerbindungTest` (8): je eigene Meldung für 400, 401, 402, 403, 404, 413, 429, Ausgabengrenze und 529, Abbruch und Zeitlimit, Zuordnung der Ausnahmen, HTTPS-Server mit eigenem Zertifikat (mit keytool erzeugt) ergibt die Zertifikatsmeldung, Log ohne Schlüssel und Dokument, Verbindungstest bestanden und mit Fehler je Schritt, Test und `neu` umgehen den gemerkten Status. Tablet bekommt 403 auf `/api/ki/test`.
+
+## L4: KI-Verbindung (Teil 2: Workspace, Zertifikate, Schemata)
+
+Stand 26.12.2026, nach der Erweiterung von 11 L4 (Mangel 9, Punkte 7 und 8). Der Fehlertext des Anwenders steht weiter aus, die Ursache ist **nicht belegt**.
+
+Geprüft ohne Schlüssel:
+- Mangel 9 (Workspace): Laut Doku (platform.claude.com/docs/en/manage-claude/api-keys, „Select a workspace“, gelesen am 26.12.2026) braucht ein Schlüssel mit Scope „Organisation“ bei jeder Anfrage an die Claude API den Header `anthropic-workspace-id`, ein Schlüssel für einen Workspace nicht. Apollon schickte ihn nie. Dann scheitert schon der Status, vermutlich mit 400 und dem alten Text „kann dieses Dokument nicht lesen“. Den genauen Fehlertext der API nennt die Doku nicht (auch nicht unter api/errors, api/overview, manage-claude/workspaces), er ist nicht geraten. Ob der Schlüssel des Anwenders so einer ist, lässt sich ohne ihn nicht prüfen. Weiter der naheliegendste Verdacht.
+- Mangel 7 (Zertifikate): Java 21.0.12 des Rechners und das Java des Installationspakets haben denselben Speicher (111 Einträge). Windows-ROOT hat 68, davon 22 nicht in Java (Microsoft, Logitech, Battle.net, ältere Stammzertifikate), kein Virenscanner und kein Proxy. Beide Java erreichen die API mit 401. Auf diesem Laptop ist es nicht die Ursache.
+- Punkt 8: `start.cmd` und das installierte Programm nutzen dieselbe Datenbank und dieselben Einstellungen, beide haben ein Konsolenfenster für das Log (`--win-console`). Das installierte setzt zusätzlich `-Dfile.encoding=UTF-8` (bei Java 21 ohnehin Vorgabe), den Proxy des Rechners setzt `ApollonApplication` für beide.
+- Am laufenden Programm geprüft (26.12.2026, eigener Datenordner, ohne Schlüssel): Das neue JAR mit dem Java aus dem PATH und mit dem Java des Installationspakets antwortet auf „Verbindung testen“ gleich, Adresse erreichbar, Schlüssel fehlt. Das Installationspaket selbst enthält noch das alte JAR und wird in L7 neu gebaut.
+
+Gebaut:
+- Punkt 7: Feld „Workspace-ID“ in den Einstellungen (`ki_einstellung.workspace`, V40, Muster `wrkspc_…`). Ist es gefüllt, geht `anthropic-workspace-id` bei jeder Anfrage mit Schlüssel mit (Status, Modellliste, Nachricht), sonst nicht. Fehlerart `WORKSPACE`, wenn kein Workspace eingetragen ist und die API mit 400, 401 oder 403 antwortet und ihre Meldung den Workspace nennt (ein Ausgabenlimit eines Workspace bleibt „abgelehnt“). Die Meldung nennt als Ausweg die Workspace-ID oder einen Schlüssel für einen einzelnen Workspace. Scheitert Schritt 2 des Verbindungstests sonst mit 400, 401 oder 403 ohne Workspace, steht der Hinweis auf die Workspace-ID darunter.
+- Punkt 4: `ki/KiZertifikate` nimmt unter Windows zusätzlich `Windows-ROOT`. Eine Kette gilt, wenn einer der Speicher sie vollständig bestätigt. Die erweiterten Prüfmethoden werden weitergereicht, der Rechnername wird also weiter geprüft. Die Prüfung wird nie abgeschaltet.
+- Punkt 6: Felder mit Auswahl sind jetzt `anyOf` aus `{type, enum}` und `{type: null}` ohne `type` daneben (`KiTabelle.auswahlOderNull`, auch für Regelwerk und Ebene der Ausschreibung). `Schemapruefung` kennt `anyOf`.
+- Tests: `KiVerbindungTest` jetzt 11 (zweiter Speicher macht die Verbindung möglich, über 127.0.0.1 statt localhost wird trotzdem abgelehnt, nur Java lehnt ab, Workspace-Header mit und ohne Eintrag, fehlender Workspace mit eigener Meldung und als Hinweis), `SchemapruefungTest` 2 (Auswahl oder null, Form der Meldung), `KiEinstellungTest` mit Workspace speichern, leeren und ablehnen.
+
+Offen in L4: Ursache mit „Verbindung testen“ beim Anwender belegen.
+
+## L5: Mehrere KI-Anbieter (26. und 27.12.2026)
+
+Schritt 1, gemeinsame Schicht: `HttpKiDienst` ersetzt `ClaudeKiDienst` und hält Netz, Proxy, Zertifikate, Wiederholung bei Überlastung, Log, Status, Modellliste und Verbindungstest. Was je Anbieter anders ist (Anfrage bauen, Antwort lesen, Modelle, Fehler zuordnen, Grenzen), steht in `KiAnbieter`, heute `AnthropicAnbieter`. Claude verhält sich wie vorher, alle KI-Tests liefen unverändert.
+
+Schritt 2, Migration und Einstellungen:
+
+- Nr. 61 bis 65 und L5 Punkt 11 mit dem Anwender entschieden (04). Punkt 11: Die Sicherung lässt die Schlüssel weg.
+- V42 (Java-Migration): Tabelle `ki_zugang` je Anbieter mit Modell, Adresse und Workspace, `ki_einstellung` mit gewähltem Anbieter und Proxy. Ein vorhandener Schlüssel wird als Anthropic übernommen und steht danach in `<daten>/ki-schluessel.properties` (`KiSchluesselablage`, erst `.teil`, dann umbenennen). Die Spalten mit Schlüssel fallen weg.
+- Zurückspielen: Der Schlüssel des Laptops bleibt, weil er nicht in der Datenbank steht. Hebt die Prüfung eine alte Sicherung an, löscht sie die Schlüsseldatei aus dem Prüfordner. Die alte Übernahme `kiSchluesselBehalten` ist weg.
+- Nicht behebbar ohne Kompaktieren: Alte Seiten der Datenbankdatei können den früheren Schlüssel noch enthalten, bis H2 sie überschreibt. Wer sicher gehen will, legt beim Anbieter einen neuen Schlüssel an.
+- Einstellungen: Anbieter als Kacheln, je Anbieter eigener Schlüssel, Link zur Schlüsselseite, Modell als freies Feld mit Liste vom Anbieter (`GET /api/ki/modelle`), Adresse bei „Andere“ (nur https, http nur auf diesem Rechner), Workspace nur bei Anthropic, Proxy für alle. Speichern wählt den Anbieter, Wechseln löscht keinen Schlüssel.
+- Modellnamen nur als Vorschlag in `application.yml` (`apollon.ki.vorschlag.*`, geprüft am 26.12.2026).
+- Zustimmung: Frage und Fehlertext nennen den eingestellten Anbieter, bei einem Modell auf diesem Rechner „bleibt auf diesem Rechner“. Die Oberfläche fragt den Status vor der Frage neu ab und schickt `anbieter` mit. Ist inzwischen ein anderer eingestellt oder fehlt die Angabe, lehnt der Server ab und nichts geht hinaus.
+- Tests: `KiZugangMigrationTest` (3), `KiEinstellungTest` (neu `mehrereAnbieter`), `KiAnwendungTest` (Zustimmung für einen anderen oder keinen Anbieter), `SicherungTest` (Sicherung ohne Schlüssel, Schlüssel des Laptops bleibt), `ki.spec.ts`.
+- Am gebauten JAR mit einer alten Testdatenbank (V40) geprüft: V41 und V42 laufen, der eingetragene Probeschlüssel steht nur in der Datei, nicht in der Sicherung und nicht im Log.
+- OpenAI, Gemini und „Andere“ meldeten bis Schritt 3 und 4 „Dieser Anbieter ist noch nicht verfügbar“.
+
+Schritt 3, OpenAI und Gemini (27.12.2026):
+
+- `OpenAiAnbieter`: Responses API (`POST /v1/responses`, Bearer), PDF als `input_file` mit Data-URL, Fotos als `input_image`, Text als `input_text`, Struktur über `text.format` mit `json_schema` und `strict`. Antwort aus `output[]`, Ablehnung als `refusal`, `status: incomplete` heißt abgeschnitten. `store: false`. Fehler: 429 trennt Guthaben (`insufficient_quota`, `credit_balance_exhausted`), Ausgabengrenze (`*_spend_limit_exceeded`) und Ratenlimit.
+- `GeminiAnbieter`: `generateContent` unter `/v1beta/models/{modell}`, Schlüssel nur im Header `x-goog-api-key`, nie in der Adresse. PDF und Fotos als `inlineData`, Struktur über `responseMimeType` und `responseJsonSchema`. Ablehnung über `promptFeedback.blockReason` oder `finishReason`. Ein falscher Schlüssel kommt als 400, 401 oder 403 mit „API key not valid“. Die Modellliste zeigt nur Modelle mit `generateContent`, ohne „models/“.
+- Quellen und Datum stehen im Javadoc beider Klassen.
+- `Schemaform.streng` bringt das Zielschema in die strenge Form für OpenAI (alle Felder Pflicht, was vorher frei war, darf null sein, auch in Aufzählungen). Gemini bekommt das Schema unverändert. Jede Antwort prüft `Schemapruefung` weiter gegen das Original.
+- Grenzen je Anbieter (Punkt 10): Anthropic 20 MB je PDF und 5 MB je Foto, OpenAI 32 MB und 20 MB, Gemini 14 MB (20 MB je Anfrage inline, Base64 macht ein Drittel mehr). `Dokument` prüft nur noch die Obergrenze von 50 MB, die genaue Grenze prüft der Dienst vor dem Senden.
+- „Auf diesem Rechner“ gilt nur für „Andere“. OpenAI bleibt OpenAI, auch wenn die Adresse im Test auf localhost zeigt.
+- Tests: `AnbieterFake` spricht alle drei Schnittstellen auf localhost. `KiAnbieterTest` (11: je Anbieter gute Antwort, Ablehnung, falsches Schema, falscher Schlüssel, Verbindungstest, Modellliste, Anfrageform bei OpenAI und Gemini, Grenzen, Fehlerzuordnung, strenges Schema). `KiAnbieterAnwendungTest` (4: Limitzahlen, Rekorde, Meldung und Ausschreibung mit jedem Anbieter durch den echten Server, nach einem Wechsel ohne neue Zustimmung geht nichts hinaus).
+- Nicht mit echten Schlüsseln geprüft. Den Test mit Schlüssel macht der Anwender in der Oberfläche.
+
+Schritt 4, „Andere“ mit eigener Adresse (27.12.2026):
+
+- `AndereAnbieter`: Schnittstelle wie OpenAI Chat Completions (`POST {adresse}/chat/completions`), die Adresse trägt den Pfad mit (`http://localhost:11434/v1`). Schlüssel freiwillig, dann als Bearer. Struktur über `response_format` mit `json_schema` in strenger Form. Lehnt der Anbieter das ab (400 oder 422 mit „response_format“ oder „schema“ in der Meldung), fragt Apollon ein zweites Mal mit dem Schema im Text, geprüft wird dann allein mit `Schemapruefung`. Ein Codeblock um das JSON stört nicht.
+- PDF liest Apollon vorher mit OpenPDF aus und schickt nur den Text (Punkt 8). Ohne Text (Scan) kommt „Bitte als Foto einlesen oder von Hand eingeben“ und nichts geht hinaus. Fotos gehen als `image_url`, das kann nicht jedes Modell.
+- Nicht jeder dieser Anbieter kennt `/models/{id}`. Ob das Modell da ist, prüft Apollon an der Liste `/models`, eine leere Liste zählt nicht.
+- Auf diesem Rechner (Punkt 7): nur bei „Andere“, http erlaubt, nie über einen Proxy. Fehlermeldungen sprechen dann nicht vom Internet, sondern fragen, ob Ollama oder LM Studio läuft. Die Zustimmungsfrage sagt „bleibt auf diesem Rechner“.
+- Tests: `KiAnbieterTest` (15, „Andere“ in allen Prüfungen je Anbieter, dazu PDF als Text, Scan, zweiter Versuch ohne Struktur, Foto, unbekanntes Modell, ohne Schlüssel auf diesem Rechner, Programm läuft nicht), `KiAnbieterAnwendungTest` (alle vier Anwendungsfälle auch mit „Andere“).
+- Am gebauten JAR geprüft: „Andere“ mit `http://localhost:11999/v1` ohne laufendes Modell, Verbindungstest und Status nennen Ollama und LM Studio, nicht das Internet.
+- Nicht geprüft: ein echtes Modell unter Ollama, LM Studio oder Mistral (keins auf diesem Rechner).
+
+## L6: Beschreibung der KI abgeglichen (27.12.2026)
+
+- `docs/12_KI_Anbindung.md` auf den gebauten Stand gebracht: alle vier Anbieter, Kacheln, Felder und Knöpfe mit ihren genauen Namen, Verbindungstest mit den vier Fragen, alle Meldungen aus `KiFehlerart` und den Anbietern mit Abhilfe, Grenzen je Anbieter, Zustimmungsfrage, Schlüssel in `ki-schluessel.properties` statt in Datenbank und Sicherung. Keine Kennzeichnung „geplant“ mehr. Teil 2 mit Klassen, Endpunkten, Einstellungen und Vergleich der Anbieter.
+- Offline in der Oberfläche: Das Web-Modul kopiert die Datei beim Bau nach `static/anleitung` (maven-resources-plugin, keine neue Bibliothek), die Seite `/anleitung/ki` zeigt Teil 1 mit einer eigenen kleinen Markdown-Darstellung (`shared/markdown.ts`). Link „Anleitung öffnen“ auf der Seite Einstellungen.
+- Tests: `markdown.spec.ts` (3), `KiEinstellungTest.anleitungLiegtImProgramm`.
+- Nicht im Browser durchgeklickt (kein steuerbarer Browser in dieser Sitzung).
+
+## L2: Vorauswahl der Finalklassen (27.12.2026)
+
+- Regel (Vorgabe des Anwenders, keine Regel einer Sportordnung, so im Javadoc): Mit Finale haben nur Recurve und Compound der Erwachsenen ein Finale, Herren höchstens 16, Damen höchstens 8. Alle anderen Klassen stehen auf „kein Finale“ und lassen sich je Klasse einschalten.
+- Fachkern: `Regelwerksdefinition.finalgroesseVorschlag(Runde, Klassenkennung)`, welche Klassen dazugehören, sagt `finalVorauswahl` je Regelwerk (DSB `HERREN`, WA und DBSV `ALLGEMEIN`, Bögen `RECURVE`/`COMPOUND` bzw. `RC`/`CU`). IFAA hat kein Finale. Passt die Größe nicht (WA Feld und 3D nur 16 und 24), gilt die kleinste erlaubte, also 16 auch für die Damen. DBSV Parcours (Finale über alle Bogenklassen) bleibt beim Vorschlag der Runde.
+- Server: `KlassenVorschlag.finalgroesse` je Klasse in `/klassenauswahl`, `Turnier.finalVorschlag(kennung)` beim Anlegen ohne Klassen oder ohne Größe, `KiLesen.ausschreibung` setzt die Größe je Klasse.
+- Oberfläche: `klassenSetzen` nimmt die Größe je Klasse vom Server. Fehler behoben (Punkt 6): Eine Vorlagenklasse mit 0 bekam bisher den Standard. Jetzt bleibt die 0, wenn die Vorlage ein Finale hatte (`vorgabeMitFinale`). Hatte sie keines, gilt die Vorauswahl. Schritt 5 zeigt oben, welche Klassen ein Finale haben, mit „Vorauswahl wiederherstellen“ und „Alle Klassen mit Finale“. Die Beschriftung „höchstens n“ bleibt, die Größe ist weiter eine Obergrenze (`Finaltabelle.effektiv`).
+- Mannschafts- und Mixed-Finale hängen nicht am Einzelfinale: `TeamfinaleControllerTest` legt beide Klassen mit Größe 0 an und schießt das Mannschaftsfinale trotzdem (Punkt 8).
+- Tests: Der Test zu Punkt 6 schlug vor der Änderung fehl (16 statt 0). `FinalVorauswahlTest` (5: DSB Halle und Freiluft, WA und DBSV Scheibe genau vier Klassen, WA Feld 16, DBSV Parcours unverändert, ohne Finale 0), `TurnierWizardControllerTest` (Vorauswahl in der Auswahl, Anlegen ohne Klassen, Schüler A von Hand auf 8), `KiAnwendungTest.ausschreibungMitFinaleNimmtDieVorauswahl`, `entwurf.spec.ts` (4). `WaTurnierTest` gibt 104 jetzt selbst an, `legtMeisterschaftMitAllenSchrittenAn` erwartet für Compound Damen ohne Angabe 8.
+- Am gebauten JAR mit eigenem Datenordner geprüft (`/klassenauswahl`): DSB Halle und Freiluft, WA 72 m je vier Klassen mit 16 und 8, WA Feld vier Klassen mit 16, DBSV Feld alle 128 Klassen mit dem Vorschlag der Runde. Nicht im Browser durchgeklickt (kein steuerbarer Browser in dieser Sitzung), die Knöpfe stehen im gebauten Bundle.
+
+## L1: Scheibenzahl in W1 und Plätze je Klasse (27.12.2026)
+
+Antworten des Anwenders: Nr. 61 eine Scheibenzahl für das ganze Turnier, Nr. 62 wie vorgeschlagen, Nr. 63 auch Vereinsturniere verteilen die Plätze auf Klassen, Mindestzahl einstellbar (Vorschlag 3), Nr. 64 W2 warnt und sperrt nicht. Die Antworten standen durch einen Fehler beim Eintragen in der Überschrift von `04_Offene_Fragen.md`, sie sind jetzt in der Tabelle.
+
+- Schritt 1: `domain/meldung/Platzverteilung` (Plätze je Startgruppe, Vorschlag nach Gewicht mit größten Resten über `Limitrechner.scheibenVorschlag`, feste Startgruppen bekommen höchstens die Plätze ihrer Startgruppe, Stand mit Warnung, volle Klasse, Mindestzahl). V43: `turnier.scheiben`, `schuetzen_je_scheibe`, `plaetze_je_klasse`, `mindestzahl_klasse`, `klasse.plaetze`. Kein `durchgang.scheiben`, weil die Zahl für das ganze Turnier gilt (Nr. 61).
+- Schritt 2: W1 Schritt 3 fragt zuerst nach Scheiben (Wort vom Server, „Ziele“ bei Feld und 3D) und Schützen je Scheibe und zeigt die Plätze. Schritt 5 fragt „Sollen die Plätze auf die Klassen verteilt werden?“, zeigt „Verteilt x von y Plätzen“ mit Warnung, Plätze je Klasse, „Vorschlag nach dem Vorjahr wiederherstellen“ und „Gleichmäßig verteilen“, dazu die Mindestzahl. Aus einer Vorlage mit Meldungen werden die Plätze beim Laden der Klassen verteilt. Vorlagen tragen `plaetze` (Platzplanung) und je Klasse `plaetze` und `meldungen`, alte Vorlagen ohne die Felder bleiben lesbar. Die gelesene Ausschreibung schlägt Scheiben und Plätze vor, wenn sie dort stehen (freiwillige Felder im Schema).
+- Schritt 3: W2 zeigt je Klasse „gemeldet von Plätzen“ und gesamt, Warnung bei voller Klasse und unter der Mindestzahl. Limitrechner (W3) nimmt ohne eigene Eingabe Scheiben mal Startgruppen und Schützen je Scheibe aus W1 und sagt das, gespeichert wird erst mit einer Änderung, bestätigte Limits bleiben. Beschriftung jetzt „über alle Startgruppen zusammen“. Scheibenplan warnt, wenn mehr Scheiben gebraucht werden als in W1 angegeben.
+- Tests: `PlatzverteilungTest` (6, auch 160, 120, 16 von 160, 15 Scheiben und 40 Klassen ergeben genau 60, feste Startgruppe), `TurnierWizardControllerTest` (Platzrechnung, Höchstzahl, Ziele bei Feld, altes Turnier ohne Angaben), `VorlageTest.scheibenUndPlaetzeInDerVorlage`, `KiAnwendungTest` (Scheiben und Plätze aus der Ausschreibung), `PlaetzeTest` (3: W2 mit voller Klasse ohne Sperre, Mindestzahl, Limitrechner übernimmt 40 Scheiben, Scheibenplan warnt, altes Turnier wie bisher), `entwurf.spec.ts` (2).
+- Am gebauten JAR mit eigenem Datenordner über die API durchgespielt: Bezirksmeisterschaft Halle, 20 Scheiben, 2 Startgruppen. 160 Plätze, gleichmäßig auf 3 Klassen 53, 54, 53, angelegt mit Finale nach L2, W2 „1 von 54“ mit Hinweis Mindestzahl, Limitrechner 40 Scheiben aus Station 1, Scheibenplan ohne Warnung. Nicht im Browser durchgeklickt (kein steuerbarer Browser in dieser Sitzung), die neuen Texte stehen im gebauten Bundle.
+- Offen: Schützen einer Klasse unter der Mindestzahl automatisch in die nächsthöhere Klasse setzen. Das gibt es bisher nur beim DBSV (Klasseneröffnung in W3). Für die anderen Regelwerke fragt W2, umgesetzt wird von Hand. Der Limitrechner rechnet weiter mit Scheiben je Klasse, die Plätze je Klasse aus W1 nutzt er noch nicht als Vorschlag.
+
+## L3: Ausschreibung herunterladen (27.12.2026)
+
+- Seite `/turnier/:id/ausschreibung` (nur Laptop), erreichbar aus der Übersicht des Turniers und aus W4. Jedes Feld speichert beim Verlassen, die Vorschau kommt vom Server. Fehlende Pflichtangaben stehen als „noch offen“ im Text und als Warnung auf der Seite.
+- Server: Paket `ausschreibung`, Tabelle `ausschreibung` (V44, eine Zeile je Turnier, wird mit dem Turnier gelöscht). Text- und Word-Datei schreiben dieselben Abschnitte aus dem Fachkern. Vorlagen tragen die Angaben ohne Meldeschluss.
+- Tests: `AusschreibungTest` im Server (5: vollständig in .txt und .docx mit gleichen Abschnitten, „noch offen“, keine Schützen im Text, Vorlage und Löschen, Tablet 403).
+- Im Browser durchgeklickt: W1 mit 10 Scheiben und Finale, Ausschreibung ausgefüllt, .txt geladen, 40 Schützen in W2 mit überfüllten Klassen, Limitrechner übernimmt 10 Scheiben und 4 je Scheibe aus W1.
+- Eine Kopie der echten Datenbank (Stand V39, vier Turniere) lief ohne Fehler auf V44 hoch, alle Stationen der alten Turniere antworten.
+
+# Phase M (`docs/14_Phase_M_Offene_Punkte_Anweisungen.md`)
+
+## M0: Vorbereitung und Aufräumen (26.12.2026)
+
+- `14` steht in der Pflichtlektüre in `CLAUDE.md`, die Arbeitsregeln (nach jeder Aufgabe bauen, durchklicken, committen, nachziehen, nie an der echten Datenbank testen) unter „Regeln für die Arbeit“.
+- Fragen Nr. 66 bis 70 als offen in `04_Offene_Fragen.md`.
+- Veraltete Einträge nachgezogen: in `04` Nr. 15 (Mannschafts- und Mixed-Finale) und Nr. 27 (Apache POI) erledigt, Nr. 3, 4, 6, 10, 13 und 16 mit Verweis auf die Aufgabe aus Phase M. In der README Stand der Dokumente, Flyway V40, 188 Server-Tests, Phase E erledigt, Hinweis auf eingecheckte `target/`-Ordner berichtigt (seit 2cea615 ignoriert).
+- Kein Code geändert.
+
+## M1: Sicherung zurückspielen (26.12.2026)
+
+Ablauf mit dem Anwender abgestimmt, Neustart nach seiner Antwort im selben Programm statt Beenden.
+
+- Seite `/sicherung` (Startseite, Stammdaten), auch ohne Turnier. Herunterladen (`GET /api/sicherung`), Datei wählen, prüfen (`POST /api/sicherung/pruefen`), Inhalt zeigen (Stand, Turniere mit Datum, Teilnehmern und Stand, Zahl der Schützen), ausdrücklich bestätigen (`POST /api/sicherung/zurueckspielen`). Die Seite sagt deutlich, dass immer alles ersetzt wird. Der Knopf in Station 8 bleibt.
+- Prüfen (`sicherung/ZurueckspielService`): Auspacken in `<daten>/zurueckspielen/<Kennung>` (`Sicherungsdatei.auspacken`), angenommen wird nur genau ein Eintrag `apollon.mv.db`, Namen mit Pfadteilen werden abgelehnt, nicht bereinigt, höchstens 2 GB. Öffnen als eigene Datenbank, Trigger und eigene Funktionen werden abgelehnt (Apollon legt beides nie an), Flyway hebt an, eine Migration aus der Zukunft lehnt ab („Bitte zuerst Apollon aktualisieren“). Fehler löschen den Prüfordner, die laufende Datenbank bleibt unberührt.
+- Zurückspielen: Enthält die Sicherung keinen Schlüssel für die KI, wird der des Laptops in die geprüfte Kopie übernommen (Punkt 6). Dann `sicherungen/apollon-vor-zurueckspielen-<Zeit>.zip`, dann Vormerkung (`Tausch.vormerken`, vorläufig schreiben und umbenennen), dann Neustart.
+- Tausch (`sicherung/Tausch`, `TauschBeimStart`): läuft bei jedem Start nach dem Lesen der Einstellungen und vor dem Öffnen der Datenbank. Alte Datei zu `apollon.mv.db.alt-<Zeit>`, geprüfte an ihren Platz, erst dann fällt die Vormerkung weg. Ein halber Tausch wird beim nächsten Start fertig gemacht, nie entsteht eine leere Datenbank. Startet Apollon mit der getauschten Datei nicht, kommt der vorige Stand zurück (`Tausch.rueckgaengig`).
+- Neustart (`ApollonApplication.neuStarten`): Kern schließen, mit denselben Argumenten neu starten, ohne den Browser noch einmal zu öffnen. Fenster, Konsole und Port bleiben. In Tests (Start nicht über `main`) bleibt es bei der Vormerkung. Die Seite fragt `/api/sicherung/status`, bis der Tausch gemeldet ist.
+- Grenze für Uploads auf 500 MB (die Datenbank hat heute 5 MB, gezippt mit zwei kleinen Turnieren 21 MB unkomprimiert). Die KI prüft ihre Dokumente weiter selbst.
+- Tests: `TauschTest` (7, auch Stromausfall nach der ersten Umbenennung und vor dem Löschen der Vormerkung), `SicherungTest` (6: sichern, ändern, zurückspielen mit Tausch an einer Kopie, fremdes, beschädigtes und abgeschnittenes ZIP, `../` und Unterordner im ZIP, altes Schema V30 angehoben, V999 abgelehnt, Tablet 403), `sicherung-logik.spec.ts` (5).
+- Durchlauf am gebauten JAR (26.12.2026), mit dem Java aus dem PATH und dem des Installationspakets: Laptop A mit zwei Turnieren gesichert, auf Laptop B mit leerem Datenordner zurückgespielt. B startet selbst neu, danach sind beide Turniere mit ihren Teilnehmern da, `apollon.mv.db.alt-…` und `sicherungen/apollon-vor-zurueckspielen-….zip` liegen im Datenordner.
+- Nicht im Browser durchgeklickt (kein steuerbarer Browser in dieser Sitzung). Die Seite nutzt nur die geprüften Endpunkte.
+- Offen: Die Liste der automatischen Sicherungen mit „zurückspielen“ kommt mit M2.
+
+## M2: Automatische Sicherung (26.12.2026)
+
+Nr. 66 beantwortet: alle 5 Minuten, wenn sich etwas geändert hat, sonst wie der Vorschlag.
+
+- `sicherung/AutoSicherung` mit `@Scheduled` (`apollon.sicherung.abstand-ms`, Vorgabe 300000), gleicher Weg wie die Sicherung von Hand (`Sicherungsdatei.schreibe`: erst `.teil`, dann umbenennen). Dateien `sicherungen/apollon-auto-<Zeit>.zip`. Beim Beenden (`ContextClosedEvent`) wird gesichert, wenn sich etwas geändert hat. Verlass ist auf die regelmäßige.
+- Geändert heißt: seit der letzten Sicherung kam mindestens eine erfolgreiche Anfrage mit POST, PUT, PATCH oder DELETE unter `/api/` (`Aenderungszaehler`, ohne `/api/sicherung`). Lesen zählt nicht.
+- Aufbewahrung (`Aufbewahrung`): die letzten 20 und je Tag die letzte für 30 Tage, die neueste bleibt immer. Gilt nur für `apollon-auto-*`, nicht für `apollon-vor-zurueckspielen-*`.
+- Zweiter Ordner (`sicherung_einstellung`, V41) auf der Seite `/sicherung`. Er muss ein absoluter Pfad außerhalb des Datenordners sein. Kopie erst als `.teil`, dann umbenennen, Aufbewahrung dort ebenso. Fehlt er (Stick abgezogen), klappt die Hauptsicherung trotzdem, und es gibt einen Hinweis.
+- Hinweis bei Fehlern auf der Startseite und in Station 5 (`shared/sicherung-hinweis.ts`, `GET /api/sicherung/hinweis`). Die Eingabe läuft weiter.
+- Seite `/sicherung`: Liste der automatischen Sicherungen mit Stand und Größe, „Diese zurückspielen“ prüft sie wie eine hochgeladene (`POST /api/sicherung/automatisch/{name}/pruefen`, nur Namen nach Muster, nie Pfade).
+- Mit Datenbank im Speicher (die meisten Server-Tests) ist die automatische Sicherung aus, damit kein Test in den echten Datenordner schreibt.
+- Messung (Punkt 7, `SicherungMessungTest`, nur mit `-Dmessung=true`): 200 Teilnehmer, 2 Durchgänge zu 36 Pfeilen mit Tablet- und Zettelpfeilen. Datenbank 36 MB, Sicherung 2,5 MB, Dauer je Sicherung 0,41 bis 0,48 s. Schreiben eines Ergebnisses ohne Sicherung Median 0,2 ms, höchstens 5,2 ms, während laufender Sicherungen Median 0,2 ms, höchstens 0,4 ms. Die Eingabe wartet also nicht spürbar.
+- Tests: `AufbewahrungTest` (3), `AutoSicherungTest` (2: ohne Änderung keine Datei, fehlender zweiter Ordner gibt Hinweis und die Hauptsicherung klappt, Kopie auf dem wieder eingesteckten Stick, Liste und Prüfen aus der Liste, ungültige Ordner).
+- Am gebauten JAR geprüft (Abstand 5 s, eigener Datenordner): ohne Änderung keine Datei, nach dem Anlegen eines Turniers eine Sicherung, Liste mit Größe.
+- Nicht im Browser durchgeklickt (kein steuerbarer Browser in dieser Sitzung). Nicht geprüft: Sicherung beim Schließen des Fensters (das harte Beenden im Test löst sie nicht aus).
+
+## M3: Turnier nachträglich ändern (27.12.2026)
+
+- Regeln in `domain/ablauf/Aenderbarkeit` (4 Tests): je Angabe erlaubt oder der Grund als Satz. Server in `turnier/TurnierAenderungService`, API `GET /api/turnier/{id}/einstellungen`, `POST .../vorschau`, `PUT`. Die Oberfläche schickt immer den ganzen gewünschten Stand (gleiche Form wie beim Anlegen, dazu `version`), der Server vergleicht und prüft nur, was abweicht. Die Vorschau geht denselben Weg und verwirft am Ende alles.
+- Oberfläche: W1 unter `/turnier/:id/einstellungen`, Einstieg in Station 1 über „Einstellungen ändern“. Oben wählt man direkt den Schritt. Gesperrtes ist ausgegraut und nennt den Grund. Schritt 8 zeigt, was sich ändert, wer durch ein neues Datum die Klasse wechselt und was neu gedruckt werden muss. Der gemerkte Entwurf für ein neues Turnier bleibt unberührt.
+- Startgruppen und Klassennummern bleiben, neue kommen hinten dazu (höchste Nummer plus 1). Vorhandene Startplätze bleiben.
+- Festlegungen über die Tabelle in `14` hinaus: Nur die letzte Startgruppe lässt sich entfernen. Eine Klasse mit Mannschaften lässt sich nicht entfernen. „Klassen des folgenden Sportjahres“ gilt wie das Datum. Klassen mit Teilnehmern wechseln die Startgruppe nur bis zum ersten Ergebnis, die Schützen gehen mit und verlieren den Startplatz. „Beginn des Finales“ heißt: Finalmatches sind erstellt, je Klasse geprüft.
+- Neues Datum: Wer in seiner vorgeschlagenen Klasse war, wechselt in die neue vorgeschlagene. Wer von Hand anders gesetzt war, bleibt, passt das Alter nicht, gibt es einen Hinweis. Wer in einer festen Mannschaft gleicher Klasse steht, muss zuerst heraus.
+- Protokoll: neue Art „Turnier“ (`Aenderungsart.TURNIER`), ab dem ersten Ergebnis, nach dem Abschluss mit Begründung und Bestätigung. Zwei offene Fenster ergeben 409.
+- Limitzahlen der nächsten Meisterschaft ändert weiter nur Station 8.
+- Tests: `TurnierAendernTest` (14), zwei neue in `entwurf.spec.ts`. Im Browser durchgeklickt: Name und Datum geändert, Klassenwechsel in der Vorschau und danach in W2, gemerkter Entwurf bleibt. An einer Kopie der echten Datenbank meldet die Vorschau ohne Änderung bei allen vier Turnieren „nichts geändert“. Dabei gefunden und behoben: Turniere von vor F2 mit Rekorden ohne Ebene ließen sich nicht ändern.
+- `AutoSicherungTest` fiel einmal unter Last um (letzte Eingabe fehlte in der Sicherung), danach nicht mehr. Er nutzte anders als das Programm kein `WRITE_DELAY=0`, das ist angeglichen. Eine Messung direkt an H2 (966 Sicherungen unter Last) verlor keinen Eintrag. Die Ursache des einen Fehlers ist nicht bewiesen.
+
+## M4: Schützen und Vereine pflegen (27.12.2026)
+
+- **Stand von damals (V45):** Beim Abschluss hält Apollon Vorname, Nachname, Verein und Nation am Teilnehmer fest (`teilnehmer.fest_*`, `mannschaft.fest_verein`). Listen, Ergebnisse und Export lesen `Teilnehmer.vorname()`, `nachname()`, `vereinsname()`, `verein()` und `nation()`, nie mehr direkt den Schützen. Ältere abgeschlossene Turniere sind mit dem Stand vom Tag der Migration gefüllt. Nach dem Wiederöffnen bleibt der festgehaltene Stand, eine Korrektur in W2 gilt für beide.
+- **Landesverbände (V46):** alle 20 mit Kürzel aus der SpO 2027 Teil 0, Impressum (PDF-Seiten 11 und 12). Die Tabelle gab es seit V1, sie war leer.
+- **Seite `/vereine`:** Name, Vereinsnummer, Landesverband, zusammenführen, löschen ohne Schützen. Vorschläge ohne den Zusatz „e. V.“.
+- **Seite `/schuetzen`:** suchen, filtern (Verein, länger nicht gestartet), ändern, ausblenden, zusammenführen, Auskunft als Textdatei, ganz löschen. Ausgeblendete schlägt W2 nicht mehr vor, ein neuer Start hebt das auf.
+- **Zusammenführen:** vorher Vorschau mit allem, was wechselt, dann Sicherung `sicherungen/apollon-vor-zusammenfuehren-<Zeit>.zip`, dann die Änderung. Abgelehnt bei gleicher Klasse im selben Turnier und bei verschiedenen Höhermeldungen im selben Sportjahr. Fehlende Angaben kommen vom anderen.
+- **Ganz löschen (04 Nr. 67):** Hat der Schütze nie teilgenommen, verschwindet die Zeile. Sonst bleibt sie leer als Anker, in alten Turnieren steht „Gelöschter Schütze“ oder „Gelöschte Schützin“ mit Ringen, Platz und Verein. Der Verein bleibt dort, weil sonst Mannschaften von damals anders wären. Namen im Änderungsprotokoll werden ersetzt, die Prüfsummen neu gerechnet, ein Eintrag „Datenschutz“ sagt es. War die Kette vorher schon gebrochen, bleibt sie gebrochen. Rekorde kennen nur den Namen, darum fragt die Seite, ob sie zu dieser Person gehören. Ein Turnier, das noch nicht vorbei und nicht abgeschlossen ist, hält das Löschen auf.
+- Frühere Sicherungen, gespeicherte PDF-Dateien und Ausdrucke enthalten den Namen weiter, die Seite sagt das.
+- **Protokoll des Stamms:** `stamm_aenderung`. In offenen Turnieren mit Ergebnissen steht eine Änderung zusätzlich im Protokoll des Turniers, nach dem Aushang mit Begründung.
+- Vereinsrekorde hängen am Namen des Vereins. Beim Zusammenführen weist Apollon darauf hin, geändert werden sie unter Rekorde.
+- Tests: `StammpflegeTest` (11, der Löschtest durchsucht jede Text- und Datumsspalte jeder Tabelle), `DublettenStammTest` (2), eine neue in `AenderungsprotokollTest`. Im Browser durchgeklickt: Verein ändern und zusammenführen, Schützen zusammenführen und löschen.
+
+## M5: Teilnehmer aus Excel ohne KI (27.12.2026)
+
+- **Vorher (mit Test gezeigt):** Der 4. März 2012 kam aus Excel je nach Format der Zelle als `3/4/12`, `03/04/2012` oder `März 4, 2012` an, die Zeile wurde abgelehnt. Jetzt liest `Tabellendatei` den Tag aus der Zelle, das Format spielt keine Rolle. Das gilt auch für Rekorde und Limitzahlen.
+- W2 lädt die Datei hoch (`POST /teilnehmer/import/datei`), xlsx, xls und CSV laufen durch dieselbe Vorschau. Der Weg über Text bleibt für die KI und Tests. Die doppelte CSV-Zerlegung ist weg.
+- Die Kopfzeile wird unter den ersten zehn beschriebenen Zeilen gesucht. Werden Vorname oder Nachname nicht erkannt, fragt Apollon nach der Spalte. Alle Spalten lassen sich von Hand zuordnen.
+- Zweistellige Geburtsjahre werden erst nach Bestätigung übernommen. Schreibt jemand das Datum als Text mit Schrägstrichen, fragt Apollon nach dem Tag, denn 3/4/2012 ist zweideutig.
+- Leere Meldeliste für Vereine: `GET /meldeliste.xlsx`, Auswahllisten für Bogen (nur die des Turniers), Geschlecht und Startgruppe.
+- Offen: die alte Namentabelle von Apollon. Dafür braucht es ein Muster vom Anwender.
+- Tests: `TabellendateiTest`, `DateiImportTest` (7). Im Browser durchgeklickt.
+
+## M6: Pflock beim DSB in Feld und 3D (27.12.2026)
+
+- Beide Tabellen der SpO im Seitenbild geprüft (6.6.1.1 und 6.7.1.1, 6.7.1.2), sie stimmen mit `14` überein und stehen jetzt in `05`.
+- `DsbRegelwerk.pflock`, gleicher Pflock heißt gleiche Gruppe. Recurve Herren und Compound Master schießen im Feld jetzt zusammen. „Auslosen“ mischt darin die Vereine.
+- Klassen, die in der Tabelle fehlen (04 Nr. 68), haben keinen Pflock. W3 Schritt 1 fragt „Von welchem Pflock schießen diese Klassen?“ (`klasse.pflock`, V47, geht in Vorlagen mit). Ohne Angabe bilden sie eigene Gruppen.
+- Pflock mit Farbe und Wort in W3, auf Startliste und Schießzettel, für alle Regelwerke (`shared/pflock.ts`).
+- Vorhandene Einteilungen bleiben, bis das Büro neu verteilt.
+- Umgruppieren für den zweiten Tag: volle Gruppen je Klasse nach Ergebnis wie bisher. Wer übrig bleibt, schießt mit Schützen vom selben Pflock statt in Kleingruppen.
+- Tests: `PflockDsbTest` (5), `PflockTest`.
+
+## M7: Mixed-Teams von Hand (27.12.2026)
+
+- Station 2 (Mannschaften) und Station 6 zeigen alle Mixed-Teams und stellen eins von Hand zusammen: erst die Frau, dann nur die Männer aus demselben Verein mit demselben Bogen.
+- Die Prüfung steht im Fachkern (`Mixedbildung.pruefe`, SpO 6.5.3.3): eine Frau und ein Mann, gleicher Verein, gleicher Bogen, gleiche Altersklasse (04 Nr. 71), niemand in zwei Teams von Hand.
+- „Mixed-Teams bilden“ ersetzt nur die automatischen. Teams von Hand (`mannschaft.automatisch = false`) bleiben, ihre Schützen werden nicht noch einmal eingeteilt.
+- Auflösen geht, bis das Finale begonnen hat, nach dem Aushang mit Begründung.
+- Tests: `MixedVonHandTest`, `TeamfinaleControllerTest.mixedVonHandBleibtBeimBilden`. Im Browser durchgeklickt.
+- **Sicherung, zweite Beobachtung:** `SicherungTest` fiel einmal unter Last um, das Turnier fehlte in der frischen Sicherung. Wie bei M2 lief der Test ohne `WRITE_DELAY=0`, das Programm läuft immer damit. Der Test ist angeglichen. Vermutung aus dem Bytecode von H2 2.2.224: Der Hintergrundschreiber gibt den letzten Block an einen eigenen Thread, `BACKUP TO` wartet nicht auf ihn. Mit `WRITE_DELAY=0` ist er aus. Nachstellen ließ sich der Fehler nicht, die Ursache ist also nicht bewiesen.
+
+## M8: Reine Mannschaftsturniere (27.12.2026)
+
+- W1 Schritt 4 fragt bei einer Mannschaftswertung „Zählt nur die Mannschaft?“ (`turnier.nur_mannschaften`, V48). Geht in Vorlagen und Ausschreibung mit und lässt sich nachträglich ändern (M3).
+- Jede Mannschaft hat 3 bis 4 feste Schützen (04 Nr. 69), nach SpO genau 3. Kein Einzelfinale. Das Finale schießen die Mannschaften, wo die Runde eines kennt, sonst entscheidet die Qualifikation. W1 sagt das.
+- W2 meldet eine ganze Mannschaft in einem Dialog an (`POST /mannschaften/anmelden`). Geht etwas nicht, legt der Server niemanden an. Schützen ohne Mannschaft stehen als Warnung in W2, W3 und beim Drucken, Station 2 bleibt gelb.
+- W3 setzt eine Mannschaft auf eine eigene Scheibe. Freie Plätze bekommt keine andere Mannschaft. Auflagen je Hälfte, Schießleitung und Scheibenzahl gelten weiter. Setzt das Büro von Hand um, warnt W3, wenn eine Mannschaft auf mehreren Scheiben schießt.
+- Ergebnisliste, PDF, HTML, Urkunden, Export und Monitor zeigen nur Mannschaften. Der Monitor rechnet Zwischenstände aus den vorhandenen Ergebnissen.
+- Die Liste für die Siegerehrung nannte bisher nie Mannschaften, jetzt stehen sie in jedem Turnier darauf.
+- Tests: `MannschaftsturnierTest` (7), `NurMannschaftenTest` (5). Im Browser von W1 bis zur Urkunde durchgeklickt.
+
+## M23: Kleine Lücken (27.12.2026)
+
+- **Vorleistung leeren:** Das Feld in W2 darf leer werden (`vorleistungLeeren`). Der Limitrechner zählt den Schützen dann als „ohne Vorleistung“, er startet also und belegt einen Platz. Wer schon wegen des Limits abgemeldet war, kommt erst mit dem nächsten Bestätigen des Limits zurück.
+- **Limitzahlen:** Limit und Plätze der nächsten Meisterschaft stehen je Klasse mit altem und neuem Wert im Änderungsprotokoll, von Hand und aus einer Datei. Wie bei allen Änderungen erst ab dem ersten Ergebnis, nach dem Abschluss mit Begründung und Vermerk.
+- **Rekorde:** Anlegen, Ändern, Löschen und Einlesen stehen im Protokoll des Stamms (`stamm_aenderung`, Art `REKORD`). Die Seite `/rekorde` zeigt sie unter „Was wurde an den Rekorden geändert?“. Rekorde aus einem Turnier stehen weiter im Protokoll des Turniers.
+- **Datenschutz:** Beim ganzen Löschen eines Schützen verschwindet der Name auch aus diesem Protokoll. Er bleibt nur, wenn das Büro sagt, dass die Rekorde mit dem Namen jemand anderem gehören, oder wenn noch jemand so heißt.
+- Tests: je einer in `LimitrechnerTest`, `LimitzahlTest`, `RekordTest`, der Löschtest in `StammpflegeTest` ist erweitert.
+
+## M12: Export mit eigenen Spalten (27.12.2026)
+
+- Station 8, „Export mit eigenen Spalten“ (`/turnier/:id/export`). Mitgeliefert sind „Apollon Ergebnisse Einzel“ und „Apollon Ergebnisse Mannschaft“, jede als CSV oder Excel. Eigene Vorlagen (`export_vorlage`, V49) gelten für alle Turniere.
+- Assistent mit fünf Fragen: Zeile je Schütze oder Mannschaft, Art der Datei, Spalten, Vorschau mit fünf echten Zeilen, Name. Eine Beispieldatei des anderen Programms gibt die Spalten vor, Apollon schlägt je Überschrift das Feld vor.
+- „Apollon Einzel“ ist bitgleich geblieben. Der Test dazu entstand vor der Änderung, gegen den alten Code (`ExportControllerTest.apollonEinzelBleibtBitgleich`).
+- Mannschaftsexport mit den 30 Spalten der alten Datei. Die Namen stimmen mit der Tabelle `Exp_excel_mann` der alten Datenbank überein, auch `E_Teiln_4`. `M_k_Zif` ist die Ziffer der Klasse, eine eigene Ziffer für Mannschaften kennt Apollon Neu nicht.
+- Formelschutz: In CSV-Dateien eigener Vorlagen bekommt ein Text mit `=`, `+`, `-` oder `@` am Anfang ein Hochkomma. In Excel ist er immer eine Textzelle. **Ausnahme:** Die mitgelieferten Vorlagen als CSV haben keinen Schutz, weil sie bitgleich bleiben müssen.
+- Punkt 5: Geschlecht und Abmeldung Mannschaft blieben leer und sind jetzt gefüllt. Abgemeldete fehlen in jeder Ergebnisliste, sie kommen nur in die Datei, wenn sie die Spalte „Abmeldung Einzel“ hat. Ein Test prüft, dass jedes Feld des Katalogs gefüllt wird. Neu sind Startgruppe, Nation, Bogen und Zähler 3.
+- Buchstaben, die der Windows-Zeichensatz nicht kennt (z. B. Ş), werden dort zum Fragezeichen. Das war schon immer so, die Vorschau sagt es jetzt.
+- Tests: `ExportTest` (7), `ExportControllerTest` (8), `export-logik.spec`. Im Browser durchgeklickt.
+
+## M13: Logos und Wappen (27.12.2026)
+
+- Logos stehen in der Datenbank (`logo`, V50) und gehen damit in jede Sicherung mit. Seite `/logos` auf der Startseite, Auswahl und Hochladen auch in W1 Schritt 2. Das Logo lässt sich jederzeit ändern, auch nach dem ersten Ergebnis.
+- Erlaubt sind PNG und JPEG. Geprüft wird der Inhalt, nicht die Endung. SVG wird abgelehnt, weil es Programmcode enthalten kann. Höchstens 20 MB, gespeichert wird eine verkleinerte Kopie mit höchstens 600 Punkten.
+- Zu sehen auf Startseite, Monitor, Druckansichten, Urkunde und im Kopf der Listen als PDF. Finalzettel und Schießzettel bleiben ohne Logo, dort zählt jeder Zentimeter.
+- Vorlagen merken sich das Logo. In einer Datei für andere Vereine fehlt es, dort muss es neu hochgeladen werden.
+- Apollon liefert keine geschützten Logos mit.
+- Tests: `LogoTest` (6). Im Browser durchgeklickt.
+
+## M19: DFBV (IFAA) und World Archery vervollständigen (27.12.2026)
+
+- **DFBV Mixed Mannschaft zu fünft** (7.1.2): Station 2 stellt sie zusammen, auch aus verschiedenen Vereinen (7.1.2.1). Jedes Ergebnis wird mit dem Multiplikator der Klasse gewichtet, die Ergebnisliste zeigt die Rechnung je Schütze. Schüler und Junioren haben eine eigene Wertung.
+- **Ehrung ab 2 Mannschaften** (8.2.2): Gibt es nur eine, sagt die Ergebnisliste, dass sie nicht geehrt wird.
+- **Limit für den Meistertitel** (8.1.2): Station 8 fragt es je Klasse mit nur einem Starter ab (`klasse.titel_limit`, V51). Ergebnisliste, Siegerehrung und Urkunde nennen den Titel nur, wenn das Limit erreicht ist. Es geht nicht in Vorlagen mit, weil es nur für diese DM gilt.
+- **World Archery im Parcours** (Book 2, 4.5.2.7): Eine Mannschaft besteht aus je einem Schützen jeder Bogenart, im Feld 3 (Recurve, Compound, Barebow), im 3D 4 (Compound, Barebow, Longbow, Traditional). Teamfinale über 4 Ziele, bei Gleichstand gilt die Summe, dann der Pfeil näher am Zentrum (Book 4, 22.3.3.2 und 22.3.3.3).
+- **Dabei gefunden und behoben:** W2 zeigte bei jedem Regelwerk nur die fünf Bögen des DSB, Schützen beim DFBV ließen sich von Hand gar nicht anlegen. Außerdem bot W2 für eine Mannschaft nur Schützen derselben Klasse an, auch wo DBSV und DFBV mehr erlauben.
+- **Unklare Stellen im Regeltext, so ist es gebaut:**
+  - 7.1.2 DFBV sagt „bis auf zwei signifikante Stellen hinter dem Komma“. Runden oder abschneiden lässt sich am Beispiel (536 : 478 = 1,12) nicht erkennen. Apollon rundet.
+  - Darf jemand in zwei Mixed Mannschaften schießen? Steht dort nicht. Apollon erlaubt es nicht.
+  - Gleichstand zweier Mixed Mannschaften: nicht geregelt. Apollon nimmt die Zähler aus 7.1.4 ohne Gewichtung, danach gleicher Platz.
+  - Fehlt das Limit einer Klasse, gilt der Titel als offen und Station 8 fragt danach.
+  - World Archery schreibt „die besten acht“ Teams. Bei weniger als 8 schießen die besten 4 (Annahme).
+- **Nicht gebaut:** Rekorde für Mannschaften aus verschiedenen Bogenarten.
+- Tests: `DfbvMannschaftTest` (3), `WaMannschaftTest`, `RegelwerkWaTest.mannschaftImParcours`. Im Browser durchgeklickt, das Mannschaftsfinale in Station 7 nur über den Test.
+
+## M22: Probelauf auf leerer Datenbank (27.12.2026)
+
+Mit `beispieldaten/teilnehmer_national_dsb.csv` im Browser: „Winterpokal 2027“ (Halle, 512 Schützen, 4 Startgruppen) und „Kreismeisterschaft im Freien 2027“ (384 Schützen, 3 Startgruppen, Finale, Kreisrekorde). Beide von Station 1 bis 8. Die Masse der Ergebnisse und Zettel kam über die Schnittstelle. Von Hand im Browser: eine Scheibe Pfeil für Pfeil, ein Zettel nur mit der Tastatur, 16 Finalzettel, ein Match ganz und eins teilweise am Tablet. Nicht durchgeklickt: Stechen und Los (es gab keinen Gleichstand), Mannschaften nach SpO, Mixed-Finals, die Finals Recurve Damen und Compound Herren.
+
+Zum ersten Mal im Browser geprüft und in Ordnung: Rekorde eintragen, ändern, aus CSV einlesen, markieren, nach dem Abschluss übernehmen (F1 bis F3). Turnier als Vorlage speichern, Turnier wie letztes Jahr, Schützen des Vorjahres (G1). Tablet nach erfasstem Zettel: Der Server lehnt die Änderung mit verständlichem Text ab.
+
+**Funde. Alle sind behoben, siehe unten „Funde behoben“. Zu P4 hat der Anwender am 27.12.2026 entschieden (04 Nr. 82).**
+
+| Nr. | Gewicht | Was passiert | Nachstellen |
+|---|---|---|---|
+| P1 | hoch | Ein Turnier lässt sich ohne Rückfrage abschließen, obwohl Finals fehlen. Siegerehrung und Urkunden nehmen dann die Qualifikation. Gewarnt wird nur bei fehlenden Ergebnissen | Finalbaum für zwei Klassen erstellen, nur eine zu Ende spielen, Station 8, „Turnier abschließen“ |
+| P2 | hoch | Ohne feste Startgruppe je Klasse landen alle Schützen einer Datei in Startgruppe 1, die anderen bleiben leer. Station 3 rät dann zu einer weiteren Startgruppe, obwohl drei leer sind | 4 Startgruppen, Klassen auf „frei“, Beispieldatei einlesen, Station 3 |
+| P3 | mittel | Nach erfasstem Zettel zeigt das Tablet keinen Hinweis. Wer vom Zettel abweicht, steht dort leer mit 0 Ringen, die Tastatur bleibt offen. Erst beim Speichern kommt die Meldung | Scheibe am Tablet eingeben, Zettel mit anderer Summe erfassen, Scheibe am Tablet wieder öffnen |
+| P4 | mittel | Jeder, der über dem alten Rekord liegt, bekommt das Kürzel, bei uns alle 8 der Klasse. Übernommen wird nur der beste. Soll nur er das Kürzel tragen? | Rekord 450 eintragen, 8 Schützen darüber |
+| P5 | mittel | Station 3, „Was wird an Material gebraucht?“: Bei einer leeren Startgruppe steht in der Halle „Bei 3D gibt es keine Auflagen“ | Startgruppe ohne Schützen, letzte Frage in Station 3 |
+| P6 | mittel | Schützen verlieren den Platz, wenn ihre Klasse die Startgruppe wechselt. Station 3 öffnet danach bei der letzten Frage und sagt dort nicht, wie viele ohne Platz sind | Scheibenplan erstellen, in „Einstellungen ändern“ Klassen verschieben, Station 3 |
+| P7 | klein | „FinaleKR“ in Station 8 und „FKR“ in der Druckansicht, es fehlt der Abstand | Finale und Rekord in einer Klasse |
+| P8 | klein | Import nennt den Schlüssel statt des Namens: „Den Bogen LANGBOGEN gibt es bei Im Freien nicht.“ | Langbogen in ein Turnier im Freien einlesen |
+| P9 | klein | Zusammenfassung in Station 1 sagt „je Klasse verteilt“, obwohl 0 Plätze verteilt sind | Scheiben eintragen, nichts verteilen |
+| P10 | klein | Knopf „Gleichmäßig verteilen“ ohne Gestaltung, „Alle wählen“ bei den Schützen des Vorjahres in Rot | Station 1 Frage 5, Station 2 nach „wie letztes Jahr“ |
+| P11 | klein | Finalbaum: Die Plätze 1 bis 4 stehen nebeneinander rechts, die Zahl über dem Namen | `/finale/:id` nach dem Finale |
+| P12 | klein | Beim Prüfen einer großen Datei (512 Zeilen, etwa 3 Sekunden) steht nirgends, dass Apollon arbeitet | Beispieldatei wählen |
+| P13 | klein | „1 Zeilen lassen sich nicht lesen“ beim Einlesen der Rekorde | CSV mit einer falschen Zeile |
+| P14 | klein | Schließt jemand den Monitor, steht im Log ein langer Fehler. Ohne Folgen, erschwert aber die Suche nach echten Fehlern | Monitor öffnen und schließen, `server.log` |
+
+Aus früheren Aufgaben dazu: `/rekorde` ohne Abstand zwischen „Ändern“ und „Löschen“, Station 1 „1 Klassen“, Knöpfe der Stammdaten auf der Startseite ohne Abstand, „Liste für die Siegerehrung“ klebt am Auswahlfeld. Alles erledigt, die Startseite schon mit M17.
+
+**Funde behoben (27.12.2026), je Fund mit Test:**
+
+- **P1:** Station 8 nennt vor dem Abschluss die Finals, die nicht zu Ende geschossen sind, und fragt nach. Auch die Listen für Siegerehrung und Urkunden sagen es. Der Server sperrt den Abschluss nicht, wer will, schließt trotzdem ab.
+- **P2:** Import und „Schützen des Vorjahres“ verteilen Schützen ohne feste Startgruppe gleichmäßig auf alle Startgruppen (`domain/planung/Startgruppenverteilung`). Reine Mannschaftsturniere sind ausgenommen, damit keine Mannschaft getrennt wird. Eine einzelne Meldung ohne Angabe kommt weiter in Startgruppe 1.
+- **P3:** Das Tablet zeigt nach erfasstem Zettel dessen Ringe mit Hinweis und nimmt nichts mehr an. Das gilt auch für Zettel, die ohne Tablet erfasst wurden.
+- **P4 (04 Nr. 82):** Je Rekord trägt nur das beste Ergebnis des Turniers das Kürzel, bei gleichen Ringen alle Besten. Das gilt für Ergebnisliste, PDF und Monitor, im Einzel und bei Mannschaften, auch in der Liste einer einzelnen Startgruppe. Station 8 zeigt vor der Übernahme weiter alle und nennt, wer übertroffen wurde.
+- **P5:** Eine leere Startgruppe sagt „In dieser Startgruppe schießt noch niemand“.
+- **P6:** Station 3 öffnet bei der ersten Startgruppe mit Schützen ohne Platz und nennt die Zahl auch bei der letzten Frage.
+- **P7 bis P14 und die kleinen Punkte:** Abstände, Namen statt Schlüssel, Einzahl und Mehrzahl, Knöpfe, Finalbaum mit den Plätzen darunter, Hinweis beim Prüfen und Anlegen einer Datei. Zu P14: Die Ausnahme schrieb Tomcat selbst beim Aufräumen, der Logger `CoyoteAdapter` meldet jetzt nur noch Warnungen und Fehler.
+- Tests: Fachkern 322, Server 329, Oberfläche 126. Alle Funde im Browser nachgestellt, mit eigenem Datenordner. Nicht am echten Tablet geprüft.
+
+Checkliste für den Test mit einem echten Tablet und einer Person ohne Vorwissen: `docs/17_Checkliste_Probelauf.html` (im Browser öffnen und drucken).
+
+## M17: Neues Design, erste Seite (27.12.2026)
+
+- Die Startseite nutzt das freigegebene Design (04 Nr. 73). Bild: `docs/bilder/m17-startseite.png`. **Die übrigen Seiten warten auf die Rückmeldung des Anwenders.**
+- Neu gegenüber dem Entwurf: Der Ring zeigt je offenem Turnier, wie viele Stationen erledigt sind, darunter steht, was als Nächstes kommt. Die Stammdaten sind eine Liste mit einem Satz je Eintrag.
+- Seiten im neuen Design haben keine blaue Kopfleiste mehr (`OHNE_KOPF` in `app.ts`).
+- Das Thema ist fest auf hell gestellt (`data-thema="hell"`), bis alle Seiten umgestellt sind. Sonst wechselt ein dunkel eingestellter Laptop zwischen dunkler Startseite und hellen alten Seiten.
+
+## L7, Rest: Installationspaket (27.12.2026)
+
+- `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` neu gebaut (124 MB, Stand M17 Startseite, Datenbank bis V51). Das Paket vom 06.12.2026 liegt daneben mit dem Zusatz `alt-2026-12-06`.
+- Aus dem ZIP in einen Testordner installiert und mit eigenem Datenordner gestartet: Start, alle Migrationen, Startseite und die Seite Einstellungen laufen. „Verbindung testen“ erreicht den Anbieter und meldet den fehlenden Schlüssel.
+- Nicht geprüft: Verknüpfungen und Firewall-Regel (bewusst übersprungen, um diesen Rechner nicht zu verändern), KI mit echtem Schlüssel.
+- `LIESMICH.txt` nennt jetzt die automatische Sicherung und das Zurückspielen.
+
+## M15: Altes Apollon einlesen (27.12.2026)
+
+- Seite `/altes-apollon` unter Stammdaten: Dateien wählen (`.mdb`, dazu `.xml` und `.xlsx` aus dem Archiv), Probelauf mit Bericht, ergänzen, übernehmen. Bild: `docs/bilder/m15-altes-apollon.png` (erfundene Namen).
+- Fachregeln in `domain/altdaten`, Server in `server/altdaten`, Tabelle `alt_import` (V52, ohne Namen). Jackcess 4.0.8 ist eingebunden (04 Nr. 72).
+- Vor der Übernahme sichert Apollon, danach läuft alles in einer Transaktion. Das Turnier kommt als abgeschlossen, die Ergebnisse gelten als amtlich.
+- Abweichungen von der Zuordnung und was ungeprüft ist, steht in `15_Import_mdb.md`. **Es fehlt ein echter Ordner `Archivfiles`.**
+- Nebenbei: Ein abgeschlossenes Turnier schlägt keinen nächsten Schritt mehr vor (`Ablaufleiste`), auch wenn nie ein Schießzettel gedruckt wurde.
+- Tests: Fachkern 315, Server 316, Oberfläche 110.
+- Das Installationspaket vom 27.12.2026 enthält M15 noch nicht.
+
+## M9: Meldekette und Klassen der nächsten Meisterschaft (27.12.2026)
+
+- W2 zeigt bei Meisterschaften über der Vereinsebene, welche Meisterschaften schon gemeldet haben. Eine berichtigte Datei derselben Herkunft zeigt nur den Unterschied: neu, geändert, zweimal gemeldet, von Hand geändert, fällt weg. Gelöscht wird nur mit eigenem Haken und nie, wer schon ein Ergebnis hat.
+- Doppelt Gemeldete: Vorgewählt ist die höhere Vorleistung, auch aus der älteren Datei (04 Nr. 75).
+- W8 fragt, in welchem Sportjahr die nächste Meisterschaft ist und in welcher Klasse weitergemeldet wird. Wechsel der Altersklasse und nicht vergleichbare Ringe stehen als Hinweis in Liste, PDF und Datei.
+- Fachregeln in `domain/meldung` (`Meldeabgleich`, `Meldeklasse`), Tabellen mit V53.
+- Tests: Fachkern 332, Server 337, Oberfläche 128. Im Browser geprüft: zwei Kreise, eine Doppelte, berichtigte Datei, Meldeklassen in W8.
+- V53 an einer Kopie der echten Datenbank geprüft: 5 Turniere öffnen sich mit allen Listen.
+
+## M11: Klassen einer Mannschaft (27.12.2026)
+
+- W1 fragt in Schritt 6 „Welche Klassen schießen zusammen in einer Mannschaft?“. Vorausgefüllt sind die Gruppen der DM 2026, zum Beispiel Junioren bei den Herren. Alles ist änderbar.
+- Nach Sportordnung geht nur der Aufstieg in eine höhere Klasse (SpO 0.7.1.1). Frauen und Männer gemeinsam gibt es mit Hinweis auf die offene Klasse, andere Entfernung oder Auflage ebenfalls nur als Hinweis.
+- Das Einzelergebnis zählt in der eigenen Klasse, die Mannschaft steht in der Liste ihrer Mannschaftsklasse. Das gilt für gemeldete und für automatisch gebildete Mannschaften.
+- Die Auswahl geht in Vorlagen mit und lässt sich ändern, bis Mannschaften gemeldet sind.
+- V54 ersetzt die nie benutzte Tabelle `vereinsmannschaft_regel`. In der echten Datenbank war sie leer, die Migration ist an einer Kopie geprüft.
+- Tests: Fachkern 337, Server 342, Oberfläche 129. Im Browser geprüft: Gruppen ändern, speichern, Mannschaft mit einem Junior, Ergebnisliste.
+
+## M10: Drucksachen als PDF und als Paket (27.12.2026)
+
+- W4 öffnet alle Listen als PDF. Die Ansicht im Browser bleibt als Ausweg.
+- Neu sind Vereinseinladung, Verbandsliste und die Abrechnung mit dem Landesverband.
+- „Alle Unterlagen als ZIP-Datei“ packt alles zusammen, bei Meisterschaften je Verein und je Landesverband eine Datei. Die Namen sind wie im alten Apollon, zum Beispiel `RH_3124_startkarte.pdf`.
+- „Wo fehlt noch etwas?“ nennt in W4 die Namen, auch Vereine ohne Nummer oder Landesverband.
+- W1 fragt bei Meisterschaften nach dem Startgeld je Mannschaft (V55). Browseransicht und PDF rechnen gleich.
+- Beim Ansehen gefunden und behoben: Das Raster der Schießzettel rutschte auf eine zweite Seite, auf dem QR-Blatt fehlten die Codes, schmale Spalten brachen mitten im Wort um.
+- Die Browseransicht der Schießzettel druckt bei Runden mit „Treffer nach Pfeil“ (DFBV, DBSV Wald) zu wenige Zeilen. Das PDF macht es richtig und ist jetzt die Vorgabe.
+- Geprüft: Schießzettel für 28 Runden aller vier Regelwerke und das Hallenturnier, jeder auf einem Blatt. Nicht geprüft: Druck auf Papier und Scannen der Codes vom Papier.
+- Tests: Fachkern 337, Server 352, Oberfläche 129.
+
+## M14: Urkunden (27.12.2026)
+
+- Station 8 druckt Urkunden als PDF, eine je Seite. Zur Wahl stehen „Schlicht“, „Vordruck“ für vorgedrucktes Papier und eigene Vorlagen. Die Ansicht im Browser bleibt als Ausweg.
+- Auf der Seite `/urkunden` lassen sich Vorlagen kopieren und ändern: Text mit Platzhaltern, Größen, Abstände, Logo, Hintergrund, zwei Unterzeichner mit Unterschrift, mit Vorschau.
+- Den Meistertitel setzt Apollon nach SpO 0.14.1.
+- Geprüft: V56 an einer Kopie der echten Datenbank, im Browser angelegt, geändert, mit Hintergrund gedruckt, drei PDF als Bild angesehen. Nicht geprüft: Druck auf echtes Vordruckpapier.
+- Tests: Fachkern 342, Server 357, Oberfläche 129.
+- Berichtigung zu M10: Geprüft waren Schießzettel für 28 Runden und das Hallenturnier. Nicht erzeugt wurden drei Runden, darunter DFBV Flint und Flint kurz.
+
+## M16: Ländervergleich und Hochladen (27.12.2026)
+
+- Station 8 zeigt den Ländervergleich, auch als PDF. Die Zahl der gewerteten Schützen ist wählbar.
+- Unter Einstellungen steht der Zugang zur Internetseite, Station 8 lädt die Ergebnisse dorthin hoch. Verschlüsselt (FTPS) ist die Vorgabe.
+- Geprüft: V57 an einer Kopie der echten Datenbank, im Browser gegen einen eigenen Testserver hochgeladen, PDF als Bild angesehen, Passwort nicht im Log. Nicht geprüft: ein echter Webserver.
+- Tests: Fachkern 347, Server 363 (davon 1 übersprungen), Oberfläche 129.
+
+## M20: Zweite Runde (27.12.2026)
+
+- Station 8 legt für Feld und für die DBSV Waldrunde eine zweite Runde an einem weiteren Tag an. Schützen, Klassen, Mannschaften, Startnummern und Einstellungen kommen mit, das Endergebnis steht in der zweiten Runde als Summe.
+- Station 3 bildet die Gruppen auf Wunsch nach dem Ergebnis der ersten Runde. Die Ergebnisliste gibt es zusätzlich nur für die zweite Runde.
+- Neu beim DBSV: „3D nur Waldrunde“ und „3D nur Jagdrunde“. Die bisherige Runde mit beiden an einem Tag bleibt.
+- Geprüft: V58 an einer Kopie der echten Datenbank, im Browser angelegt, umgruppiert, erfasst, Monitor und PDF angesehen.
+- Tests: Fachkern 348, Server 367 (davon 1 übersprungen), Oberfläche 129.
+
+## M21: Liga (27.12.2026)
+
+- Eine Liga steht neben den Turnieren: bis zu 8 Mannschaften, Wettkampftage mit 7 Matches, Sätze mit Satz- und Matchpunkten, Tabelle nach DSB 2.3, Setzliste des nächsten Tages aus der Tabelle.
+- Seiten: Liste, Anlegen in drei Schritten (auch neue Saison), Liga mit Tabelle, Meldeliste je Mannschaft, Wettkampftag, Zettelmaske mit Tastatur, Eingabe am Tablet als Summe oder Pfeile, Anzeige für den Fernseher.
+- Drucksachen: Spielplan, Matchzettel mit Code für das Tablet, Ergebnis des Wettkampftages, Tabelle. Dazu die Tabelle als HTML.
+- Streichen, Stechen, Abzug des Kampfrichters, kampflose Matches, Abbruch der Saison, Protokoll. Zusammenführen und Löschen im Stamm kennen die Liga.
+- Geprüft: V59 an einer Kopie der echten Datenbank, im Browser zwei Wettkampftage mit 8 Mannschaften, alle vier PDF als Bild angesehen.
+- Tests: Fachkern 362, Server 378 (davon 1 übersprungen), Oberfläche 133.
+
+## M17: Neues Design auf allen Seiten (27.12.2026)
+
+- Alle Seiten haben das Aussehen der Startseite. Bilder: `docs/bilder/m17-uebersicht.png`, `docs/bilder/m17-scheibenplan.png`.
+- Die acht Stationen begleiten durch das ganze Turnier und ändern sich sofort, wenn etwas gespeichert wird.
+- Seiten werden erst geladen, wenn sie gebraucht werden: Startbündel 385 kB statt 816 kB. Fehlt nach einem Update eine Datei, lädt sich die Seite einmal neu.
+- Dabei gefunden und behoben: In der Eingabe eines Finalmatches war die rechte Seite so schmal, dass sie nicht zu treffen war. Das Feld für das Passwort und die Dateiauswahl hatten kein Aussehen.
+- `/entwurf` und die Kopfleiste sind entfernt.
+- Geprüft in Fenstergröße von Laptop, Tablet (hoch und quer), Handy und Fernseher, dazu die Dialoge und der Druck. Auf echten Geräten nicht geprüft, das steht in `17`.
+- Tests: Fachkern 362, Server 378 (davon 1 übersprungen), Oberfläche 136.
+
+## M18 und J1: Hilfe im Programm (27.12.2026)
+
+- `/hilfe` mit 17 Seiten: Schnellstart, jede Station, Tablets, Liga, Stammdaten, Sicherung, Regelwerke, KI, Fragen und Antworten. Fünf Bildschirmfotos mit erfundenen Namen.
+- „?“ neben jeder Frage der Wizards und jeder Überschrift öffnet die passende Stelle.
+- Checkliste „Was tun, wenn der Laptop ausfällt?“ zum Ausdrucken.
+- „Über Apollon“ mit Version, Ort der Daten und Sicherungen, Lizenzen.
+- LIESMICH im Installationspaket verweist auf die Hilfe.
+- Geprüft im Browser: alle 29 Sprungziele, Laptop und Handy, Ausdruck der Checkliste als PDF. Tests vergleichen jeden genannten Knopf und jede zitierte Meldung mit dem Quelltext.
+- Tests: Fachkern 362, Server 381 (davon 1 übersprungen), Oberfläche 147.
+
+## M22: Zweiter Probelauf (27.12.2026)
+
+Auf leerer Datenbank, eigener Datenordner.
+
+- **Kreismeisterschaft im Freien:** 40 Schützen, 2 Startgruppen, 10 Mannschaften nach SpO, 5 Mixed-Teams. Stechen um 2 Plätze mit 3 Schützen und um 1 Platz mit 2, dazu ein Los. Fünf Finals (Einzel Herren und Damen, zwei Mannschaften, Mixed) mit 36 Matches, in jedem ein Stechen. Setzliste und Endplätze stimmen mit der Rechnung von Hand überein.
+- **Danach:** Abschluss, 17 Drucksachen als PDF, Druckpaket, Meldedatei. Die Bezirksmeisterschaft liest sie mit 40 Meldungen ein. Vereinsliste, Mannschaftsliste, Startgeld, Schießzettel, Startliste, Verbandsliste und Urkunden als Bild angesehen.
+- **Liga:** 8 Mannschaften, 2 Wettkampftage, 56 Begegnungen, darunter 7 Unentschieden, Ringabzüge und eine nicht angetretene Mannschaft. Paarungen, Setzplätze des zweiten Tages und Tabelle mit direktem Vergleich stimmen mit einer eigenen Nachrechnung überein.
+- **Zweite Runde, eigene Urkunde, Ländervergleich, Hochladen** (gegen einen Testserver): laufen durch.
+
+| Nr. | Gewicht | Was passiert | Stand |
+|---|---|---|---|
+| P15 | mittel | Nach dem letzten Finalmatch zeigte der Monitor wieder die Qualifikation, oben stand nicht der Sieger | behoben, mit Test |
+| P16 | klein | Auslosung mit Datum „2026-12-27“ | behoben |
+
+- Der Test der automatischen Sicherung scheiterte manchmal, wenn zwei Sicherungen in dieselbe Sekunde fielen. Er wartet jetzt eine Sekunde, wie an den anderen Stellen auch.
+- Echte Datenbank: Die neueste Sicherung als Kopie auf dem Endstand geöffnet, alle 5 Turniere mit allen Listen.
+- Tests: Fachkern 362, Server 382 (davon 1 übersprungen), Oberfläche 147.
+- Nicht geprüft: echtes Tablet, echter Drucker, Person ohne Vorwissen.
+
+## Installationspaket (27.12.2026, Endstand Phase M)
+
+- `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` neu gebaut (127 MB, Datenbank bis V59, mit Hilfe). Das Paket vom Mittag liegt daneben mit dem Zusatz `alt-2026-12-27-mittag`.
+- Aus dem ZIP entpackt und mit eigenem Datenordner gestartet: alle 59 Migrationen, Startseite, Hilfe, Liga, Kreismeisterschaft mit 36 Matches und Liga mit 56 Begegnungen laufen. „Verbindung testen“ erreicht den Anbieter und meldet den fehlenden Schlüssel.
+- `installieren.cmd` lehnte ab, weil auf Port 8080 ein Apollon lief. Kopieren, Verknüpfungen und Firewall sind mit diesem Paket nicht geprüft.
+
+## Build scheitert neben VS Code (27.12.2026)
+
+- `mvn clean install` brach mit 52 gescheiterten Servertests ab (`NoClassDefFoundError`, z. B. `AnthropicAnbieter$1`). Ursache sehr wahrscheinlich: Die Java-Erweiterung von VS Code schrieb während des Builds nach demselben `target/classes`. Derselbe Stand lief kurz danach zweimal ohne Fehler durch, der Fehler hängt also am Zeitpunkt.
+- Profil `ide` im Wurzel-POM: Die IDE übersetzt jetzt nach `target-ide`, Maven bleibt bei `target`.
+- Tests: Fachkern 362, Server 382 (davon 1 übersprungen), Oberfläche 147.
+
+## Installationspaket neu gebaut (27.12.2026, abends)
+
+- `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` aus Commit ec58fe2 (127 MB, Datenbank bis V59). Das vorige Paket liegt daneben mit dem Zusatz `alt-2026-12-27-nachmittag`.
+- Aus dem ZIP entpackt und mit leerem Datenordner gestartet: alle 59 Migrationen, Startseite, Hilfe und Liga antworten. `installieren.cmd` wurde nicht ausgeführt.
+- Achtung: `installer-bauen.cmd` löscht vorher den ganzen Ordner `installer/ausgabe`, auch die alten Pakete.
+
+## M24: Liga nach RSB (27.12.2026)
+
+- Ausschreibung (`domain/liga/Ausschreibung`, V60): RSB oder DSB je Liga, danach richten sich Rangfolge, Vergleich bei Gleichstand, Bogenarten und die Hinweise zu Auf- und Abstieg. Vorhandene Ligen werden RSB und behalten ihre Startnummern.
+- Erlaubte Pfeilwerte je Bogenart, Grund „falsche Aufstellung“ für kampflose Matches, bei denen die andere Mannschaft trotzdem Ringe schießt.
+- Ausdrucke in der Reihenfolge des Wettkampfs, dazu der Meldezettel je Mannschaft und die Startnummern zum Ausschneiden (`LigaMeldezettel`, `LigaStartnummern`, gezeichnet mit `pdf/PdfZeichner`).
+- Startnummern im 100er Bereich je Mannschaft oder fortlaufend. Neu vergeben lassen sie sich nur, solange nichts geschossen ist.
+- Festlegungen beim Bauen stehen in `19_Liga.md` unter „Annahmen zu M24“.
+- Im Browser durchgespielt: Blankbogenliga mit zwei Tagen zu je 28 Begegnungen, ein Teil am Bildschirm, der Rest über die API, bis zum Abbruch der Liga.
+- V60 an einer Kopie der echten Daten (neueste automatische Sicherung): Die Tabelle der vorhandenen Liga ist gleich geblieben.
+- Meldezettel, Startnummern und Matchzettel als Bild angesehen, auch mit sehr langen Namen.
+- Tests: Fachkern 368, Server 390, Oberfläche 149.
+- Nicht geprüft: echter Drucker und echtes Tablet.
+
+## Installationspaket mit M24 (27.12.2026, spät abends)
+
+- `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` aus Commit 53dfb8a (127 MB, Datenbank bis V60). Das vorige Paket liegt daneben mit dem Zusatz `alt-2026-12-27-abend`.
+- Gebaut in einer Kopie des Projekts, so blieben die alten Pakete erhalten. Tests dabei: Fachkern 368, Server 390 (davon 1 übersprungen, die Messung der Sicherung), Oberfläche 149. Auch der Test mit der echten `Apollon_11_4.mdb` lief mit.
+- Aus dem ZIP entpackt und mit leerem Datenordner gestartet: alle 60 Migrationen, Startseite, Hilfe und Liga antworten. `installieren.cmd` wurde nicht ausgeführt.

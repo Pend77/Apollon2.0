@@ -1,0 +1,75 @@
+# Was noch nicht umgesetzt ist
+
+Stand 27.12.2026 nach dem Abschlusslauf (`18`). Phase L (`11`) und Phase M (`14`) sind gebaut. Offen ist nur noch, was unter D und F steht oder in B und C ausdrücklich „Offen“ heißt.
+
+## A. Fehlt für den sicheren Betrieb
+
+Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
+
+| Nr. | Punkt | Befund |
+|---|---|---|
+| A1 | Sicherung zurückspielen | erledigt mit M1 (Seite `/sicherung`, Tausch beim Neustart) |
+| A2 | Automatische Sicherung | erledigt mit M2 (alle 5 Minuten nach Änderung und beim Beenden, 04 Nr. 66) |
+| A3 | Turnier nach dem Anlegen ändern | erledigt mit M3 (Station 1, „Einstellungen ändern“) |
+| A4 | Schützen und Vereine pflegen | erledigt mit M4 (Seiten `/schuetzen` und `/vereine`) |
+
+## B. Fehlt gegenüber dem alten Apollon
+
+| Nr. | Punkt | Befund |
+|---|---|---|
+| B1 | Teilnehmer aus Excel ohne KI | erledigt mit M5. Offen bleibt die alte Namentabelle `Namen_v10_1.xlsx`, dafür fehlt ein Muster |
+| B2 | Import der alten .mdb | erledigt mit M15 (Seite `/altes-apollon`). Offen: Probe mit einem echten Ordner `Archivfiles`, siehe `15` |
+| B3 | Export mit eigenen Spalten | erledigt mit M12 |
+| B4 | Export als Excel, Mannschaften exportieren | erledigt mit M12 |
+| B5 | Urkunden nach alten Vorlagen | erledigt mit M14 |
+| B6 | Übrige Drucksachen als Server-PDF | erledigt mit M10 |
+| B7 | Meisterschaftspaket | erledigt mit M10 |
+| B8 | Meldekette | erledigt mit M9 |
+| B9 | Klassen der nächsten Meisterschaft | erledigt mit M9 (W8) |
+| B10 | Ländervergleich | erledigt mit M16 |
+| B11 | Logos und Wappen | erledigt mit M13 |
+| B12 | Upload der Ergebnisse per FTP | erledigt mit M16, an einem echten Webserver noch nicht geprüft |
+
+## C. Geplante Aufgaben
+
+| Nr. | Punkt | Wartet auf |
+|---|---|---|
+| C1 | H1 Mixed-Teams von Hand | erledigt mit M7 |
+| C2 | H2 Reine Mannschaftsturniere | erledigt mit M8 |
+| C3 | Vereinsmannschaften mit wählbaren Klassen, Start in der Mannschaft einer höheren Klasse | erledigt mit M11 |
+| C4 | G2 Modulares Turnier | erledigt mit M20 als kleine Lösung: zweite Runde als verbundenes Turnier |
+| C5 | DSB Feld und 3D: Pflock je Klasse | erledigt mit M6 |
+| C6 | IFAA Mixed Mannschaft und Meistertitel | erledigt mit M19. Unklare Stellen im Regeltext stehen in `fortschritt.md` |
+| C7 | WA Mannschaft im Feld (je ein Schütze jeder Bogenart) | erledigt mit M19, auch im 3D |
+| C8 | J1 Hilfe im Programm, Seite „Über Apollon“ mit Lizenzen | erledigt mit M18 |
+| C9 | A3 Neues Design auf allen Seiten | erledigt mit M17 |
+| C10 | H3 Liga | erledigt mit M21 und M24 (`19`), nach der Ausschreibung des RSB vom 06.02.2026 |
+
+## D. Gebaut, aber nicht richtig ausprobiert
+
+| Nr. | Punkt |
+|---|---|
+| D1 | KI mit echtem Schlüssel und echten Dokumenten |
+| D2 | Rekorde (F1 bis F3) und Vorlagen (G1): erledigt mit M22. Funde P1 bis P14 in `fortschritt.md` behoben, auch P4 (das Kürzel trägt nur das beste Ergebnis, 04 Nr. 82) |
+| D3 | Eingabe auf einem echten Tablet und Probelauf mit einer Person ohne Vorwissen. Checkliste: `17_Checkliste_Probelauf.html` |
+| D4 | Tablet, nachdem der Zettel schon erfasst wurde: erledigt mit M22, Fund P3 behoben |
+
+## E. Kleinere bekannte Lücken
+
+- Erledigt mit M23: Limitzahlen und Rekorde werden protokolliert, eine Vorleistung lässt sich leeren.
+- Erledigt mit M17: Startbündel der Oberfläche 385 kB (vorher 816 kB).
+- Erledigt mit M0: README und `04_Offene_Fragen.md` führten Erledigtes noch als offen (z. B. Nr. 15 und Nr. 27).
+- Der Ordner `.claude/` ist nicht eingecheckt und nicht ignoriert. So gewollt (Anwender am 26.12.2026, M0).
+
+## F. Nur du kannst das erledigen
+
+- DBSV fragen, von welchem Pflock U10 im Feld schießt.
+- bogenfax.de und Detlev Ahlers.
+- Hälftenregel bestätigen: links A und C, rechts B und D (04 Nr. 56).
+- Lizenzen vor einer Weitergabe an andere Vereine prüfen lassen (Seite „Über Apollon“).
+
+## Empfohlene Reihenfolge
+
+1. D3: Test auf einem echten Tablet und mit einer Person ohne Vorwissen, Checkliste `17`
+2. B2: Probe mit einem echten Ordner `Archivfiles`
+3. B12 und D1: Hochladen auf den eigenen Webserver, KI mit echtem Schlüssel

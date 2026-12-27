@@ -18,14 +18,16 @@ record TurnierDaten(Long id, String name, Turniertyp typ, String typBezeichnung,
                     List<DurchgangDaten> durchgangsplan, List<KlasseDaten> klassen,
                     String einladung, String bankverbindung, String startkarte, boolean abgeschlossen,
                     int sportjahr, boolean folgendesSportjahr, Ebene ebene,
-                    Regelwerk regelwerk, String regelwerkBezeichnung, String runde, boolean international) {
+                    Regelwerk regelwerk, String regelwerkBezeichnung, String runde, boolean international,
+                    Integer scheiben, Integer schuetzenJeScheibe, boolean plaetzeJeKlasse, Integer mindestzahlKlasse,
+                    Integer plaetzeGesamt, String scheibenwort, boolean nurMannschaften, Long logo) {
 
     record DurchgangDaten(int nummer, String titel, String titelZettel, LocalDate datum, LocalDateTime startzeit) {
     }
 
     record KlasseDaten(int nummer, String name, String spoZiffer, Integer durchgang, int finalgroesse, BigDecimal startgeld,
                        Integer qualiRinge, Integer qualiAnzahl, String bogenklasse, String altersgruppe,
-                       de.apollon.domain.model.Geschlecht geschlecht) {
+                       de.apollon.domain.model.Geschlecht geschlecht, Integer plaetze) {
     }
 
     static TurnierDaten von(Turnier t) {
@@ -37,9 +39,11 @@ record TurnierDaten(Long id, String name, Turniertyp typ, String typBezeichnung,
                         d.getTitelZettel(), d.getDatum(), d.getStartzeit())).toList(),
                 t.getKlassen().stream().map(k -> new KlasseDaten(k.getNummer(), k.getName(), k.getSpoZiffer(), k.getDurchgang(),
                         k.getFinalEinzel(), k.getStartgeld(), k.getQualiRinge(), k.getQualiAnzahl(),
-                        k.getBogenklasse(), k.getAltersgruppe(), k.getGeschlecht())).toList(),
+                        k.getBogenklasse(), k.getAltersgruppe(), k.getGeschlecht(), k.getPlaetze())).toList(),
                 t.getEinladungText(), t.getBankverbindung(), t.getStartkartenText(), t.isAbgeschlossen(),
                 t.getSportjahr(), t.isFolgendesSportjahr(), t.getEbene(),
-                t.getRegelwerk(), t.getRegelwerk().bezeichnung(), t.runde().schluessel(), t.isInternational());
+                t.getRegelwerk(), t.getRegelwerk().bezeichnung(), t.runde().schluessel(), t.isInternational(),
+                t.getScheiben(), t.getSchuetzenJeScheibe(), t.isPlaetzeJeKlasse(), t.getMindestzahlKlasse(),
+                t.plaetzeGesamt(), t.scheibenwort(), t.isNurMannschaften(), t.getLogoId());
     }
 }

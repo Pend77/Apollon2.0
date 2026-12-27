@@ -1,5 +1,5 @@
 import { RekordAuswahl } from '../api/rekord-api';
-import { filterParameter, geschlechter, LEERER_FILTER, neuerEintrag, regelwerkWechseln, tag } from './rekorde-logik';
+import { filterParameter, geschlechter, LEERER_FILTER, neuerEintrag, regelwerkWechseln, tag, vorschauText } from './rekorde-logik';
 
 const auswahl: RekordAuswahl = {
   regelwerke: [
@@ -43,5 +43,14 @@ describe('Rekorde (07 F1)', () => {
     expect(geschlechter(herren, false).map((g) => g.name)).toEqual(['Herren', 'Damen']);
     expect(geschlechter(herren, true).map((g) => g.wert)).toContain('GEMISCHT');
     expect(tag('2024-01-21')).toBe('21.01.2024');
+  });
+});
+
+/** 14 M22 Fund P13 */
+describe('Satz über der Vorschau', () => {
+  it('trifft Einzahl und Mehrzahl', () => {
+    expect(vorschauText({ lesbar: 1, vorhanden: 1, fehler: 1 })).toBe('1 Rekord gelesen, 1 steht schon im Stamm, 1 Zeile lässt sich nicht lesen.');
+    expect(vorschauText({ lesbar: 5, vorhanden: 2, fehler: 3 })).toBe('5 Rekorde gelesen, 2 stehen schon im Stamm, 3 Zeilen lassen sich nicht lesen.');
+    expect(vorschauText({ lesbar: 0, vorhanden: 0, fehler: 0 })).toBe('0 Rekorde gelesen.');
   });
 });

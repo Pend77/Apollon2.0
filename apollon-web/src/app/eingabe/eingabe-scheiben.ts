@@ -3,18 +3,19 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { EingabeApi, EingabeUebersicht } from '../api/eingabe-api';
 import { fehlertext } from '../api/turnier-api';
+import { HilfeKnopf } from '../hilfe/hilfe-knopf';
 
 /** W5 Schritt 1 und 2: Durchgang und Scheibe wählen. Farbe zeigt den Stand, aktualisiert sich selbst. */
 @Component({
   selector: 'app-eingabe-scheiben',
-  imports: [RouterLink],
+  imports: [HilfeKnopf, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="eingabe-seite">
       <a routerLink="/eingabe" class="zurueck-link">Anderes Turnier</a>
       @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
       @if (u(); as u) {
-        <h1>{{ u.turnier }}</h1>
+        <h1>{{ u.turnier }} <app-hilfe stelle="tablets" /></h1>
         @if (u.durchgaenge.length > 1) {
           <div class="reiter" role="tablist">
             @for (d of u.durchgaenge; track d.nummer) {

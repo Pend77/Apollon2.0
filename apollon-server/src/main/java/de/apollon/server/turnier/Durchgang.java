@@ -55,6 +55,11 @@ public class Durchgang {
     public LocalDateTime getStartzeit() { return startzeit; }
     public java.time.LocalDate getDatum() { return datum; }
 
+    void setTitel(String titel) {
+        this.titel = titel;
+        this.titelZettel = titel;
+    }
+
     void setStartzeit(java.time.LocalDate datum, java.time.LocalTime uhrzeit) {
         this.datum = datum;
         this.startzeit = uhrzeit == null ? null : datum.atTime(uhrzeit);

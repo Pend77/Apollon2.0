@@ -29,12 +29,12 @@
       @case ('STARTLISTE') {
         @for (n of durchgaenge(); track n) {
           <section class="blatt">
-            <header class="blattkopf"><h1>{{ d.durchgaenge[n - 1].titel }}</h1><p>Startliste, {{ startzeit(n) }}@if (d.turnier.ort) {, {{ d.turnier.ort }}}</p></header>
+            <header class="blattkopf"><app-turnier-logo [turnier]="id()" /><h1>{{ d.durchgaenge[n - 1].titel }}</h1><p>Startliste, {{ startzeit(n) }}@if (d.turnier.ort) {, {{ d.turnier.ort }}}</p></header>
             <table class="drucktabelle">
-              <thead><tr><th>{{ d.turnier.scheibenwort }}</th><th>Nr.</th><th>Name</th><th>Verein</th><th>Klasse</th><th>M</th></tr></thead>
+              <thead><tr><th>{{ d.turnier.scheibenwort }}</th><th>Nr.</th><th>Name</th><th>Verein</th><th>Klasse</th>@if (mitPflock()) {<th>Pflock</th>}<th>M</th></tr></thead>
               <tbody>
                 @for (p of imDurchgang(n); track p.id) {
-                  <tr><td>{{ platz(p) }}</td><td>{{ p.startnummer }}</td><td>{{ p.nachname }}, {{ p.vorname }}@if (p.nation) { <app-flagge [nation]="p.nation" [flagge]="p.flagge ?? null" /> }</td><td>{{ p.verein }}</td><td>{{ p.klasse }}</td><td>{{ p.mannschaft ? 'M' : '' }}</td></tr>
+                  <tr><td>{{ platz(p) }}</td><td>{{ p.startnummer }}</td><td>{{ p.nachname }}, {{ p.vorname }}@if (p.nation) { <app-flagge [nation]="p.nation" [flagge]="p.flagge ?? null" /> }</td><td>{{ p.verein }}</td><td>{{ p.klasse }}</td>@if (mitPflock()) {<td>@if (p.pflock) {<app-pflock [pflock]="p.pflock" [mitWort]="false" />}</td>}<td>{{ p.mannschaft ? 'M' : '' }}</td></tr>
                 }
               </tbody>
             </table>
@@ -44,7 +44,7 @@
 
       @case ('ALPHABETISCH') {
         <section class="blatt">
-          <header class="blattkopf"><h1>{{ d.turnier.gesamttitel }}</h1><p>Teilnehmer alphabetisch, {{ datum(d.turnier.datum) }}</p></header>
+          <header class="blattkopf"><app-turnier-logo [turnier]="id()" /><h1>{{ d.turnier.gesamttitel }}</h1><p>Teilnehmer alphabetisch, {{ datum(d.turnier.datum) }}</p></header>
           <table class="drucktabelle">
             <thead><tr><th>Name</th><th>Verein</th><th>Klasse</th>@if (d.durchgaenge.length > 1) {<th>Startgruppe</th>}<th>{{ d.turnier.scheibenwort }}</th>@if (d.turnier.meisterschaft) {<th>Geboren</th><th>Pass</th>}</tr></thead>
             <tbody>
@@ -59,7 +59,7 @@
       @case ('VEREINSLISTE') {
         @for (v of vereine(); track v.verein) {
           <section class="blatt klein">
-            <header class="blattkopf"><h1>{{ v.verein }}</h1><p>{{ d.turnier.gesamttitel }}, {{ datum(d.turnier.datum) }}</p></header>
+            <header class="blattkopf"><app-turnier-logo [turnier]="id()" /><h1>{{ v.verein }}</h1><p>{{ d.turnier.gesamttitel }}, {{ datum(d.turnier.datum) }}</p></header>
             <table class="drucktabelle">
               <thead><tr><th>Name</th><th>Klasse</th>@if (d.durchgaenge.length > 1) {<th>Startgruppe</th>}<th>{{ d.turnier.scheibenwort }}</th><th>Nr.</th></tr></thead>
               <tbody>
@@ -74,7 +74,7 @@
 
       @case ('MANNSCHAFTEN') {
         <section class="blatt">
-          <header class="blattkopf"><h1>{{ d.turnier.gesamttitel }}</h1><p>Mannschaften</p></header>
+          <header class="blattkopf"><app-turnier-logo [turnier]="id()" /><h1>{{ d.turnier.gesamttitel }}</h1><p>Mannschaften</p></header>
           <table class="drucktabelle">
             <thead><tr><th>Mannschaft</th><th>Klasse</th><th>Schützen</th></tr></thead>
             <tbody>
@@ -109,7 +109,7 @@
                   <div class="zettel-name">
                     <span class="zettel-pos">{{ pp.position }}</span>
                     @if (pp.person; as p) {
-                      <span><strong>{{ p.nachname }}, {{ p.vorname }}</strong><br />{{ p.verein }}<br />{{ p.klasse }}, Nr. {{ p.startnummer }}</span>
+                      <span><strong>{{ p.nachname }}, {{ p.vorname }}</strong><br />{{ p.verein }}<br />{{ p.klasse }}, Nr. {{ p.startnummer }}@if (p.pflock) {<br /><app-pflock [pflock]="p.pflock" />}</span>
                     } @else {
                       <span class="zettel-frei">Name: ______________</span>
                     }
@@ -154,7 +154,7 @@
       @case ('AUFLAGENPLAN') {
         @if (ap(); as a) {
           <section class="blatt">
-            <header class="blattkopf">
+            <header class="blattkopf"><app-turnier-logo [turnier]="id()" />
               <h1>Auflagenplan für die Helfer</h1>
               <p>{{ a.untertitel }}</p>
             </header>
@@ -232,12 +232,13 @@
       @case ('STARTGELD') {
         @for (v of vereine(); track v.verein) {
           <section class="blatt klein">
-            <header class="blattkopf"><h1>{{ v.verein }}</h1><p>{{ d.turnier.gesamttitel }}, {{ datum(d.turnier.datum) }}</p></header>
+            <header class="blattkopf"><app-turnier-logo [turnier]="id()" /><h1>{{ v.verein }}</h1><p>{{ d.turnier.gesamttitel }}, {{ datum(d.turnier.datum) }}</p></header>
             @if (d.turnier.einladung) { <p class="drucktext">{{ d.turnier.einladung }}</p> }
             <table class="drucktabelle">
               <thead><tr><th>Name</th><th>Klasse</th><th class="zahl">Startgeld</th></tr></thead>
               <tbody>
                 @for (p of v.personen; track p.id) { <tr><td>{{ p.nachname }}, {{ p.vorname }}</td><td>{{ p.klasse }}</td><td class="zahl">{{ (p.startgeld ?? 0).toFixed(2) }} €</td></tr> }
+                @for (m of v.teams; track m.name) { <tr><td>Mannschaft {{ m.name }}</td><td>{{ m.klasse }}</td><td class="zahl">{{ d.turnier.startgeldMannschaft!.toFixed(2) }} €</td></tr> }
                 <tr class="summe"><td colspan="2">Summe</td><td class="zahl">{{ v.startgeld.toFixed(2) }} €</td></tr>
               </tbody>
             </table>
@@ -249,13 +250,14 @@
       @case ('ERGEBNISLISTE') {
         @if (e(); as e) {
           <section class="blatt">
-            <header class="blattkopf">
+            <header class="blattkopf"><app-turnier-logo [turnier]="id()" />
               <h1>{{ e.gesamttitel }}</h1>
               <p>
                 {{ zwischenstand() ? 'Zwischenstand' : (e.amtlich === false ? 'Vorläufige Ergebnisliste' : 'Ergebnisliste') }}@if (durchgang()) {, {{ durchgang() }}. Startgruppe, {{ startzeit(+durchgang()) }}} @else {, {{ e.typBezeichnung }}, {{ datum(e.datum) }}}@if (e.ort) {, {{ e.ort }}}
               </p>
               <p class="klein">Stand {{ jetzt }}</p>
             </header>
+            @if (e.ersteRunde) { <p>Gesamtergebnis aus beiden Runden. Die Durchgänge beginnen mit denen der ersten Runde ({{ e.ersteRunde }}).</p> }
             @if (e.geaendertNachAbschluss) { <p class="vermerk">{{ vermerk(e.geaendertNachAbschluss) }}</p> }
             @if (e.einspruchMinuten) { <p class="vermerk">{{ einspruch(e.einspruchMinuten, e.einspruchBis ?? null) }}</p> }
             @for (k of e.klassen; track k.nummer) {
@@ -264,10 +266,11 @@
                 <thead><tr><th>Platz</th><th>Name</th><th>Verein</th><th class="zahl">Durchgänge</th><th class="zahl">Ringe</th><th class="zahl">{{ e.zaehler1 }}</th><th class="zahl">{{ e.zaehler2 }}</th>@if (e.zaehler3) {<th class="zahl">{{ e.zaehler3 }}</th>}<th></th></tr></thead>
                 <tbody>
                   @for (z of k.zeilen; track z.teilnehmerId) {
-                    <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.nachname }}, {{ z.vorname }}@if (z.gaststarter) { (Gaststarter)}@if (z.nation) { <app-flagge [nation]="z.nation" [flagge]="z.flagge ?? null" /> }</td><td>{{ z.verein }}</td><td class="zahl">{{ z.distanzen.join(' / ') }}</td><td class="zahl">{{ z.vollstaendig ? z.ringe : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler1 : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler2 : '' }}</td>@if (e.zaehler3) {<td class="zahl">{{ z.vollstaendig ? z.zaehler3 : '' }}</td>}<td>{{ z.ausFinale ? 'F' : z.kennzeichen }}@if (z.rekord) { <span class="rekord-kuerzel">{{ z.rekord }}</span>}</td></tr>
+                    <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.nachname }}, {{ z.vorname }}@if (z.gaststarter) { (Gaststarter)}@if (z.nation) { <app-flagge [nation]="z.nation" [flagge]="z.flagge ?? null" /> }</td><td>{{ z.verein }}</td><td class="zahl">{{ z.distanzen.join(' / ') }}</td><td class="zahl">{{ z.vollstaendig ? z.ringe : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler1 : '' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler2 : '' }}</td>@if (e.zaehler3) {<td class="zahl">{{ z.vollstaendig ? z.zaehler3 : '' }}</td>}<td>{{ z.ausFinale ? 'F' : z.kennzeichen }}@if (z.rekord) {&ngsp;<span class="rekord-kuerzel">{{ z.rekord }}</span>}</td></tr>
                   }
                 </tbody>
               </table>
+              @if (k.ohneTitel) { <p class="drucktext klein">{{ k.ohneTitel }}</p> }
             }
             @if (e.gesamtfinale?.length) {
               <h2>Finale aller Bogenklassen</h2>
@@ -286,10 +289,11 @@
                 <thead><tr><th>Platz</th><th>Mannschaft</th><th>Schützen</th><th class="zahl">Ringe</th></tr></thead>
                 <tbody>
                   @for (z of m.zeilen; track z.name) {
-                    <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.name }}</td><td>@for (mg of z.mitglieder; track mg.name) {<span [class.gestrichen]="mg.gestrichen">{{ mg.name }} {{ mg.ringe ?? '' }}</span>@if (!$last) {, }}</td><td class="zahl">{{ z.geplatzt ? 'nicht gewertet' : z.ringe }}@if (z.rekord) { <span class="rekord-kuerzel">{{ z.rekord }}</span>}</td></tr>
+                    <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.name }}</td><td>@for (mg of z.mitglieder; track mg.name) {<span [class.gestrichen]="mg.gestrichen">{{ mg.name }} {{ mg.ringe ?? '' }} {{ mg.rechnung ?? '' }}</span>@if (!$last) {, }}</td><td class="zahl">{{ z.geplatzt ? 'nicht gewertet' : z.punkte ?? z.ringe }}@if (z.rekord) {&ngsp;<span class="rekord-kuerzel">{{ z.rekord }}</span>}</td></tr>
                   }
                 </tbody>
               </table>
+              @if (m.ohneEhrung) { <p class="drucktext klein">{{ m.ohneEhrung }}</p> }
             }
             @if (e.rekordlegende) { <p class="drucktext klein">{{ e.rekordlegende }}</p> }
             <p class="drucktext klein">F = Platz aus dem Finale, S = Stechen, L = Los (nur für die Setzliste).</p>
@@ -300,15 +304,30 @@
       @case ('SIEGEREHRUNG') {
         @if (e(); as e) {
           <section class="blatt">
-            <header class="blattkopf"><h1>{{ e.gesamttitel }}</h1><p>Siegerehrung bis Platz {{ bisPlatz() }}</p></header>
+            <header class="blattkopf"><app-turnier-logo [turnier]="id()" /><h1>{{ e.gesamttitel }}</h1><p>Siegerehrung bis Platz {{ bisPlatz() }}</p></header>
             @for (k of e.klassen; track k.nummer) {
               @if (bisZum(k.zeilen).length) {
                 <h2>{{ k.name }}</h2>
+                @if (k.finaleOffen) { <p class="drucktext klein">{{ finaleOffen }}</p> }
                 <ol class="siegerliste">
                   @for (z of bisZum(k.zeilen).slice().reverse(); track z.teilnehmerId) {
                     <li><strong>{{ z.platz }}.</strong> {{ z.vorname }} {{ z.nachname }}, {{ z.verein }}@if (!z.ausFinale) {, {{ z.ringe }} Ringe}</li>
                   }
                 </ol>
+                @if (k.ohneTitel) { <p class="drucktext klein">{{ k.ohneTitel }}</p> }
+              }
+            }
+            @for (m of e.mannschaften; track m.titel) {
+              @if (geehrteTeams(m); as teams) {
+                @if (teams.length) {
+                  <h2>{{ e.nurMannschaften ? '' : 'Mannschaft ' }}{{ m.titel }}</h2>
+                  @if (m.finaleOffen) { <p class="drucktext klein">{{ finaleOffen }}</p> }
+                  <ol class="siegerliste">
+                    @for (z of teams; track $index) {
+                      <li><strong>{{ z.platz }}.</strong> {{ z.name }}, {{ wert(z) }} ({{ namen(z.mitglieder) }})</li>
+                    }
+                  </ol>
+                }
               }
             }
           </section>
@@ -318,6 +337,7 @@
       @case ('URKUNDEN') {
         @for (u of urkunden(); track $index) {
           <section class="urkunde">
+            <app-turnier-logo [turnier]="id()" />
             <p class="urkunde-titel">Urkunde</p>
             <p>{{ d.turnier.gesamttitel }}</p>
             <p class="urkunde-name">{{ u.name }}</p>

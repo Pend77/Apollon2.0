@@ -1,0 +1,150 @@
+@if (v(); as v) {
+  <app-wizard-rahmen titel="Eigene Export-Vorlage" [frage]="frage()" [schritte]="schritte()" [aktuell]="schritt()" [fehler]="fehler()"
+    abschlussText="Vorlage speichern" verlassenText="Ohne Speichern verlassen" [beschaeftigt]="beschaeftigt()"
+    (zurueck)="zurueck()" (weiter)="weiter()" (verlassen)="verlassen()">
+    @switch (schritt()) {
+      @case (1) {
+        <div class="kacheln schmal">
+          <button type="button" class="kachel" [class.gewaehlt]="v.zeilen === 'EINZEL'" [attr.aria-pressed]="v.zeilen === 'EINZEL'" (click)="zeilenart('EINZEL')">
+            <span class="kachel-titel">Ein Schütze</span><span class="kachel-klein">Einzelergebnisse mit Verein, Klasse und Ringen</span>
+          </button>
+          <button type="button" class="kachel" [class.gewaehlt]="v.zeilen === 'MANNSCHAFT'" [attr.aria-pressed]="v.zeilen === 'MANNSCHAFT'" (click)="zeilenart('MANNSCHAFT')">
+            <span class="kachel-titel">Eine Mannschaft</span><span class="kachel-klein">Mannschaftsergebnisse mit allen Schützen in eigenen Spalten</span>
+          </button>
+        </div>
+      }
+      @case (2) {
+        <div class="kacheln schmal">
+          <button type="button" class="kachel" [class.gewaehlt]="v.datei === 'EXCEL'" [attr.aria-pressed]="v.datei === 'EXCEL'" (click)="setzen({ datei: 'EXCEL' })">
+            <span class="kachel-titel">Excel-Datei</span><span class="kachel-klein">Zum Öffnen und Weiterbearbeiten, Umlaute und führende Nullen bleiben</span>
+          </button>
+          <button type="button" class="kachel" [class.gewaehlt]="v.datei === 'CSV'" [attr.aria-pressed]="v.datei === 'CSV'" (click)="setzen({ datei: 'CSV' })">
+            <span class="kachel-titel">CSV-Datei</span><span class="kachel-klein">Einfache Textdatei, die fast jedes Programm einlesen kann</span>
+          </button>
+        </div>
+        <div class="formular abstand">
+          <div class="janein">
+            <span>Soll in der ersten Zeile stehen, wie die Spalten heißen?</span>
+            <div class="umschalter">
+              <button type="button" [class.an]="v.kopfzeile" (click)="setzen({ kopfzeile: true })">Ja</button>
+              <button type="button" [class.an]="!v.kopfzeile" (click)="setzen({ kopfzeile: false })">Nein</button>
+            </div>
+          </div>
+          @if (v.datei === 'CSV') {
+            <label class="feld"><span>Was trennt die Spalten?</span>
+              <select (change)="setzen({ trennzeichen: wert($event) })">
+                @for (t of [[';', 'Semikolon (passt zu deutschem Excel)'], [',', 'Komma'], ['\t', 'Tabulator'], ['|', 'Senkrechter Strich']]; track t[0]) {
+                  <option [value]="t[0]" [selected]="v.trennzeichen === t[0]">{{ t[1] }}</option>
+                }
+              </select></label>
+            <label class="feld"><span>Welchen Zeichensatz erwartet das andere Programm?</span>
+              <select (change)="setzen({ zeichensatz: wert($event) })">
+                <option value="windows-1252" [selected]="v.zeichensatz === 'windows-1252'">Windows (passt zu deutschem Excel und älteren Programmen)</option>
+                <option value="UTF-8" [selected]="v.zeichensatz === 'UTF-8'">UTF-8 (für Internetseiten und neuere Programme)</option>
+              </select></label>
+          }
+        </div>
+      }
+      @case (3) {
+        <p>
+          <label class="knopf zweitrangig datei">Beispieldatei des anderen Programms einlesen
+            <input type="file" accept=".csv,.txt,.xlsx,.xls" (change)="beispiel($event)" /></label>
+          <app-info text="Apollon liest nur die Überschriften und schlägt passende Spalten vor. Die bisherigen Spalten werden dabei ersetzt." />
+        </p>
+        @if (leer().length) {
+          <p class="hinweis warnung">Zu diesen Überschriften kennt Apollon nichts, die Spalten bleiben leer: {{ leer().join(', ') }}. Bitte einen Inhalt wählen oder die Spalte entfernen.</p>
+        }
+        @if (v.spalten.length) {
+          <div class="tabelle-rahmen">
+            <table class="tabelle spalten">
+              <thead><tr><th>Nr.</th><th>Überschrift</th><th>Inhalt</th><th>Genauer</th><th></th></tr></thead>
+              <tbody>
+                @for (s of v.spalten; track $index; let i = $index) {
+                  <tr>
+                    <td>{{ i + 1 }}</td>
+                    <td><input type="text" [value]="s.ueberschrift" [attr.aria-label]="'Überschrift der Spalte ' + (i + 1)" (change)="spalte(i, { ueberschrift: wert($event) })" /></td>
+                    <td>
+                      <select [attr.aria-label]="'Inhalt der Spalte ' + (i + 1)" (change)="feld(i, wert($event))">
+                        <option value="" [selected]="s.feld === null">Fester Text</option>
+                        @for (f of felder(); track f.schluessel) { <option [value]="f.schluessel" [selected]="s.feld === f.schluessel">{{ f.name }}</option> }
+                      </select>
+                    </td>
+                    <td>
+                      @if (s.feld === null) {
+                        <input type="text" placeholder="bleibt leer" [value]="s.festwert ?? ''" [attr.aria-label]="'Fester Text der Spalte ' + (i + 1)" (change)="spalte(i, { festwert: wert($event) })" />
+                      } @else if (istDatum(s)) {
+                        <select [attr.aria-label]="'Datumsformat der Spalte ' + (i + 1)" (change)="spalte(i, { format: wert($event) })">
+                          @for (f of formate; track f.muster) { <option [value]="f.muster" [selected]="s.format === f.muster">{{ f.text }}</option> }
+                        </select>
+                      }
+                    </td>
+                    <td class="knoepfe">
+                      <button type="button" class="knopf zweitrangig klein" [disabled]="i === 0" [attr.aria-label]="'Spalte ' + (i + 1) + ' nach oben'" (click)="schieben(i, -1)">Hoch</button>
+                      <button type="button" class="knopf zweitrangig klein" [disabled]="i === v.spalten.length - 1" [attr.aria-label]="'Spalte ' + (i + 1) + ' nach unten'" (click)="schieben(i, 1)">Runter</button>
+                      <button type="button" class="knopf link gefahr" [attr.aria-label]="'Spalte ' + (i + 1) + ' entfernen'" (click)="entfernen(i)">Entfernen</button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <div class="filterzeile abstand">
+          <select #auswahl aria-label="Welche Spalte kommt dazu?">
+            @for (f of felder(); track f.schluessel) { <option [value]="f.schluessel" [selected]="$first">{{ f.name }}</option> }
+            <option value="">Fester Text (in jeder Zeile gleich)</option>
+          </select>
+          <button type="button" class="knopf zweitrangig" (click)="hinzufuegen(auswahl)">Spalte hinzufügen</button>
+          @if (!v.spalten.length) { <button type="button" class="knopf zweitrangig" (click)="alle()">Alle Spalten übernehmen</button> }
+        </div>
+      }
+      @case (4) {
+        @if (vorschau(); as p) {
+          @for (h of p.hinweise; track h) { <p class="hinweis warnung">{{ h }}</p> }
+          @if (p.zeilen.length) {
+            <p class="leise">Echte Zeilen aus diesem Turnier, gezeigt {{ p.zeilen.length }} von {{ p.gesamt }}.</p>
+            <div class="tabelle-rahmen">
+              <table class="tabelle">
+                @if (v.kopfzeile) { <thead><tr>@for (k of p.kopf; track $index) { <th>{{ k }}</th> }</tr></thead> }
+                <tbody>
+                  @for (z of p.zeilen; track $index) { <tr>@for (w of z; track $index) { <td>{{ w }}</td> }</tr> }
+                </tbody>
+              </table>
+            </div>
+          }
+        }
+      }
+      @case (5) {
+        <div class="formular">
+          <label class="feld"><span>Name der Vorlage</span>
+            <input type="text" maxlength="200" placeholder="Zum Beispiel Meldung an den Landesverband" [value]="v.name" (input)="setzen({ name: wert($event) })" /></label>
+          <p class="leise">Die Vorlage gilt für alle Turniere. Gibt es den Namen schon, fragt Apollon, ob sie ersetzt werden soll.</p>
+        </div>
+      }
+    }
+  </app-wizard-rahmen>
+} @else {
+  <div class="seite">
+    <a [routerLink]="['/turnier', turnier(), 'abschluss']" class="zurueck-link">Zurück zum Abschluss</a>
+    <h1>Wohin soll exportiert werden? <app-hilfe stelle="abschluss#ergebnisse-veroeffentlichen" /></h1>
+    @for (f of fehler(); track f) { <p class="hinweis fehler" role="alert">{{ f }}</p> }
+    @if (meldung(); as m) { <p class="hinweis erfolg" role="status">{{ m }}</p> }
+    <p class="leise">Die Dateien können Geburtsdatum und Passnummer enthalten. Sie sind für Verbände gedacht, nicht fürs Internet.</p>
+
+    @for (e of u()?.vorlagen ?? []; track e.schluessel) {
+      <section class="karte eintrag" [attr.aria-label]="e.vorlage.name">
+        <div>
+          <h2>{{ e.vorlage.name }}</h2>
+          <p class="leise">{{ beschreibung(e.vorlage) }}@if (e.mitgeliefert) {, wie im alten Apollon}</p>
+        </div>
+        <div class="knoepfe">
+          <a class="knopf" [class.haupt]="e.vorlage.datei === 'EXCEL'" [class.zweitrangig]="e.vorlage.datei !== 'EXCEL'" download [href]="link(e, 'EXCEL')">Als Excel</a>
+          <a class="knopf" [class.haupt]="e.vorlage.datei === 'CSV'" [class.zweitrangig]="e.vorlage.datei !== 'CSV'" download [href]="link(e, 'CSV')">Als CSV</a>
+          <button type="button" class="knopf zweitrangig" (click)="bearbeiten(e)">{{ e.mitgeliefert ? 'Als Grundlage nehmen' : 'Ändern' }}</button>
+          @if (!e.mitgeliefert) { <button type="button" class="knopf link gefahr" (click)="loeschen(e)">Löschen</button> }
+        </div>
+      </section>
+    }
+    <p><button type="button" class="knopf zweitrangig" (click)="neu()">Neue Vorlage anlegen</button></p>
+  </div>
+}

@@ -59,9 +59,14 @@ public class EingabeService {
         }
     }
 
-    /** pfeile null = nur Summen erfasst. */
+    /**
+     * @param pfeile   null = nur Summen erfasst
+     * @param zettel   der Papierzettel ist im Büro erfasst, ringe ist sein Wert (07 D1)
+     * @param nurBuero das fragende Gerät darf hier nichts mehr ändern (14 M22 Fund P3). Am Laptop bleibt die Korrektur
+     *                 der Summen möglich
+     */
     public record DistanzWert(int distanz, int ringe, int zaehler1, int zaehler2, int zaehler3, List<String> pfeile,
-                              int version) {
+                              int version, boolean zettel, boolean nurBuero) {
     }
 
     /**
@@ -137,7 +142,7 @@ public class EingabeService {
                 }
             }
             List<ScheibeStatus> scheiben = jeScheibe.entrySet().stream().map(e -> new ScheibeStatus(e.getKey(),
-                    e.getValue().stream().allMatch(Auswertung.Stand::vollstaendig) ? Status.FERTIG
+                    e.getValue().stream().allMatch(Auswertung.Stand::eigeneVollstaendig) ? Status.FERTIG
                             : e.getValue().stream().anyMatch(Auswertung.Stand::begonnen) ? Status.TEIL : Status.LEER,
                     e.getValue().size())).toList();
             long fertig = scheiben.stream().filter(s -> s.status() == Status.FERTIG).count();
@@ -157,6 +162,7 @@ public class EingabeService {
     public ScheibeDaten scheibe(long turnierId, int durchgang, int scheibe) {
         Turnier t = turnier(turnierId);
         Map<Long, Auswertung.Stand> staende = auswertung.staende(turnierId);
+        boolean laptop = Aenderungskontext.aktuell().laptop();
         Map<Long, List<Ergebnis>> roh = new HashMap<>();
         ergebnisse.imTurnier(turnierId).forEach(e -> roh.computeIfAbsent(e.getTeilnehmer().getId(), k -> new ArrayList<>()).add(e));
         List<Schuetze> schuetzen = staende.values().stream()
@@ -170,7 +176,8 @@ public class EingabeService {
                             r.auflage() == null ? null : r.auflage().kurz(),
                             roh.getOrDefault(x.getId(), List.of()).stream().sorted(Comparator.comparingInt(Ergebnis::getDistanz))
                                     .map(e -> new DistanzWert(e.getDistanz(), e.wert().ringe(), e.wert().zaehler1(),
-                                            e.wert().zaehler2(), e.wert().zaehler3(), e.pfeile(), e.getVersion())).toList(),
+                                            e.wert().zaehler2(), e.wert().zaehler3(), e.pfeile(), e.getVersion(),
+                                            e.zettel() != null, e.zettel() != null && !laptop)).toList(),
                             r.eingabeart(), r.zonen(), DistanzVorgabe.von(r));
                 })
                 .toList();
@@ -315,7 +322,7 @@ public class EingabeService {
 
     /** "Müller, Jürgen" */
     static String betrifft(Teilnehmer x) {
-        return x.getSchuetze().getNachname() + ", " + x.getSchuetze().getVorname();
+        return x.nachname() + ", " + x.vorname();
     }
 
     /** "281 Ringe (20/8), Pfeile X 10 9 ..." */
@@ -326,7 +333,7 @@ public class EingabeService {
 
     /**
      * Feld, zweiter Tag (Apollon Handbuch Kapitel 20): Gruppen nach dem Ergebnis der ersten Distanz neu bilden.
-     * Die Besten einer Klasse schießen zusammen. Startnummern bleiben.
+     * Die Besten einer Klasse schießen zusammen, wer übrig bleibt, mit Schützen vom selben Pflock. Startnummern bleiben.
      */
     public void umgruppieren(long turnierId, int durchgang, int proGruppe) {
         Turnier t = turnier(turnierId);
@@ -337,7 +344,7 @@ public class EingabeService {
                 .sorted(Comparator.comparingInt((Auswertung.Stand s) -> s.teilnehmer().getKlasse().getNummer()))
                 .toList();
         List<Umgruppierung.Eintrag> eintraege = imDurchgang.stream().map(s -> new Umgruppierung.Eintrag(
-                String.valueOf(s.teilnehmer().getId()), s.teilnehmer().getKlasse().getName(), s.distanzen().get(1))).toList();
+                String.valueOf(s.teilnehmer().getId()), Auflagen.einheit(s.teilnehmer()), s.teilnehmer().getKlasse().getName(), s.distanzen().get(1))).toList();
         Map<String, Startplatz> neu = Umgruppierung.nachErgebnis(eintraege, proGruppe, 1);
         var vorher = aenderungen.bild(turnierId);
         imDurchgang.forEach(s -> s.teilnehmer().setStartplatz(neu.get(String.valueOf(s.teilnehmer().getId()))));

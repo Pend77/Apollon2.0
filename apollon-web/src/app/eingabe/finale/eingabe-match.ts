@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { FinaleApi, MatchEingabe, MatchPfeile } from '../../api/finale-api';
 import { fehlertext } from '../../api/turnier-api';
 import { MatchPfeileEingabe } from './match-pfeile';
+import { HilfeKnopf } from '../../hilfe/hilfe-knopf';
 
 /**
  * Eingabe eines Finalmatches auf dem Tablet an der Scheibe (07 D3), erreichbar über den QR-Code auf dem Finalzettel.
@@ -13,13 +14,13 @@ import { MatchPfeileEingabe } from './match-pfeile';
  */
 @Component({
   selector: 'app-eingabe-match',
-  imports: [RouterLink, MatchPfeileEingabe],
+  imports: [HilfeKnopf, RouterLink, MatchPfeileEingabe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="eingabe-seite">
       <a [routerLink]="['/eingabe', id()]" class="zurueck-link">Zur Übersicht</a>
       @if (daten(); as d) {
-        <h1>{{ d.runde }} <small class="leise">{{ d.klasse }}@if (d.scheibe) {, Scheibe {{ d.scheibe }}}</small></h1>
+        <h1>{{ d.runde }} <small class="leise">{{ d.klasse }}@if (d.scheibe) {, Scheibe {{ d.scheibe }}}</small> <app-hilfe stelle="tablets#finale" /></h1>
         <p class="match-kopf">
           <strong>{{ d.a?.name ?? 'offen' }}</strong> gegen <strong>{{ d.b?.name ?? 'offen' }}</strong>
         </p>

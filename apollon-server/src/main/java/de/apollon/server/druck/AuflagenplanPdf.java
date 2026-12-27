@@ -30,14 +30,16 @@ public class AuflagenplanPdf {
     private static final DateTimeFormatter WANN = DateTimeFormatter.ofPattern("EEEE, d. MMMM, HH:mm 'Uhr'", Locale.GERMAN);
 
     private final AuflagenplanService plan;
+    private final de.apollon.server.logo.LogoService logos;
 
-    public AuflagenplanPdf(AuflagenplanService plan) {
+    public AuflagenplanPdf(AuflagenplanService plan, de.apollon.server.logo.LogoService logos) {
+        this.logos = logos;
         this.plan = plan;
     }
 
     public byte[] erzeuge(long turnierId) {
         AuflagenplanService.Daten d = plan.daten(turnierId);
-        return PdfDokument.erzeuge(new PdfDokument.Kopf("Auflagenplan für die Helfer", d.untertitel(), null,
+        return PdfDokument.erzeuge(new PdfDokument.Kopf("Auflagenplan für die Helfer", d.untertitel(), logos.bytes(turnierId),
                 LocalDateTime.now()), true, pdf -> {
             if (d.startgruppen().isEmpty()) {
                 pdf.absatz("Es hat noch niemand eine " + d.scheibenwort() + ". Bitte zuerst den Scheibenplan erstellen.");

@@ -2,16 +2,14 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-export type Bogenart = 'RECURVE' | 'COMPOUND' | 'BLANKBOGEN' | 'LANGBOGEN' | 'TRADITIONELL';
+/** Schlüssel der Bogenklasse im Regelwerk des Turniers, z. B. RECURVE (DSB) oder FU (DFBV). */
+export type Bogenart = string;
 export type Geschlecht = 'MAENNLICH' | 'WEIBLICH';
 
-export const BOGENARTEN: { wert: Bogenart; text: string }[] = [
-  { wert: 'RECURVE', text: 'Recurve' },
-  { wert: 'COMPOUND', text: 'Compound' },
-  { wert: 'BLANKBOGEN', text: 'Blankbogen' },
-  { wert: 'LANGBOGEN', text: 'Langbogen' },
-  { wert: 'TRADITIONELL', text: 'Traditioneller Bogen' },
-];
+export interface BogenWahl {
+  wert: Bogenart;
+  text: string;
+}
 
 export interface TeilnehmerZeile {
   id: number;
@@ -65,6 +63,18 @@ export interface KlassenZaehler {
   nummer: number;
   name: string;
   anzahl: number;
+  /** ohne Abmeldungen (11 L1) */
+  gemeldet?: number;
+  /** Plätze aus Station 1, null ohne Verteilung */
+  plaetze?: number | null;
+  /** Plätze erreicht, nur eine Warnung (04 Nr. 64) */
+  voll?: boolean;
+  /** weniger Meldungen als die Mindestzahl (04 Nr. 63) */
+  zuWenige?: boolean;
+  /** Frauen und Männer in einer Klasse */
+  gemischt?: boolean;
+  /** Nur Klassen mit demselben Schlüssel bilden streng nach Regelwerk eine Mannschaft */
+  mannschaftsgruppe?: string;
 }
 
 export interface MannschaftZeile {
@@ -80,10 +90,27 @@ export interface MannschaftZeile {
 export interface TeilnehmerListe {
   teilnehmer: TeilnehmerZeile[];
   klassen: KlassenZaehler[];
+  /** Plätze im Turnier aus Station 1 (11 L1), null ohne Angabe */
+  plaetzeGesamt?: number | null;
+  gemeldetGesamt?: number;
+  mindestzahl?: number | null;
   ohneStartplatz: number;
   mannschaftenAktiv: boolean;
   mannschaftsregel: string | null;
   mannschaften: MannschaftZeile[];
+  /** Mixed-Teams, automatisch und von Hand (07 H1) */
+  mixed?: { moeglich: boolean; teams: MannschaftZeile[] };
+  /** Bögen mit einer Klasse in diesem Turnier */
+  boegen: BogenWahl[];
+  /** Zusammensetzung streng nach Regelwerk, null bei der freien Regel */
+  mannschaftsregelText?: string | null;
+  /** World Archery Feld und 3D: je ein Schütze jeder Bogenart (14 M19) */
+  jeBogenEiner?: boolean;
+  /** Mixed Mannschaften des DFBV zu fünft (14 M19) */
+  fuenfer?: { moeglich: boolean; teams: MannschaftZeile[] };
+  /** Reines Mannschaftsturnier (07 H2) und wer darin noch in keiner Mannschaft steht */
+  nurMannschaften?: boolean;
+  ohneMannschaft?: string[];
   durchgaenge: number;
   meisterschaft: boolean;
   sportjahr: number;
@@ -111,6 +138,8 @@ export interface Angaben {
   nation?: string | null;
   weitermeldung?: Weitermeldungswunsch | null;
   vorleistung?: number | null;
+  /** Nimmt die Vorleistung wieder weg (14 M23). */
+  vorleistungLeeren?: boolean;
 }
 
 /** Ein Land zur Auswahl (07 C5). */
@@ -137,6 +166,22 @@ export interface SchuetzeTreffer {
   geburtsdatum: string | null;
   bogen: Bogenart | null;
   zuletztAm: string | null;
+}
+
+/** Ergebnis beim Einlesen einer Datei (14 M5). */
+export interface DateiImportErgebnis {
+  kopfzeile: number;
+  kopf: string[];
+  spaltenNamen: { schluessel: string; name: string }[];
+  /** Schlüssel der Spalte zu Index im Kopf */
+  spalten: Record<string, number>;
+  /** Frage, wenn Vorname oder Nachname fehlen */
+  fehlt: string | null;
+  /** Beispiel eines zweistelligen Geburtsjahrs, das bestätigt werden muss */
+  zweistellig: string | null;
+  zeilen: ImportZeile[];
+  /** Die Datei ist die Meldedatei einer unteren Meisterschaft (14 M9) */
+  herkunft?: string | null;
 }
 
 export interface ImportZeile {
@@ -184,15 +229,27 @@ export class TeilnehmerApi {
     return this.http.delete<void>(`/api/turnier/${turnier}/teilnehmer/${id}`);
   }
 
-  importieren(turnier: number, text: string, nurPruefen: boolean): Observable<ImportZeile[]> {
-    return this.http.post<ImportZeile[]>(`/api/turnier/${turnier}/teilnehmer/import`, text, {
-      params: { nurPruefen },
-      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  /** CSV oder Excel. Ohne Spalten erkennt der Server sie an der Kopfzeile. */
+  importieren(turnier: number, datei: File, spalten: Record<string, number>, zweistellig: boolean, nurPruefen: boolean): Observable<DateiImportErgebnis> {
+    const form = new FormData();
+    form.append('datei', datei, datei.name);
+    return this.http.post<DateiImportErgebnis>(`/api/turnier/${turnier}/teilnehmer/import/datei`, form, {
+      params: { ...spalten, zweistellig, nurPruefen },
     });
   }
 
   mannschaftAnlegen(turnier: number, name: string, teilnehmer: number[]): Observable<{ id: number }> {
     return this.http.post<{ id: number }>(`/api/turnier/${turnier}/mannschaften`, { name, teilnehmer });
+  }
+
+  /** Mixed-Team von Hand, ohne Namen schlägt der Server einen vor. */
+  mixedAnlegen(turnier: number, name: string, teilnehmer: number[]): Observable<MannschaftZeile> {
+    return this.http.post<MannschaftZeile>(`/api/turnier/${turnier}/mannschaften/mixed`, { name, teilnehmer });
+  }
+
+  /** Mixed Mannschaft des DFBV aus 5 Schützen verschiedener Klassen (14 M19). */
+  fuenferAnlegen(turnier: number, name: string, teilnehmer: number[]): Observable<MannschaftZeile> {
+    return this.http.post<MannschaftZeile>(`/api/turnier/${turnier}/mannschaften/fuenfer`, { name, teilnehmer });
   }
 
   mannschaftLoeschen(turnier: number, id: number): Observable<void> {
@@ -201,6 +258,12 @@ export class TeilnehmerApi {
 
   schuetzen(suche: string): Observable<SchuetzeTreffer[]> {
     return this.http.get<SchuetzeTreffer[]>('/api/stamm/schuetzen', { params: { suche } });
+  }
+
+  /** Mannschaft mit neuen Schützen in einem Schritt (07 H2). Geht etwas nicht, legt der Server niemanden an. */
+  mannschaftAnmelden(turnier: number, a: { name: string; verein: string; klasseNummer: number | null; startgruppe: number | null; schuetzen: Angaben[] },
+                     trotzDublette = false): Observable<MannschaftZeile> {
+    return this.http.post<MannschaftZeile>(`/api/turnier/${turnier}/mannschaften/anmelden`, a, { params: { trotzDublette } });
   }
 
   vereine(suche: string): Observable<string[]> {

@@ -53,7 +53,12 @@ public final class Teamfinale {
 
     /** Größe des Finalfelds nach Zahl der gewerteten Teams: 4, 8 oder 16, unter 4 Teams kein Finale (Annahme). */
     public static int groesse(int teams) {
-        return Finaltabelle.vorschlag(HOECHSTENS, teams);
+        return groesse(teams, HOECHSTENS);
+    }
+
+    /** @param hoechstens Obergrenze des Regelwerks, z. B. 8 im Feld und 3D bei World Archery (Book 2, 4.5.2.7) */
+    public static int groesse(int teams, int hoechstens) {
+        return Finaltabelle.vorschlag(hoechstens, teams);
     }
 
     /**

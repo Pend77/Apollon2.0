@@ -18,6 +18,12 @@ Doppelklick auf "Apollon Neu". Es öffnet sich ein schwarzes Fenster und danach 
 Das schwarze Fenster offen lassen. Es zeigt auch die Adresse für die Tablets.
 Fenster schließen beendet Apollon Neu.
 
+Hilfe
+-----
+Auf der Startseite unter "Hilfe": Schnellstart, jede Station, Fragen und Antworten.
+Die Checkliste "Was tun, wenn der Laptop ausfällt?" dort vor dem Turnier ausdrucken.
+Im Programm öffnet das Fragezeichen neben jeder Überschrift die passende Stelle.
+
 Laptop und Tablets
 ------------------
 Die Turnierleitung (Turnier anlegen, Teilnehmer, Scheibenplan, Zettel, Drucken, Finale, Abschluss)
@@ -33,7 +39,9 @@ Die Turniere bleiben erhalten.
 Wo liegen die Daten?
 --------------------
 C:\Benutzer\<Ihr Name>\ApollonNeu\daten
-Eine Sicherung gibt es auch in Apollon Neu unter Abschluss, "Sicherung herunterladen".
+Apollon Neu sichert die Daten nach jeder Änderung selbst, etwa alle 5 Minuten, in den Unterordner sicherungen.
+Auf der Startseite unter Sicherung lässt sich ein USB-Stick als zweiter Ort eintragen.
+Dort wird eine Sicherung auch zurückgespielt, zum Beispiel auf einem anderen Laptop.
 Wird ein Turnier gelöscht, bleibt sein Änderungsprotokoll als PDF im Unterordner protokolle.
 
 Entfernen

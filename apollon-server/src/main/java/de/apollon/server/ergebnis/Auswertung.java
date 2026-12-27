@@ -35,11 +35,30 @@ public class Auswertung {
      * @param beanstandet true, wenn ein Zettel beanstandet ist (07 D1). Das Ergebnis zählt dann nicht, der Teilnehmer
      *                    bekommt keinen Platz und nimmt an Stechen und Finale nicht teil.
      * @param vorlaeufig  true, wenn mindestens ein Ergebnis noch nicht amtlich ist (Anzeige „vorläufig“)
+     * @param zweite      true, wenn das Turnier die zweite Runde ist (14 M20). Dann zählt die erste mit.
+     * @param erste       Stand derselben Person in derselben Klasse der ersten Runde, null wenn sie dort fehlt
      */
     public record Stand(Teilnehmer teilnehmer, int soll, Map<Integer, Ergebnis> distanzen, java.util.Set<Integer> unfertig,
-                        boolean beanstandet, boolean vorlaeufig) {
+                        boolean beanstandet, boolean vorlaeufig, boolean zweite, Stand erste) {
+        /** Mit beiden Runden, wenn es eine erste gibt (04 Nr. 50: Jeder startet in beiden). */
         public boolean vollstaendig() {
+            return eigeneVollstaendig() && (!zweite || (erste != null && erste.vollstaendig()));
+        }
+
+        /** Nur die Durchgänge dieses Turniers. */
+        public boolean eigeneVollstaendig() {
             return distanzen.size() - unfertig.size() >= soll;
+        }
+
+        /** Dieser Stand ohne die erste Runde, für die Liste je Runde und für Rekorde. */
+        public Stand nurEigene() {
+            return zweite ? new Stand(teilnehmer, soll, distanzen, unfertig, beanstandet, vorlaeufig, false, null) : this;
+        }
+
+        /** Alle Durchgänge in der Reihenfolge, in der geschossen wurde, die der ersten Runde zuerst. */
+        public List<Ergebnis> alleDurchgaenge() {
+            return java.util.stream.Stream.concat(erste == null ? java.util.stream.Stream.of() : erste.distanzen().values().stream(),
+                    distanzen.values().stream()).toList();
         }
 
         public boolean distanzFertig(int distanz) {
@@ -47,7 +66,7 @@ public class Auswertung {
         }
 
         public Ergebnis summe() {
-            return distanzen.values().stream().reduce(Ergebnis.NULL, Ergebnis::plus);
+            return alleDurchgaenge().stream().reduce(Ergebnis.NULL, Ergebnis::plus);
         }
 
         public boolean begonnen() {
@@ -109,13 +128,22 @@ public class Auswertung {
             }
         }
         Map<Long, Stand> out = new HashMap<>();
+        Turnier erste = alle.isEmpty() ? null : alle.get(0).getTurnier().getErsteRunde();
+        Map<String, Stand> ersteRunde = new HashMap<>();
+        if (erste != null) staende(erste.getId()).values().forEach(s -> ersteRunde.put(person(s.teilnehmer()), s));
         for (Teilnehmer x : alle) {
             if (x.isAbmeldungEinzel()) continue;
+            Stand davor = ersteRunde.get(person(x));
             out.put(x.getId(), new Stand(x, distanzen(x), jeTeilnehmer.getOrDefault(x.getId(), Map.of()),
-                    unfertig.getOrDefault(x.getId(), java.util.Set.of()), beanstandet.contains(x.getId()),
-                    vorlaeufig.contains(x.getId())));
+                    unfertig.getOrDefault(x.getId(), java.util.Set.of()), beanstandet.contains(x.getId()) || (davor != null && davor.beanstandet()),
+                    vorlaeufig.contains(x.getId()) || (davor != null && davor.vorlaeufig()), erste != null, davor));
         }
         return out;
+    }
+
+    /** Dieselbe Person in derselben Klasse, das gibt es je Turnier nur einmal. */
+    private static String person(Teilnehmer x) {
+        return x.getSchuetze().getId() + "|" + x.getKlasse().kennung();
     }
 
     /**
@@ -147,7 +175,7 @@ public class Auswertung {
             distanzen.put(d, Pfeilwertung.werte(r, d, p).ergebnis());
             if (p.size() < r.distanz(d).pfeileProDistanz()) unfertig.add(d);
         });
-        return new Stand(s.teilnehmer(), s.soll(), distanzen, unfertig, s.beanstandet(), s.vorlaeufig());
+        return new Stand(s.teilnehmer(), s.soll(), distanzen, unfertig, s.beanstandet(), s.vorlaeufig(), s.zweite(), s.erste());
     }
 
     /**

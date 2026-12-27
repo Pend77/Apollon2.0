@@ -4,7 +4,10 @@ import { datumLesbar } from '../ablauf/stationen';
 import { AbschlussApi, Auflagenplan, Druckdaten, DruckPerson, Ergebnisse, ErgebnisZeile } from '../api/abschluss-api';
 import { AuflagenSchema } from '../shared/auflagen-schema';
 import { fehlertext } from '../api/turnier-api';
+import { TurnierLogo } from '../shared/turnier-logo';
 import { Flagge } from '../shared/flagge';
+import { Pflock } from '../shared/pflock';
+import { FINALE_OFFEN } from '../wizard/abschluss/abschluss-logik';
 
 export const DOKUMENT_TITEL: Record<string, string> = {
   STARTLISTE: 'Startliste',
@@ -56,7 +59,7 @@ interface Zettel {
  */
 @Component({
   selector: 'app-druckansicht',
-  imports: [Flagge, AuflagenSchema],
+  imports: [Flagge, AuflagenSchema, Pflock, TurnierLogo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './druckansicht.html',
 })
@@ -84,13 +87,20 @@ export class Druckansicht {
   protected readonly e = signal<Ergebnisse | null>(null);
   protected readonly fehler = signal<string | null>(null);
   protected readonly datum = datumLesbar;
+  protected readonly finaleOffen = FINALE_OFFEN;
   protected readonly jetzt = new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
   protected readonly titel = computed(() => DOKUMENT_TITEL[this.dokument()] ?? 'Druck');
   protected readonly bisPlatz = computed(() => Math.max(1, Number(this.bis()) || 3));
-  /** PDF-Datei aus dem Server, bisher nur für die Ergebnisliste. */
+  /** PDF-Datei aus dem Server. */
   protected readonly pdfLink = computed(() => {
-    if (this.dokument() === 'AUFLAGENPLAN') return `/api/turnier/${this.id()}/pdf/AUFLAGENPLAN`;
-    if (this.dokument() !== 'ERGEBNISLISTE') return null;
+    if (this.dokument() !== 'ERGEBNISLISTE') {
+      const q = new URLSearchParams();
+      if (this.adresse()) q.set('adresse', this.adresse());
+      if (this.papier() === '1') q.set('papier', 'true');
+      if (this.dokument() === 'URKUNDEN' && this.jeMitglied() === '1') q.set('jeMitglied', 'true');
+      if (['SIEGEREHRUNG', 'URKUNDEN'].includes(this.dokument())) q.set('bis', String(this.bisPlatz()));
+      return `/api/turnier/${this.id()}/pdf/${this.dokument()}${q.size ? '?' + q : ''}`;
+    }
     const dg = Number(this.durchgang()) || null;
     return `/api/turnier/${this.id()}/pdf/ERGEBNISLISTE${dg ? '?durchgang=' + dg : ''}`;
   });
@@ -204,6 +214,8 @@ export class Druckansicht {
     return `${tag}, ${datumLesbar(dg.datum)}${dg.startzeit ? ', ' + dg.startzeit.slice(11, 16) + ' Uhr' : ''}`;
   }
 
+  /** Spalte Pflock nur im Parcours (14 M6). */
+  protected readonly mitPflock = computed(() => !!this.d()?.teilnehmer.some((p) => p.pflock));
   protected readonly alphabetisch = computed(() =>
     [...(this.d()?.teilnehmer ?? [])].sort((a, b) => `${a.nachname} ${a.vorname}`.localeCompare(`${b.nachname} ${b.vorname}`, 'de')));
 
@@ -213,9 +225,11 @@ export class Druckansicht {
       const v = p.verein ?? 'ohne Verein';
       m.set(v, [...(m.get(v) ?? []), p]);
     }
-    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'de')).map(([verein, personen]) => ({
-      verein, personen, startgeld: personen.reduce((s, p) => s + (p.startgeld ?? 0), 0),
-    }));
+    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'de')).map(([verein, personen]) => {
+      const jeTeam = this.d()?.turnier.startgeldMannschaft ?? null;
+      const teams = jeTeam === null ? [] : (this.d()?.mannschaften ?? []).filter((m) => (m.verein ?? 'ohne Verein') === verein);
+      return { verein, personen, teams, startgeld: personen.reduce((s, p) => s + (p.startgeld ?? 0), 0) + teams.length * (jeTeam ?? 0) };
+    });
   });
 
   protected readonly zettel = computed<Zettel[]>(() => {
@@ -291,9 +305,25 @@ export class Druckansicht {
     return zeilen.filter((z) => z.platz !== null && z.platz <= this.bisPlatz());
   }
 
+  /** Mannschaften für die Siegerehrung, der Sieger zuletzt wie beim Einzel. */
+  /** Geehrt wird, wer einen Platz hat, beim DFBV erst ab zwei Mannschaften (8.2.2). */
+  protected geehrteTeams(m: Ergebnisse['mannschaften'][number]) {
+    return m.ohneEhrung ? [] : m.zeilen.filter((z) => z.platz !== null && z.platz <= this.bisPlatz()).reverse();
+  }
+
+  /** „812 Ringe“ oder bei der Mixed Mannschaft des DFBV „2712,40 Punkte“ */
+  protected wert(z: { ringe: number | null; punkte?: string | null }, dativ = false): string {
+    return z.punkte ? `${z.punkte} Punkte${dativ ? 'n' : ''}` : `${z.ringe} Ringe${dativ ? 'n' : ''}`;
+  }
+
+  protected namen(mitglieder: { name: string }[]): string {
+    return mitglieder.map((m) => m.name).join(', ');
+  }
+
   /** Noch nicht alle Ergebnisse da: dann ist es ein Zwischenstand. */
   protected readonly zwischenstand = computed(() =>
-    (this.e()?.klassen ?? []).some((k) => k.zeilen.some((z) => !z.vollstaendig)));
+    (this.e()?.klassen ?? []).some((k) => k.zeilen.some((z) => !z.vollstaendig))
+    || (!!this.e()?.nurMannschaften && this.e()!.mannschaften.some((m) => m.zeilen.some((z) => z.mitglieder.some((x) => x.ringe === null)))));
 
   /** QR-Codes: je Startgruppe und Scheibe ein Code, der direkt auf die Eingabe dieser Scheibe führt. */
   protected readonly qrcodes = computed(() => {
@@ -315,17 +345,20 @@ export class Druckansicht {
     if (!e) return [];
     const out: { name: string; verein: string | null; platz: number; klasse: string; wert: string }[] = [];
     for (const k of e.klassen) {
+      // Einzelstarter ohne Limit bekommt keine Urkunde (DFBV 8.1.2)
+      if (k.ohneTitel) continue;
       for (const z of this.bisZum(k.zeilen)) {
         out.push({ name: `${z.vorname} ${z.nachname}`, verein: z.verein, platz: z.platz!, klasse: k.name,
-          wert: z.ausFinale ? 'im Finale' : `mit ${z.ringe} Ringen` });
+          wert: z.ausFinale ? 'im Finale' : `${k.finaleOffen ? 'in der Qualifikation ' : ''}mit ${z.ringe} Ringen` });
       }
     }
     for (const m of e.mannschaften) {
-      for (const z of m.zeilen.filter((x) => x.platz !== null && x.platz <= this.bisPlatz())) {
+      const quali = m.finaleOffen ? 'in der Qualifikation ' : '';
+      for (const z of this.geehrteTeams(m).reverse()) {
         if (this.jeMitglied() === '1') {
-          for (const mg of z.mitglieder) out.push({ name: mg.name, verein: z.name, platz: z.platz!, klasse: m.titel, wert: `mit der Mannschaft ${z.name}` });
+          for (const mg of z.mitglieder) out.push({ name: mg.name, verein: z.name, platz: z.platz!, klasse: m.titel, wert: `${quali}mit der Mannschaft ${z.name}` });
         } else {
-          out.push({ name: z.name, verein: z.verein, platz: z.platz!, klasse: m.titel, wert: `mit ${z.ringe} Ringen` });
+          out.push({ name: z.name, verein: z.verein === z.name ? null : z.verein, platz: z.platz!, klasse: m.titel, wert: `${quali}mit ${this.wert(z, true)}` });
         }
       }
     }

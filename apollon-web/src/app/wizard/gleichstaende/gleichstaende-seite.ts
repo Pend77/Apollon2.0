@@ -4,11 +4,13 @@ import { firstValueFrom, Observable } from 'rxjs';
 import { AuswertungApi, Beteiligter, GleichstandUebersicht, KlassenStand } from '../../api/auswertung-api';
 import { fehlertext } from '../../api/turnier-api';
 import { Info } from '../shared/info';
+import { MixedTeams } from '../shared/mixed-teams';
+import { HilfeKnopf } from '../../hilfe/hilfe-knopf';
 
 /** Wizard 6 "Gleichstände klären" (docs/02_Wizards.md W6). */
 @Component({
   selector: 'app-gleichstaende-seite',
-  imports: [RouterLink, Info],
+  imports: [HilfeKnopf, RouterLink, Info, MixedTeams],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './gleichstaende-seite.html',
 })
@@ -60,6 +62,10 @@ export class GleichstaendeSeite {
       this.turnier();
       void this.ausfuehren(this.api.gleichstaende(this.turnier()));
     });
+  }
+
+  protected async neuLaden(): Promise<void> {
+    await this.ausfuehren(this.api.gleichstaende(this.turnier()));
   }
 
   private async ausfuehren(aufruf: Observable<GleichstandUebersicht>): Promise<void> {
@@ -137,7 +143,7 @@ export class GleichstaendeSeite {
   }
 
   protected async mixed(): Promise<void> {
-    if (this.u()?.mixedGebildet && !confirm('Die bisher gebildeten Mixed-Teams werden ersetzt. Weiter?')) return;
+    if (this.u()?.mixedGebildet && !confirm('Die automatisch gebildeten Mixed-Teams werden ersetzt. Weiter?')) return;
     await this.ausfuehren(this.api.mixed(this.turnier()));
   }
 

@@ -155,6 +155,41 @@ class VorlageTest {
     }
 
     /** Die Anfrage, die W1 aus der Vorbelegung baut, ohne Änderung durch das Büro. */
+    /** 11 L1: Scheiben, Plätze und Meldungen je Klasse gehen in die Vorlage, alte Vorlagen ohne sie bleiben lesbar. */
+    @Test
+    void scheibenUndPlaetzeInDerVorlage() throws Exception {
+        String mitPlaetzen = VORJAHR.replace("Halle 2026", "Halle Plätze")
+                .replace("\"mannschaften\":true,", "\"mannschaften\":true,\"scheiben\":20,\"schuetzenJeScheibe\":4,\"plaetzeJeKlasse\":true,\"mindestzahlKlasse\":3,")
+                .replace("\"durchgang\":1}", "\"durchgang\":1,\"plaetze\":100}")
+                .replace("\"durchgang\":2}", "\"durchgang\":2,\"plaetze\":40}");
+        long altId = id(TestTurnier.mit(mvc, mitPlaetzen, CSV));
+        mvc.perform(get("/api/turnier/" + altId))
+                .andExpect(jsonPath("$.plaetzeGesamt").value(160))
+                .andExpect(jsonPath("$.klassen[0].plaetze").value(100))
+                .andExpect(jsonPath("$.mindestzahlKlasse").value(3));
+        String vb = text(get("/api/vorlagen/vorbelegung").param("quelle", "turnier:" + altId).param("datum", "2027-01-16"));
+        assertEquals(Integer.valueOf(20), JsonPath.<Integer>read(vb, "$.plaetze.scheiben"));
+        assertEquals(Boolean.TRUE, JsonPath.<Boolean>read(vb, "$.plaetze.plaetzeJeKlasse"));
+        assertEquals(List.of(100, 40), JsonPath.read(vb, "$.klassen[*].plaetze"));
+        assertEquals(List.of(1, 1), JsonPath.read(vb, "$.klassen[*].meldungen"));
+
+        // Alte Vorlage ohne die Felder
+        String inhalt = json.writeValueAsString(json.readTree(text(get("/api/vorlagen/vorbelegung")
+                .param("quelle", "turnier:" + altId))).get("vorlage"));
+        com.fasterxml.jackson.databind.node.ObjectNode alt = (com.fasterxml.jackson.databind.node.ObjectNode) json.readTree(inhalt);
+        alt.remove("plaetze");
+        alt.withArray("klassen").forEach(k -> { ((com.fasterxml.jackson.databind.node.ObjectNode) k).remove("plaetze");
+            ((com.fasterxml.jackson.databind.node.ObjectNode) k).remove("meldungen"); });
+        alt.put("name", "Alte Vorlage ohne Plätze");
+        String quelle = JsonPath.read(mvc.perform(multipart("/api/vorlagen/import")
+                        .file(new MockMultipartFile("datei", "alt.json", "application/json",
+                                json.writeValueAsBytes(alt))))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8), "$.quelle");
+        String altVb = text(get("/api/vorlagen/vorbelegung").param("quelle", quelle));
+        assertEquals(null, JsonPath.<Object>read(altVb, "$.plaetze"));
+        assertEquals(java.util.Arrays.asList(null, null), JsonPath.read(altVb, "$.klassen[*].plaetze"));
+    }
+
     private String anfrage(String vorbelegung) throws Exception {
         @SuppressWarnings("unchecked")
         Map<String, Object> v = json.readValue(vorbelegung, Map.class);

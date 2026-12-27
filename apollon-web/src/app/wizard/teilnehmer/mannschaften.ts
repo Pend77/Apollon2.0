@@ -2,29 +2,39 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { firstValueFrom } from 'rxjs';
 import { fehlertext } from '../../api/turnier-api';
 import { TeilnehmerApi, TeilnehmerListe, TeilnehmerZeile } from '../../api/teilnehmer-api';
+import { MixedFuenfer } from './mixed-fuenfer';
+import { MixedTeams } from '../shared/mixed-teams';
 
 /**
  * W2 Unterschritt Mannschaften. Nach dem ersten gewählten Schützen werden nur noch passende angeboten:
- * gleicher Verein, bei der Regel nach Sportordnung auch gleiche Klasse (SpO 0.7.2.2).
+ * gleicher Verein, bei der Regel nach Sportordnung auch die Gruppe des Regelwerks (DSB: dieselbe Klasse, SpO 0.7.2.2).
  * Die verbindliche Prüfung macht der Server.
  */
 @Component({
   selector: 'app-mannschaften',
+  imports: [MixedTeams, MixedFuenfer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="karte">
       <h2>Welche Mannschaften gibt es?</h2>
       <p class="leise">
-        {{ liste().mannschaftsregel === 'SPO'
-          ? 'Nach Sportordnung: 3 Schützen aus demselben Verein und derselben Klasse.'
+        {{ liste().mannschaftsregelText
+          ? 'Nach Sportordnung: ' + liste().mannschaftsregelText
+          : liste().nurMannschaften ? 'Frei: 3 bis 4 Schützen aus demselben Verein, die besten 3 zählen.'
           : 'Frei: 2 bis 4 Schützen aus demselben Verein, die besten 3 zählen.' }}
+        @if (liste().nurMannschaften) { In diesem Turnier zählt nur die Mannschaft. }
       </p>
+      @if (liste().ohneMannschaft?.length) {
+        <div class="hinweis warnung" role="status">
+          <p><strong>Ohne Mannschaft und damit ohne Wertung:</strong> {{ liste().ohneMannschaft!.join(', ') }}</p>
+        </div>
+      }
 
       @if (liste().mannschaften.length) {
         <ul class="mannschaftsliste">
           @for (m of liste().mannschaften; track m.id) {
             <li>
-              <span><strong>{{ m.name }}</strong> <span class="leise">{{ m.klasse }}</span><br />{{ m.namen.join(', ') }}</span>
+              <span><strong>{{ m.name }}</strong>&ngsp;<span class="leise">{{ m.klasse }}</span><br />{{ m.namen.join(', ') }}</span>
               <button type="button" class="knopf zweitrangig klein" (click)="loeschen(m.id, m.name)">Auflösen</button>
             </li>
           }
@@ -34,7 +44,7 @@ import { TeilnehmerApi, TeilnehmerListe, TeilnehmerZeile } from '../../api/teiln
       }
 
       @if (!offen()) {
-        <button type="button" class="knopf zweitrangig" (click)="offen.set(true)">Neue Mannschaft</button>
+        <button type="button" class="knopf zweitrangig" (click)="offen.set(true)">{{ liste().nurMannschaften ? 'Mannschaft aus gemeldeten Schützen' : 'Neue Mannschaft' }}</button>
       } @else {
         <div class="formular breit">
           <label class="feld">
@@ -62,6 +72,15 @@ import { TeilnehmerApi, TeilnehmerListe, TeilnehmerZeile } from '../../api/teiln
           </div>
         </div>
       }
+
+      @if (liste().fuenfer?.moeglich) {
+        <app-mixed-fuenfer [turnier]="turnier()" [liste]="liste()" (geaendert)="geaendert.emit()" />
+      }
+      @if (liste().mixed?.moeglich) {
+        <h3>Welche Mixed-Teams gibt es?</h3>
+        <p class="leise">Eine Frau und ein Mann desselben Vereins, mit gleichem Bogen und gleicher Altersklasse. Ohne Angabe bildet Apollon die Teams in Station 6 aus den Besten der Qualifikation.</p>
+        <app-mixed-teams [turnier]="turnier()" [stand]="liste()" />
+      }
     </section>
   `,
 })
@@ -81,11 +100,16 @@ export class Mannschaften {
   protected readonly kandidaten = computed(() => {
     const alle = this.liste().teilnehmer.filter((t) => !t.abmeldungMannschaft);
     const erster = alle.find((t) => t.id === this.gewaehlt()[0]);
+    const gruppe = (t: TeilnehmerZeile) => this.liste().klassen.find((k) => k.nummer === t.klasseNummer)?.mannschaftsgruppe ?? t.klasseNummer;
+    const boegen = new Set(alle.filter((t) => this.gewaehlt().includes(t.id)).map((t) => t.bogen));
     const f = this.filter().toLowerCase();
     return alle.filter((t) => {
       if (this.gewaehlt().includes(t.id)) return true;
       if (erster && (t.verein ?? '') !== (erster.verein ?? '')) return false;
-      if (erster && this.liste().mannschaftsregel === 'SPO' && t.klasseNummer !== erster.klasseNummer) return false;
+      if (erster && this.liste().mannschaftsregelText) {
+        if (gruppe(t) !== gruppe(erster)) return false;
+        if (this.liste().jeBogenEiner && boegen.has(t.bogen)) return false;
+      }
       return !f || `${t.vorname} ${t.nachname} ${t.verein ?? ''}`.toLowerCase().includes(f);
     });
   });

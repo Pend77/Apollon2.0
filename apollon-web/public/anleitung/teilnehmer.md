@@ -1,0 +1,31 @@
+# Station 2: Teilnehmer
+
+Oben steht, wie viele gemeldet sind. Darunter gibt es drei Wege, Schützen einzutragen.
+
+## Neu eingeben
+
+Name, Verein, Bogen, Geschlecht und möglichst das Geburtsdatum. Daraus schlägt Apollon die Klasse vor. Zum Schluss **Teilnehmer anlegen**.
+
+Ein Schütze darf mehrfach starten, zum Beispiel mit zwei Bögen. Nur zweimal in derselben Klasse geht nicht.
+
+## Aus früheren Turnieren
+
+Name oder Verein suchen, Schützen anhaken, übernehmen. Wurde das Turnier aus dem Vorjahr angelegt, zeigt Apollon oben die Schützen vom letzten Jahr.
+
+## Datei importieren
+
+Excel oder CSV. **Datei auswählen**, die Vorschau prüfen, dann anlegen. Erkennt Apollon eine Spalte falsch, lässt sie sich unter **Stimmen die Spalten?** umstellen.
+
+Für die Vereine gibt es eine fertige Tabelle: **Leere Meldeliste für Vereine herunterladen**.
+
+## Etwas ändern
+
+In der Liste **Ändern** wählen. Dort stehen Klasse, Startgruppe, Auflage und Verein. Wer krank ist, bekommt den Haken bei **Abgemeldet (schießt nicht)**. Er bleibt dann in der Liste, schießt aber nicht mit.
+
+## Mannschaften und Mixed-Teams
+
+Weiter unten auf der Seite: **Neue Mannschaft** wählen, Schützen anhaken, Namen prüfen. Bei einem reinen Mannschaftsturnier heißt der Knopf **Mannschaft anmelden**.
+
+## Meldungen der unteren Meisterschaften
+
+Nur bei Meisterschaften über der Vereinsebene. Jede untere Meisterschaft schickt ihre Meldedatei. Kommt sie ein zweites Mal, zeigt Apollon nur die Unterschiede. Ist jemand doppelt gemeldet, fragt Apollon, welche Meldung gilt.

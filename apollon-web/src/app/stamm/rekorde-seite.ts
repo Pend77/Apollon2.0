@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
+  RekordAenderung,
   RekordApi,
   RekordAuswahl,
   RekordEintrag,
@@ -13,9 +14,10 @@ import {
 } from '../api/rekord-api';
 import { fehlertext } from '../api/turnier-api';
 import { KiApi, KiStatus } from '../api/ki-api';
-import { kiGesperrt, zustimmungsfrage } from '../shared/ki';
+import { KI_STATUS_FEHLT, frischerStatus, kiGesperrt, zustimmungsfrage } from '../shared/ki';
 import { Info } from '../wizard/shared/info';
-import { alsEintrag, filterParameter, geschlechter, LEERER_FILTER, neuerEintrag, regelwerkWechseln, tag } from './rekorde-logik';
+import { alsEintrag, filterParameter, geschlechter, LEERER_FILTER, neuerEintrag, regelwerkWechseln, tag, vorschauText } from './rekorde-logik';
+import { HilfeKnopf } from '../hilfe/hilfe-knopf';
 
 /**
  * Stammdaten-Seite „Rekorde“ (07 Aufgabe F1). Rekorde gehören zu keinem Turnier. Liste mit Filter, Eintragen und
@@ -23,7 +25,7 @@ import { alsEintrag, filterParameter, geschlechter, LEERER_FILTER, neuerEintrag,
  */
 @Component({
   selector: 'app-rekorde-seite',
-  imports: [RouterLink, Info],
+  imports: [HilfeKnopf, RouterLink, Info],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './rekorde-seite.html',
 })
@@ -53,6 +55,7 @@ export class RekordeSeite {
   private datei: File | null = null;
 
   protected readonly tag = tag;
+  protected readonly vorschauText = vorschauText;
 
   /** Regelwerk des Filters, für Runde, Bogen und Altersklasse. */
   protected readonly filterRegelwerk = computed(() => this.regelwerk(this.filter().regelwerk));
@@ -71,7 +74,7 @@ export class RekordeSeite {
 
   constructor() {
     void this.start();
-    void firstValueFrom(this.ki.status()).then((s) => this.kiStatus.set(s), () => undefined);
+    void firstValueFrom(this.ki.status()).then((s) => this.kiStatus.set(s), () => this.kiStatus.set(KI_STATUS_FEHLT));
   }
 
   private regelwerk(schluessel: string): RekordRegelwerk | undefined {
@@ -91,6 +94,22 @@ export class RekordeSeite {
     try {
       this.rekorde.set(await firstValueFrom(this.api.liste(filterParameter(this.filter()))));
       this.fehler.set(null);
+    } catch (e) {
+      this.fehler.set(fehlertext(e));
+    }
+  }
+
+  protected readonly aenderungen = signal<RekordAenderung[] | null>(null);
+
+  protected zeitpunkt(iso: string): string {
+    return new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+  }
+
+  /** Wird beim Aufklappen geladen, so ist die Liste immer aktuell. */
+  protected async aenderungenZeigen(offen: boolean): Promise<void> {
+    if (!offen) return;
+    try {
+      this.aenderungen.set(await firstValueFrom(this.api.aenderungen()));
     } catch (e) {
       this.fehler.set(fehlertext(e));
     }
@@ -224,10 +243,12 @@ export class RekordeSeite {
     const input = ev.target as HTMLInputElement;
     const datei = input.files?.[0];
     input.value = '';
-    if (!datei || !confirm(zustimmungsfrage('Namen der Rekordhalter'))) return;
+    if (!datei) return;
+    const st = await frischerStatus(this.ki, this.kiStatus);
+    if (!confirm(zustimmungsfrage('Namen der Rekordhalter', st))) return;
     this.liest.set(true);
     try {
-      const g = await firstValueFrom(this.ki.rekorde(datei, this.vorgabe()));
+      const g = await firstValueFrom(this.ki.rekorde(datei, this.vorgabe(), st?.anbieter));
       this.datei = new File([g.csv], 'ki-rekordliste.csv', { type: 'text/csv' });
       this.vorschau.set(g.vorschau);
       this.gewaehlt.set(g.vorschau.zeilen.map((z) => !!z.eintrag && !z.vorhanden));

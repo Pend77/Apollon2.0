@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import type { Vorbelegung } from './vorlage-api';
 
 export type Turniertyp = 'HALLE' | 'FREILUFT' | 'FELD' | 'DREI_D';
 export type Ampel = 'GRAU' | 'GELB' | 'GRUEN';
@@ -34,6 +35,10 @@ export interface TypVorschlag {
   parcours?: boolean;
   /** „Wo steht die Schießleitung?“ (09 K6). Leer, wenn W1 nicht fragt (Feld, Wald, 3D). */
   schiessleitung?: SchiessleitungWahl[];
+  /** „Scheiben“ oder bei Feld und 3D „Ziele“ (11 L1). */
+  scheibenwort?: string;
+  /** Gibt es bei dieser Runde ein Finale der Mannschaften (SpO 6.5.3.3 nur im Freien)? */
+  mannschaftsfinale?: boolean;
 }
 
 /** LINKS bei Scheibe 1, RECHTS bei der letzten Scheibe, KEINE nur in der Halle (04 Nr. 60). */
@@ -57,6 +62,8 @@ export interface KlassenVorschlag {
   /** Name der Altersgruppe für beide Geschlechter, z. B. "Damen und Herren". */
   altersgruppeBezeichnung?: string;
   hinweis?: string | null;
+  /** Vorauswahl der Finalgröße für diese Klasse, 0 heißt kein Finale (11 L2). */
+  finalgroesse?: number;
 }
 
 export interface KlassenAuswahl {
@@ -85,6 +92,7 @@ export interface MeisterschaftsVorschlag {
   einladung: string | null;
   bankverbindung: string | null;
   startkarte: string | null;
+  startgeldMannschaft?: number | null;
 }
 
 export interface KlassenAngabe {
@@ -93,6 +101,86 @@ export interface KlassenAngabe {
   geschlecht: string;
   finalgroesse: number;
   durchgang: number | null;
+  /** Plätze der Klasse (11 L1), nur wenn die Plätze auf die Klassen verteilt werden. */
+  plaetze?: number | null;
+  /** Klasse, in deren Mannschaft diese schießt (14 M11), null = Vorschlag des Servers. */
+  mannschaftIn?: string | null;
+}
+
+/** W1 Schritt 6: Klassen, die zusammen in einer Mannschaft schießen (14 M11). */
+export interface GruppenAnfrage {
+  regelwerk: Regelwerk;
+  runde: string | null;
+  meisterschaft: boolean;
+  mannschaftsregel: string | null;
+  klassen: { bogenklasse?: string; altersgruppe?: string; geschlecht: string; mannschaftIn: string | null }[];
+}
+
+export interface GruppenKlasse {
+  bogenklasse: string;
+  altersgruppe: string;
+  geschlecht: string;
+  name: string;
+  mannschaftIn: string;
+  wahl: { schluessel: string; name: string }[];
+  hinweis: string | null;
+}
+
+/** Eine Klasse für die Platzrechnung (11 L1). schluessel ist frei gewählt und kommt zurück. */
+export interface PlatzKlasse {
+  schluessel: string;
+  gewicht: number | null;
+  startgruppe: number | null;
+  plaetze: number | null;
+}
+
+export interface PlatzAnfrage {
+  scheiben: number | null;
+  schuetzenJeScheibe: number;
+  durchgaenge: number;
+  klassen: PlatzKlasse[];
+}
+
+export interface PlatzAntwort {
+  /** Plätze im Turnier, null ohne Scheiben */
+  gesamt: number | null;
+  jeStartgruppe: number[];
+  verteilt: number;
+  /** mehr verteilt als vorhanden, nur eine Warnung */
+  zuViel: boolean;
+  /** Plätze je Klasse nach Anteil, leer ohne Anteile */
+  vorschlag: Record<string, number>;
+}
+
+/** Angaben, die ein angelegtes Turnier sperren kann (14 M3). Gründe kommen vom Server. */
+export type Angabe = 'DATUM' | 'SCHIESSLEITUNG' | 'SCHEIBEN' | 'KLASSE_STARTGRUPPE' | 'FINALE' | 'MANNSCHAFTEN' | 'GRUNDLAGEN';
+
+/** Was an einer vorhandenen Klasse nicht geht, null = geht. */
+export interface KlasseSperre {
+  bogenklasse: string;
+  altersgruppe: string;
+  geschlecht: string;
+  entfernen: string | null;
+  finale: string | null;
+  startgruppe: string | null;
+}
+
+export interface Einstellungen {
+  version: number;
+  vorbelegung: Vorbelegung;
+  folgendesSportjahr: boolean;
+  sperren: Partial<Record<Angabe, string>>;
+  klassen: KlasseSperre[];
+  /** Warum sich die letzte Startgruppe nicht entfernen lässt, null = geht. */
+  letzteStartgruppe: string | null;
+  abgeschlossen: boolean;
+}
+
+export interface AenderungsErgebnis {
+  geaendert: string[];
+  wechsel: { name: string; von: string; nach: string }[];
+  hinweise: string[];
+  neuDrucken: string[];
 }
 
 export interface AnlageAnfrage {
@@ -122,9 +210,17 @@ export interface AnlageAnfrage {
   /** Vorlage oder Turnier des Vorjahres, aus dem W1 gefüllt wurde (07 G1). Der Server übernimmt daraus, was W1 nicht fragt. */
   vorlage?: unknown;
   vorjahr?: number | null;
+  /** Scheiben für das ganze Turnier und Plätze je Klasse (11 L1, 04 Nr. 61 und 63). */
+  scheiben?: number | null;
+  schuetzenJeScheibe?: number;
+  plaetzeJeKlasse?: boolean;
+  mindestzahlKlasse?: number | null;
   klassen: KlassenAngabe[];
   mannschaftsregel: string | null;
   vereinsmannschaften: boolean;
+  nurMannschaften?: boolean;
+  /** Logo aus dem Stamm (14 M13), null = keins. */
+  logo?: number | null;
   meisterschaftsdaten: {
     startgeld: number | null;
     qualiRinge: number | null;
@@ -132,6 +228,8 @@ export interface AnlageAnfrage {
     einladung: string;
     bankverbindung: string;
     startkarte: string;
+    /** nur bei Turnieren mit Mannschaften (14 M10) */
+    startgeldMannschaft?: number | null;
   } | null;
 }
 
@@ -163,6 +261,7 @@ export interface TurnierDaten {
   datum: string;
   ort: string | null;
   veranstalter: string | null;
+  logo?: number | null;
   gesamttitel: string;
   durchgaenge: number;
   distanzen: number;
@@ -172,6 +271,7 @@ export interface TurnierDaten {
   mannschaften: boolean;
   mannschaftsregel: string | null;
   vereinsmannschaften: boolean;
+  nurMannschaften?: boolean;
   wizardSchritt: number;
   durchgangsplan: { nummer: number; titel: string; titelZettel: string; datum: string; startzeit: string | null }[];
   klassen: { nummer: number; name: string; spoZiffer: string | null; durchgang: number | null; finalgroesse: number }[];
@@ -203,6 +303,20 @@ const WIZARD = '/api/wizard/turnier';
 export class TurnierApi {
   private readonly http = inject(HttpClient);
 
+  /** Einstellungen eines angelegten Turniers mit den Gründen, was nicht mehr geht (14 M3). */
+  einstellungen(id: number): Observable<Einstellungen> {
+    return this.http.get<Einstellungen>(`/api/turnier/${id}/einstellungen`);
+  }
+
+  /** Zeigt vor dem Speichern, was sich ändert und wer die Klasse wechselt. */
+  einstellungenVorschau(id: number, a: AnlageAnfrage, version: number): Observable<AenderungsErgebnis> {
+    return this.http.post<AenderungsErgebnis>(`/api/turnier/${id}/einstellungen/vorschau`, { ...a, version });
+  }
+
+  einstellungenSpeichern(id: number, a: AnlageAnfrage, version: number): Observable<AenderungsErgebnis> {
+    return this.http.put<AenderungsErgebnis>(`/api/turnier/${id}/einstellungen`, { ...a, version });
+  }
+
   regelwerke(): Observable<RegelwerkWahl[]> {
     return this.http.get<RegelwerkWahl[]>(`${WIZARD}/regelwerke`);
   }
@@ -221,6 +335,10 @@ export class TurnierApi {
     return this.http.get<RegelVorschlag[]>(`${WIZARD}/mannschaftsregeln`, { params });
   }
 
+  mannschaftsgruppen(a: GruppenAnfrage): Observable<GruppenKlasse[]> {
+    return this.http.post<GruppenKlasse[]>(`${WIZARD}/mannschaftsgruppen`, a);
+  }
+
   ebenen(): Observable<EbeneWahl[]> {
     return this.http.get<EbeneWahl[]>(`${WIZARD}/ebenen`);
   }
@@ -234,6 +352,11 @@ export class TurnierApi {
 
   meisterschaftsvorschlag(): Observable<MeisterschaftsVorschlag> {
     return this.http.get<MeisterschaftsVorschlag>(`${WIZARD}/vorschlag/meisterschaft`);
+  }
+
+  /** Plätze aus Scheiben und Startgruppen und ihr Vorschlag je Klasse (11 L1). */
+  plaetze(a: PlatzAnfrage): Observable<PlatzAntwort> {
+    return this.http.post<PlatzAntwort>(`${WIZARD}/plaetze`, a);
   }
 
   anlegen(a: AnlageAnfrage): Observable<TurnierDaten> {

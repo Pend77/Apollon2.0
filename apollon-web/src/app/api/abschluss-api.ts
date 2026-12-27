@@ -1,3 +1,4 @@
+import { PflockFarbe } from '../shared/pflock';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -24,6 +25,8 @@ export interface DruckPerson {
   /** Land nach IOC und Dateiname der Flagge, nur bei internationalen Turnieren (07 C5). */
   nation?: string | null;
   flagge?: string | null;
+  /** nur im Parcours (14 M6) */
+  pflock?: PflockFarbe | null;
 }
 
 export interface Druckdaten {
@@ -34,12 +37,16 @@ export interface Druckdaten {
     /** "m" oder "yd". */
     entfernungEinheit?: string;
     international?: boolean;
+    /** Startgeld je Mannschaft (14 M10), null = keins. */
+    startgeldMannschaft?: number | null;
   };
   durchgaenge: { nummer: number; titel: string; titelZettel: string; datum: string; startzeit: string | null }[];
   teilnehmer: DruckPerson[];
   mannschaften: { name: string; klasse: string; verein: string | null; mitglieder: string[] }[];
   dokumente: { schluessel: string; titel: string; pflicht: boolean; gedruckt: boolean }[];
   warnungen: string[];
+  /** Was fehlt, mit den Namen der Teilnehmer oder Vereine (14 M10). */
+  luecken?: { text: string; namen: string[] }[];
 }
 
 export interface ErgebnisZeile {
@@ -64,6 +71,14 @@ export interface ErgebnisZeile {
   rekord?: string | null;
 }
 
+export interface Mannschaftsmitglied {
+  name: string;
+  ringe: number | null;
+  gestrichen: boolean;
+  /** Multiplikator und gewichtetes Ergebnis, z. B. „× 1,12 = 560,00“ */
+  rechnung?: string | null;
+}
+
 export interface Ergebnisse {
   turnier: string;
   gesamttitel: string;
@@ -77,12 +92,29 @@ export interface Ergebnisse {
   durchgaenge: number;
   meisterschaft: boolean;
   abgeschlossen: boolean;
-  klassen: { nummer: number; name: string; spoZiffer: string | null; mitFinale: boolean; zeilen: ErgebnisZeile[] }[];
+  /** Reines Mannschaftsturnier (07 H2), dann sind die Klassen leer. */
+  nurMannschaften?: boolean;
+  klassen: { nummer: number; name: string; spoZiffer: string | null; mitFinale: boolean; zeilen: ErgebnisZeile[];
+    /** Einzelstarter ohne Limit, kein Meistertitel (DFBV 8.1.2) */
+    ohneTitel?: string | null;
+    /** Finale vorgesehen, aber nicht zu Ende geschossen: Es sind die Plätze der Qualifikation (14 M22 P1) */
+    finaleOffen?: boolean }[];
   mannschaften: {
     titel: string;
-    zeilen: { platz: number | null; name: string; verein: string | null; mitglieder: { name: string; ringe: number | null; gestrichen: boolean }[];
-      ringe: number | null; zaehler1: number | null; zaehler2: number | null; zaehler3: number | null; geplatzt: boolean; rekord?: string | null }[];
+    zeilen: { platz: number | null; name: string; verein: string | null; mitglieder: Mannschaftsmitglied[];
+      ringe: number | null; zaehler1: number | null; zaehler2: number | null; zaehler3: number | null; geplatzt: boolean; rekord?: string | null;
+      /** gewichtetes Ergebnis der Mixed Mannschaft des DFBV, gilt statt der Ringe */
+      punkte?: string | null }[];
+    /** Zu wenige Mannschaften für eine Ehrung (DFBV 8.2.2) */
+    ohneEhrung?: string | null;
+    finaleOffen?: boolean;
   }[];
+  /** Finals, die noch fehlen, für die Rückfrage beim Abschluss. */
+  offeneFinals?: string[];
+  /** Name der ersten Runde, wenn beide zusammengezählt sind (14 M20). */
+  ersteRunde?: string | null;
+  /** Einzelstarter, für die ein Limit für den Meistertitel gilt (14 M19) */
+  titellimits?: { nummer: number; klasse: string; name: string; ringe: number; limit: number | null; titel: boolean | null }[];
   qualifikation: Quali[];
   /** Zeitpunkt der letzten Änderung nach dem ersten Abschluss, sonst null (07 A2). */
   geaendertNachAbschluss: string | null;
@@ -113,6 +145,10 @@ export interface Meldezeile {
   statusText: string;
   /** Geht an die nächste Meisterschaft. */
   weiter: boolean;
+  /** Klasse der nächsten Meisterschaft (14 M9) */
+  meldeklasse?: string;
+  /** Neues Sportjahr oder andere Entfernung, sonst null */
+  meldehinweis?: string | null;
 }
 
 /** Weitermeldung einer Klasse. Qualifiziert wird nur nach Ringen (04_Offene_Fragen Nr. 41). */
@@ -268,9 +304,54 @@ export class AbschlussApi {
     return this.http.post<Klassenzahl[]>(`/api/turnier/${turnier}/limitzahlen/uebernehmen`, { zeilen });
   }
 
+  /** Limit für den Meistertitel einer Klasse (14 M19), null löscht es. */
+  titellimit(turnier: number, klasse: number, limit: number | null): Observable<Ergebnisse> {
+    return this.http.put<Ergebnisse>(`/api/turnier/${turnier}/titellimit`, { klasse, limit });
+  }
+
+  zweiteRunde(turnier: number): Observable<ZweiteRundeLage> {
+    return this.http.get<ZweiteRundeLage>(`/api/turnier/${turnier}/zweite-runde`);
+  }
+
+  zweiteRundeAnlegen(turnier: number, name: string, datum: string | null): Observable<{ id: number; schuetzen: number; mannschaften: number; ohneErgebnis: string[] }> {
+    return this.http.post<{ id: number; schuetzen: number; mannschaften: number; ohneErgebnis: string[] }>(`/api/turnier/${turnier}/zweite-runde`, { name, datum });
+  }
+
+  /** Ländervergleich (14 M16). Anzahl leer = Vorschlag, 0 = alle. */
+  laendervergleich(turnier: number, anzahl: string): Observable<Laendervergleich> {
+    return this.http.get<Laendervergleich>(`/api/turnier/${turnier}/laendervergleich`, { params: anzahl ? { anzahl } : {} });
+  }
+
   abschliessen(turnier: number, abgeschlossen: boolean): Observable<void> {
     return this.http.post<void>(`/api/turnier/${turnier}/abschliessen`, null, { params: { abgeschlossen } });
   }
+}
+
+/** Zweite Runde an einem weiteren Tag (14 M20). */
+export interface ZweiteRundeLage {
+  moeglich: boolean;
+  runde: string | null;
+  name: string;
+  datum: string;
+  mitFinale: boolean;
+  zweite: { id: number; name: string } | null;
+  erste: { id: number; name: string } | null;
+}
+
+export interface Laendervergleich {
+  international: boolean;
+  hoechstens: number;
+  zaehler1: string;
+  zaehler2: string;
+  zaehler3: string | null;
+  klassen: {
+    nummer: number;
+    name: string;
+    /** null = alle zählen */
+    gezaehlt: number | null;
+    zeilen: { platz: number | null; verband: string; name: string; flagge: string | null; schuetzen: number; gewertet: number; ringe: number; zaehler1: number; zaehler2: number; zaehler3: number }[];
+  }[];
+  ohneVerband: string[];
 }
 
 /** Ein Eintrag im Änderungsprotokoll (07 A2). Werte als Text, null heißt leer. */

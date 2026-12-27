@@ -50,7 +50,7 @@ import { spalten, titel, verlauf } from './finalbaum-logik';
       @if (baum().platzierung.length) {
         <ol class="finalbaum-plaetze">
           @for (p of baum().platzierung.slice(0, 4); track $index) {
-            <li><span class="platz">{{ p.platz }}.</span> {{ p.name }}</li>
+            <li><span class="rang">{{ p.platz }}.</span> {{ p.name }}</li>
           }
         </ol>
       }

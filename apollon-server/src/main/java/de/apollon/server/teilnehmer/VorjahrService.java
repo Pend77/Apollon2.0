@@ -72,6 +72,7 @@ public class VorjahrService {
         Map<String, Schuetzenstart> starts = new LinkedHashMap<>();
         for (Teilnehmer x : teilnehmer.alleImTurnier(vorjahr.getId())) {
             Schuetze s = x.getSchuetze();
+            if (s.isGeloescht()) continue;
             String bogen = x.getKlasse().getBogenklasse();
             String k = schluessel(s.getId(), bogen);
             starts.putIfAbsent(k, new Schuetzenstart(s.getId(), s.getNachname() + ", " + s.getVorname(), s.vereinsname(),
@@ -90,12 +91,14 @@ public class VorjahrService {
     public List<Ergebnis> melden(long turnierId, List<Wahl> wahl) {
         if (wahl == null || wahl.isEmpty()) throw new IllegalArgumentException("Wer ist wieder gemeldet?");
         List<Ergebnis> out = new ArrayList<>();
+        List<Long> angelegt = new ArrayList<>();
         for (Wahl w : wahl) {
             try {
                 // Jede Meldung für sich, damit ein Fehler die anderen nicht zurücknimmt
                 out.add(einzeln.execute(s -> {
                     Teilnehmer neu = service.anlegen(turnierId, new TeilnehmerService.Angaben(null, null, null, w.bogen(),
                             null, null, null, null, null, w.schuetzeId()), false);
+                    angelegt.add(neu.getId());
                     return new Ergebnis(neu.getSchuetze().getNachname() + ", " + neu.getSchuetze().getVorname(),
                             neu.getKlasse().getName(), null);
                 }));
@@ -103,6 +106,8 @@ public class VorjahrService {
                 out.add(new Ergebnis(name(turnierId, w.schuetzeId()), null, e.getMessage()));
             }
         }
+        // Alle zusammen, erst dann ist klar, wie viele in jede Startgruppe gehören (14 M22 Fund P2)
+        if (!angelegt.isEmpty()) einzeln.executeWithoutResult(s -> service.startgruppenVerteilen(turnierId, angelegt));
         return out;
     }
 
@@ -111,7 +116,8 @@ public class VorjahrService {
                 .map(Schuetzenstart::name).findFirst().orElse("Schütze " + schuetzeId);
     }
 
-    private static String bogenName(Turnier t, String bogen) {
+    /** Name des Bogens im Regelwerk des Turniers, sonst der Schlüssel. */
+    static String bogenName(Turnier t, String bogen) {
         try {
             return t.regeln().bogenklasse(bogen).name();
         } catch (RuntimeException e) {

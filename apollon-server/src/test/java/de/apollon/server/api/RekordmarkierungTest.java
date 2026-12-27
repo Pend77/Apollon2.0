@@ -57,7 +57,7 @@ class RekordmarkierungTest {
 
     /**
      * Anton schießt 285 und hat einen Landesrekord. Bert stellt ihn mit 280 nur ein, das zählt ohne Einstellung nicht.
-     * Carl ist Junior, schlägt mit 281 den Rekord der Herren und bekommt die Markierung der Herren (SpO 0.14).
+     * Carl ist Junior, schlägt mit ebenfalls 285 den Rekord der Herren und bekommt die Markierung der Herren (SpO 0.14).
      */
     @Test
     void landesrekordInListePdfUndMonitor() throws Exception {
@@ -65,7 +65,7 @@ class RekordmarkierungTest {
                 "\"rekordebenen\":[{\"ebene\":\"LAND\",\"gebiet\":\"Westfalen\",\"gleichstand\":false}],"), CSV);
         t.ergebnis("Anton", 1, 285, 20, 5);
         t.ergebnis("Bert", 1, 280, 16, 8);
-        t.ergebnis("Carl", 1, 281, 17, 7);
+        t.ergebnis("Carl", 1, 285, 20, 5);
 
         mvc.perform(get(t.basis + "/ergebnisse"))
                 .andExpect(jsonPath("$.klassen[0].zeilen[?(@.vorname == 'Anton')].rekord", contains("LR")))
@@ -78,6 +78,45 @@ class RekordmarkierungTest {
                 .andReturn().getResponse().getContentAsByteArray());
         org.junit.jupiter.api.Assertions.assertTrue(text.contains("Neue Rekorde: LR = Landesrekord"), text);
         org.junit.jupiter.api.Assertions.assertTrue(text.contains("LR (Herren)"), text);
+    }
+
+    /** 14 M22 Fund P4: Drei liegen über dem alten Rekord, das Kürzel trägt nur der Beste. Einzel und Mannschaft. */
+    @Test
+    void nurDasBesteErgebnisTraegtDasKuerzel() throws Exception {
+        mvc.perform(post("/api/rekorde").contentType(MediaType.APPLICATION_JSON).content("""
+                {"regelwerk":"DSB","runde":"HALLE","distanzen":1,"bogenklasse":"RECURVE","altersgruppe":"HERREN",
+                 "geschlecht":"MAENNLICH","mannschaft":true,"ebene":"LAND","gebiet":"Westfalen","ringe":800,"inhaber":"Alt",
+                 "datum":"2020-01-18"}
+                """)).andExpect(status().isOk());
+        StringBuilder csv = new StringBuilder("Vorname;Nachname;Verein;Bogen;Geschlecht;Geburtsdatum\n");
+        for (String verein : new String[]{"BSC", "SV", "TV"}) {
+            for (int i = 1; i <= 3; i++) csv.append(verein).append(i).append(";X;").append(verein).append(";R;m;01.01.1980\n");
+        }
+        TestTurnier t = TestTurnier.mit(mvc, TURNIER.formatted(
+                "\"rekordebenen\":[{\"ebene\":\"LAND\",\"gebiet\":\"Westfalen\",\"gleichstand\":false}],"), csv.toString());
+        for (String verein : new String[]{"BSC", "SV", "TV"}) {
+            mvc.perform(post(t.basis + "/mannschaften").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"" + verein
+                    + "\",\"teilnehmer\":[" + t.ids.get(verein + "1") + "," + t.ids.get(verein + "2") + "," + t.ids.get(verein + "3") + "]}"))
+                    .andExpect(status().is2xxSuccessful());
+        }
+        // Über 280 liegen drei: 288, 285 und 283. Mannschaften 828, 823 und 819, alle über 800
+        int[][] ringe = {{288, 270, 270}, {285, 269, 269}, {283, 268, 268}};
+        String[] vereine = {"BSC", "SV", "TV"};
+        for (int v = 0; v < 3; v++) for (int i = 0; i < 3; i++) {
+            int r = ringe[v][i];
+            int zehner = Math.max(0, r - 270);
+            t.ergebnis(vereine[v] + (i + 1), 1, r, zehner, r >= 270 ? 30 - zehner : r - 240);
+        }
+
+        for (String pfad : new String[]{"/ergebnisse", "/ergebnisse?durchgang=1"}) {
+            mvc.perform(get(t.basis + pfad))
+                    .andExpect(jsonPath("$.klassen[*].zeilen[?(@.rekord != null)].vorname", contains("BSC1")))
+                    .andExpect(jsonPath("$.mannschaften[*].zeilen[?(@.rekord != null)].name", contains("BSC")));
+        }
+        mvc.perform(get(t.basis + "/monitor"))
+                .andExpect(jsonPath("$.klassen[*].zeilen[?(@.rekord != null)].name", contains("BSC1 X")));
+        // Station 8 nennt weiter alle und sagt, wer übertroffen wurde
+        mvc.perform(get(t.basis + "/neue-rekorde")).andExpect(jsonPath("$.rekorde.length()").value(6));
     }
 
     /** Ist für die Ebene Gleichstand eingestellt, zählt auch Bert (04_Offene_Fragen Nr. 28). */

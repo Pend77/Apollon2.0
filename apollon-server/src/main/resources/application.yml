@@ -5,7 +5,18 @@ server:
   port: 8080
 
 apollon:
+  # Setzt Maven beim Bau ein
+  version: "@project.version@"
   datenverzeichnis: ${user.home}/ApollonNeu/daten
+  ki:
+    # Vorschlag für das Modell je Anbieter (11 L5 Punkt 4). Modellnamen wechseln alle paar Monate, deshalb nicht im
+    # Code. Die Einstellungen fragen die Liste beim Anbieter ab, ein freies Feld bleibt. Geprüft am 26.12.2026:
+    # Anthropic platform.claude.com/docs (Models overview), OpenAI developers.openai.com/api/docs/models
+    # („For new projects start with“), Google ai.google.dev/gemini-api/docs/models.
+    vorschlag:
+      anthropic: claude-opus-5-5
+      openai: gpt-6.3-astra
+      gemini: gemini-4-hydrogen
 
 spring:
   datasource:
@@ -22,6 +33,12 @@ spring:
     enabled: true
   servlet:
     multipart:
-      # PDF und Fotos für die KI (07 I1, höchstens 20 MB je PDF)
-      max-file-size: 25MB
-      max-request-size: 30MB
+      # Sicherungen zum Zurückspielen (14 M1). PDF und Fotos für die KI prüft Dokument selbst (höchstens 20 MB je PDF)
+      max-file-size: 500MB
+      max-request-size: 510MB
+
+logging:
+  level:
+    # Schließt jemand den Monitor, räumt Tomcat die Verbindung auf und schreibt dazu als INFO eine Ausnahme mit
+    # Stacktrace ins Log. Das ist kein Fehler und verdeckt echte (14 M22 Fund P14). Warnungen und Fehler bleiben.
+    org.apache.catalina.connector.CoyoteAdapter: WARN

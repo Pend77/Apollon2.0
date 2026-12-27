@@ -40,8 +40,14 @@ public class Mannschaft {
     @JoinColumn(name = "verein_id")
     private Verein verein;
 
-    /** TEAM = gemeldete oder automatische Mannschaft, MIXED = in Wizard 6 gebildetes Mixed-Team (Frau und Mann). */
-    public enum Art { TEAM, MIXED }
+    @jakarta.persistence.Column(name = "fest_verein")
+    private String festVerein;
+
+    /**
+     * TEAM = gemeldete oder automatische Mannschaft, MIXED = Mixed-Team (Frau und Mann), automatisch oder von Hand,
+     * FUENFER = Mixed Mannschaft des DFBV aus 5 Schützen verschiedener Klassen (14 M19).
+     */
+    public enum Art { TEAM, MIXED, FUENFER }
 
     @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
     @Column(nullable = false)
@@ -66,9 +72,13 @@ public class Mannschaft {
     @Column(name = "gleichstand_zaehler3")
     private Integer gleichstandZaehler3;
 
-    /** true, wenn in Wizard 6 als Vereinsmannschaft gebildet. */
+    /** true, wenn in Wizard 6 gebildet (Vereinsmannschaft oder Mixed-Team), false = von Hand. */
     @Column(nullable = false)
     private boolean automatisch;
+
+    /** Automatisch nach den Klassengruppen aus W1 gebildet (14 M11). Ältere stehen in einer Liste je Bogen. */
+    @Column(name = "je_klasse", nullable = false)
+    private boolean jeKlasse;
 
     @ManyToMany
     @JoinTable(name = "mannschaft_mitglied",
@@ -90,10 +100,40 @@ public class Mannschaft {
         this.mitglieder = new ArrayList<>(mitglieder);
     }
 
-    /** Mixed-Team aus einer Frau und einem Mann (SpO 6.5.3.3.2), gebildet in Wizard 6. */
-    public static Mannschaft mixed(Turnier turnier, Klasse klasse, String name, Verein verein, List<Teilnehmer> paar) {
-        Mannschaft m = new Mannschaft(turnier, klasse, name, verein, true, paar);
+    /** Vereinsmannschaft aus den Besten eines Vereins, gewertet in der Mannschaftsklasse (14 M11). */
+    public static Mannschaft vereinsmannschaft(Turnier turnier, Klasse mannschaftsklasse, String name, Verein verein,
+                                               List<Teilnehmer> mitglieder) {
+        Mannschaft m = new Mannschaft(turnier, mannschaftsklasse, name, verein, true, mitglieder);
+        m.jeKlasse = true;
+        return m;
+    }
+
+    /** Dieselbe Mannschaft in der zweiten Runde (14 M20). */
+    public Mannschaft fuerZweiteRunde(Turnier zweite, Klasse k, List<Teilnehmer> mitglieder) {
+        Mannschaft m = new Mannschaft(zweite, k, name, verein, automatisch, mitglieder);
+        m.art = art;
+        m.jeKlasse = jeKlasse;
+        return m;
+    }
+
+    public boolean isJeKlasse() { return jeKlasse; }
+
+    /**
+     * Mixed-Team aus einer Frau und einem Mann (SpO 6.5.3.3.2).
+     *
+     * @param automatisch in Wizard 6 gebildet. Von Hand gebildete Teams bleiben beim Neubilden (07 H1)
+     */
+    public static Mannschaft mixed(Turnier turnier, Klasse klasse, String name, Verein verein, boolean automatisch,
+                                   List<Teilnehmer> paar) {
+        Mannschaft m = new Mannschaft(turnier, klasse, name, verein, automatisch, paar);
         m.art = Art.MIXED;
+        return m;
+    }
+
+    /** Mixed Mannschaft des DFBV (7.1.2). Sie gehört zu keinem Verein, die Klasse ist die des ersten Mitglieds. */
+    public static Mannschaft fuenfer(Turnier turnier, String name, List<Teilnehmer> mitglieder) {
+        Mannschaft m = new Mannschaft(turnier, mitglieder.get(0).getKlasse(), name, null, false, mitglieder);
+        m.art = Art.FUENFER;
         return m;
     }
 
@@ -127,6 +167,19 @@ public class Mannschaft {
     public Klasse getKlasse() { return klasse; }
     public String getName() { return name; }
     public Verein getVerein() { return verein; }
+
+    /** Klasse für Listen. Bei World Archery im Parcours mischt eine Mannschaft die Bogenarten, dann steht hier z. B. „Herren“. */
+    public String klassenname() {
+        return art != Art.TEAM ? klasse.getName()
+                : turnier.regeln().mannschaftsname(turnier.runde(), klasse.kennung(), klasse.getName());
+    }
+
+    /** Name des Vereins, nach dem Abschluss der von damals (14 M4). */
+    public String vereinsname() { return festVerein != null ? festVerein : verein == null ? null : verein.getName(); }
+
+    public void festhalten() {
+        if (festVerein == null && verein != null) festVerein = verein.getName();
+    }
     public boolean isAutomatisch() { return automatisch; }
     public List<Teilnehmer> getMitglieder() { return List.copyOf(mitglieder); }
 }

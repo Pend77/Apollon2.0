@@ -19,10 +19,11 @@ public record Dokument(Art art, String medienart, byte[] daten, String text, Str
 
     public enum Art { PDF, BILD, TEXT }
 
-    /** Die API nimmt höchstens 32 MB je Anfrage. Base64 macht ein Drittel mehr daraus. */
-    static final int HOECHSTENS_PDF = 20 * 1024 * 1024;
-    /** Grenze der API für ein einzelnes Bild. */
-    static final int HOECHSTENS_BILD = 5 * 1024 * 1024;
+    /**
+     * Obergrenze für jede Datei. Die genaue Grenze hängt vom Anbieter ab und prüft {@link KiAnbieter#hoechstensPdf()}
+     * vor dem Senden (11 L5 Punkt 10).
+     */
+    static final int HOECHSTENS = 50 * 1024 * 1024;
     static final int HOECHSTENS_TEXT = 400_000;
 
     /** Erkennt die Art an den ersten Bytes, nicht am Namen. */
@@ -30,15 +31,15 @@ public record Dokument(Art art, String medienart, byte[] daten, String text, Str
         if (daten == null || daten.length == 0) throw new IllegalArgumentException("Die Datei ist leer.");
         String name = dateiname == null ? "" : dateiname.toLowerCase(Locale.ROOT);
         if (beginntMit(daten, "%PDF")) {
-            if (daten.length > HOECHSTENS_PDF) {
-                throw new IllegalArgumentException("Die PDF-Datei ist zu groß für die KI (höchstens 20 MB). Bitte nur die nötigen Seiten speichern.");
+            if (daten.length > HOECHSTENS) {
+                throw new IllegalArgumentException("Die PDF-Datei ist zu groß für die KI (höchstens 50 MB). Bitte nur die nötigen Seiten speichern.");
             }
             return new Dokument(Art.PDF, "application/pdf", daten, null, dateiname);
         }
         String bild = bildart(daten);
         if (bild != null) {
-            if (daten.length > HOECHSTENS_BILD) {
-                throw new IllegalArgumentException("Das Foto ist zu groß für die KI (höchstens 5 MB). Bitte mit kleinerer Auflösung speichern.");
+            if (daten.length > HOECHSTENS) {
+                throw new IllegalArgumentException("Das Foto ist zu groß für die KI (höchstens 50 MB). Bitte mit kleinerer Auflösung speichern.");
             }
             return new Dokument(Art.BILD, bild, daten, null, dateiname);
         }

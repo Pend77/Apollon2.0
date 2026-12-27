@@ -27,9 +27,11 @@ public class FortschrittService {
     private final FinaleService finale;
     private final DruckService druck;
     private final ZettelService zettelService;
+    private final de.apollon.server.teilnehmer.TeilnehmerService teilnehmerService;
 
     public FortschrittService(Auswertung auswertung, GleichstandService gleichstaende, FinaleService finale, DruckService druck,
-                              ZettelService zettelService) {
+                              ZettelService zettelService, de.apollon.server.teilnehmer.TeilnehmerService teilnehmerService) {
+        this.teilnehmerService = teilnehmerService;
         this.zettelService = zettelService;
         this.auswertung = auswertung;
         this.gleichstaende = gleichstaende;
@@ -43,7 +45,9 @@ public class FortschrittService {
 
         Collection<Auswertung.Stand> staende = auswertung.staende(t.getId()).values();
         List<Teilnehmer> aktive = staende.stream().map(Auswertung.Stand::teilnehmer).toList();
-        f.put(Station.TEILNEHMER, aktive.isEmpty() ? Fortschritt.OFFEN : Fortschritt.ERLEDIGT);
+        f.put(Station.TEILNEHMER, aktive.isEmpty() ? Fortschritt.OFFEN
+                // Im reinen Mannschaftsturnier zählt nur, wer in einer Mannschaft steht (07 H2)
+                : teilnehmerService.ohneMannschaft(t).isEmpty() ? Fortschritt.ERLEDIGT : Fortschritt.WARNUNG);
 
         long mitPlatz = aktive.stream().filter(x -> x.startplatz() != null).count();
         f.put(Station.SCHEIBENPLAN, aktive.isEmpty() || mitPlatz == 0 ? Fortschritt.OFFEN

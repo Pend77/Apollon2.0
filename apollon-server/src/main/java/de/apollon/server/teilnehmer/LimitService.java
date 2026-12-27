@@ -44,9 +44,21 @@ public class LimitService {
      * @param aktiv      nur bei Meisterschaften
      * @param scheiben   Scheiben für alle Meldungen, null solange nicht eingegeben
      * @param verteilt   Summe der Scheiben aller Klassen, kann bei eigenen Zahlen von {@code scheiben} abweichen
+     * @param ausStation1 true, wenn Scheiben und Schützen je Scheibe aus W1 stammen und noch nicht eingegeben sind
+     *                    (11 L1 Punkt 6). Die Scheiben sind dann die Summe über alle Startgruppen.
      */
     public record Uebersicht(boolean aktiv, Integer scheiben, int jeScheibe, int verteilt, int ohneVorleistung,
-                             List<KlassenLimit> klassen) {
+                             List<KlassenLimit> klassen, boolean ausStation1) {
+    }
+
+    /**
+     * Scheiben für alle Meldungen: eingegeben im Limitrechner, sonst aus W1 als Summe über alle Startgruppen
+     * (11 L1 Punkt 6). Ohne Startgruppen gerechnet fehlte bei zwei Startgruppen die Hälfte der Plätze.
+     */
+    static Integer scheibenGesamt(Turnier t) {
+        if (t.getLimitScheiben() != null) return t.getLimitScheiben();
+        if (t.getScheiben() == null) return null;
+        return t.getScheiben() * t.getDurchgaenge();
     }
 
     private final TurnierRepository turniere;
@@ -65,8 +77,11 @@ public class LimitService {
     @Transactional(readOnly = true)
     public Uebersicht uebersicht(long turnierId) {
         Turnier t = turnier(turnierId);
-        int jeScheibe = t.getLimitJeScheibe() == null ? JE_SCHEIBE_VORSCHLAG : t.getLimitJeScheibe();
-        if (!t.isMeisterschaft()) return new Uebersicht(false, null, jeScheibe, 0, 0, List.of());
+        boolean ausStation1 = t.getLimitScheiben() == null && t.getScheiben() != null;
+        int jeScheibe = t.getLimitJeScheibe() != null ? t.getLimitJeScheibe()
+                : t.getSchuetzenJeScheibe() != null ? t.getSchuetzenJeScheibe() : JE_SCHEIBE_VORSCHLAG;
+        Integer gesamt = scheibenGesamt(t);
+        if (!t.isMeisterschaft()) return new Uebersicht(false, null, jeScheibe, 0, 0, List.of(), false);
 
         Map<Integer, List<Teilnehmer>> jeKlasse = new LinkedHashMap<>();
         t.getKlassen().forEach(k -> jeKlasse.put(k.getNummer(), new ArrayList<>()));
@@ -77,8 +92,8 @@ public class LimitService {
         Map<Integer, Integer> meldungen = new LinkedHashMap<>();
         jeKlasse.forEach((n, l) -> meldungen.put(n, l.size()));
         int alle = meldungen.values().stream().mapToInt(Integer::intValue).sum();
-        Map<Integer, Integer> vorschlag = t.getLimitScheiben() == null ? Map.of()
-                : Limitrechner.scheibenVorschlag(meldungen, t.getLimitScheiben());
+        Map<Integer, Integer> vorschlag = gesamt == null ? Map.of()
+                : Limitrechner.scheibenVorschlag(meldungen, gesamt);
 
         List<KlassenLimit> klassen = new ArrayList<>();
         int verteilt = 0;
@@ -90,7 +105,7 @@ public class LimitService {
             ohneGesamt += ohne;
             int anteil = alle == 0 ? 0 : Math.round(100f * l.size() / alle);
             int abgemeldet = (int) l.stream().filter(Teilnehmer::isUnterLimit).count();
-            if (t.getLimitScheiben() == null) {
+            if (gesamt == null) {
                 klassen.add(new KlassenLimit(k.getNummer(), k.getName(), l.size(), ohne, anteil, 0, true, 0, null,
                         l.size(), false, null, 0, k.getZulassungRinge(), abgemeldet,
                         "Wie viele Scheiben gibt es für alle Meldungen?"));
@@ -105,7 +120,7 @@ public class LimitService {
                     v.ringe(), v.zugelassen() + ohne, v.grenzfall(), v.ringeHoeher(),
                     v.grenzfall() ? v.zugelassenHoeher() + ohne : 0, k.getZulassungRinge(), abgemeldet, text(v, plaetze, ohne)));
         }
-        return new Uebersicht(true, t.getLimitScheiben(), jeScheibe, verteilt, ohneGesamt, klassen);
+        return new Uebersicht(true, gesamt, jeScheibe, verteilt, ohneGesamt, klassen, ausStation1);
     }
 
     private static String text(Limitrechner.Vorschlag v, int plaetze, int ohne) {

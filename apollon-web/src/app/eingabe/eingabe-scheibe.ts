@@ -1,11 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { EingabeApi, EingabeSchuetze, EingabeUebersicht, geraetename, ScheibeDaten, ZaehlerFeld } from '../api/eingabe-api';
-import { vorgabeFuer } from './pfeile';
+import { neuGesperrt, vorgabeFuer } from './pfeile';
 
 import { fehlertext } from '../api/turnier-api';
 import { PfeilEingabe } from './pfeil-eingabe';
+import { HilfeKnopf } from '../hilfe/hilfe-knopf';
 
 interface Zeile {
   ringe: string;
@@ -26,7 +27,7 @@ export type Eingabeart = 'PFEILE' | 'SUMMEN';
 /** W5 Schritt 3 bis 5: Ergebnisse einer Scheibe eingeben, sofort prüfen, speichern und weiter. */
 @Component({
   selector: 'app-eingabe-scheibe',
-  imports: [RouterLink, PfeilEingabe],
+  imports: [HilfeKnopf, RouterLink, PfeilEingabe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './eingabe-scheibe.html',
 })
@@ -55,10 +56,26 @@ export class EingabeScheibe {
   protected readonly schuetzen = computed(() => (this.daten()?.schuetzen ?? []).filter((s) => s.distanzen >= this.distanz()));
   protected readonly hatFehler = computed(() => Object.values(this.zeilen()).some((z) => z.meldungen.length));
 
+  /**
+   * Schützen, deren Zettel im Büro erfasst ist (14 M22 P3). Pfeile nimmt der Server dann von keinem Gerät mehr an,
+   * Summen noch vom Laptop.
+   */
+  protected readonly gesperrt = computed(() => this.schuetzen().filter((s) => {
+    const e = s.ergebnisse.find((x) => x.distanz === this.distanz());
+    return !!(this.art() === 'PFEILE' ? e?.zettel : e?.nurBuero);
+  }));
+  protected readonly allesGesperrt = computed(() => this.gesperrt().length > 0 && this.gesperrt().length === this.schuetzen().length);
+  protected readonly gesperrteNamen = computed(() => this.gesperrt().map((s) => s.name).join(', '));
+
+  protected istGesperrt(s: EingabeSchuetze): boolean {
+    return this.gesperrt().includes(s);
+  }
+
   constructor() {
     effect(() => {
       const [id, d, s] = [Number(this.id()), Number(this.durchgang()), Number(this.scheibe())];
-      void this.laden(id, d, s);
+      // laden liest und setzt u, ohne untracked lädt die Seite beim Öffnen zweimal
+      untracked(() => void this.laden(id, d, s));
     });
   }
 
@@ -81,17 +98,38 @@ export class EingabeScheibe {
   protected distanzWaehlen(n: number): void {
     this.distanz.set(n);
     const z: Record<number, Zeile> = {};
-    for (const s of this.daten()?.schuetzen ?? []) {
-      const e = s.ergebnisse.find((x) => x.distanz === n);
-      z[s.teilnehmerId] = {
-        ringe: e ? String(e.ringe) : '',
-        zaehler1: e ? String(e.zaehler1) : '',
-        zaehler2: e ? String(e.zaehler2) : '',
-        zaehler3: e ? String(e.zaehler3 ?? 0) : '',
-        meldungen: [],
-      };
-    }
+    for (const s of this.daten()?.schuetzen ?? []) z[s.teilnehmerId] = this.gespeicherteZeile(s, n);
     this.zeilen.set(z);
+  }
+
+  private gespeicherteZeile(s: EingabeSchuetze, distanz: number): Zeile {
+    const e = s.ergebnisse.find((x) => x.distanz === distanz);
+    return {
+      ringe: e ? String(e.ringe) : '',
+      zaehler1: e ? String(e.zaehler1) : '',
+      zaehler2: e ? String(e.zaehler2) : '',
+      zaehler3: e ? String(e.zaehler3 ?? 0) : '',
+      meldungen: [],
+    };
+  }
+
+  /**
+   * Nach einem abgelehnten Speichern: Hat das Büro inzwischen einen Zettel erfasst, zeigt die Seite das. Was bei den
+   * anderen Schützen getippt ist, bleibt, außer ein anderes Gerät hat dort etwas geändert.
+   */
+  private async zettelNachladen(alt: ScheibeDaten): Promise<void> {
+    const neu = await firstValueFrom(this.api.scheibe(Number(this.id()), alt.durchgang, alt.scheibe)).catch(() => null);
+    const n = this.distanz();
+    if (!neu || !neuGesperrt(alt, neu, n, 'nurBuero')) return;
+    const version = (d: ScheibeDaten, id: number) =>
+      d.schuetzen.find((s) => s.teilnehmerId === id)?.ergebnisse.find((e) => e.distanz === n)?.version;
+    const z = { ...this.zeilen() };
+    for (const s of neu.schuetzen) {
+      if (version(alt, s.teilnehmerId) !== version(neu, s.teilnehmerId)) z[s.teilnehmerId] = this.gespeicherteZeile(s, n);
+    }
+    this.daten.set(neu);
+    this.zeilen.set(z);
+    this.fehler.set(null);
   }
 
   /** Zähler, die die Helfer tippen. Was das Programm selbst rechnet (Summe der Jagdrunde), fehlt hier. */
@@ -186,7 +224,7 @@ export class EingabeScheibe {
       this.fehler.set(`Bei ${fehlend.map((s) => s.name).join(', ')} fehlen ${this.zaehlerNamen()}.`);
       return;
     }
-    const eintraege = this.schuetzen().map((s) => {
+    const eintraege = this.schuetzen().filter((s) => !this.istGesperrt(s)).map((s) => {
       const z = this.zeilen()[s.teilnehmerId];
       const alt = s.ergebnisse.find((e) => e.distanz === this.distanz());
       return {
@@ -216,6 +254,7 @@ export class EingabeScheibe {
       }
     } catch (e) {
       this.fehler.set(fehlertext(e));
+      await this.zettelNachladen(d);
     } finally {
       this.speichert.set(false);
     }

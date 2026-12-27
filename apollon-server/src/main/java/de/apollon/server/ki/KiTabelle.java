@@ -47,13 +47,10 @@ public final class KiTabelle {
         ArrayNode pflicht = zeile.putArray("required");
         for (Feld f : felder) {
             ObjectNode p = eig.putObject(f.schluessel());
-            p.putArray("type").add(f.zahl() ? "integer" : "string").add("null");
+            String typ = f.zahl() ? "integer" : "string";
+            if (f.werte() != null) auswahlOderNull(p, typ, f.werte());
+            else p.putArray("type").add(typ).add("null");
             if (f.beschreibung() != null) p.put("description", f.beschreibung());
-            if (f.werte() != null) {
-                ArrayNode e = p.putArray("enum");
-                f.werte().forEach(e::add);
-                e.addNull();
-            }
             pflicht.add(f.schluessel());
         }
         ObjectNode schema = json.createObjectNode();
@@ -64,6 +61,20 @@ public final class KiTabelle {
         zeilen.put("type", "array");
         zeilen.set("items", zeile);
         return schema;
+    }
+
+    /**
+     * Auswahl oder null als {@code anyOf}: ein Zweig mit Typ und {@code enum}, ein Zweig {@code {"type": "null"}}. Bei
+     * enum verlangt die Doku diese Form statt einer Typliste mit null (platform.claude.com/docs/en/build-with-claude/
+     * structured-outputs/schema-rules, Nonstandard keywords, gelesen am 26.12.2026, 11 L4 Punkt 6). Neben anyOf stehen
+     * nur Beschreibungen, kein type.
+     */
+    static void auswahlOderNull(ObjectNode feld, String typ, List<String> werte) {
+        ArrayNode zweige = feld.putArray("anyOf");
+        ObjectNode auswahl = zweige.addObject().put("type", typ);
+        ArrayNode e = auswahl.putArray("enum");
+        werte.forEach(e::add);
+        zweige.addObject().put("type", "null");
     }
 
     /** Erste Zeile ist die Kopfzeile. Ein Datum als JJJJ-MM-TT wird zu TT.MM.JJJJ wie in deutschen Listen. */

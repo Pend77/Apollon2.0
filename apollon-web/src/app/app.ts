@@ -1,36 +1,17 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 import { BegruendungDialog } from './wizard/shared/begruendung';
 
-/** Helfer-Eingabe und Monitor zeigen keine Kopfleiste, damit niemand versehentlich in die Verwaltung gerät. */
-const OHNE_KOPF = /^\/(eingabe|monitor|finale|druck|entwurf|nur-laptop)(\/|$)/;
-
+/** Jede Seite bringt ihren Kopf und den Weg zurück selbst mit, die Seiten eines Turniers liegen im TurnierRahmen (14 M17). */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, BegruendungDialog],
+  imports: [RouterOutlet, BegruendungDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (mitKopf()) {
-      <header class="kopfleiste">
-        <a routerLink="/" class="marke">Apollon Neu</a>
-      </header>
-    }
     <main>
       <router-outlet />
     </main>
     <app-begruendung-dialog />
   `,
 })
-export class App {
-  private readonly router = inject(Router);
-
-  protected readonly mitKopf = toSignal(
-    this.router.events.pipe(
-      filter((e) => e instanceof NavigationEnd),
-      map((e) => !OHNE_KOPF.test((e as NavigationEnd).urlAfterRedirects)),
-    ),
-    { initialValue: !OHNE_KOPF.test(location.pathname) },
-  );
-}
+export class App {}

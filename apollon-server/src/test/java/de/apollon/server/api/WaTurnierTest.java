@@ -32,7 +32,7 @@ class WaTurnierTest {
         TestTurnier t = TestTurnier.mit(mvc, """
                 {"name":"WA Freiluft","typ":"FREILUFT","regelwerk":"WA","runde":"FREI_72","datum":"2026-06-13",
                  "finale":true,
-                 "klassen":[{"bogenklasse":"RECURVE","altersgruppe":"U18","geschlecht":"WEIBLICH"},
+                 "klassen":[{"bogenklasse":"RECURVE","altersgruppe":"U18","geschlecht":"WEIBLICH","finalgroesse":104},
                             {"bogenklasse":"RECURVE","altersgruppe":"AB50","geschlecht":"MAENNLICH"},
                             {"bogenklasse":"BAREBOW","altersgruppe":"ALLGEMEIN","geschlecht":"MAENNLICH"}]}
                 """, """
@@ -45,7 +45,7 @@ class WaTurnierTest {
         assertEquals("WA", JsonPath.read(turnier, "$.regelwerk"));
         assertEquals("RU18W", JsonPath.read(turnier, "$.klassen[0].spoZiffer"));
         assertEquals("R50M", JsonPath.read(turnier, "$.klassen[1].spoZiffer"));
-        // Book 2, 4.5.2.2 und 4.5.1.2: Größe aus den WA-Größen, Vorschlag "so viele wie passen"
+        // Book 2, 4.5.2.2 und 4.5.1.2: Größe aus den WA-Größen, 104 ist erlaubt
         assertEquals(104, (int) JsonPath.read(turnier, "$.klassen[0].finalgroesse"));
 
         String liste = t.json(t.basis + "/teilnehmer");

@@ -1,6 +1,5 @@
 <div class="seite">
-  <a [routerLink]="['/turnier', turnier()]" class="zurueck-link">Zurück zur Übersicht</a>
-  <h1>Wie wird das Turnier abgeschlossen?</h1>
+  <h1>Wie wird das Turnier abgeschlossen? <app-hilfe stelle="abschluss" /></h1>
   @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
 
   @if (e(); as e) {
@@ -9,11 +8,15 @@
       <p class="hinweis warnung">Nach dem Abschluss geändert am {{ vermerk(e.geaendertNachAbschluss) }} Uhr. Die Ergebnisliste trägt dazu einen Vermerk.
         <a [routerLink]="['/turnier', turnier(), 'aenderungen']">Was wurde geändert?</a></p>
     }
-    @if (fehlend()) { <p class="hinweis warnung">Es fehlen noch {{ fehlend() }} Ergebnisse.</p> }
+    @if (fehlend()) { <p class="hinweis warnung">{{ fehlend() === 1 ? 'Es fehlt noch 1 Ergebnis.' : 'Es fehlen noch ' + fehlend() + ' Ergebnisse.' }}</p> }
+    @if (e.offeneFinals?.length) {
+      <p class="hinweis warnung">Nicht zu Ende geschossene Finals: {{ e.offeneFinals!.join(', ') }}. Dort gelten bei Siegerehrung und Urkunden die Plätze der Qualifikation.
+        <a [routerLink]="['/turnier', turnier(), 'finale']">Zu den Finals</a></p>
+    }
 
     <!-- 1 Ergebnislisten prüfen -->
     <section class="karte">
-      <h2>1. Stimmen die Ergebnisse?</h2>
+      <h2>1. Stimmen die Ergebnisse? <app-hilfe stelle="abschluss#siegerehrung" /></h2>
       <div class="filterzeile">
         @if (e.durchgaenge > 1) {
           <select aria-label="Startgruppe" (change)="durchgang.set(+wert($event) || null)">
@@ -21,14 +24,14 @@
             @for (n of durchgangNummern(); track n) { <option [value]="n">{{ n }}. Startgruppe</option> }
           </select>
         }
-        <select aria-label="Klasse" (change)="klasse.set(+wert($event) || null)">
+        @if (!e.nurMannschaften) {<select aria-label="Klasse" (change)="klasse.set(+wert($event) || null)">
           <option value="">Alle Klassen</option>
           @for (k of e.klassen; track k.nummer) { <option [value]="k.nummer">{{ k.name }}</option> }
-        </select>
-        @if (e.mannschaften.length) {
+        </select>}
+        @if (e.mannschaften.length && !e.nurMannschaften) {
           <div class="umschalter">
-            <button type="button" [class.an]="art() === 'EINZEL'" (click)="art.set('EINZEL')">Einzel</button>
-            <button type="button" [class.an]="art() === 'MANNSCHAFT'" (click)="art.set('MANNSCHAFT')">Mannschaft</button>
+            <button type="button" [class.an]="art() === 'EINZEL'" (click)="artSetzen('EINZEL')">Einzel</button>
+            <button type="button" [class.an]="art() === 'MANNSCHAFT'" (click)="artSetzen('MANNSCHAFT')">Mannschaft</button>
           </div>
         }
       </div>
@@ -44,7 +47,7 @@
                   <tr>
                     <td>{{ z.platz ?? '' }}</td><td>{{ z.vorname }} {{ z.nachname }}</td><td>{{ z.verein }}</td>
                     <td class="zahl">{{ z.vollstaendig ? z.ringe : 'fehlt' }}</td><td class="zahl">{{ z.vollstaendig ? z.zaehler1 : '' }}</td>
-                    <td class="zahl">{{ z.vollstaendig ? z.zaehler2 : '' }}</td>@if (e.zaehler3) {<td class="zahl">{{ z.vollstaendig ? z.zaehler3 : '' }}</td>}<td>{{ z.ausFinale ? 'Finale' : z.kennzeichen }}@if (z.rekord) { <span class="rekord-kuerzel">{{ z.rekord }}</span>}</td>
+                    <td class="zahl">{{ z.vollstaendig ? z.zaehler2 : '' }}</td>@if (e.zaehler3) {<td class="zahl">{{ z.vollstaendig ? z.zaehler3 : '' }}</td>}<td>{{ z.ausFinale ? 'Finale' : z.kennzeichen }}@if (z.rekord) {&ngsp;<span class="rekord-kuerzel">{{ z.rekord }}</span>}</td>
                   </tr>
                 }
               </tbody>
@@ -62,15 +65,21 @@
               @for (z of m.zeilen; track z.name) {
                 <tr>
                   <td>{{ z.platz ?? '' }}</td><td>{{ z.name }}</td>
-                  <td>@for (mg of z.mitglieder; track mg.name) {<span [class.gestrichen]="mg.gestrichen">{{ mg.name }} {{ mg.ringe ?? '' }}</span>@if (!$last) {, }}</td>
-                  <td class="zahl">{{ z.geplatzt ? 'nicht gewertet' : z.ringe }}@if (z.rekord) { <span class="rekord-kuerzel">{{ z.rekord }}</span>}</td>
+                  <td>@for (mg of z.mitglieder; track mg.name) {<span [class.gestrichen]="mg.gestrichen">{{ mg.name }} {{ mg.ringe ?? '' }} {{ mg.rechnung ?? '' }}</span>@if (!$last) {, }}</td>
+                  <td class="zahl">{{ z.geplatzt ? 'nicht gewertet' : z.punkte ?? z.ringe }}@if (z.rekord) {&ngsp;<span class="rekord-kuerzel">{{ z.rekord }}</span>}</td>
                 </tr>
               }
             </tbody>
           </table>
+          @if (m.ohneEhrung) { <p class="leise">{{ m.ohneEhrung }}</p> }
+        } @empty {
+          <p class="leise">Noch keine Mannschaften.</p>
         }
       }
+      @if (!e.nurMannschaften) { <app-laendervergleich [turnier]="turnier()" /> }
     </section>
+
+    <app-zweite-runde [turnier]="turnier()" />
 
     <!-- 2 Siegerehrung -->
     <section class="karte">
@@ -89,10 +98,21 @@
           </label>
         }
       </div>
-      <div class="knopfreihe">
+      @if (urkunden().length > 1) {
+        <label class="feld">
+          <span>Welche Urkunde? <a routerLink="/urkunden">Vorlagen ansehen und ändern</a></span>
+          <select (change)="urkundeWaehlen(wert($event))">
+            @for (u of urkunden(); track u.schluessel) { <option [value]="u.schluessel" [selected]="u.schluessel === urkunde()">{{ u.name }}</option> }
+          </select>
+        </label>
+      }
+      <div class="knopfreihe siegerehrung-knoepfe">
         <a class="knopf zweitrangig" target="_blank" rel="noopener" [href]="druckLink('SIEGEREHRUNG')">Liste für die Siegerehrung</a>
-        <a class="knopf zweitrangig" target="_blank" rel="noopener" [href]="druckLink('URKUNDEN')">Urkunden</a>
+        <a class="knopf zweitrangig" target="_blank" rel="noopener" [href]="urkundenLink()">Urkunden als PDF</a>
       </div>
+      @if (e.titellimits?.length) {
+        <app-titellimit [turnier]="turnier()" [zeilen]="e.titellimits!" (geaendert)="neuLaden()" />
+      }
     </section>
 
     <!-- 3 Veröffentlichen -->
@@ -103,9 +123,15 @@
       <div class="knopfreihe">
         <a class="knopf zweitrangig" target="_blank" rel="noopener" [href]="druckLink('ERGEBNISLISTE')">Ergebnisliste (Druck oder PDF)</a>
         <button type="button" class="knopf zweitrangig" (click)="htmlSpeichern()">HTML-Datei speichern</button>
-        <a class="knopf zweitrangig" [href]="'/api/turnier/' + turnier() + '/ergebnisse.csv'" download>Excel-Datei (CSV, alte Spalten)</a>
+        <a class="knopf zweitrangig" [href]="'/api/turnier/' + turnier() + '/ergebnisse.csv'" download>{{ e.nurMannschaften ? 'Excel-Datei der Mannschaften (CSV)' : 'Excel-Datei (CSV, alte Spalten)' }}</a>
+        <a class="knopf zweitrangig" [routerLink]="['/turnier', turnier(), 'export']">Export mit eigenen Spalten</a>
       </div>
+      @if (e.nurMannschaften) {
+        <p class="leise">Die CSV-Datei enthält jede Mannschaft mit Platz, Schützen und Ringen.</p>
+      } @else {
       <p class="leise">Die CSV-Datei hat die Spalten des alten Apollon-Exports und öffnet sich direkt in Excel. Sie enthält auch Geburtsdatum und Passnummer und ist für Verbände gedacht, nicht fürs Internet.</p>
+      }
+      <app-hochladen [turnier]="turnier()" [datum]="e.datum" />
     </section>
 
     <!-- 4 Meisterschaft -->
@@ -113,15 +139,16 @@
       <section class="karte">
         <h2>4. Wer wird an die nächste Meisterschaft gemeldet?
           <app-info text="Es zählen nur die Ringe. Wer die Limitzahl erreicht und nicht verzichtet, ist qualifiziert, bei gleichen Ringen alle. Ohne Limitzahl werden alle mit Ergebnis gemeldet, die nicht verzichten." />
-        </h2>
+         <app-hilfe stelle="abschluss#weitermelden" /></h2>
         @if (!e.qualifikation.length) {
           <p class="leise">Bei diesem Turnier wird nicht an eine nächste Meisterschaft weitergemeldet.</p>
         } @else {
           <app-limitzahlen [turnier]="turnier()" (geaendert)="neuLaden()" />
+          <app-meldeklassen [turnier]="turnier()" (geaendert)="neuLaden()" />
           <div class="knopfreihe">
             <a class="knopf zweitrangig" target="_blank" rel="noopener" [href]="'/api/turnier/' + turnier() + '/pdf/GEMELDETE'">Gemeldetenliste (PDF)</a>
             <a class="knopf zweitrangig" [href]="'/api/turnier/' + turnier() + '/meldung.csv'" download>Meldedatei für die nächste Meisterschaft (CSV)</a>
-            <app-info text="Die Meldedatei enthält alle, die weitergehen, mit ihren Ringen als Vorleistung. Die nächste Meisterschaft liest sie in W2 wie eine Teilnehmerliste ein." />
+            <app-info text="Die Meldedatei enthält alle, die weitergehen, mit ihren Ringen als Vorleistung. Die nächste Meisterschaft liest sie in der Station Teilnehmer ein." />
           </div>
         }
         @for (q of e.qualifikation; track q.klasse) {
@@ -139,7 +166,10 @@
               @for (z of q.meldungen; track z.teilnehmerId) {
                 <tr [class.leise]="!z.weiter">
                   <td>{{ z.platz ?? '' }}</td>
-                  <td>{{ z.nachname }}, {{ z.vorname }}</td>
+                  <td>{{ z.nachname }}, {{ z.vorname }}
+                    @if (z.weiter && z.meldeklasse && z.meldeklasse !== q.klasse) { <br /><small>gemeldet für {{ z.meldeklasse }}</small> }
+                    @if (z.weiter && z.meldehinweis) { <br /><span class="hinweistext">{{ z.meldehinweis }}</span> }
+                  </td>
                   <td>{{ z.verein ?? '' }}</td>
                   <td>{{ z.ringe }}</td>
                   <td>{{ z.statusText }}</td>
@@ -160,7 +190,7 @@
 
     <!-- 5 Archivieren -->
     <section class="karte">
-      <h2>{{ e.meisterschaft ? 5 : 4 }}. Sichern und abschließen</h2>
+      <h2>{{ e.meisterschaft ? 5 : 4 }}. Sichern und abschließen <app-hilfe stelle="abschluss#sichern-und-abschliessen" /></h2>
       <p>Die Sicherung enthält alle Turniere und den Schützenstamm in einer Datei. Am besten auf einem USB-Stick aufbewahren.</p>
       <p class="leise">Abgeschlossene Turniere lassen sich löschen. Die Schützen bleiben im Schützenstamm erhalten. Das Änderungsprotokoll wird vorher als PDF-Datei im Datenordner gespeichert.</p>
       <div class="knopfreihe">
@@ -169,7 +199,7 @@
         <a class="knopf zweitrangig" target="_blank" rel="noopener" [href]="'/api/turnier/' + turnier() + '/pdf/AENDERUNGEN'">Änderungsprotokoll als PDF</a>
         @if (e.abgeschlossen) {
           <button type="button" class="knopf link" (click)="abschliessen(false)">Wieder öffnen</button>
-          <button type="button" class="knopf link" (click)="loeschen()">Turnier löschen</button>
+          <button type="button" class="knopf link gefahr" (click)="loeschen()">Turnier löschen</button>
         } @else {
           <button type="button" class="knopf haupt" (click)="abschliessen(true)">Turnier abschließen</button>
         }
@@ -178,7 +208,7 @@
 
     <!-- 6 Neue Rekorde (07 F3) -->
     <section class="karte">
-      <h2>{{ e.meisterschaft ? 6 : 5 }}. Welche neuen Rekorde kommen in den Stamm?</h2>
+      <h2>{{ e.meisterschaft ? 6 : 5 }}. Welche neuen Rekorde kommen in den Stamm? <app-hilfe stelle="abschluss#neue-rekorde" /></h2>
       <app-neue-rekorde [turnier]="turnier()" [abgeschlossen]="e.abgeschlossen" />
     </section>
   } @else if (!fehler()) {

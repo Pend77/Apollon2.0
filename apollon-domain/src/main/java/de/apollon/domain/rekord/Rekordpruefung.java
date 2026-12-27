@@ -9,8 +9,11 @@ import de.apollon.domain.regelwerk.Runde;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -107,6 +110,26 @@ public final class Rekordpruefung {
             }
         }
         return out;
+    }
+
+    /** Neue Rekorde eines Ergebnisses mit seinen Ringen, für {@link #beste}. */
+    public record Fund(List<Markierung> markierungen, int ringe) {
+    }
+
+    /** Das beste Ergebnis im Turnier je gebrochenem Rekord. */
+    public static Map<Rekord.Schluessel, Integer> beste(Collection<Fund> funde) {
+        Map<Rekord.Schluessel, Integer> out = new HashMap<>();
+        for (Fund f : funde) f.markierungen().forEach(m -> out.merge(m.bisher().schluessel(), f.ringe(), Math::max));
+        return out;
+    }
+
+    /**
+     * Liegen mehrere über dem alten Rekord, trägt nur das beste Ergebnis das Kürzel, bei gleichen Ringen alle Besten
+     * (04_Offene_Fragen Nr. 82). Je Rekord einzeln: Ein Junior kann den Rekord der Junioren halten, auch wenn ein
+     * Herr im Rekord der Herren besser war.
+     */
+    public static List<Markierung> nurBeste(List<Markierung> markierungen, int ringe, Map<Rekord.Schluessel, Integer> beste) {
+        return markierungen.stream().filter(m -> ringe >= beste.getOrDefault(m.bisher().schluessel(), ringe)).toList();
     }
 
     /** Der am Turniertag geltende Rekord für Ebene, Gebiet und Klasse, bei gemeinsamen Haltern einer davon. */

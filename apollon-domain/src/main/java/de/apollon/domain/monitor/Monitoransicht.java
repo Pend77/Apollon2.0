@@ -3,7 +3,7 @@ package de.apollon.domain.monitor;
 /**
  * Was der Monitor zeigt (07 Aufgabe C1). Ohne Festlegung durch das Büro wechselt er selbst:
  * vor dem ersten Ergebnis der Startgruppe den Vorlauf mit dem Scheibenplan, danach die Ergebnisse,
- * solange ein Finale der Startgruppe läuft das Finale.
+ * ab dem ersten Match eines Finales der Startgruppe das Finale, auch nach dem letzten Match.
  */
 public enum Monitoransicht {
     AUTOMATISCH("Selbst wechseln"),
@@ -26,11 +26,11 @@ public enum Monitoransicht {
      *
      * @param festgelegt     vom Büro in Station 5 gewählt, null oder AUTOMATISCH = selbst wechseln
      * @param hatErgebnis    die Startgruppe hat mindestens einen Pfeil oder eine Summe
-     * @param finaleLaeuft   ein Finale einer Klasse der Startgruppe hat begonnen und ist nicht fertig
+     * @param finale         ein Finale einer Klasse der Startgruppe läuft oder ist zu Ende geschossen
      */
-    public static Monitoransicht ermittle(Monitoransicht festgelegt, boolean hatErgebnis, boolean finaleLaeuft) {
+    public static Monitoransicht ermittle(Monitoransicht festgelegt, boolean hatErgebnis, boolean finale) {
         if (festgelegt != null && festgelegt != AUTOMATISCH) return festgelegt;
-        if (finaleLaeuft) return FINALE;
+        if (finale) return FINALE;
         return hatErgebnis ? ERGEBNISSE : VORLAUF;
     }
 

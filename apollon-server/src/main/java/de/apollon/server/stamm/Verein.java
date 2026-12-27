@@ -28,6 +28,13 @@ public class Verein {
         this.name = name.trim();
     }
 
+    public void aendern(String name, String vereinsnummer, String landesverband) {
+        if (name == null || name.isBlank()) throw new IllegalArgumentException("Wie heißt der Verein?");
+        this.name = name.trim();
+        this.vereinsnummer = vereinsnummer == null || vereinsnummer.isBlank() ? null : vereinsnummer.trim();
+        this.landesverband = landesverband == null || landesverband.isBlank() ? null : landesverband.trim();
+    }
+
     public Long getId() { return id; }
     public String getName() { return name; }
     public String getVereinsnummer() { return vereinsnummer; }

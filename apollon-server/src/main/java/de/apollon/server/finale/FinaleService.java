@@ -7,7 +7,6 @@ import de.apollon.domain.finale.Finaltabelle;
 import de.apollon.domain.finale.Matchformat;
 import de.apollon.domain.finale.Matchwertung;
 import de.apollon.domain.finale.Matchwertung.Seite;
-import de.apollon.domain.finale.Teamfinale;
 import de.apollon.domain.finale.Wettbewerb;
 import de.apollon.server.ergebnis.Auswertung;
 import de.apollon.server.ergebnis.Teamauswertung;
@@ -224,6 +223,23 @@ public class FinaleService {
         return out;
     }
 
+    /** Ein Finale, das vorgesehen, aber nicht zu Ende geschossen ist. */
+    public record OffenesFinale(int klasse, Wettbewerb wettbewerb, String name) {
+    }
+
+    /**
+     * Finals, die beim Abschluss fehlen (14 M22 Fund P1): Dort gelten die Plätze der Qualifikation. Klassen ohne
+     * Schützen und Klassen, in denen das Büro kein Finale will, fehlen hier.
+     */
+    @Transactional(readOnly = true)
+    public List<OffenesFinale> offeneFinals(long turnierId) {
+        Map<String, Integer> schuetzen = new HashMap<>();
+        gleichstaende.uebersicht(turnierId).klassen().forEach(k -> schuetzen.put(schluessel(k.nummer(), k.wettbewerb()), k.schuetzen()));
+        return uebersicht(turnierId).stream()
+                .filter(f -> !f.fertig() && (f.erstellt() || schuetzen.getOrDefault(schluessel(f.nummer(), f.wettbewerb()), 0) > 0))
+                .map(f -> new OffenesFinale(f.nummer(), f.wettbewerb(), f.name())).toList();
+    }
+
     /** Einzelfinale erstellen. */
     public List<KlassenFinale> erstellen(long turnierId, int klasseNummer) {
         return erstellen(turnierId, klasseNummer, Wettbewerb.EINZEL);
@@ -327,11 +343,11 @@ public class FinaleService {
         boolean mitPfeilen = w != Wettbewerb.EINZEL && gleichNachPassen && stechenA != null && !stechenA.isEmpty();
         if (mitPfeilen) {
             List<Integer> sb = stechenB == null ? List.of() : stechenB;
-            int n = Teamfinale.mitglieder(w);
+            int n = m.getTurnier().regeln().teamgroesse(m.getTurnier().runde(), w);
             if (stechenA.size() != n || sb.size() != n) {
                 throw new IllegalArgumentException("Im Stechen schießt jedes Teammitglied einen Pfeil, also " + n + " je Team.");
             }
-            stechen = m.getTurnier().regeln().stechregel(w).sieger(stechenA.stream().map(String::valueOf).toList(),
+            stechen = m.getTurnier().regeln().stechregel(m.getTurnier().runde(), w).sieger(stechenA.stream().map(String::valueOf).toList(),
                     sb.stream().map(String::valueOf).toList(), stechenSieger);
             if (stechen == null) {
                 throw new IllegalArgumentException("Beide Teams haben im Stechen gleich viele Ringe. Wessen Pfeil liegt näher am Zentrum?");
@@ -584,7 +600,7 @@ public class FinaleService {
         boolean fertig = fertig(groesse, alle);
         String name = stand != null ? stand.name() : k.getName();
         return new KlassenFinale(k.getNummer(), name, w, groesse, f.satzsystem(), f.pfeileProPasse(), f.maxPassen(),
-                w == Wettbewerb.EINZEL || w == Wettbewerb.GESAMT ? 0 : Teamfinale.mitglieder(w), !alle.isEmpty(), nichtBereit(stand), runden,
+                w == Wettbewerb.EINZEL || w == Wettbewerb.GESAMT ? 0 : t.regeln().teamgroesse(t.runde(), w), !alle.isEmpty(), nichtBereit(stand), runden,
                 platzierung, fertig, stand == null ? null : stand.hinweis(), f.parcours());
     }
 
@@ -631,11 +647,11 @@ public class FinaleService {
 
     static Seitendaten seite(Teilnehmer t, Mannschaft m, Integer setz) {
         if (m != null) {
-            return new Seitendaten(m.getId(), m.getName(), m.getVerein() == null ? null : m.getVerein().getName(), setz,
+            return new Seitendaten(m.getId(), m.getName(), m.vereinsname(), setz,
                     m.getMitglieder().stream().map(Teilnehmer::anzeigename).toList(), null);
         }
-        return t == null ? null : new Seitendaten(t.getId(), t.anzeigename(), t.getSchuetze().vereinsname(), setz, List.of(),
-                t.getTurnier().nation(t.getSchuetze()));
+        return t == null ? null : new Seitendaten(t.getId(), t.anzeigename(), t.vereinsname(), setz, List.of(),
+                t.getTurnier().nation(t));
     }
 
     private static List<Endplatz> platzierung(int groesse, List<Finalmatch> alle) {
@@ -657,10 +673,10 @@ public class FinaleService {
     private static Endplatz endplatz(int platz, Finalmatch m, boolean sieger) {
         Mannschaft team = sieger ? m.siegerMannschaft() : m.verliererMannschaft();
         if (team != null) {
-            return new Endplatz(platz, team.getId(), team.getName(), team.getVerein() == null ? null : team.getVerein().getName());
+            return new Endplatz(platz, team.getId(), team.getName(), team.vereinsname());
         }
         Teilnehmer t = sieger ? m.siegerTeilnehmer() : m.verliererTeilnehmer();
-        return new Endplatz(platz, t.getId(), t.anzeigename(), t.getSchuetze().vereinsname());
+        return new Endplatz(platz, t.getId(), t.anzeigename(), t.vereinsname());
     }
 
     /** Größe eines erstellten Baums: doppelt so viele Plätze wie Matches in Runde 1. */

@@ -25,8 +25,10 @@ public class RekordlistePdf {
 
     private final RekordUebernahmeService uebernahme;
     private final TurnierRepository turniere;
+    private final de.apollon.server.logo.LogoService logos;
 
-    public RekordlistePdf(RekordUebernahmeService uebernahme, TurnierRepository turniere) {
+    public RekordlistePdf(RekordUebernahmeService uebernahme, TurnierRepository turniere, de.apollon.server.logo.LogoService logos) {
+        this.logos = logos;
         this.uebernahme = uebernahme;
         this.turniere = turniere;
     }
@@ -36,7 +38,7 @@ public class RekordlistePdf {
         RekordUebernahmeService.Uebersicht u = uebernahme.uebersicht(turnierId);
         String untertitel = t.getName() + (t.getDatum() == null ? "" : ", " + DATUM.format(t.getDatum()))
                 + (t.getOrt() == null || t.getOrt().isBlank() ? "" : ", " + t.getOrt());
-        return PdfDokument.erzeuge(new PdfDokument.Kopf("Rekordliste alt und neu", untertitel, null, LocalDateTime.now()), true, pdf -> {
+        return PdfDokument.erzeuge(new PdfDokument.Kopf("Rekordliste alt und neu", untertitel, logos.bytes(turnierId), LocalDateTime.now()), true, pdf -> {
             if (!u.pruefung()) {
                 pdf.absatz("In diesem Turnier werden keine Rekorde geprüft.");
                 return;

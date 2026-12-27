@@ -42,17 +42,18 @@ Angular schreibt nach `target/classes/static`. Das entstehende JAR bindet der Se
 Spring Boot liefert `classpath:/static` aus. So entsteht ein einziges Programm.
 Der Build braucht Zugriff auf nodejs.org und npm (z. B. über Nexus). Das fertige Programm braucht kein Internet.
 
-## Designsystem (07 A3, Entwurf)
+## Designsystem (07 A3, 14 M17)
 
 Stil nach den Apple Human Interface Guidelines, ohne Apple-Schriften und ohne Apple-Icons. `system-ui` zeigt auf Apple-Geräten San Francisco.
 
-- `src/design.css`: Token (Farben hell und dunkel, Abstände in 4er-Schritten `--ds-1` bis `--ds-16`, Radius 12 und 20 px, Schatten in zwei Stufen, Schriftgrößen von `--ds-grosser-titel` bis `--ds-fussnote`) und Bausteine. Alles gilt nur unter der Klasse `.ds`, die übrigen Seiten bleiben bis zur Freigabe bei `styles.css`.
-- Dunkel folgt dem Gerät (`prefers-color-scheme`), `data-thema="hell"` oder `"dunkel"` erzwingt ein Thema. `prefers-reduced-motion` schaltet Bewegungen ab.
+- `src/design.css`: Token (Farben hell und dunkel, Abstände in 4er-Schritten `--ds-1` bis `--ds-16`, Radius 12 und 20 px, Schatten in zwei Stufen, Schriftgrößen von `--ds-grosser-titel` bis `--ds-fussnote`) und Bausteine mit dem Vorsatz `ds-`. Die Token gelten überall. `src/styles.css` baut darauf auf und gestaltet die gemeinsamen Klassen der Seiten (`knopf`, `karte`, `feld`, `tabelle`, `reiter`, `dialog`), keine eigenen Farben dort.
+- Rot (`knopf gefahr`) nur für Löschen und Verwerfen.
+- Das Programm bleibt hell (`data-thema="hell"` auf jedem `.ds`). Die dunklen Token sind vorhanden, werden aber nicht benutzt. `prefers-reduced-motion` schaltet Bewegungen ab.
 - `src/app/design/bausteine.ts`: `ds-segment` (Segmentsteuerung, Tastatur wie eine Radiogruppe), `ds-schalter` (role switch), `ds-ring` (Fortschrittsring statt Ampelpunkt), `ds-blatt` (Dialog auf Basis von `<dialog>`, auf dem Tablet von unten). Knöpfe, gruppierte Listen und Karten sind reine CSS-Klassen (`ds-knopf gefuellt|getoent|schlicht`, `ds-gruppe`, `ds-liste`, `ds-zeile`, `ds-karte`).
 - Icons sind eigene SVG-Dateien in `public/icons`. `<span class="ds-icon i-finale">` färbt sie über eine CSS-Maske mit der Textfarbe ein.
-- Ablaufleiste: Seitenleiste ab 900 px Breite, darunter Tab-Leiste am unteren Rand (Container-Abfrage auf `.ds-app`).
+- `ablauf/turnier-rahmen.ts`: Rahmen aller Seiten unter `/turnier/:id`. Stationen als Seitenleiste, unter 900 px Fensterbreite als Leiste am unteren Rand. Den Stand hält `AblaufStand`, ein Interceptor lädt ihn nach jedem Speichern neu.
+- Alle Seiten außer der Startseite werden bei Bedarf geladen. Das Startbündel bleibt unter 500 kB.
 - Monitor: `.ds.ds-monitor` mit eigenem dunklem Thema und großer Schrift. Druck bleibt schwarz auf weiß.
-- Entwurf zum Anschauen unter `/entwurf`, mit Beispieldaten und Umschaltern für Seite, Thema und Gerät.
 
 Kontrast nach WCAG AA (Text mindestens 4,5:1, Bedienelemente und Grafik mindestens 3:1):
 
@@ -66,6 +67,8 @@ Kontrast nach WCAG AA (Text mindestens 4,5:1, Bedienelemente und Grafik mindeste
 | Weiß auf gefülltem Knopf | 5,8 | 5,2 | |
 | Grün, Orange, Rot auf Fläche | 5,3 / 5,3 / 5,7 | 8,9 / 9,2 / 6,1 | |
 | Rand von Eingabefeld und leerem Ring | 3,3 | 4,1 | |
+| Text im Umschalter, gewählt und nicht gewählt | 5,8 / 13,6 | | |
+| Hinweis gelb, grün, rot auf eigenem Grund | 7,1 / 6,8 / 5,0 | | |
 
 ## UI-Grundsätze
 

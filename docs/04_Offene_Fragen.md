@@ -1,6 +1,6 @@
 # Offene Fragen und Annahmen
 
-Stand: fünfte Runde, Entscheidungen zu `07_Neue_Anforderungen.md` am 04.12.2026 mit dem Anwender durchgegangen.
+Stand: elfte Runde (26.12.2026). Nr. 1 bis 66 sind entschieden, Nr. 67 bis 70 (Phase M) werden zu Beginn ihrer Aufgabe gefragt. Die Entscheidungen zu `07_Neue_Anforderungen.md` sind am 04.12.2026 mit dem Anwender durchgegangen.
 
 ## Entschieden
 
@@ -53,18 +53,18 @@ Ohne Änderung bestätigt: 5, 7, 9, 17. Die übrigen stehen in der Tabelle.
 | Nr. | Aufgabe | Stand |
 |---|---|---|
 | 8 | Langbogen Halle: Auflage wählbar 40, 60, 80 cm | erledigt |
-| 10 | Feld und 3D: Gruppen nach Pflock, Vereine mischen | offen. Vereine trennen kann W3 schon. Es fehlt die Tabelle, welche Klasse von welchem Pflock schießt (SpO Teil Feld und 3D), sie steht noch nicht in 05_SpO_Regeln.md |
+| 10 | Feld und 3D: Gruppen nach Pflock, Vereine mischen | erledigt mit M6 (27.12.2026), DSB in `DsbRegelwerk.pflock`. WA, DBSV und IFAA hatten ihre Pflöcke schon. |
 | 11 | Kleines Finalfeld: Büro fragen | erledigt (W6 fragt bei 2 oder 3 Schützen) |
 | 12 | Finalgröße nach Teilnehmerzahl vorschlagen | erledigt (W1 legt die Obergrenze fest, W6 zeigt und ändert die Größe) |
 | 14 | Endplätze nach dem Finale nach Quali auflösen | erledigt |
 | 18 | Compound Halle immer Spot | erledigt |
 | 19 | Freiluft-Zettel und Tablet: Summe je Reihe | erledigt (Σ und Ges. je Reihe) |
-| 3 | Import und Export für die Meldekette Kreis, Bezirk, Land, DSB mit Qualifikationsringzahl je Klasse | offen, größerer Baustein |
-| 6 | Import der .mdb mit allen Turnieren (Jackcess) | offen, größerer Baustein |
-| 4 | Urkunden und Startkarten nach den Berichten der .mdb | offen |
-| 13 | Vereinsmannschaften: Klassen zusammenfassen einstellbar | offen |
-| 15 | Mannschafts- und Mixed-Finale | offen |
-| 16 | Drucksachen als PDF mit OpenPDF | teilweise. Bausteine und Ergebnisliste erledigt (07 Aufgabe A1). Für die eingebettete Schrift ist zusätzlich `openpdf-fonts-extra` am 04.12.2026 freigegeben. Weitere Drucksachen folgen in den Aufgaben von 07 |
+| 3 | Import und Export für die Meldekette Kreis, Bezirk, Land, DSB mit Qualifikationsringzahl je Klasse | erledigt. Meldedatei, Import mit Vorleistung und Limitrechner seit Phase E, Zusammenführen mehrerer Meisterschaften und Klasse der nächsten Meisterschaft mit M9 |
+| 6 | Import der .mdb mit allen Turnieren (Jackcess) | erledigt mit M15 (27.12.2026), Seite `/altes-apollon`. Mit einem echten Archiv noch nicht geprüft |
+| 4 | Urkunden und Startkarten nach den Berichten der .mdb | offen, Aufgaben M14 (Urkunden) und M10 (Startkarten) |
+| 13 | Vereinsmannschaften: Klassen zusammenfassen einstellbar | offen, Aufgabe M11 |
+| 15 | Mannschafts- und Mixed-Finale | erledigt (`finale.Teamfinale`, `ergebnis/Teamauswertung`, Wettbewerb MANNSCHAFT und MIXED in W6 und W7). Mixed-Teams von Hand folgen in M7 |
+| 16 | Drucksachen als PDF mit OpenPDF | teilweise. Bausteine und Ergebnisliste erledigt (07 Aufgabe A1). Für die eingebettete Schrift ist zusätzlich `openpdf-fonts-extra` am 04.12.2026 freigegeben. Seitdem auch Änderungsprotokoll (A2), Finalzettel (D2), Gemeldetenliste (E3), Rekordliste (F3) und Auflagenplan (K3). Die übrigen folgen in M10 |
 | 1 | bogenfax.de: Format und Art der Anbindung klären | offen, wartet auf Klärung |
 | 2 | Detlev Ahlers anfragen | offen, Aufgabe des Anwenders |
 
@@ -84,7 +84,7 @@ Grundlage ist `07_Neue_Anforderungen.md`. Die Spalte Aufgabe verweist auf die Au
 | 27 | E2 | Apache POI | Freigegeben für Import und Export von Excel. |
 | 28 | F2 | Gleichstand bei Kreis-, Bezirks- und Landesrekorden | Einstellbar je Ebene („Gleichstand zählt als Rekord“ ja oder nein). |
 | 29 | G2 | Modulares Turnier | Erst nach Phase B und H bauen, wenn klar ist, welche Bausteine gebraucht werden. Vorher Entwurf in `02_Wizards.md` mit dem Anwender abstimmen. |
-| 30 | H3 | Liga | Noch offen. Erst die Ligaordnungen des DSB und des eigenen Landesverbands beschaffen und lesen, dann entscheiden. |
+| 30 | H3 | Liga | Entschieden am 27.12.2026. Die Ligaordnung des RSB liegt in `../Regelwerke/Ligaordnung`, der Bauplan in `19_Liga.md` ist freigegeben und geht `07` H3 vor. |
 | 31 | J1 | Format der Hilfe | Markdown-Dateien mit eigenem kleinen Umwandler, keine neue Bibliothek. |
 | 32 | B5 | DBSV Feld, Pflock für U10 | Gelb, im Javadoc als Annahme markiert. Beim DBSV nachfragen. |
 | 33 | A2 | Wann gilt eine Ergebnisliste als ausgehängt? | Beim Drucken und beim Öffnen des PDFs der Ergebnisliste fragt Apollon „Wird diese Liste ausgehängt?“. Ja merkt sich Zeitpunkt und Startgruppe (Tabelle `aushang`), ohne Startgruppe gilt es für die Gesamtliste. |
@@ -96,9 +96,9 @@ Grundlage ist `07_Neue_Anforderungen.md`. Die Spalte Aufgabe verweist auf die Au
 
 | Nr. | Aufgabe | Stand |
 |---|---|---|
-| 26 | Lizenzhinweis für `flag-icons` auf der Seite „Über Apollon“ (J1) | offen |
-| 27 | Apache POI in `apollon-server/pom.xml` aufnehmen, wenn E2 gebaut wird | offen |
-| 30 | Ligaordnung des DSB und des Landesverbands beschaffen | offen, Aufgabe des Anwenders |
+| 26 | Lizenzhinweis für `flag-icons` auf der Seite „Über Apollon“ (J1) | erledigt mit M18 |
+| 27 | Apache POI in `apollon-server/pom.xml` aufnehmen, wenn E2 gebaut wird | erledigt mit E2 (`poi-ooxml` 5.5.1, `datei/Tabellendatei`) |
+| 30 | Ligaordnung des DSB und des Landesverbands beschaffen | Ligaordnung des RSB liegt vor (27.12.2026). Die Ausschreibung des DSB 2026/27 ist gelesen, es fehlt die des RSB |
 | 32 | DBSV fragen, von welchem Pflock U10 im Feld schießt | offen, Aufgabe des Anwenders |
 
 ## Entscheidungen der sechsten Runde (05.12.2026)
@@ -137,7 +137,7 @@ Modulares Turnier (G2): Entwurf in `02_Wizards.md`, Abschnitt „Entwurf: Modula
 | 52 | G2 | Welche Turniere außer DBSV 3D Wald und Jagd und Feld an zwei Tagen brauchen zwei Runden? | Keine weiteren. |
 | 53 | G2 | Bausteine nachträglich hinzufügen, auch nach dem ersten Ergebnis? | Nur bis zum ersten Ergebnis, danach nur Finale nach Rückfrage. |
 | 54 | D3 | Gelten die Annahmen aus D3 (`fortschritt.md`, Abschnitt D3, Punkte 1 bis 6)? | Ja, alle bestätigt. |
-| 55 | H3 | Welche Art von Liga zuerst? | Zurückgestellt, bis die Ligaordnungen vorliegen (Nr. 30). |
+| 55 | H3 | Welche Art von Liga zuerst? | Rheinlandliga, Landesoberliga und Landesliga Bogen des RSB mit Matches und Satzsystem nach DSB (`19_Liga.md`, 27.12.2026). |
 
 ## Entscheidungen der neunten Runde (05.12.2026)
 
@@ -154,3 +154,51 @@ Auflagen je Scheibenhälfte und Zettelkontrolle ohne Tablet (Phase K, `09_Phase_
 Fundstelle zu K6: SpO 6.5.2.5 „Empfohlene Anlage des Wettkampffeldes“ zeigt in der Skizze den Stand des Schießleiters (8) am Ende der Schießlinie auf der Seite der 90-m-Scheiben. Text gibt es dazu nicht. WA Book 2 7.2.5.8 verlangt nur eine erhöhte Plattform mit freier Sicht, WA Book 3 sagt zum Aufbau des Feldes nichts. Dass die Entfernungen über alle Scheiben sortiert liegen und die Schießleitung links oder rechts stehen kann, ist eine Anforderung des Anwenders.
 
 Offen: Ob bei der IFAA Vollscheibe und Spotscheibe auf einer Scheibe hängen dürfen (DFBV 6.6.5.5 nennt nur 4 Auflagen je Scheibe), ist nicht geregelt. Bis zur Klärung gilt die Hälftenregel wie beim DSB.
+
+## Offene Fragen der zehnten Runde (Phase L, 26.12.2026)
+
+Aus `11_Phase_L_Scheiben_Finale_Ausschreibung_KI.md`. Werden zu Beginn der jeweiligen Aufgabe gefragt und hier mit der Antwort eingetragen.
+
+| Nr. | Aufgabe | Frage | Vorschlag | Antwort |
+|---|---|---|---|---|
+| 61 | L1 | Gilt die Scheibenzahl je Startgruppe oder für das ganze Turnier? | Je Startgruppe, weil dieselben Scheiben mehrfach benutzt werden. Je Startgruppe änderbar | Für das ganze Turnier, eine Zahl für alle Startgruppen (26.12.2026) |
+| 62 | L1 | Wonach werden die Plätze verteilt, solange es keine Meldungen gibt? | Nach den Meldungen des Vorjahres, wenn das Turnier daraus angelegt wurde. Sonst trägt das Büro die Plätze je Klasse ein. Später nach den echten Meldungen | Wie vorgeschlagen (26.12.2026) |
+| 63 | L1 | Sollen auch Vereinsturniere Plätze je Klasse haben? | Nur Gesamtplätze. Aufteilung auf Klassen einschaltbar, bei Meisterschaften vorgewählt | Auch Vereinsturniere teilen die Plätze auf die Klassen auf. Hat eine Klasse zu wenige Schützen (weniger als 3 oder 5), wird sie nicht angeboten und man meldet sich in die nächsthöhere Klasse. Die Mindestzahl wird einstellbar, Vorschlag 3 (26.12.2026) |
+| 64 | L1 | Was passiert, wenn eine Klasse voll ist? | W2 warnt, sperrt aber nicht | W2 warnt, sperrt aber nicht (26.12.2026) |
+| 65 | L3 | Welche Formate für die Ausschreibung? | Textdatei (.txt) und Word (.docx). Word geht mit dem freigegebenen Apache POI | Textdatei (.txt) und Word (.docx) (26.12.2026) |
+
+## Offene Fragen der elften Runde (Phase M, 26.12.2026)
+
+Aus `14_Phase_M_Offene_Punkte_Anweisungen.md`. Werden zu Beginn der jeweiligen Aufgabe gefragt und hier mit der Antwort eingetragen.
+
+| Nr. | Aufgabe | Frage | Vorschlag | Antwort |
+|---|---|---|---|---|
+| 66 | M2 | Wie oft und wohin wird automatisch gesichert? | Alle 10 Minuten, wenn sich etwas geändert hat, und beim Beenden. Unterordner `sicherungen`. Die letzten 20 und je Tag eine für 30 Tage. Zusätzlicher Ordner wählbar, z. B. USB-Stick | Alle 5 Minuten, wenn sich etwas geändert hat, sonst wie der Vorschlag (beim Beenden, Unterordner `sicherungen`, die letzten 20 und je Tag eine für 30 Tage, Zweitordner wählbar). Entschieden am 26.12.2026 |
+| 67 | M4 | Dürfen Schützen ganz gelöscht werden? | Nur ohne Start in einem Turnier. Sonst ausblenden | Ja, ganz löschen muss immer möglich sein (DSGVO). In alten Turnieren steht dann „Gelöschter Schütze“ oder „Gelöschte Schützin“ (27.12.2026) |
+| 68 | M6 | Von welchem Pflock schießen Klassen, die in der Tabelle der SpO fehlen? | Schüler A Blank und Compound sowie Schüler B und C gelb, als Annahme markiert | Kein Pflock. Apollon zeigt für diese Klassen keinen, das Büro legt ihn fest (27.12.2026) |
+| 69 | M8 | Braucht ein Mannschaftsturnier Ersatzschützen und Wechsel zwischen Durchgängen? | Nein, 3 bis 4 feste Schützen | Nein, 3 bis 4 feste Schützen (27.12.2026) |
+| 70 | M16 | Wird der Upload der Ergebnisse noch gebraucht? | Nein, die HTML-Datei reicht. Entfällt dann | Ja, der Upload wird gebaut (27.12.2026) |
+| 71 | M7 | Mixed-Team von Hand: Was gilt bei verschiedenen Altersklassen? | Nicht erlauben | Nicht erlauben, beide aus derselben Altersklasse (27.12.2026) |
+| 72 | M15 | Darf Jackcess (Apache-Lizenz 2.0) für den Import der .mdb eingebunden werden? | Ja | Ja, freigegeben (27.12.2026) |
+| 73 | M17 | Ist der Entwurf unter `/entwurf` freigegeben? | | Ja, freigegeben. Nach der ersten Seite ein Bildschirmfoto zeigen (27.12.2026) |
+
+## Entscheidungen der zwölften Runde (Phase M, 27.12.2026)
+
+Befund und Vorschläge stehen in `16_Freigaben_Phase_M.md`, M9 in `02_Wizards.md`, M15 in `15_Import_mdb.md`.
+
+| Nr. | Aufgabe | Frage | Vorschlag | Antwort |
+|---|---|---|---|---|
+| 74 | M9 | Passt der Ablauf der Meldekette in beiden Beispielen? | Ja, die meldende Stufe legt die Klasse der nächsten Meisterschaft fest | Ja, wie vorgeschlagen. Die höhere Vorleistung wird vorgeschlagen, auch wenn sie aus der älteren Datei kommt (27.12.2026) |
+| 75 | M10 | In welcher Reihenfolge kommen die Drucksachen? | Wie in der Liste unten | Wie vorgeschlagen, Schießzettel zuerst (27.12.2026) |
+| 76 | M11 | Welche Klassen bilden zusammen eine Vereinsmannschaft? | Gruppen wie in der Datei der DM 2026, änderbar | Wie vorgeschlagen (27.12.2026) |
+| 77 | M14 | Welche Urkunden werden gebraucht? | „Schlicht“, „Vordruck“ und eigene Vorlagen | Wie vorgeschlagen (27.12.2026) |
+| 78 | M15 | Passt die Zuordnung, und gibt es ein Archiv zum Testen? | | Zuordnung: Ja (27.12.2026). Ein Archiv zum Testen fehlt noch |
+| 79 | M16 | Wie wird der Ländervergleich gerechnet? | Beste n je Klasse und Verband | Wie vorgeschlagen (27.12.2026) |
+| 80 | M16 | Darf für den Upload Apache Commons Net eingebunden werden? | Ja, sonst geht das Passwort unverschlüsselt über das Netz | Ja, freigegeben (27.12.2026) |
+| 81 | M20 | Kleine Lösung für die zweite Runde oder Umbau auf Bausteine? | Kleine Lösung | Kleine Lösung (27.12.2026) |
+| 82 | M22 Fund P4 | Wer trägt das Rekordkürzel, wenn mehrere über dem alten Rekord liegen? | Nur das beste Ergebnis | Nur das beste Ergebnis, bei gleichen Ringen alle Besten (27.12.2026) |
+| 83 | M17 | Passt die Startseite im neuen Design? | | Ja, die übrigen Seiten folgen (27.12.2026) |
+
+## Entscheidung zu L5 Punkt 11 (26.12.2026)
+
+Die Sicherung lässt die Schlüssel der KI weg. Beim Zurückspielen bleibt der Schlüssel des Laptops (14 M1 Punkt 6).

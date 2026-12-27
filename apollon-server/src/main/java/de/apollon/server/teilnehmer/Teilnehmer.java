@@ -94,6 +94,27 @@ public class Teilnehmer {
     @Column(name = "gleichstand_zaehler3")
     private Integer gleichstandZaehler3;
 
+    /**
+     * Name und Verein, wie sie beim Abschluss des Turniers waren (14 M4). null = noch nicht festgehalten, dann gilt der
+     * Schützenstamm. So ändern spätere Korrekturen am Stamm keine alten Ergebnislisten.
+     */
+    @Column(name = "fest_vorname")
+    private String festVorname;
+
+    @Column(name = "fest_nachname")
+    private String festNachname;
+
+    @Column(name = "fest_verein")
+    private String festVerein;
+
+    /** Der Verein von damals, für Vereinsnummer, Landesverband und Vereinsmannschaften. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "fest_verein_id")
+    private de.apollon.server.stamm.Verein festVereinId;
+
+    @Column(name = "fest_nation", length = 3, columnDefinition = "CHAR(3)")
+    private String festNation;
+
     @Version
     private int version;
 
@@ -105,6 +126,18 @@ public class Teilnehmer {
         this.schuetze = schuetze;
         setKlasse(klasse);
         setDurchgang(durchgang);
+    }
+
+    /** Derselbe Start in der zweiten Runde (14 M20), noch ohne Startplatz. Die Startnummer bleibt. */
+    public Teilnehmer fuerZweiteRunde(Turnier zweite, Klasse k) {
+        Teilnehmer x = new Teilnehmer(zweite, schuetze, k, durchgang);
+        x.startnummer = startnummer;
+        x.auflage = auflage;
+        x.abmeldungMannschaft = abmeldungMannschaft;
+        x.gaststarter = gaststarter;
+        x.weitermeldung = weitermeldung;
+        x.vorleistung = vorleistung;
+        return x;
     }
 
     public void setKlasse(Klasse klasse) {
@@ -209,6 +242,30 @@ public class Teilnehmer {
     public int getVersion() { return version; }
 
     public String anzeigename() {
-        return schuetze.getVorname() + " " + schuetze.getNachname();
+        return vorname() + " " + nachname();
+    }
+
+    /** Name und Verein für Listen, Ergebnisse und Export: festgehalten oder aus dem Stamm (14 M4). */
+    public String vorname() { return isFestgehalten() ? festVorname : schuetze.getVorname(); }
+    public String nachname() { return isFestgehalten() ? festNachname : schuetze.getNachname(); }
+    public String vereinsname() { return isFestgehalten() ? festVerein : schuetze.vereinsname(); }
+    public de.apollon.server.stamm.Verein verein() { return isFestgehalten() ? festVereinId : schuetze.getVerein(); }
+    public String nation() { return isFestgehalten() ? festNation : schuetze.getNation(); }
+    public boolean isFestgehalten() { return festNachname != null; }
+
+    /** Hält den heutigen Stand des Stamms fest, beim Abschluss und nach einer Korrektur in W2. */
+    public void festhalten() {
+        festVorname = schuetze.getVorname();
+        festNachname = schuetze.getNachname();
+        festVerein = schuetze.vereinsname();
+        festVereinId = schuetze.getVerein();
+        festNation = schuetze.getNation();
+    }
+
+    /** Der Schütze wird aus dem Stamm gelöscht (04 Nr. 67). Der Verein bleibt, sonst änderten sich Mannschaften von damals. */
+    public void namenLoeschen() {
+        if (!isFestgehalten()) festhalten();
+        festVorname = Schuetze.geloeschtVorname(schuetze.getGeschlecht());
+        festNachname = Schuetze.geloeschtNachname(schuetze.getGeschlecht());
     }
 }

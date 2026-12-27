@@ -70,6 +70,12 @@ class Fehlerbehandlung {
         return p;
     }
 
+    /** Das Hochladen ins Internet ging nicht (14 M16). */
+    @ExceptionHandler(de.apollon.server.upload.UploadFehler.class)
+    ProblemDetail upload(de.apollon.server.upload.UploadFehler e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+    }
+
     @ExceptionHandler(NichtGefunden.class)
     ProblemDetail nichtGefunden(NichtGefunden e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
@@ -90,6 +96,21 @@ class Fehlerbehandlung {
     ProblemDetail falscherWert(MethodArgumentTypeMismatchException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
                 "Den Wert \"" + e.getValue() + "\" kennt Apollon hier nicht.");
+    }
+
+    /**
+     * Der Browser hat die Verbindung geschlossen, z. B. weil jemand den Monitor zumacht (14 M22 Fund P14).
+     * Es ist niemand mehr da, der eine Antwort liest, und es ist kein Fehler.
+     */
+    @ExceptionHandler(org.springframework.web.context.request.async.AsyncRequestNotUsableException.class)
+    void getrennt() {
+    }
+
+    /** Hochgeladene Datei über der Grenze aus {@code spring.servlet.multipart}. */
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    ProblemDetail zuGross(org.springframework.web.multipart.MaxUploadSizeExceededException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.PAYLOAD_TOO_LARGE,
+                "Die Datei ist zu groß. Bitte eine kleinere Datei wählen.");
     }
 
     /** Die Anfrage ist kein lesbares JSON oder enthält einen unbekannten Wert. */

@@ -15,6 +15,15 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <table class="ze-tabelle match-tabelle">
+      <!-- Feste Breiten für beide Seiten: ohne sie nahm die linke fast den ganzen Platz ein -->
+      <colgroup>
+        <col class="satz" />
+        @for (seite of seiten; track seite) {
+          @for (i of pfeilNummern(); track i) { <col /> }
+          <col class="summe" />
+        }
+        @if (modus() === 'TABLET') { <col class="stand" /> }
+      </colgroup>
       <thead>
         <tr>
           <th></th>

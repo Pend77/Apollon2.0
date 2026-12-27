@@ -21,6 +21,20 @@ export interface VorgabeKlasse {
   geschlecht: string;
   finalgroesse: number;
   durchgang: number | null;
+  /** Plätze der Klasse aus der Vorlage (11 L1), fehlt in alten Vorlagen. */
+  plaetze?: number | null;
+  /** Meldungen im Turnier der Vorlage, Anteil für den Vorschlag der Plätze (04 Nr. 62). */
+  meldungen?: number | null;
+  /** Klasse, in deren Mannschaft diese schießt (14 M11), fehlt in alten Vorlagen. */
+  mannschaftIn?: string | null;
+}
+
+/** Scheiben und Plätze aus W1 (11 L1), fehlt in alten Vorlagen. */
+export interface Platzplanung {
+  scheiben: number | null;
+  schuetzenJeScheibe: number | null;
+  plaetzeJeKlasse: boolean | null;
+  mindestzahlKlasse: number | null;
 }
 
 /** Was W1 aus einer Vorlage übernimmt, Schlüssel wie in der Anfrage zum Anlegen. */
@@ -34,6 +48,7 @@ export interface Vorbelegung {
   datum: string | null;
   ort: string | null;
   veranstalter: string | null;
+  logo?: number | null;
   durchgaenge: number;
   distanzen: number;
   termine: { datum: string; uhrzeit: string | null }[];
@@ -48,17 +63,20 @@ export interface Vorbelegung {
   klassen: VorgabeKlasse[];
   mannschaftsregel: string | null;
   vereinsmannschaften: boolean;
+  nurMannschaften?: boolean;
   startgeld: number | null;
   qualiRinge: number | null;
   qualiAnzahl: number | null;
   einladung: string | null;
   bankverbindung: string | null;
   startkarte: string | null;
+  startgeldMannschaft?: number | null;
   rekordebenen: RekordWahl[];
   /** was sich nicht übernehmen ließ */
   hinweise: string[];
   vorlage: unknown;
   vorjahr: number | null;
+  plaetze?: Platzplanung | null;
 }
 
 /** Ein Start im Vorjahr für W2 (07 G1 Punkt 4). */

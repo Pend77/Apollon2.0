@@ -57,6 +57,24 @@ class RekordpruefungTest {
         assertTrue(Rekordpruefung.pruefe(turnier(null, false), einzel(RH, 579), List.of(lr(RH, 580))).isEmpty());
     }
 
+    /** Drei über dem alten Rekord: Nur das beste Ergebnis trägt ihn, bei gleichen Ringen alle Besten (04 Nr. 82). */
+    @Test
+    void nurDasBesteErgebnisTraegtDenRekord() {
+        List<Rekord> stamm = List.of(lr(RH, 580), lr(RJ, 560));
+        var t = turnier(null, false);
+        var a = Rekordpruefung.pruefe(t, einzel(RH, 585), stamm);
+        var b = Rekordpruefung.pruefe(t, einzel(RH, 583), stamm);
+        var c = Rekordpruefung.pruefe(t, einzel(RJ, 582), stamm);
+        var beste = Rekordpruefung.beste(List.of(new Rekordpruefung.Fund(a, 585), new Rekordpruefung.Fund(b, 583),
+                new Rekordpruefung.Fund(c, 582)));
+        assertEquals("LR", Rekordpruefung.text(Rekordpruefung.nurBeste(a, 585, beste)));
+        assertTrue(Rekordpruefung.nurBeste(b, 583, beste).isEmpty());
+        // Der Junior verliert nur den Rekord der Herren, seinen eigenen behält er
+        assertEquals("LR", Rekordpruefung.text(Rekordpruefung.nurBeste(c, 582, beste)));
+        var gleich = Rekordpruefung.beste(List.of(new Rekordpruefung.Fund(a, 585), new Rekordpruefung.Fund(a, 585)));
+        assertEquals(1, Rekordpruefung.nurBeste(a, 585, gleich).size());
+    }
+
     /** Ergebnis 580 bei Rekord 580 nur, wenn für die Ebene Gleichstand eingestellt ist. */
     @Test
     void gleichstandNurWennEingestellt() {

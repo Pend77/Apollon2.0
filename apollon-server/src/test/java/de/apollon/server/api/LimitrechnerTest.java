@@ -110,4 +110,18 @@ class LimitrechnerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail", containsString("schon Ergebnisse")));
     }
+
+    /** 14 M23: Die Vorleistung lässt sich leeren, der Rechner zählt den Schützen dann als „ohne Vorleistung“. */
+    @Test
+    void vorleistungLeeren() throws Exception {
+        mvc.perform(get(t.basis + "/limit")).andExpect(jsonPath("$.klassen[0].ohneVorleistung").value(0));
+        String fritz = t.basis + "/teilnehmer/" + t.ids.get("Fritz");
+        // Ohne Angabe bleibt sie
+        mvc.perform(put(fritz).contentType(MediaType.APPLICATION_JSON).content("{\"gaststarter\":false}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.vorleistung").value(270));
+        mvc.perform(put(fritz).contentType(MediaType.APPLICATION_JSON).content("{\"vorleistungLeeren\":true}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.vorleistung").isEmpty());
+        mvc.perform(get(t.basis + "/limit")).andExpect(jsonPath("$.klassen[0].ohneVorleistung").value(1))
+                .andExpect(jsonPath("$.klassen[0].meldungen").value(6));
+    }
 }

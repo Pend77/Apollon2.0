@@ -77,7 +77,19 @@ Regeln je Scheibe (`Scheibenbelegung.pruefe`): eine Entfernung, je Hälfte eine 
 | 3D | 11, 10, 8, 5 | 6.7.7.2, S. 323 |
 
 Feld: 72 Pfeile, je 3 auf 24 Scheiben, 12 bekannt und 12 unbekannt (6.6.2, S. 313). 3D: je 2 Pfeile auf 24 Ziele (6.7.2, S. 321).
-Pflockfarben: Die Tabellen in 6.6.1.1 (S. 311) und 6.7.1.2 (S. 320) nennen Entfernungen je Pflock. Die Zuordnung der Klassen zu den Farben ließ sich aus dem Text nicht sicher lesen, sie fehlt noch.
+Pflockfarben, im Seitenbild gelesen und am 27.12.2026 bestätigt. Umgesetzt in `DsbRegelwerk.pflock`.
+
+Feld, SpO 6.6.1.1, Teil 6 Seite 39 (PDF-Seite 311):
+
+| Klasse | Gelb | Blau | Rot |
+|---|---|---|---|
+| Schüler A | Recurve | | |
+| Jugend | Blank | Recurve, Compound | |
+| Alle anderen | | Blank | Recurve, Compound |
+
+Schüler A Blank und Compound sowie Schüler B und C stehen nicht in der Tabelle. Sie bekommen keinen Pflock, das Büro legt ihn in W3 fest (04 Nr. 68).
+
+3D, SpO 6.7.1.1 (bis Landesmeisterschaft) und 6.7.1.2 (Deutsche Meisterschaft), Teil 6 Seite 48 (PDF-Seite 320), alle Klassen: Blau Blankbogen, Langbogen und Traditioneller Bogen, Rot Recurve und Compound.
 
 ## Sportjahr und Klassenwechsel (Teil 0, nachgelesen am 03.12.2026)
 

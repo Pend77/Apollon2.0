@@ -1,0 +1,32 @@
+<div class="ds" data-thema="hell">
+  <div class="ds-seite hilfe">
+    @if (thema()) {
+      <a routerLink="/hilfe" class="ds-zurueck"><span class="ds-icon i-zurueck" aria-hidden="true"></span>Alle Themen der Hilfe</a>
+      @if (!seite()) {
+        <div class="ds-hinweis"><span class="ds-icon i-info" aria-hidden="true"></span>
+          <span>{{ laptop() ? 'Zu diesem Thema gibt es keine Hilfeseite.' : 'Diese Hilfeseite gibt es nur am Laptop der Turnierleitung.' }}</span></div>
+      } @else {
+        @if (fehler(); as f) { <div class="ds-hinweis fehler" role="alert"><span class="ds-icon i-info" aria-hidden="true"></span><span>{{ f }}</span></div> }
+        <article #artikel class="hilfe-text" [innerHTML]="html()" (click)="klick($event)"></article>
+        <button type="button" class="ds-knopf getoent" (click)="drucken()"><span class="ds-icon i-drucken" aria-hidden="true"></span>Diese Seite drucken</button>
+      }
+    } @else {
+      <a [routerLink]="laptop() ? '/' : '/eingabe'" class="ds-zurueck"><span class="ds-icon i-zurueck" aria-hidden="true"></span>{{ laptop() ? 'Zur Startseite' : 'Zur Eingabe' }}</a>
+      <header class="ds-seitenkopf"><h1 class="ds-grosser-titel">Wobei brauchst du Hilfe?</h1>
+        @if (laptop()) { <p class="ds-unterzeile">Auf jeder Seite öffnet das Fragezeichen neben der Überschrift die passende Stelle.</p> }
+      </header>
+      @for (g of gruppen(); track g.titel) {
+        <section class="ds-gruppe">
+          <h2 class="ds-gruppe-titel">{{ g.titel }}</h2>
+          <ul class="ds-liste">
+            @for (s of g.seiten; track s.id) {
+              <li><a class="ds-zeile" [routerLink]="['/hilfe', s.id]">
+                <span class="ds-zeile-text"><span class="ds-ueberschrift">{{ s.titel }}</span><span class="ds-unterzeile">{{ s.text }}</span></span>
+                <span class="ds-icon i-weiter" aria-hidden="true"></span></a></li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  </div>
+</div>

@@ -6,16 +6,16 @@ import { EingabeApi } from '../../api/eingabe-api';
 import { fehlertext } from '../../api/turnier-api';
 import { Info } from '../shared/info';
 import { adresseMerken, gemerkteAdresse } from '../../shared/qr-adresse';
+import { HilfeKnopf } from '../../hilfe/hilfe-knopf';
 
 /** Wizard 4 "Drucken vor dem Turnier": Checkliste mit Häkchen und Vollständigkeitsampel (docs/02_Wizards.md W4). */
 @Component({
   selector: 'app-drucken-seite',
-  imports: [RouterLink, Info],
+  imports: [HilfeKnopf, RouterLink, Info],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="seite">
-      <a [routerLink]="['/turnier', turnier()]" class="zurueck-link">Zurück zur Übersicht</a>
-      <h1>Was muss vor dem Turnier gedruckt werden?</h1>
+    <div class="seite">
+      <h1>Was muss vor dem Turnier gedruckt werden? <app-hilfe stelle="drucken" /></h1>
       @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
 
       @if (d(); as d) {
@@ -24,10 +24,17 @@ import { adresseMerken, gemerkteAdresse } from '../../shared/qr-adresse';
             <p><strong>Bitte vorher prüfen:</strong></p>
             @for (w of d.warnungen; track w) { <p>{{ w }}</p> }
           </div>
-        } @else {
+        } @else if (!d.luecken?.length) {
           <p class="hinweis erfolg">Alle Angaben sind vollständig.</p>
         }
+        @if (d.luecken?.length) {
+          <details class="luecken" [open]="!d.warnungen.length">
+            <summary>Wo fehlt noch etwas?</summary>
+            @for (l of d.luecken; track l.text) { <p><strong>{{ l.text }}:</strong> {{ l.namen.join(', ') }}</p> }
+          </details>
+        }
 
+        <p><a class="knopf zweitrangig" [routerLink]="['/turnier', turnier(), 'ausschreibung']">Ausschreibung für die Vereine</a></p>
         <ul class="checkliste">
           @for (dok of d.dokumente; track dok.schluessel) {
             <li [class.erledigt]="dok.gedruckt">
@@ -48,15 +55,27 @@ import { adresseMerken, gemerkteAdresse } from '../../shared/qr-adresse';
                     @for (a of adressen(); track a) { <option [value]="a" [selected]="a === adresse()">{{ a }}</option> }
                   </select>
                 }
-                <a class="knopf zweitrangig klein" target="_blank" rel="noopener" [href]="link(dok.schluessel)">Öffnen</a>
+                <a class="knopf zweitrangig klein" target="_blank" rel="noopener" [href]="pdf(dok.schluessel)" [attr.aria-label]="dok.titel + ' als PDF öffnen'">PDF öffnen</a>
+                @if (!nurPdf(dok.schluessel)) {
+                  <a class="klein" target="_blank" rel="noopener" [href]="link(dok.schluessel)" [attr.aria-label]="dok.titel + ' im Browser ansehen'">Im Browser</a>
+                }
               </span>
             </li>
           }
         </ul>
         <p class="leise">
-          Jede Liste öffnet sich in einem neuen Fenster. Dort lässt sie sich drucken oder als PDF speichern.
+          Jede Liste öffnet sich als PDF in einem neuen Fenster. Dort lässt sie sich drucken oder speichern.
+          Klappt das nicht, hilft die Ansicht im Browser.
           Gedruckte Listen hier abhaken. Die Station ist fertig, wenn Startliste und Schießzettel abgehakt sind.
         </p>
+        @if (d.teilnehmer.length) {
+          <p>
+            <a class="knopf zweitrangig" [href]="paket()">Alle Unterlagen als ZIP-Datei</a>
+            <app-info [text]="d.turnier.meisterschaft
+              ? 'Alle Listen als PDF in einer Datei. Startkarten, Einladung und Startgeld liegen je Verein einzeln darin, Verbandsliste und Abrechnung je Landesverband.'
+              : 'Alle Listen als PDF in einer Datei, zum Verschicken oder für die Druckerei.'" />
+          </p>
+        }
         <a class="knopf haupt gross" [routerLink]="['/turnier', turnier()]">Zurück zur Übersicht</a>
       } @else if (!fehler()) {
         <p class="leise">Wird geladen ...</p>
@@ -102,11 +121,30 @@ export class DruckenSeite {
   }
   private readonly eingabeApi = inject(EingabeApi);
 
+  /** Eine gemerkte Adresse, die es nicht mehr gibt (anderes WLAN), gilt nicht mehr. */
+  private qrAdresse(): string {
+    const gueltig = !this.adressen().length || this.adressen().includes(this.adresse()) ? this.adresse() : '';
+    return encodeURIComponent(gueltig || this.adressen()[0] || location.origin);
+  }
+
+  /** Drucksachen, die es nur als PDF gibt (14 M10). */
+  protected nurPdf(dokument: string): boolean {
+    return ['EINLADUNG', 'VERBANDSLISTE', 'ABRECHNUNG'].includes(dokument);
+  }
+
+  protected pdf(dokument: string): string {
+    const basis = '/api/turnier/' + this.turnier() + '/pdf/' + dokument;
+    if (dokument === 'SCHIESSZETTEL') return basis + '?adresse=' + this.qrAdresse() + '&papier=' + !this.elektronisch();
+    return dokument === 'QRCODES' ? basis + '?adresse=' + this.qrAdresse() : basis;
+  }
+
+  protected paket(): string {
+    return '/api/turnier/' + this.turnier() + '/druckpaket?adresse=' + this.qrAdresse() + '&papier=' + !this.elektronisch();
+  }
+
   protected link(dokument: string): string {
     const basis = '/druck/' + this.turnier() + '/' + dokument;
-    // Eine gemerkte Adresse, die es nicht mehr gibt (anderes WLAN), gilt nicht mehr
-    const gueltig = !this.adressen().length || this.adressen().includes(this.adresse()) ? this.adresse() : '';
-    const adresse = encodeURIComponent(gueltig || this.adressen()[0] || location.origin);
+    const adresse = this.qrAdresse();
     if (dokument === 'SCHIESSZETTEL') return basis + '?adresse=' + adresse + (this.elektronisch() ? '' : '&papier=1');
     if (dokument === 'QRCODES') return basis + '?adresse=' + adresse;
     return basis;

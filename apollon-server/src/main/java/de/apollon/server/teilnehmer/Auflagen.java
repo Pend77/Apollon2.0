@@ -39,9 +39,10 @@ public final class Auflagen {
         return t.regeln().vorgabe(t.runde(), x.getKlasse().kennung(), t.isMeisterschaft()).map(v -> v.mitAuflage(effektiv(x)));
     }
 
-    /** Wer sich eine Scheibe teilen darf: gleiche Entfernung und gleiche Auflage. */
+    /** Wer sich eine Scheibe teilen darf: gleiche Entfernung und gleiche Auflage, im Parcours gleicher Pflock. */
     public static String einheit(Teilnehmer x) {
         Turnier t = x.getTurnier();
+        if (x.getKlasse().pflock() != null) return x.getKlasse().pflock().einheit();
         return t.regeln().einheit(t.runde(), x.getKlasse().kennung(), t.isMeisterschaft(), effektiv(x));
     }
 

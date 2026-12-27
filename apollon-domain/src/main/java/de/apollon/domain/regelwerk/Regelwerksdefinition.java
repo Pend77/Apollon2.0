@@ -31,6 +31,15 @@ public interface Regelwerksdefinition {
                         + regelwerk().bezeichnung() + " nicht."));
     }
 
+    /**
+     * Runde, die an einem weiteren Tag folgt und mit dieser zusammengezählt wird (04 Nr. 52): Feld an zwei Tagen, beim DBSV
+     * die 3D Jagdrunde nach der Waldrunde. Die Ergebnisse beider Runden werden mit {@code Ergebnis.plus} addiert, dann gilt
+     * die Gleichstandsregel der zweiten Runde. Leer, wenn es das nicht gibt.
+     */
+    default Optional<Runde> zweiteRunde(Runde runde) {
+        return "FELD".equals(runde.schluessel()) && regelwerk() != Regelwerk.IFAA ? Optional.of(runde) : Optional.empty();
+    }
+
     /** Bogenklassen, die in dieser Runde ausgeschrieben werden. */
     List<Bogenklasse> bogenklassen(Runde runde);
 
@@ -81,7 +90,7 @@ public interface Regelwerksdefinition {
      * Wer das Stechen eines Finalmatches gewinnt (07 D3). Standard: die Summe der Stechpfeile, dann der Pfeil näher am
      * Zentrum (DSB SpO 6.4.3.2 und 6.5.3.3.8).
      */
-    default de.apollon.domain.finale.Stechregel stechregel(de.apollon.domain.finale.Wettbewerb wettbewerb) {
+    default de.apollon.domain.finale.Stechregel stechregel(Runde runde, de.apollon.domain.finale.Wettbewerb wettbewerb) {
         return de.apollon.domain.finale.Stechregel.SUMME_NAEHER;
     }
 
@@ -99,8 +108,16 @@ public interface Regelwerksdefinition {
     }
 
     /** Meldung, wenn eine Mannschaft Schützen verschiedener Gruppen enthält. */
-    default String mannschaftsgruppeFehler() {
-        return "Alle Schützen müssen in derselben Wettkampfklasse starten (SpO 0.7.2.2).";
+    default String mannschaftsgruppeFehler(Runde runde) {
+        return "Alle Schützen müssen in derselben Wettkampfklasse starten oder in Klassen, die in Station 1 zusammengelegt sind (SpO 0.7.2.2).";
+    }
+
+    /**
+     * Pflöcke, die das Büro einer Klasse geben kann, für die das Regelwerk keinen nennt (04 Nr. 68). Leer, wenn die
+     * Frage nicht vorkommt.
+     */
+    default List<Pflock> pflockWahl(Runde runde) {
+        return List.of();
     }
 
     /** Pflock im Feld und im 3D, leer auf der Scheibe oder wenn das Regelwerk keine Pflöcke kennt. */
@@ -205,11 +222,103 @@ public interface Regelwerksdefinition {
     /** Finale dieser Runde für Einzel, Mannschaft oder Mixed, leer wenn es keines gibt. */
     Optional<Finalregel> finale(Runde runde, Wettbewerb wettbewerb);
 
+    /**
+     * Gehört die Klasse zur Vorauswahl der Finalklassen? Vorgabe des Anwenders, keine Regel einer Sportordnung
+     * (11 L2): nur Recurve und Compound der Erwachsenen.
+     */
+    default boolean finalVorauswahl(Klassenkennung k) {
+        return false;
+    }
+
+    /**
+     * Vorgeschlagene Obergrenze des Einzelfinales dieser Klasse in Wizard 1, 0 heißt kein Finale. Vorgabe des
+     * Anwenders, keine Regel einer Sportordnung (11 L2): Recurve und Compound Herren 16, Damen 8, alle anderen
+     * Klassen ohne Finale. Passt die Größe nicht zu den erlaubten (WA Feld und 3D nur 16 und 24), gilt die
+     * kleinste erlaubte. Läuft das Finale über alle Bogenklassen (DBSV Parcours), bleibt der Vorschlag der Runde.
+     */
+    default int finalgroesseVorschlag(Runde runde, Klassenkennung k) {
+        Optional<Finalregel> regel = finale(runde, Wettbewerb.EINZEL);
+        if (regel.isEmpty()) return 0;
+        Finalregel f = regel.get();
+        if (f.art() == Finalregel.Art.DBSV_PARCOURS) return f.vorschlag();
+        if (!finalVorauswahl(k)) return 0;
+        int wunsch = k.geschlecht() == de.apollon.domain.model.Geschlecht.WEIBLICH ? 8 : 16;
+        if (f.groessen().contains(wunsch)) return wunsch;
+        return f.groessen().stream().mapToInt(Integer::intValue).min().orElse(wunsch);
+    }
+
+    /** Schießzeit je Passe für die Ausschreibung, leer wenn das Regelwerk sie nicht mit Fundstelle nennt (11 L3). */
+    default Optional<Schiesszeit> schiesszeit(Runde runde) {
+        return Optional.empty();
+    }
+
+    /** Einspruchsgebühr, wenn die Ausschreibung nichts anderes sagt, leer ohne Vorgabe (11 L3). */
+    default Optional<java.math.BigDecimal> einspruchsgebuehr() {
+        return Optional.empty();
+    }
+
+    /** Verweis für die Ausschreibung, z. B. „die Sportordnung des DSB in der jeweils gültigen Fassung“ (SpO 0.7.6.1 Nr. 9). */
+    default String regelverweis() {
+        return "die Regeln des Regelwerks in der jeweils gültigen Fassung";
+    }
+
     /** Format der Matches einer Bogenklasse. */
     Matchformat matchformat(Runde runde, String bogenklasse, Wettbewerb wettbewerb);
 
     /** Vorschlag der Mannschaftsregel in Wizard 1. */
     Mannschaftsregel mannschaft(Runde runde, boolean meisterschaft);
+
+    /**
+     * Regel für gemeldete Mannschaften in dieser Runde. World Archery hat im Feld und 3D eine eigene (14 M19).
+     *
+     * @param gewaehlt Wahl aus Wizard 1, streng nach Sportordnung oder frei
+     */
+    default Mannschaftsregel mannschaftsregel(Runde runde, Mannschaftsregel gewaehlt) {
+        return gewaehlt;
+    }
+
+    /**
+     * Was an der Zusammensetzung einer Mannschaft nicht stimmt, über Verein und Gruppe hinaus. Gilt bei der strengen
+     * Regel beim Melden und immer für den Einzug ins Mannschaftsfinale.
+     */
+    default java.util.List<String> pruefeMannschaft(Runde runde, java.util.List<Klassenkennung> mitglieder) {
+        return java.util.List.of();
+    }
+
+    /** Name der Mannschaftswertung, sonst der Name der Klasse. */
+    default String mannschaftsname(Runde runde, Klassenkennung k, String klassenname) {
+        return klassenname;
+    }
+
+    /** Schützen je Team im Finale, damit auch Pfeile im Stechen. */
+    default int teamgroesse(Runde runde, Wettbewerb wettbewerb) {
+        return de.apollon.domain.finale.Teamfinale.mitglieder(wettbewerb);
+    }
+
+    /** Mixed Mannschaft aus 5 Schützen verschiedener Klassen mit Multiplikator je Klasse (14 M19, DFBV 7.1.2). */
+    default boolean mixedMannschaftZuFuenft() {
+        return false;
+    }
+
+    /** Ab wie vielen Mannschaften einer Wertung geehrt wird. */
+    default int ehrungAbMannschaften() {
+        return 1;
+    }
+
+    /** true, wenn in diesem Turnier ein Limit für den Meistertitel gilt (14 M19). Nicht das Limit der Weitermeldung. */
+    default boolean titellimit(Runde runde, Ebene ebene, boolean meisterschaft) {
+        return false;
+    }
+
+    /** Ob das Limit für den Meistertitel in dieser Altersgruppe gilt. Nur gefragt, wenn {@link #titellimit} true ist. */
+    default boolean titellimitGilt(String altersgruppe) {
+        return true;
+    }
+
+    /** Ob der Erste einer Klasse den Titel bekommt. Nur gefragt, wenn {@link #titellimit} true ist. */
+    default boolean titelVergeben(Runde runde, String altersgruppe, int starter, int ergebnis, Integer limit) {
+        return true;
+    }
 
     Klasseneroeffnung eroeffnung();
 
@@ -232,6 +341,14 @@ public interface Regelwerksdefinition {
      * Herrenklasse (SpO 0.14). Ohne eigene Regel keine.
      */
     default List<Klassenkennung> rekordAuchIn(Klassenkennung klasse) {
+        return List.of();
+    }
+
+    /**
+     * Altersgruppen, in die ein Schütze ausweicht, wenn seine Klasse nicht ausgeschrieben ist, in dieser Reihenfolge
+     * (DSB SpO 0.7.1.1, DBSV WKO 1.11.3). Leer, wenn das Regelwerk dazu nichts sagt.
+     */
+    default List<String> naechsthoehere(String altersgruppe) {
         return List.of();
     }
 

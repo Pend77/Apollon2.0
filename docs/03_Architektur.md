@@ -36,7 +36,7 @@ Der Fachkern ist bewusst frei von Spring. So ist er schnell testbar und die Rege
 
 | Thema | Entscheidung | Begründung |
 |---|---|---|
-| Datenbank | H2 im Dateimodus | Keine Installation. Eine Datei pro Installation. Automatische Sicherung beim Beenden und alle 10 Minuten. |
+| Datenbank | H2 im Dateimodus | Keine Installation. Eine Datei pro Installation. Automatische Sicherung alle 5 Minuten nach einer Änderung und beim Beenden in den Unterordner `sicherungen`, wahlweise zusätzlich auf einen USB-Stick (04 Nr. 66). Zurückspielen über die Seite Sicherung (14 M1). |
 | Schema | Flyway | Updates der Software migrieren die Daten selbst. |
 | Gleichzeitige Eingabe | Optimistic Locking je Scheibe (`@Version`) | Zwei Tablets auf derselben Scheibe bekommen eine verständliche Meldung statt stillem Überschreiben. |
 | Live-Anzeige | Server-Sent Events | Monitor und Fortschrittsanzeige aktualisieren sich ohne Neuladen. Einfacher als WebSockets. |

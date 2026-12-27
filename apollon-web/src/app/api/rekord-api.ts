@@ -36,6 +36,15 @@ export interface RekordZeile extends RekordEintrag {
   abgeloestText: string | null;
 }
 
+export interface RekordAenderung {
+  zeitpunkt: string;
+  geraet: string | null;
+  betrifft: string;
+  feld: string;
+  alt: string | null;
+  neu: string | null;
+}
+
 export interface RekordWert {
   schluessel: string;
   name: string;
@@ -121,6 +130,11 @@ export class RekordApi {
 
   auswahl(): Observable<RekordAuswahl> {
     return this.http.get<RekordAuswahl>('/api/rekorde/auswahl');
+  }
+
+  /** Änderungen von Hand und aus Dateien, neueste zuerst (14 M23) */
+  aenderungen(): Observable<RekordAenderung[]> {
+    return this.http.get<RekordAenderung[]>('/api/rekorde/aenderungen');
   }
 
   anlegen(e: RekordEintrag): Observable<RekordZeile> {

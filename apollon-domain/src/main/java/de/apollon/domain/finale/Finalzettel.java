@@ -27,10 +27,15 @@ public record Finalzettel(String zeilenwort, int zeilen, int pfeileJeZeile, bool
      *                   World Archery 4 statt 6 Ziele)
      */
     public static Finalzettel fuer(Matchformat f, boolean finalrunde, Wettbewerb w) {
+        return fuer(f, finalrunde, w, Teamfinale.mitglieder(w));
+    }
+
+    /** @param teamgroesse Schützen je Team nach dem Regelwerk ({@code Regelwerksdefinition.teamgroesse}) */
+    public static Finalzettel fuer(Matchformat f, boolean finalrunde, Wettbewerb w, int teamgroesse) {
         boolean team = w == Wettbewerb.MANNSCHAFT || w == Wettbewerb.MIXED;
         String wort = Matchwertung.wort(f);
         return new Finalzettel(wort, f.maxPassen(finalrunde), f.pfeileProPasse(), f.satzsystem(), team,
-                team ? Teamfinale.mitglieder(w) : 1);
+                team ? teamgroesse : 1);
     }
 
     /**

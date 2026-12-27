@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { AbschlussApi, Aenderungseintrag, Protokoll } from '../../api/abschluss-api';
 import { fehlertext } from '../../api/turnier-api';
 import { Info } from '../shared/info';
+import { HilfeKnopf } from '../../hilfe/hilfe-knopf';
 
 /** Filter für die Liste und das PDF. Leer heißt alle. */
 export interface Filter {
@@ -39,14 +40,14 @@ export function pdfAdresse(turnier: number, f: Filter): string {
 /** Änderungsprotokoll eines Turniers (07 A2). Nur lesen, ändern oder löschen geht nicht. */
 @Component({
   selector: 'app-aenderungen-seite',
-  imports: [RouterLink, Info],
+  imports: [HilfeKnopf, RouterLink, Info],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
       <a [routerLink]="['/turnier', turnier(), 'abschluss']" class="zurueck-link">Zurück zum Abschluss</a>
       <h1>Was wurde geändert?
         <app-info text="Ab dem ersten Ergebnis merkt sich Apollon jede Änderung mit Zeitpunkt, Gerät, vorher und nachher. Einträge lassen sich nicht ändern oder löschen." />
-      </h1>
+       <app-hilfe stelle="fragen#warum-fragt-apollon-nach-einer-begruendung" /></h1>
       @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
 
       @if (p(); as p) {

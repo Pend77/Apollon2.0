@@ -1,4 +1,4 @@
-import { AnlageAnfrage, Ebene, KlassenVorschlag, Regelwerk, RekordWahl, Schiessleitung, Turniertyp, TypVorschlag } from '../../api/turnier-api';
+import { AnlageAnfrage, Ebene, Einstellungen, GruppenAnfrage, KlasseSperre, KlassenVorschlag, Regelwerk, RekordWahl, Schiessleitung, Turniertyp, TypVorschlag, PlatzAnfrage } from '../../api/turnier-api';
 import { VorgabeKlasse, Vorbelegung } from '../../api/vorlage-api';
 
 /**
@@ -12,6 +12,14 @@ export interface KlassenWahl {
   finalgroesse: number;
   /** In welchem Durchgang die Klasse schießt. null = frei, jeder Schütze wird einzeln zugeordnet. */
   durchgang: number | null;
+  /** Plätze der Klasse (11 L1), null = noch nicht eingetragen. */
+  plaetze?: number | null;
+  /** Meldungen im Turnier der Vorlage, Anteil für den Vorschlag (04 Nr. 62). */
+  meldungen?: number | null;
+  /** Klasse, in deren Mannschaft diese schießt (14 M11), null = noch nicht gefragt. */
+  mannschaftIn?: string | null;
+  /** Nur beim Ändern eines angelegten Turniers: was an dieser Klasse nicht mehr geht (14 M3). */
+  sperre?: KlasseSperre;
 }
 
 /** Tag und Uhrzeit eines Durchgangs. Meisterschaften laufen oft über mehrere Tage. */
@@ -32,6 +40,8 @@ export interface Entwurf {
   datum: string;
   ort: string;
   veranstalter: string;
+  /** Logo aus dem Stamm (14 M13), fehlt in alten Entwürfen. */
+  logo?: number | null;
   durchgaenge: number;
   distanzen: number;
   /** Tag und Uhrzeit je Durchgang. Uhrzeit leer = noch offen. */
@@ -46,6 +56,8 @@ export interface Entwurf {
   /** Wo die Schießleitung steht (09 K6). Fehlt oder null = Vorschlag des Servers. */
   schiessleitung?: Schiessleitung | null;
   mannschaften: boolean;
+  /** Reines Mannschaftsturnier (07 H2): keine Einzelwertung, eine Mannschaft je Scheibe. */
+  nurMannschaften?: boolean;
   /** Klassen des folgenden Sportjahres (SpO 0.1.5). Wird aus dem Vorschlag gefüllt, bis der Benutzer selbst wählt. */
   folgendesSportjahr: boolean;
   sportjahrGewaehlt: boolean;
@@ -57,6 +69,8 @@ export interface Entwurf {
   mannschaftsregel: string | null;
   vereinsmannschaften: boolean;
   startgeld: number | null;
+  /** je Mannschaft (14 M10), fehlt in Entwürfen von früher */
+  startgeldMannschaft?: number | null;
   qualiRinge: number | null;
   qualiAnzahl: number | null;
   einladung: string;
@@ -69,6 +83,16 @@ export interface Entwurf {
   vorjahr?: number | null;
   /** Klassen der Vorlage. Werden angewendet, sobald die Klassen vom Server geladen sind. */
   klassenVorgabe?: VorgabeKlasse[] | null;
+  /** Scheiben für das ganze Turnier, null = keine Angabe (11 L1, 04 Nr. 61). */
+  scheiben?: number | null;
+  /** Schützen je Scheibe, Vorschlag 4. */
+  schuetzenJeScheibe?: number;
+  /** Plätze auf die Klassen verteilen, auch bei Vereinsturnieren vorgewählt (04 Nr. 63). */
+  plaetzeJeKlasse?: boolean;
+  /** So viele Schützen braucht eine Klasse, Vorschlag 3 (04 Nr. 63). null = keine Prüfung. */
+  mindestzahl?: number | null;
+  /** Hatte die Vorlage ein Finale? Nur dann gilt ihre Finalgröße 0 als „kein Finale“ (11 L2 Punkt 6). */
+  vorgabeMitFinale?: boolean | null;
 }
 
 export const SPEICHER_SCHLUESSEL = 'apollon.wizard1.entwurf';
@@ -137,7 +161,55 @@ export function neuerEntwurf(heute: Date = new Date()): Entwurf {
     bankverbindung: '',
     startkarte: '',
     meisterschaftUebernommen: false,
+    scheiben: null,
+    schuetzenJeScheibe: SCHUETZEN_JE_SCHEIBE,
+    plaetzeJeKlasse: true,
+    mindestzahl: MINDESTZAHL,
   };
+}
+
+/** Vorschläge aus 04 Nr. 63 und 11 L1, die Rechnung macht der Server. */
+export const SCHUETZEN_JE_SCHEIBE = 4;
+export const MINDESTZAHL = 3;
+
+/** Anfrage für die Platzrechnung. Schlüssel ist die Stelle der Klasse in der Liste. */
+export function platzAnfrage(e: Entwurf, gewichte: 'meldungen' | 'gleich' | null = null): PlatzAnfrage {
+  return {
+    scheiben: e.scheiben ?? null,
+    schuetzenJeScheibe: e.schuetzenJeScheibe ?? SCHUETZEN_JE_SCHEIBE,
+    durchgaenge: e.durchgaenge,
+    klassen: e.klassen.map((k, i) => ({ k, i })).filter((x) => x.k.gewaehlt).map(({ k, i }) => ({
+      schluessel: String(i),
+      gewicht: gewichte === 'gleich' ? 1 : gewichte === 'meldungen' ? (k.meldungen ?? 0) : null,
+      startgruppe: e.durchgaenge > 1 ? k.durchgang : null,
+      plaetze: k.plaetze ?? null,
+    })),
+  };
+}
+
+/** Übernimmt einen Vorschlag des Servers, Schlüssel ist die Stelle der Klasse. */
+export function plaetzeSetzen(e: Entwurf, vorschlag: Record<string, number>): Entwurf {
+  return { ...e, klassen: e.klassen.map((k, i) => (String(i) in vorschlag ? { ...k, plaetze: vorschlag[String(i)] } : k)) };
+}
+
+/** „1 Klasse“, „2 Klassen“ */
+export function anzahl(n: number, einzahl: string, mehrzahl: string): string {
+  return `${n} ${n === 1 ? einzahl : mehrzahl}`;
+}
+
+/** Plätze in der Zusammenfassung. Verteilt heißt es nur, wenn wirklich Plätze bei den Klassen stehen (14 M22 Fund P9). */
+export function plaetzeText(p: { gesamt: number | null; verteilt: number }, jeKlasse: boolean): string {
+  const gesamt = p.gesamt ?? 0;
+  const text = anzahl(gesamt, 'Platz', 'Plätze');
+  if (!jeKlasse) return text;
+  if (!p.verteilt) return `${text}, noch keiner auf die Klassen verteilt`;
+  if (p.verteilt === gesamt) return `${text}, alle auf die Klassen verteilt`;
+  return `${text}, ${p.verteilt > gesamt ? 'aber' : 'davon'} ${p.verteilt} auf die Klassen verteilt`;
+}
+
+/** Gibt es Meldungen aus der Vorlage, nach denen sich die Plätze verteilen lassen (04 Nr. 62)? */
+export function meldungenBekannt(e: Entwurf): boolean {
+  return e.klassen.some((k) => k.gewaehlt && (k.meldungen ?? 0) > 0);
 }
 
 /** Schritt 6 nur mit Mannschaften, Schritt 7 nur bei Meisterschaften. */
@@ -192,20 +264,54 @@ export function datumSetzen(e: Entwurf, datum: string): Entwurf {
   return { ...e, datum, termine };
 }
 
+/**
+ * Setzt die Klassen aus dem Katalog des Servers. Die Finalgröße je Klasse ist die Vorauswahl des Servers
+ * (11 L2), ohne sie gilt finalgroesse für alle.
+ */
 export function klassenSetzen(e: Entwurf, schluessel: string, vorschlaege: KlassenVorschlag[], finalgroesse: number): Entwurf {
   return {
     ...e,
     klassenFuer: schluessel,
     klassen: vorschlaege.map((v) => {
+      const vorauswahl = v.finalgroesse ?? finalgroesse;
       // Aus einer Vorlage: nur ihre Klassen gewählt, mit ihrer Finalgröße und Startgruppe (07 G1)
       const vg = e.klassenVorgabe?.find((k) => k.bogenklasse === (v.bogenklasse ?? v.bogenart)
         && k.altersgruppe === (v.altersgruppe ?? v.altersklasse) && k.geschlecht === v.geschlecht);
-      if (!e.klassenVorgabe) return { vorschlag: v, gewaehlt: true, finalgroesse, durchgang: null };
-      return { vorschlag: v, gewaehlt: !!vg, finalgroesse: vg && vg.finalgroesse > 0 ? vg.finalgroesse : finalgroesse,
-        durchgang: vg?.durchgang ?? null };
+      if (!e.klassenVorgabe) return { vorschlag: v, gewaehlt: true, finalgroesse: vorauswahl, durchgang: null, plaetze: null, meldungen: null };
+      // Hatte die Vorlage ein Finale, gilt ihre Größe auch als 0. Sonst gilt die Vorauswahl (11 L2 Punkt 6).
+      const ausVorlage = !!vg && (!!e.vorgabeMitFinale || vg.finalgroesse > 0);
+      return { vorschlag: v, gewaehlt: !!vg, finalgroesse: ausVorlage ? vg.finalgroesse : vorauswahl,
+        durchgang: vg?.durchgang ?? null, plaetze: vg?.plaetze ?? null, meldungen: vg?.meldungen ?? null, mannschaftIn: vg?.mannschaftIn ?? null };
     }),
     klassenVorgabe: null,
+    vorgabeMitFinale: null,
   };
+}
+
+/** Finalgröße je Klasse wieder auf die Vorauswahl des Servers setzen (11 L2 Punkt 9). */
+export function finalVorauswahl(e: Entwurf, finalgroesse: number): Entwurf {
+  return { ...e, klassen: e.klassen.map((k) => (k.sperre?.finale ? k : { ...k, finalgroesse: k.vorschlag.finalgroesse ?? finalgroesse })) };
+}
+
+/** Allen Klassen ein Finale geben, Klassen ohne Finale bekommen die übliche Größe (11 L2 Punkt 9). */
+export function alleMitFinale(e: Entwurf, finalgroesse: number): Entwurf {
+  return { ...e, klassen: e.klassen.map((k) => (k.finalgroesse > 0 || k.sperre?.finale ? k : { ...k, finalgroesse })) };
+}
+
+/**
+ * Einstellungen eines angelegten Turniers als Entwurf (14 M3). Anders als bei einer Vorlage bleiben Datum und Sportjahr,
+ * wie sie sind, und das Sportjahr gilt als selbst gewählt, damit der Vorschlag es nicht überschreibt.
+ */
+export function entwurfAusTurnier(s: Einstellungen): Entwurf {
+  const e = vorbelegungUebernehmen(neuerEntwurf(), s.vorbelegung);
+  return { ...e, folgendesSportjahr: s.folgendesSportjahr, sportjahrGewaehlt: true, vorlage: null, vorlageName: null, vorjahr: null,
+    mindestzahl: s.vorbelegung.plaetze?.mindestzahlKlasse ?? null };
+}
+
+/** Hängt die Sperren des Servers an die geladenen Klassen (14 M3). */
+export function sperrenSetzen(e: Entwurf, sperren: KlasseSperre[]): Entwurf {
+  return { ...e, klassen: e.klassen.map((k) => ({ ...k, sperre: sperren.find((s) => s.bogenklasse === (k.vorschlag.bogenklasse ?? k.vorschlag.bogenart)
+    && s.altersgruppe === (k.vorschlag.altersgruppe ?? k.vorschlag.altersklasse) && s.geschlecht === k.vorschlag.geschlecht) })) };
 }
 
 export function klassenSchluessel(e: Entwurf): string {
@@ -234,6 +340,41 @@ export function fehlerImSchritt(e: Entwurf): string[] {
   return f;
 }
 
+export function nurMannschaft(e: Entwurf): boolean {
+  return e.mannschaften && !!e.nurMannschaften;
+}
+
+/** Schlüssel einer Klasse als Mannschaftsklasse, wie ihn der Server schreibt (14 M11). */
+export function eigenerSchluessel(k: { altersgruppe?: string; geschlecht: string }): string {
+  return `${k.altersgruppe}|${k.geschlecht}`;
+}
+
+export function gruppenAnfrage(e: Entwurf): GruppenAnfrage {
+  return {
+    regelwerk: e.regelwerk, runde: e.runde, meisterschaft: e.meisterschaft, mannschaftsregel: e.mannschaftsregel,
+    klassen: e.klassen.filter((k) => k.gewaehlt).map((k) => ({
+      bogenklasse: k.vorschlag.bogenklasse, altersgruppe: k.vorschlag.altersgruppe, geschlecht: k.vorschlag.geschlecht,
+      mannschaftIn: k.mannschaftIn ?? null,
+    })),
+  };
+}
+
+/**
+ * Eine Klasse in die Mannschaft einer anderen setzen. Die gewählte Klasse muss selbst Mannschaften bilden, und wer bisher
+ * bei der umgesetzten mitschoss, bleibt für sich. So entstehen keine Ketten.
+ */
+export function mannschaftWaehlen(klassen: KlassenWahl[], wer: { bogenklasse?: string; altersgruppe?: string; geschlecht: string },
+                                  ziel: string): KlassenWahl[] {
+  const eigener = eigenerSchluessel(wer);
+  return klassen.map((k) => {
+    if (k.vorschlag.bogenklasse !== wer.bogenklasse) return k;
+    const s = eigenerSchluessel(k.vorschlag);
+    if (s === eigener) return { ...k, mannschaftIn: ziel };
+    if (ziel !== eigener && (s === ziel || k.mannschaftIn === eigener)) return { ...k, mannschaftIn: s };
+    return k;
+  });
+}
+
 export function anfrage(e: Entwurf): AnlageAnfrage {
   return {
     name: e.name.trim(),
@@ -243,6 +384,7 @@ export function anfrage(e: Entwurf): AnlageAnfrage {
     datum: e.datum,
     ort: e.ort,
     veranstalter: e.veranstalter,
+    logo: e.logo ?? null,
     durchgaenge: e.durchgaenge,
     distanzen: e.distanzen,
     termine: e.termine.slice(0, e.durchgaenge).map((t) => ({ datum: t.datum || e.datum, uhrzeit: t.uhrzeit || null })),
@@ -253,6 +395,7 @@ export function anfrage(e: Entwurf): AnlageAnfrage {
     international: !!e.international,
     schiessleitung: e.schiessleitung ?? null,
     mannschaften: e.mannschaften,
+    nurMannschaften: e.mannschaften && !!e.nurMannschaften,
     folgendesSportjahr: e.meisterschaft && !!e.ebene && !!e.folgendesSportjahr,
     ebene: e.meisterschaft ? (e.ebene ?? null) : null,
     klassen: e.klassen
@@ -261,9 +404,15 @@ export function anfrage(e: Entwurf): AnlageAnfrage {
         bogenart: k.vorschlag.bogenart,
         altersklasse: k.vorschlag.altersklasse,
         geschlecht: k.vorschlag.geschlecht,
-        finalgroesse: e.finale ? k.finalgroesse : 0,
+        finalgroesse: e.finale && !nurMannschaft(e) ? k.finalgroesse : 0,
         durchgang: e.durchgaenge > 1 ? k.durchgang : null,
+        plaetze: e.scheiben && e.plaetzeJeKlasse ? (k.plaetze ?? null) : null,
+        mannschaftIn: e.mannschaften ? (k.mannschaftIn ?? undefined) : undefined,
       })),
+    scheiben: e.scheiben ?? null,
+    schuetzenJeScheibe: e.schuetzenJeScheibe ?? SCHUETZEN_JE_SCHEIBE,
+    plaetzeJeKlasse: !!e.scheiben && !!e.plaetzeJeKlasse,
+    mindestzahlKlasse: e.mindestzahl ?? null,
     mannschaftsregel: e.mannschaften ? e.mannschaftsregel : null,
     vereinsmannschaften: e.mannschaften && e.vereinsmannschaften,
     meisterschaftsdaten: e.meisterschaft
@@ -274,6 +423,7 @@ export function anfrage(e: Entwurf): AnlageAnfrage {
           einladung: e.einladung,
           bankverbindung: e.bankverbindung,
           startkarte: e.startkarte,
+          startgeldMannschaft: e.mannschaften ? (e.startgeldMannschaft ?? undefined) : undefined,
         }
       : null,
     vorlage: e.vorlage ?? null,
@@ -331,6 +481,7 @@ export function vorbelegungUebernehmen(e: Entwurf, v: Vorbelegung): Entwurf {
     datum,
     ort: v.ort ?? '',
     veranstalter: v.veranstalter ?? '',
+    logo: v.logo ?? null,
     durchgaenge: v.durchgaenge,
     distanzen: v.distanzen,
     termine: v.termine.map((t) => ({ datum: t.datum, uhrzeit: t.uhrzeit?.slice(0, 5) ?? '' })),
@@ -341,15 +492,22 @@ export function vorbelegungUebernehmen(e: Entwurf, v: Vorbelegung): Entwurf {
     international: v.international,
     schiessleitung: v.schiessleitung ?? null,
     mannschaften: v.mannschaften,
+    nurMannschaften: v.nurMannschaften ?? false,
     folgendesSportjahr: false,
     sportjahrGewaehlt: false,
     ebene: v.ebene,
     klassenFuer: null,
     klassen: [],
     klassenVorgabe: v.klassen,
+    vorgabeMitFinale: v.finale,
+    scheiben: v.plaetze?.scheiben ?? null,
+    schuetzenJeScheibe: v.plaetze?.schuetzenJeScheibe ?? SCHUETZEN_JE_SCHEIBE,
+    plaetzeJeKlasse: v.plaetze?.plaetzeJeKlasse ?? true,
+    mindestzahl: v.plaetze ? (v.plaetze.mindestzahlKlasse ?? null) : MINDESTZAHL,
     mannschaftsregel: v.mannschaftsregel,
     vereinsmannschaften: v.vereinsmannschaften,
     startgeld: v.startgeld,
+    startgeldMannschaft: v.startgeldMannschaft ?? null,
     qualiRinge: v.qualiRinge,
     qualiAnzahl: v.qualiAnzahl,
     einladung: v.einladung ?? '',

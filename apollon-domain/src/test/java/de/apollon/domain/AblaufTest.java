@@ -95,4 +95,12 @@ class AblaufTest {
         assertEquals(0, Finaltabelle.effektiv(0, null, 20));
         assertEquals(0, Finaltabelle.effektiv(32, null, 1));
     }
+
+    /** Altes Apollon (14 M15): abgeschlossen, aber hier nie gedruckt. */
+    @Test
+    void abgeschlossenesTurnierHatKeinenNaechstenSchritt() {
+        var leiste = Ablaufleiste.berechne(Turniertyp.HALLE, false, java.util.Map.of(Station.ABSCHLUSS, Ablaufleiste.Fortschritt.ERLEDIGT));
+        assertTrue(leiste.naechste().isEmpty());
+        assertEquals(Ablaufleiste.Ampel.GRAU, leiste.stationen().stream().filter(x -> x.station() == Station.DRUCKEN).findFirst().orElseThrow().ampel());
+    }
 }

@@ -47,6 +47,15 @@ class ScheibenplanController {
         return service.startzeit(turnierId, startgruppe, a.datum(), a.uhrzeit());
     }
 
+    record PflockAnfrage(de.apollon.domain.regelwerk.Pflock pflock) {
+    }
+
+    /** Pflock einer Klasse, für die das Regelwerk keinen nennt (04 Nr. 68). */
+    @org.springframework.web.bind.annotation.PutMapping("/klassen/{klasse}/pflock")
+    Plan pflock(@PathVariable long turnierId, @PathVariable int klasse, @RequestBody PflockAnfrage a) {
+        return service.pflock(turnierId, klasse, a.pflock());
+    }
+
     @PostMapping("/setzen")
     Plan setzen(@PathVariable long turnierId, @RequestBody SetzAnfrage a) {
         return service.setzen(turnierId, a.teilnehmerId(), a.scheibe(), a.position());

@@ -3,12 +3,14 @@ package de.apollon.server.teilnehmer;
 import de.apollon.domain.klassen.Dubletten;
 
 
+import de.apollon.domain.planung.Startgruppenverteilung;
 import de.apollon.domain.regelwerk.Klassenkennung;
 
 import de.apollon.domain.model.Altersklasse;
 import de.apollon.domain.model.Geschlecht;
 import de.apollon.domain.finale.Wettbewerb;
 import de.apollon.domain.mannschaft.Mannschaftsregel;
+import de.apollon.server.datei.Tabellendatei;
 import de.apollon.server.ergebnis.ErgebnisRepository;
 import de.apollon.server.finale.FinalmatchRepository;
 import de.apollon.server.stamm.HoehermeldungRepository;
@@ -25,6 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -54,6 +58,11 @@ public class TeilnehmerService {
         public Angaben(String vorname, String nachname, String verein, String bogen, Geschlecht geschlecht,
                        LocalDate geburtsdatum, String passnummer, Integer klasseNummer, Integer durchgang, Long schuetzeId) {
             this(vorname, nachname, verein, bogen, geschlecht, geburtsdatum, passnummer, klasseNummer, durchgang, schuetzeId, null);
+        }
+
+        Angaben mitKlasse(Integer nummer) {
+            return new Angaben(vorname, nachname, verein, bogen, geschlecht, geburtsdatum, passnummer, nummer, durchgang, schuetzeId,
+                    auflage, nation, weitermeldung, vorleistung);
         }
     }
 
@@ -143,7 +152,36 @@ public class TeilnehmerService {
         return neu;
     }
 
-    private Teilnehmer anlegenOhneProtokoll(long turnierId, Angaben a, boolean trotzDublette) {
+    /** Angaben einer Importzeile mit der Klasse, in der die untere Meisterschaft meldet (14 M9). */
+    record Meldeangaben(Angaben angaben, String hinweis) {
+    }
+
+    /**
+     * Die meldende Stufe legt die Klasse fest (04 Nr. 74). Gibt es sie hier nicht, gilt wie ohne Angabe die Klasse nach
+     * Alter und Bogen, mit Hinweis.
+     */
+    Meldeangaben mitMeldeklasse(Turnier t, TeilnehmerImport.Zeile z) {
+        Angaben a = z.angaben();
+        if (z.meldeklasse() == null) return new Meldeangaben(a, null);
+        String gesucht = z.meldeklasse().trim();
+        Optional<Klasse> k = t.getKlassen().stream().filter(x -> x.getName().equalsIgnoreCase(gesucht)).findFirst();
+        if (k.isPresent()) return new Meldeangaben(a.mitKlasse(k.get().getNummer()), null);
+        return new Meldeangaben(a, "Gemeldet für " + gesucht + ", die Klasse wird hier nicht angeboten.");
+    }
+
+    /** Klasse, in die diese Angaben führen, ohne etwas anzulegen. Prüft auch die Pflichtangaben. */
+    Klasse klasseFuer(Turnier t, Angaben a) {
+        Schuetze s = schuetzeFinden(a);
+        pruefePflicht(t, a, s);
+        return klasseWaehlen(t, a, s);
+    }
+
+    void vereinSetzen(Teilnehmer tn, String name) {
+        tn.getSchuetze().setVerein(verein(name));
+        if (tn.isFestgehalten()) tn.festhalten();
+    }
+
+    Teilnehmer anlegenOhneProtokoll(long turnierId, Angaben a, boolean trotzDublette) {
         Turnier t = turnier(turnierId);
         Schuetze s = schuetzeFinden(a);
         pruefePflicht(t, a, s);
@@ -167,21 +205,22 @@ public class TeilnehmerService {
     /** Wie oben, dazu das Kennzeichen Gaststarter (null lässt es, wie es ist). */
     public Teilnehmer aendern(long turnierId, long id, Angaben a, Boolean abmeldungEinzel, Boolean abmeldungMannschaft,
                               Boolean gaststarter) {
-        return aendern(turnierId, id, a, abmeldungEinzel, abmeldungMannschaft, gaststarter, null, null);
+        return aendern(turnierId, id, a, abmeldungEinzel, abmeldungMannschaft, gaststarter, null, null, false);
     }
 
     /**
      * Wie oben, dazu der Wunsch nach Weitermeldung (07 E1) und die Vorleistung für den Limitrechner (04 Nr. 42), null
-     * lässt beide, wie sie sind. Auch nach dem Abschluss änderbar, dann wie jede Änderung mit Begründung und Bestätigung.
+     * lässt beide, wie sie sind. {@code vorleistungLeeren} nimmt die Vorleistung wieder weg (14 M23). Auch nach dem Abschluss änderbar, dann wie jede Änderung mit Begründung und Bestätigung.
      */
     public Teilnehmer aendern(long turnierId, long id, Angaben a, Boolean abmeldungEinzel, Boolean abmeldungMannschaft,
                               Boolean gaststarter, de.apollon.domain.meldung.Weitermeldung.Wunsch weitermeldung,
-                              Integer vorleistung) {
+                              Integer vorleistung, boolean vorleistungLeeren) {
         var vorher = protokoll.bild(turnierId);
         Teilnehmer tn = aendernOhneProtokoll(turnierId, id, a, abmeldungEinzel, abmeldungMannschaft);
         if (gaststarter != null) tn.setGaststarter(gaststarter);
         if (weitermeldung != null) tn.setWeitermeldung(weitermeldung);
-        if (vorleistung != null) tn.setVorleistung(vorleistung);
+        if (vorleistungLeeren) tn.setVorleistung(null);
+        else if (vorleistung != null) tn.setVorleistung(vorleistung);
         teilnehmer.flush();
         protokoll.vergleiche(tn.getTurnier(), vorher);
         return tn;
@@ -191,8 +230,13 @@ public class TeilnehmerService {
         Turnier t = turnier(turnierId);
         Teilnehmer tn = laden(turnierId, id);
         Schuetze s = tn.getSchuetze();
-        pruefePflicht(t, a, s);
-        schuetzeAktualisieren(s, a);
+        // Von einem gelöschten Schützen (04 Nr. 67) kommen keine persönlichen Daten zurück
+        if (!s.isGeloescht()) {
+            pruefePflicht(t, a, s);
+            schuetzeAktualisieren(s, a);
+            // Korrektur in einem abgeschlossenen oder wieder geöffneten Turnier gilt auch dort (14 M4)
+            if (tn.isFestgehalten()) tn.festhalten();
+        }
         Klasse alt = tn.getKlasse();
         Klasse neu = a.klasseNummer() == null && a.bogen() == null ? alt : klasseWaehlen(t, a, s);
         pruefeDublette(t, s, neu, tn.getId());
@@ -214,12 +258,16 @@ public class TeilnehmerService {
     /** Löscht den Teilnehmer mit seinen Ergebnissen. Der Schütze bleibt im Stamm. */
     public void loeschen(long turnierId, long id) {
         var vorher = protokoll.bild(turnierId);
+        Turnier t = laden(turnierId, id).getTurnier();
+        loeschenOhneProtokoll(turnierId, id);
+        protokoll.vergleiche(t, vorher);
+    }
+
+    void loeschenOhneProtokoll(long turnierId, long id) {
         Teilnehmer tn = laden(turnierId, id);
-        Turnier t = tn.getTurnier();
         for (Mannschaft m : mannschaften.mitMitglied(id)) m.mitgliedEntfernen(tn);
         teilnehmer.delete(tn);
         teilnehmer.flush();
-        protokoll.vergleiche(t, vorher);
     }
 
     /** @param stamm die Person steht schon im Schützenstamm und wird übernommen (07 I2 Meldungen) */
@@ -227,23 +275,74 @@ public class TeilnehmerService {
     }
 
     /**
-     * CSV importieren. Mit nurPruefen wird alles durchgespielt und am Ende verworfen,
-     * so sieht der Benutzer vorher, was passiert. Dubletten werden übersprungen.
+     * Ergebnis eines Imports aus einer Datei (14 M5).
+     *
+     * @param kopfzeile   Nummer der erkannten Kopfzeile
+     * @param spalten     Schlüssel der Spalte zu Index im Kopf
+     * @param fehlt       Frage, wenn Vorname oder Nachname noch keiner Spalte zugeordnet sind
+     * @param zweistellig Beispiel eines zweistelligen Geburtsjahrs, das bestätigt werden muss
+     * @param herkunft    steht in Meldedateien unterer Meisterschaften (14 M9), sonst null
      */
+    public record DateiImport(int kopfzeile, List<String> kopf, List<Spaltenname> spaltenNamen, Map<String, Integer> spalten,
+                              String fehlt, String zweistellig, List<ImportZeile> zeilen, String herkunft) {
+    }
+
+    public record Spaltenname(String schluessel, String name) {
+    }
+
+    /** Leere Meldeliste als Excel für Vereine, mit den Bögen dieses Turniers (14 M5 Punkt 6). */
+    @Transactional(readOnly = true)
+    public byte[] meldeliste(long turnierId) {
+        Turnier t = turnier(turnierId);
+        List<String> boegen = t.getKlassen().stream().map(k -> k.kennung().bogenklasse()).distinct()
+                .map(b -> t.regeln().bogenklasse(b).name()).toList();
+        return Meldeliste.datei(boegen, t.getDurchgaenge(), t.isInternational());
+    }
+
+    /** CSV als Text importieren, z. B. aus der KI. */
     public List<ImportZeile> importieren(long turnierId, String text, boolean nurPruefen) {
+        DateiImport e = importieren(turnierId, Tabellendatei.csv(text), Map.of(), false, nurPruefen);
+        if (e.fehlt() != null) {
+            throw new IllegalArgumentException("Es werden die Spalten Vorname und Nachname gebraucht. Erkannt wurde: " + String.join(", ", e.kopf()));
+        }
+        return e.zeilen();
+    }
+
+    /** Schlüssel der Spalten, die sich von Hand zuordnen lassen. */
+    public static Set<String> importSpalten() {
+        return TeilnehmerImport.NAMEN.keySet();
+    }
+
+    /** CSV oder Excel importieren (14 M5). */
+    public DateiImport importieren(long turnierId, byte[] daten, String dateiname, Map<String, Integer> spalten,
+                                   boolean zweistelligBestaetigt, boolean nurPruefen) {
+        return importieren(turnierId, Tabellendatei.lies(daten, dateiname), spalten, zweistelligBestaetigt, nurPruefen);
+    }
+
+    /**
+     * Mit nurPruefen wird alles durchgespielt und am Ende verworfen, so sieht der Benutzer vorher, was passiert.
+     * Dubletten werden übersprungen.
+     */
+    private DateiImport importieren(long turnierId, List<List<String>> tabelle, Map<String, Integer> spalten,
+                                    boolean zweistelligBestaetigt, boolean nurPruefen) {
+        Turnier t = turnier(turnierId);
+        TeilnehmerImport.Ergebnis gelesen = TeilnehmerImport.lies(tabelle, spalten, t.regeln(), t.getDatum().getYear(), zweistelligBestaetigt);
         List<ImportZeile> out = new ArrayList<>();
+        List<Teilnehmer> ohneStartgruppe = new ArrayList<>();
         var vorher = nurPruefen ? null : protokoll.bild(turnierId);
-        for (TeilnehmerImport.Zeile z : TeilnehmerImport.lies(text, turnier(turnierId).regeln())) {
+        for (TeilnehmerImport.Zeile z : gelesen.zeilen()) {
             if (z.fehler() != null) {
                 out.add(new ImportZeile(z.nummer(), null, null, "FEHLER", z.fehler(), false));
                 continue;
             }
-            Angaben a = z.angaben();
+            Meldeangaben ma = mitMeldeklasse(t, z);
+            Angaben a = ma.angaben();
             String name = (a.vorname() == null ? "" : a.vorname()) + " " + (a.nachname() == null ? "" : a.nachname());
             boolean bekannt = schuetzeFinden(a).getId() != null;
             try {
                 Teilnehmer tn = anlegenOhneProtokoll(turnierId, a, false);
-                out.add(new ImportZeile(z.nummer(), name.trim(), tn.getKlasse().getName(), "OK", null, bekannt));
+                if (a.durchgang() == null) ohneStartgruppe.add(tn);
+                out.add(new ImportZeile(z.nummer(), name.trim(), tn.getKlasse().getName(), "OK", ma.hinweis(), bekannt));
             } catch (MoeglicheDublette e) {
                 out.add(new ImportZeile(z.nummer(), name.trim(), null, "DUBLETTE", e.getMessage(), bekannt));
             } catch (IllegalArgumentException e) {
@@ -253,15 +352,56 @@ public class TeilnehmerService {
         if (nurPruefen) {
             org.springframework.transaction.interceptor.TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
         } else {
+            startgruppenVerteilen(t, ohneStartgruppe);
             teilnehmer.flush();
             protokoll.vergleiche(turnier(turnierId), vorher);
         }
-        return out;
+        return new DateiImport(gelesen.kopfzeile(), gelesen.kopf(), TeilnehmerImport.NAMEN.entrySet().stream()
+                .map(e -> new Spaltenname(e.getKey(), e.getValue())).toList(), gelesen.spalten(), gelesen.fehlt(),
+                gelesen.zweistellig(), out, gelesen.herkunft());
+    }
+
+    /**
+     * Gerade gemeldete Schützen, für die keine Startgruppe angegeben war, auf alle Startgruppen verteilen (14 M22 Fund
+     * P2). Wer in einer Klasse mit fester Startgruppe schießt, bleibt dort. Im reinen Mannschaftsturnier entscheidet
+     * das Büro, sonst würden Mannschaften zerrissen, die erst danach gebildet werden.
+     */
+    void startgruppenVerteilen(Turnier t, List<Teilnehmer> neue) {
+        List<Teilnehmer> frei = neue.stream().filter(x -> x.getKlasse().getDurchgang() == null).toList();
+        if (frei.isEmpty() || t.getDurchgaenge() < 2 || t.isNurMannschaften()) return;
+        Set<Long> ids = frei.stream().map(Teilnehmer::getId).collect(Collectors.toSet());
+        var vorhanden = teilnehmer.alleImTurnier(t.getId()).stream().filter(x -> !x.isAbmeldungEinzel() && !ids.contains(x.getId()))
+                .map(x -> new Startgruppenverteilung.Belegt(x.getDurchgang(), String.valueOf(x.getKlasse().getNummer()),
+                        String.valueOf(x.getSchuetze().getId()))).toList();
+        int plaetze = t.getScheiben() != null ? t.getScheiben() * t.getSchuetzenJeScheibe()
+                : t.runde().maxScheiben() * Math.min(de.apollon.domain.meldung.Platzverteilung.SCHUETZEN_JE_SCHEIBE, t.runde().gruppeMax());
+        Map<String, Integer> plan = Startgruppenverteilung.verteile(frei.stream().map(x -> new Startgruppenverteilung.Start(
+                String.valueOf(x.getId()), String.valueOf(x.getKlasse().getNummer()), String.valueOf(x.getSchuetze().getId()),
+                x.vereinsname())).toList(), vorhanden, t.getDurchgaenge(), plaetze);
+        frei.forEach(x -> x.setDurchgang(plan.get(String.valueOf(x.getId()))));
+    }
+
+    /** Wie {@link #startgruppenVerteilen(Turnier, List)} für schon gespeicherte Teilnehmer, protokolliert (W2, Vorjahr). */
+    public void startgruppenVerteilen(long turnierId, java.util.Collection<Long> neue) {
+        var vorher = protokoll.bild(turnierId);
+        startgruppenVerteilen(turnier(turnierId), neue.stream().map(id -> laden(turnierId, id)).toList());
+        teilnehmer.flush();
+        protokoll.vergleiche(turnier(turnierId), vorher);
     }
 
     public Teilnehmer laden(long turnierId, long id) {
         return teilnehmer.findByIdAndTurnierId(id, turnierId)
                 .orElseThrow(() -> new IllegalArgumentException("Diesen Teilnehmer gibt es nicht."));
+    }
+
+    /** Wer im reinen Mannschaftsturnier (07 H2) mitschießt, aber in keiner Mannschaft steht. Sonst leer. */
+    @Transactional(readOnly = true)
+    public List<Teilnehmer> ohneMannschaft(Turnier t) {
+        if (!t.isNurMannschaften()) return List.of();
+        Set<Long> dabei = mannschaften.alleImTurnier(t.getId()).stream().filter(m -> !m.isAutomatisch())
+                .flatMap(m -> m.getMitglieder().stream()).map(Teilnehmer::getId).collect(Collectors.toSet());
+        return teilnehmer.alleImTurnier(t.getId()).stream()
+                .filter(x -> !x.isAbmeldungEinzel() && (x.isAbmeldungMannschaft() || !dabei.contains(x.getId()))).toList();
     }
 
     /** Hinweise, die in der Teilnehmerliste neben dem Namen stehen. */
@@ -280,10 +420,10 @@ public class TeilnehmerService {
                 // DBSV und DFBV: Die Wahl einer älteren Klasse gilt nur für diesen Start (07 Aufgabe B7.4)
                 h.add("Startet in diesem Turnier in einer älteren Klasse.");
             }
-        } else if (t.isMeisterschaft()) {
+        } else if (t.isMeisterschaft() && !s.isGeloescht()) {
             h.add("Geburtsdatum fehlt.");
         }
-        if (s.getVerein() == null) h.add("Verein fehlt.");
+        if (tn.verein() == null) h.add("Verein fehlt.");
         Integer soll = tn.getKlasse().getDurchgang();
         if (soll != null && soll != tn.getDurchgang()) {
             h.add("Die Klasse " + tn.getKlasse().getName() + " schießt in der " + soll + ". Startgruppe.");
@@ -425,7 +565,7 @@ public class TeilnehmerService {
             if (mixed || regel.gleicheKlasse()) {
                 throw new IllegalArgumentException(name + " steht in " + (mixed ? "dem Mixed-Team " : "der Mannschaft ")
                         + m.getName() + ". Bitte zuerst aus " + (mixed ? "dem Team" : "der Mannschaft") + " nehmen."
-                        + (mixed ? " Die Mixed-Teams danach in Wizard 6 neu bilden." : ""));
+                        + (mixed ? " Danach das Team neu zusammenstellen." : ""));
             }
         }
     }
@@ -435,7 +575,7 @@ public class TeilnehmerService {
         if (finalmatches.begonnen(k.getId(), Wettbewerb.EINZEL) || finalmatches.begonnen(k.getId(), Wettbewerb.MANNSCHAFT)) {
             return true;
         }
-        return t.getKlassen().stream().filter(m -> m.gleicheGruppe(k) && m.getGeschlecht() == Geschlecht.MAENNLICH)
+        return t.getKlassen().stream().filter(m -> m.gleicheGruppe(k) && m.getGeschlecht() != Geschlecht.WEIBLICH)
                 .anyMatch(m -> finalmatches.begonnen(m.getId(), Wettbewerb.MIXED));
     }
 
@@ -449,7 +589,7 @@ public class TeilnehmerService {
 
     private Schuetze schuetzeFinden(Angaben a) {
         if (a.schuetzeId() != null) {
-            return schuetzen.findById(a.schuetzeId())
+            return schuetzen.findById(a.schuetzeId()).filter(s -> !s.isGeloescht())
                     .orElseThrow(() -> new IllegalArgumentException("Diesen Schützen gibt es im Stamm nicht."));
         }
         Dubletten.Person p = new Dubletten.Person(a.vorname(), a.nachname(), a.geburtsdatum(), a.passnummer());
@@ -520,6 +660,52 @@ public class TeilnehmerService {
         if (tn.getAuflage() != null && !Auflagen.wahl(tn).contains(tn.getAuflage())) tn.setAuflage(null);
     }
 
+    /** Wer durch ein anderes Turnierdatum die Klasse wechselt (14 M3). */
+    public record Klassenwechsel(String name, String von, String nach) {
+    }
+
+    /** Vorgeschlagene Klasse je Teilnehmer nach dem heutigen Stand des Turniers, 0 = keine passende. */
+    public java.util.Map<Long, Integer> klassenvorschlaege(Turnier t) {
+        java.util.Map<Long, Integer> m = new java.util.HashMap<>();
+        for (Teilnehmer x : teilnehmer.alleImTurnier(t.getId())) {
+            Schuetze s = x.getSchuetze();
+            Klassenvorschlag v = klassenvorschlag(t, x.getKlasse().getBogenklasse(), s.getGeschlecht(), s.getGeburtsdatum(),
+                    hoehermeldung(s, t));
+            m.put(x.getId(), v.klasseNummer() == null ? 0 : v.klasseNummer());
+        }
+        return m;
+    }
+
+    /**
+     * Setzt nach einem neuen Datum die Schützen um, die in ihrer vorgeschlagenen Klasse waren und nun in eine andere
+     * gehören. Wer von Hand in einer anderen Klasse steht, bleibt. Passt dort das Alter nicht mehr, gibt es einen Hinweis.
+     *
+     * @param vorher Vorschläge aus {@link #klassenvorschlaege} vor der Änderung
+     */
+    public List<Klassenwechsel> klassenNeuErmitteln(Turnier t, java.util.Map<Long, Integer> vorher, List<String> hinweise) {
+        java.util.Map<Long, Integer> nachher = klassenvorschlaege(t);
+        Mannschaftsregel regel = t.getMannschaftsregel() == null ? null : Mannschaftsregel.vonSchluessel(t.getMannschaftsregel());
+        List<Klassenwechsel> wechsel = new ArrayList<>();
+        for (Teilnehmer x : teilnehmer.alleImTurnier(t.getId())) {
+            Klasse alt = x.getKlasse();
+            int neu = nachher.getOrDefault(x.getId(), 0);
+            if (Objects.equals(vorher.get(x.getId()), alt.getNummer()) && neu != 0 && neu != alt.getNummer()) {
+                for (Mannschaft m : mannschaften.mitMitglied(x.getId())) {
+                    if (m.isAutomatisch() || (m.getArt() == Mannschaft.Art.TEAM && (regel == null || !regel.gleicheKlasse()))) continue;
+                    throw new IllegalArgumentException(x.anzeigename() + " wechselt durch das neue Datum die Klasse, steht aber in "
+                            + m.getName() + ". Bitte zuerst dort herausnehmen.");
+                }
+                Klasse ziel = t.klasse(neu);
+                umsetzen(x, ziel);
+                wechsel.add(new Klassenwechsel(x.anzeigename(), alt.getName(), ziel.getName()));
+            } else if (x.getSchuetze().getGeburtsdatum() != null && !t.regeln().alterPasst(x.getSchuetze().getGeburtsdatum(),
+                    t.getDatum(), t.isFolgendesSportjahr(), alt.getAltersgruppe()) && hoehermeldung(x.getSchuetze(), t) == null) {
+                hinweise.add(x.anzeigename() + ": Das Alter passt nicht zur Klasse " + alt.getName() + ".");
+            }
+        }
+        return wechsel;
+    }
+
     private void pruefeDublette(Turnier t, Schuetze s, Klasse k, Long ausser) {
         for (Teilnehmer tn : teilnehmer.alleImTurnier(t.getId())) {
             if (tn.getId().equals(ausser) || !tn.getKlasse().getId().equals(k.getId())) continue;
@@ -538,7 +724,8 @@ public class TeilnehmerService {
         String bogen = gewaehlt;
         // Der Bogen aus dem Stamm kann aus einem anderen Regelwerk stammen
         if (bogen != null && t.regeln().bogenklassen(t.runde()).stream().noneMatch(b -> b.schluessel().equals(gewaehlt))) {
-            if (a.bogen() != null) throw new IllegalArgumentException("Den Bogen " + bogen + " gibt es bei " + t.runde().name() + " nicht.");
+            if (a.bogen() != null) throw new IllegalArgumentException("Den Bogen " + VorjahrService.bogenName(t, bogen)
+                    + " gibt es bei der Turnierart „" + t.runde().name() + "“ nicht.");
             // z. B. Blankbogen aus dem Stamm ist bei World Archery Barebow
             bogen = t.regeln().bogenklasseAusText(gewaehlt)
                     .filter(b -> t.regeln().bogenklassen(t.runde()).contains(b)).map(b -> b.schluessel()).orElse(null);

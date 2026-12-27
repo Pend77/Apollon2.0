@@ -1,10 +1,11 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { PflockFarbe } from '../shared/pflock';
 import { Turniertyp } from './turnier-api';
 
 /** NUR_NEUE: Nachmeldungen auf freie Plätze, die bestehende Einteilung bleibt. */
-export type Verteilung = 'AUSLOSEN' | 'MELDEREIHENFOLGE' | 'NUR_NEUE';
+export type Verteilung = 'AUSLOSEN' | 'MELDEREIHENFOLGE' | 'NUR_NEUE' | 'ERSTE_RUNDE';
 
 export interface Platz {
   position: string;
@@ -13,6 +14,10 @@ export interface Platz {
   verein: string | null;
   klasse: string;
   auflage: string | null;
+  /** nur im Parcours (14 M6) */
+  pflock?: PflockFarbe | null;
+  /** nur im reinen Mannschaftsturnier (07 H2) */
+  mannschaft?: string | null;
 }
 
 /** Ein Wertungsbereich, Maße in cm auf der Scheibe 130 × 130. */
@@ -76,8 +81,13 @@ export interface Scheibenplan {
   durchgaenge: DurchgangPlan[];
   /** "m" oder "yd". */
   entfernungEinheit?: string;
+  /** Zweite Runde (14 M20): die Gruppen lassen sich nach der ersten bilden. */
+  zweiteRunde?: boolean;
   /** LINKS (bei Scheibe 1) oder RECHTS (bei der letzten Scheibe), null = nicht sortiert (09 K6). */
   schiessleitung?: 'LINKS' | 'RECHTS' | null;
+  /** Klassen, für die das Regelwerk keinen Pflock nennt (04 Nr. 68). */
+  pflockOffen?: { nummer: number; klasse: string; pflock: PflockFarbe | null }[];
+  pflockWahl?: PflockFarbe[];
 }
 
 /** Vorschlag der Klasseneröffnung (DBSV WKO 1.11.2). zusammenlegen = mit einem Klick übernehmbar. */
@@ -135,6 +145,8 @@ export interface Limitrechner {
   verteilt: number;
   ohneVorleistung: number;
   klassen: KlassenLimit[];
+  /** Scheiben und Schützen je Scheibe stammen aus Station 1 und sind noch nicht eingegeben (11 L1). */
+  ausStation1?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -178,6 +190,11 @@ export class PlanungApi {
 
   setzen(turnier: number, teilnehmerId: number, scheibe: number | null, position: string | null): Observable<Scheibenplan> {
     return this.http.post<Scheibenplan>(`/api/turnier/${turnier}/scheibenplan/setzen`, { teilnehmerId, scheibe, position });
+  }
+
+  /** Pflock einer Klasse, für die das Regelwerk keinen nennt. null = keiner. */
+  pflock(turnier: number, klasse: number, pflock: PflockFarbe | null): Observable<Scheibenplan> {
+    return this.http.put<Scheibenplan>(`/api/turnier/${turnier}/scheibenplan/klassen/${klasse}/pflock`, { pflock });
   }
 
   /** „Scheibenplan neu sortieren“ (09 K6): Scheiben zur Schießleitung hin neu nummerieren. */

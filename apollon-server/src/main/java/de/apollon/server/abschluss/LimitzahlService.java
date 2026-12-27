@@ -4,7 +4,9 @@ import de.apollon.domain.meldung.Limitliste;
 import de.apollon.domain.meldung.Limitliste.Spalte;
 import de.apollon.domain.model.Geschlecht;
 import de.apollon.domain.regelwerk.Klassenkennung;
+import de.apollon.domain.protokoll.Aenderungsart;
 import de.apollon.server.datei.Tabellendatei;
+import de.apollon.server.protokoll.AenderungService;
 import de.apollon.server.turnier.Klasse;
 import de.apollon.server.turnier.Turnier;
 import de.apollon.server.turnier.TurnierRepository;
@@ -63,8 +65,10 @@ public class LimitzahlService {
 
     private final TurnierRepository turniere;
     private final JdbcTemplate jdbc;
+    private final AenderungService protokoll;
 
-    public LimitzahlService(TurnierRepository turniere, JdbcTemplate jdbc) {
+    public LimitzahlService(TurnierRepository turniere, JdbcTemplate jdbc, AenderungService protokoll) {
+        this.protokoll = protokoll;
         this.turniere = turniere;
         this.jdbc = jdbc;
     }
@@ -82,8 +86,7 @@ public class LimitzahlService {
         Turnier t = turnier(turnierId);
         for (Klassenzahl z : zahlen) {
             Klasse k = klasse(t, z.nummer());
-            k.setQualiRinge(z.ringe());
-            k.setQualiAnzahl(z.plaetze());
+            setzen(t, k, z.ringe(), z.plaetze());
         }
         return klassen(turnierId);
     }
@@ -142,11 +145,20 @@ public class LimitzahlService {
         for (Uebernahme z : zeilen) {
             if (z.ignorieren()) continue;
             Klasse k = klasse(t, z.klasse());
-            k.setQualiRinge(z.ringe());
-            if (z.plaetze() != null) k.setQualiAnzahl(z.plaetze());
+            setzen(t, k, z.ringe(), z.plaetze() != null ? z.plaetze() : k.getQualiAnzahl());
             if (z.vonHand() && z.text() != null && !z.text().isBlank()) merken(t, z.text(), k);
         }
         return klassen(turnierId);
+    }
+
+    /** Mit altem und neuem Wert im Änderungsprotokoll (14 M23), nach dem Abschluss mit Begründung wie jede Änderung. */
+    private void setzen(Turnier t, Klasse k, Integer ringe, Integer plaetze) {
+        Integer alteRinge = k.getQualiRinge();
+        Integer altePlaetze = k.getQualiAnzahl();
+        k.setQualiRinge(ringe);
+        k.setQualiAnzahl(plaetze);
+        protokoll.protokolliere(t, Aenderungsart.TURNIER, null, k.getName(), null, "Limit der nächsten Meisterschaft", alteRinge, ringe);
+        protokoll.protokolliere(t, Aenderungsart.TURNIER, null, k.getName(), null, "Plätze der nächsten Meisterschaft", altePlaetze, plaetze);
     }
 
     private Map<String, Integer> gemerkt(Turnier t) {

@@ -126,6 +126,46 @@ class FinaleControllerTest {
     }
 
     /**
+     * 14 M22 Fund P1: Der Abschluss muss wissen, welche Finals fehlen. Recurve wird zu Ende geschossen, bei Compound ist
+     * nur der Finalbaum erstellt, dort gelten die Plätze der Qualifikation.
+     */
+    @Test
+    void abschlussNenntOffeneFinals() throws Exception {
+        mvc.perform(get(t.basis + "/ergebnisse"))
+                .andExpect(jsonPath("$.offeneFinals", org.hamcrest.Matchers.contains("Recurve Herren", "Compound Herren")))
+                .andExpect(jsonPath("$.klassen[0].finaleOffen").value(true));
+        finalgroesse(2, 4);
+        mvc.perform(post(t.basis + "/finale/2/erstellen")).andExpect(status().isOk());
+        String u = mvc.perform(post(t.basis + "/finale/1/erstellen")).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        u = passen(match(u, 0, 1, 1), "30,30,30", "20,20,20", "null");
+        u = passen(match(u, 0, 1, 2), "20,20,20", "30,30,30", "null");
+        u = passen(match(u, 0, 2, 1), "30,30,30", "20,20,20", "null");
+        passen(match(u, 0, 0, 1), "30,30,30", "20,20,20", "null");
+
+        mvc.perform(get(t.basis + "/ergebnisse"))
+                .andExpect(jsonPath("$.offeneFinals", org.hamcrest.Matchers.contains("Compound Herren")))
+                .andExpect(jsonPath("$.klassen[0].finaleOffen").value(false))
+                .andExpect(jsonPath("$.klassen[0].mitFinale").value(true))
+                .andExpect(jsonPath("$.klassen[1].finaleOffen").value(true))
+                .andExpect(jsonPath("$.klassen[1].mitFinale").value(false));
+    }
+
+    /** Hat das Büro in Station 6 „kein Finale“ gewählt, fehlt beim Abschluss auch keins (14 M22 Fund P1). */
+    @Test
+    void abschlussOhneGewolltesFinale() throws Exception {
+        finalgroesse(1, 0);
+        finalgroesse(2, 0);
+        mvc.perform(get(t.basis + "/ergebnisse"))
+                .andExpect(jsonPath("$.offeneFinals.length()").value(0))
+                .andExpect(jsonPath("$.klassen[1].finaleOffen").value(false));
+    }
+
+    private void finalgroesse(int klasse, int groesse) throws Exception {
+        mvc.perform(post(t.basis + "/gleichstaende/finalgroesse").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"klasse\":" + klasse + ",\"groesse\":" + groesse + "}")).andExpect(status().isOk());
+    }
+
+    /**
      * Drei Compound-Schützen bei höchstens 8: Das Büro wird gefragt (04_Offene_Fragen Nr. 11).
      * Wählt es 4, gibt es ein Viererfeld, Setzplatz 1 hat ein Freilos.
      */

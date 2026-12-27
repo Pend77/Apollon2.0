@@ -11,7 +11,7 @@ import java.util.Set;
  * Prüft eine Antwort der KI gegen ihr JSON-Schema (07 Aufgabe I1 Punkt 5). Die API hält sich bei strukturierter
  * Ausgabe schon daran, geprüft wird trotzdem, weil eine abgelehnte oder abgeschnittene Antwort davon abweichen kann.
  * Kennt nur, was die Schemata in Apollon brauchen: type (auch als Liste mit "null"), properties, required,
- * additionalProperties, items und enum.
+ * additionalProperties, items, enum und anyOf.
  */
 public final class Schemapruefung {
 
@@ -28,6 +28,16 @@ public final class Schemapruefung {
     private static void pruefe(JsonNode schema, JsonNode wert, String pfad, List<String> fehler) {
         if (wert == null || wert.isMissingNode()) {
             fehler.add(pfad + " fehlt");
+            return;
+        }
+        if (schema.has("anyOf")) {
+            // Gilt, wenn ein Zweig ohne Abweichung passt (11 L4 Punkt 6: Auswahl oder null)
+            for (JsonNode zweig : schema.get("anyOf")) {
+                List<String> f = new ArrayList<>();
+                pruefe(zweig, wert, pfad, f);
+                if (f.isEmpty()) return;
+            }
+            fehler.add(pfad + (wert.isNull() ? " darf nicht leer sein" : " hat einen unbekannten Wert"));
             return;
         }
         if (!typPasst(schema.get("type"), wert)) {
