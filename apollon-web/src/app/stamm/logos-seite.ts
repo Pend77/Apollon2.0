@@ -12,7 +12,7 @@ import { Info } from '../wizard/shared/info';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
-      <p><a routerLink="/">Zur Startseite</a></p>
+      <a routerLink="/" class="zurueck-link">Zur Startseite</a>
       <h1>Logos und Wappen</h1>
       <p class="leise">Beim Anlegen eines Turniers wird eins davon gewählt. Es steht dann auf den Listen, auf der Startseite und auf dem Monitor.</p>
       @if (fehler()) { <p class="hinweis fehler" role="alert">{{ fehler() }}</p> }
@@ -43,7 +43,7 @@ import { Info } from '../wizard/shared/info';
               <select (change)="aendern(l, l.name, $any($event.target).value)">
                 @for (a of arten; track a.wert) { <option [value]="a.wert" [selected]="a.wert === l.art">{{ a.text }}</option> }
               </select></label>
-            <button type="button" class="knopf link" [attr.aria-label]="l.name + ' löschen'" (click)="loeschen(l)">Löschen</button>
+            <button type="button" class="knopf link gefahr" [attr.aria-label]="l.name + ' löschen'" (click)="loeschen(l)">Löschen</button>
           </div>
         } @empty {
           @if (logos()) { <p class="leise">Noch kein Logo hochgeladen.</p> }
