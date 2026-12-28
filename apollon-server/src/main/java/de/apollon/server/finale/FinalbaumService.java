@@ -31,11 +31,15 @@ public class FinalbaumService {
      * @param stechenA   Pfeile im Stechen (Einzel einer, Team einer je Mitglied), leer ohne Stechen
      * @param laeuft     das Match wird gerade geschossen
      * @param vorlaeufig entschieden, aber der unterschriebene Zettel ist noch nicht im Büro erfasst
+     * @param freilos    es kann keinen Gegner geben
+     * @param entfallen  auf keine Seite kann jemand kommen
+     * @param nichtAngetreten wer nicht angetreten ist, sonst null
      */
     public record Match(long id, int nummer, Integer scheibe, Seite a, Seite b, List<Integer> saetzeA,
                         List<Integer> saetzeB, int punkteA, int punkteB, List<String> stechenA, List<String> stechenB,
                         Matchwertung.Seite stechenSieger, Matchwertung.Seite sieger,
-                        boolean laeuft, boolean vorlaeufig, boolean freilos) {
+                        boolean laeuft, boolean vorlaeufig, boolean freilos, boolean entfallen,
+                        Matchwertung.Seite nichtAngetreten) {
     }
 
     public record Runde(int runde, String name, List<Match> matches) {
@@ -86,7 +90,7 @@ public class FinalbaumService {
         List<String> stA = List.of();
         List<String> stB = List.of();
         Matchwertung.Seite stechenSieger = null;
-        if (m.bereit() && !m.freilos()) {
+        if (m.bereit()) {
             Finalmatch fm = matches.findById(m.id()).orElseThrow();
             stechenSieger = fm.getStechenSieger();
             if (stechenSieger != null || m.status() == Matchwertung.Status.STECHEN_NOETIG) {
@@ -105,7 +109,7 @@ public class FinalbaumService {
         return new Match(m.id(), m.nummer(), m.scheibe(), seite(m.a()), seite(m.b()), m.passenA(), m.passenB(),
                 m.punkteA(), m.punkteB(), stA, stB, stechenSieger, m.sieger(),
                 !entschieden && m.zettel() == Matchstatus.LAEUFT,
-                entschieden && !m.freilos() && !m.zettel().amtlich(), m.freilos());
+                entschieden && !m.zettel().amtlich(), m.freilos(), m.entfallen(), m.nichtAngetreten());
     }
 
     private static Seite seite(FinaleService.Seitendaten s) {

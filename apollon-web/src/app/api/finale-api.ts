@@ -31,7 +31,12 @@ export interface MatchDaten {
   punkteB: number;
   sieger: Seite | null;
   bereit: boolean;
+  /** Es kann keinen Gegner geben, der Vorhandene kommt ohne Match weiter. */
   freilos: boolean;
+  /** Auf keine Seite kann jemand kommen, das Match findet nicht statt. */
+  entfallen: boolean;
+  /** Wer nicht angetreten ist, der andere hat ohne Zettel gewonnen. */
+  nichtAngetreten: Seite | null;
   version: number;
   /** Pfeile im Stechen je Teammitglied. */
   stechenA: number[];
@@ -100,6 +105,9 @@ export interface MatchEingabe {
   /** Warum hier nichts eingegeben werden kann, sonst null. */
   gesperrt: string | null;
   version: number;
+  freilos: boolean;
+  entfallen: boolean;
+  nichtAngetreten: Seite | null;
 }
 
 /** Zettelmaske im Büro. Die Pfeile des Tablets kommen erst nach dem blinden Abtippen. */
@@ -203,6 +211,17 @@ export class FinaleApi {
 
   neuErfassen(turnier: number, match: number): Observable<ZettelDaten> {
     return this.http.post<ZettelDaten>(`/api/turnier/${turnier}/finale/match/${match}/zettel/neu`, null);
+  }
+
+  /** Wer nicht antritt, verliert ohne Zettel (World Archery Book 3, 11.4.2). */
+  nichtAngetreten(turnier: number, match: MatchDaten, abwesend: Seite): Observable<KlassenFinale[]> {
+    return this.http.post<KlassenFinale[]>(`/api/turnier/${turnier}/finale/match/${match.id}/nicht-angetreten`,
+      { abwesend, version: match.version });
+  }
+
+  nichtAngetretenZuruecknehmen(turnier: number, match: MatchDaten): Observable<KlassenFinale[]> {
+    return this.http.delete<KlassenFinale[]>(`/api/turnier/${turnier}/finale/match/${match.id}/nicht-angetreten`,
+      { params: { version: match.version } });
   }
 
   /** Strittiges Match: Wer kommt weiter? Der Server fragt nach der Begründung. */

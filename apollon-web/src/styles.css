@@ -416,6 +416,8 @@ p > .knopf.klein { margin-right: 0.5rem; }
   background: var(--farbe-flaeche); border: 2px solid var(--farbe-rand); border-radius: 12px; padding: 0.5rem 0.65rem; min-height: 88px;
 }
 .match:disabled { cursor: default; opacity: 0.65; }
+/* Kein Knopf: hier wird nicht geschossen */
+.match.ohne-gegner { cursor: default; min-height: 0; }
 .match.entschieden { border-color: var(--ampel-gruen); }
 .match.stechen { border-color: var(--ampel-gelb); background: #fff8e5; }
 .match-scheibe { font-size: 0.75rem; color: var(--farbe-leise); }

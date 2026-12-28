@@ -21,6 +21,10 @@ public interface FinalmatchRepository extends JpaRepository<Finalmatch, Long> {
     @Query("select m from Finalmatch m where m.turnier.id = :turnier order by m.klasse.nummer, m.runde, m.nummer")
     List<Finalmatch> imTurnier(@Param("turnier") long turnierId);
 
+    /** Turniere mit Finalbaum, die nicht abgeschlossen sind. */
+    @Query("select distinct m.turnier.id from Finalmatch m where m.turnier.abgeschlossen = false")
+    List<Long> offeneTurniere();
+
     Optional<Finalmatch> findByIdAndTurnierId(long id, long turnierId);
 
     default boolean begonnen(long klasseId) {

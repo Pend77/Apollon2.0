@@ -1287,3 +1287,34 @@ Auf leerer Datenbank, eigener Datenordner.
 - `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` aus Commit 8b8f7cc, gebaut in einer Kopie. Das vorige Paket liegt daneben mit dem Zusatz `alt-2026-12-27-java21`.
 - 118 MB statt 127 MB, eingebautes Java 117 MB statt 150 MB. Start im Mittel 6,9 statt 10,8 Sekunden (je drei Starts am selben Rechner).
 - Am selben Abend auf dem Endstand neu gebaut (Commit 0247080): `apollon-neu.jar` mit `start.cmd neu` und das Paket mit allen Tests (Fachkern 372, Server 407). Aus dem ZIP mit leerem Datenordner gestartet. Das Paket davor trägt den Zusatz `alt-2026-12-27-java25`.
+
+## Finale mit Freilosen (28.12.2026, Branch finale-freilos)
+
+### Fehler
+
+- Bei 3 Schützen im Viererfeld blieb das Match um Platz 3 mit dem Verlierer des Halbfinales allein stehen. Es ließ sich nicht starten, das Finale wurde nie fertig und die Ergebnisliste zeigte die Plätze der Qualifikation. Ebenso hing ein Finale mit 2 Schützen und im Achterfeld nach World Archery mit 3.
+- Ursache: Freilose gab es nur in Runde 1, nur mit leerer Seite B und nur beim Erstellen des Baums.
+- Dabei gefunden: Die Station Finale blieb auf „begonnen“, solange eine Klasse mit Finale gar keine Schützen hatte. Jetzt gilt dieselbe Regel wie bei der Rückfrage vor dem Abschluss.
+
+### Umsetzung
+
+- Fachkern: `finale.Freilose` rechnet aus der Besetzung von Runde 1, welches Match ein Freilos ist und welches entfällt, für jede Runde und beide Seiten. Ein Gegner, der nur noch nicht feststeht, ist kein Freilos. `Matchstatus.freilos`: so amtlich wie das Match, aus dem der Vorhandene kommt.
+- Server: V61 mit `finalmatch.ausgang` (FREILOS, ENTFALLEN, NICHT_ANGETRETEN). `FinaleService.freiloseNachziehen` läuft nach jeder Änderung im Baum. Wird das Halbfinale berichtigt, wechselt der Dritte mit. Ein Freilos zählt nicht als begonnen.
+- Alte Finalbäume ergänzt `FreiloseBeimStart` beim Programmstart, mit Eintrag im Änderungsprotokoll. Abgeschlossene Turniere bleiben, wie sie sind, bis das Büro sie wieder öffnet.
+- „Gegner nicht angetreten“ im Zettel des Matches, mit Rückfrage und zum Zurücknehmen (04 Nr. 88, für DSB, DBSV und DFBV eine Annahme).
+- Anzeige „Platz 3 ohne Gegner“ in W7, am Tablet, im Finalbaum und auf dem Monitor. Kein Zettel für ein Freilos. Ein entfallenes Match um Platz 3 fehlt überall.
+- `alterstand/antworten/turnier-2-finale.json` hat die zwei neuen Felder `entfallen` und `nichtAngetreten`, sonst ist die Datei gleich.
+
+### Geprüft
+
+- Die neuen Tests liefen zuerst gegen den alten Stand, die gemeldeten Fälle waren rot. Jetzt Fachkern 378 (vorher 372), Server 427 (vorher 407), Oberfläche 159 (vorher 156).
+- Im Browser mit eigenem Datenordner: 3 Schützen von W1 bis zur Urkunde, mit „Gegner nicht angetreten“ und Zurücknehmen, Tablet, Finalbaum und Monitor.
+- Mit dem Programm vom 27.12.2026 hängende Finals erzeugt und mit dem neuen geöffnet: Die offenen sind fertig, das abgeschlossene bleibt und wird beim Wiederöffnen ergänzt.
+- Kopie der echten Datenbank: Dort hingen zwei Finals in einem offenen Turnier. Beide sind nach dem Start fertig (Plätze 1, 2 und 3 aus dem Finale). Teilnehmer, Zettel und die sechs übrigen Matches sind gleich. Das Original ist unverändert (Prüfsumme).
+- Mannschaften und Mixed: Das Feld ist nie größer als die Zahl der Teams, ein Freilos entsteht dort nur, wenn ein Team im Baum fehlt. Geprüft im Test.
+- Einmal schlug `FinalpfeileTest` beim Aufbau fehl, weil die Einspruchsfrist von 0 Minuten noch lief. Das geht nur, wenn die Uhr des Rechners zurückspringt. Danach nicht wieder aufgetreten, die Ursache ist nicht belegt.
+- Nicht geprüft: echtes Tablet, echter Drucker.
+
+### Installationspaket
+
+- `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` aus Commit a579106 (118 MB, Datenbank bis V61), gebaut in einer Kopie mit allen Tests. Aus dem ZIP mit leerem Datenordner gestartet, ein Finale mit 3 Schützen wird dort fertig. Das vorige Paket liegt daneben mit dem Zusatz `alt-2026-12-27-nacht`.

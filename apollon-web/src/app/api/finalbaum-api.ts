@@ -40,6 +40,10 @@ export interface BaumMatch {
   /** Entschieden, aber der unterschriebene Zettel fehlt noch. */
   vorlaeufig: boolean;
   freilos: boolean;
+  /** Auf keine Seite kann jemand kommen. */
+  entfallen: boolean;
+  /** Wer nicht angetreten ist, sonst null. */
+  nichtAngetreten: Seite | null;
 }
 
 export interface BaumRunde {

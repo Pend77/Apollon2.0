@@ -46,25 +46,37 @@
               <div class="finalrunde" [class.bronze]="r.runde === 0">
                 <h3>{{ r.name }}</h3>
                 @for (m of r.matches; track m.id) {
+                  @if (platzDreiOhneGegner(r.runde, m)) {
+                    <div class="match ohne-gegner" [class.entschieden]="m.sieger" [class.vorlaeufig]="m.zettel === 'VORLAEUFIG'">
+                      <span class="match-stand">Platz 3 ohne Gegner</span>
+                      <span class="match-seite" [class.sieger]="!!m.sieger">
+                        <span class="setz">{{ (m.a ?? m.b)?.setz ?? '' }}</span>{{ dritter(m) }}
+                      </span>
+                      @if (m.zettel === 'VORLAEUFIG') {
+                        <span class="zettel-status">vorläufig, bis das Halbfinale amtlich ist</span>
+                      }
+                    </div>
+                  } @else {
                   <button type="button" class="match" [class.entschieden]="m.sieger" [class.stechen]="m.status === 'STECHEN_NOETIG'"
                           [class.vorlaeufig]="vorlaeufig(m)" [class.strittig]="m.siegerStrittig"
                           [disabled]="!m.bereit" (click)="zettelOeffnen(k, m)">
                     @if (m.scheibe) { <span class="match-scheibe">Scheibe {{ m.scheibe }}</span> }
                     <span class="match-seite" [class.sieger]="m.sieger === 'A'">
-                      <span class="setz">{{ m.a?.setz ?? '' }}</span>{{ m.a?.name ?? 'offen' }}
+                      <span class="setz">{{ m.a?.setz ?? '' }}</span>{{ seitenname(m, 'A') }}
                     </span>
                     <span class="match-seite" [class.sieger]="m.sieger === 'B'">
-                      <span class="setz">{{ m.b?.setz ?? '' }}</span>{{ m.freilos ? 'Freilos' : (m.b?.name ?? 'offen') }}
+                      <span class="setz">{{ m.b?.setz ?? '' }}</span>{{ seitenname(m, 'B') }}
                     </span>
                     <span class="match-stand">
-                      @if (m.status === 'STECHEN_NOETIG') { Stechen nötig } @else { {{ stand(k, m) }} }
+                      @if (m.nichtAngetreten; as s) { {{ wer(m, s) }} nicht angetreten } @else if (m.status === 'STECHEN_NOETIG') { Stechen nötig } @else { {{ stand(k, m) }} }
                     </span>
-                    @if (m.bereit && m.zettel !== 'OFFEN') {
+                    @if (m.bereit && m.zettel !== 'OFFEN' && !m.nichtAngetreten) {
                       <span class="zettel-status" [class.amtlich]="m.zettel === 'AMTLICH'" [class.beanstandet]="m.zettel === 'BEANSTANDET' || m.siegerStrittig">
                         {{ m.siegerStrittig ? 'Bitte entscheiden' : m.zettel === 'VORLAEUFIG' ? 'ohne Zettel' : m.zettelText }}
                       </span>
                     }
                   </button>
+                  }
                 }
               </div>
             }
@@ -77,12 +89,13 @@
               }
             </ol>
           }
+          @if (zettelRunden(k).length) {
           <div class="finalzettel">
             <h3 class="unterueberschrift">Finalzettel drucken</h3>
             <p class="leise">Ein Blatt je Match. Der unterschriebene Zettel gilt, auch wenn das Tablet etwas anderes zeigt.
               Die Zettel einer Runde gibt es mit Namen, sobald die Matches davor amtlich sind.</p>
             <div class="finalzettel-runden">
-              @for (r of k.runden; track r.runde) {
+              @for (r of zettelRunden(k); track r.runde) {
                 @if (r.zettelBereit) {
                   <a class="knopf zweitrangig" [href]="zettelLink(k, r.runde)" target="_blank" rel="noopener">{{ r.name }}</a>
                 } @else {
@@ -92,6 +105,7 @@
               <a class="knopf zweitrangig" [href]="zettelLink(k)" target="_blank" rel="noopener">Alle Runden</a>
             </div>
           </div>
+          }
         }
       </section>
     }
@@ -175,6 +189,33 @@
     <div class="dialog-hintergrund" (click)="zettel.set(null)"></div>
     <section class="dialog breit" role="dialog" aria-modal="true" aria-labelledby="zettel-titel">
       <h2 id="zettel-titel">Zettel: {{ z.match.a?.name }} gegen {{ z.match.b?.name }}</h2>
+      @if (z.match.nichtAngetreten; as s) {
+        <p class="hinweis">{{ wer(z.match, s) }} ist nicht angetreten. {{ wer(z.match, s, true) }} gewinnt ohne Zettel.</p>
+        <p>Ist {{ wer(z.match, s) }} doch noch da? Das lässt sich zurücknehmen, solange das nächste Match nicht begonnen hat.</p>
+        @if (dialogFehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
+        <div class="knopfreihe">
+          <button type="button" class="knopf zweitrangig" (click)="nichtAngetreten(null)">Zurücknehmen</button>
+          <button type="button" class="knopf haupt" (click)="zettel.set(null)">Schließen</button>
+        </div>
+      } @else if (z.abwesend; as wahl) {
+        @if (wahl === 'WER') {
+          <p><strong>Wer ist nicht angetreten?</strong>
+            <app-info text="Wer zu Beginn des Matches da ist, gewinnt ohne Zettel, auch wenn kein Pfeil geschossen wird (World Archery Book 3, 11.4.2). Der andere bekommt den Platz des Verlierers." /></p>
+          <div class="knopfreihe">
+            <button type="button" class="knopf zweitrangig" (click)="abwesendSetzen(undefined)">Zurück zum Zettel</button>
+            <button type="button" class="knopf haupt" (click)="abwesendSetzen('A')">{{ z.match.a?.name }}</button>
+            <button type="button" class="knopf haupt" (click)="abwesendSetzen('B')">{{ z.match.b?.name }}</button>
+          </div>
+        } @else {
+          <p class="hinweis warnung"><strong>Ist {{ wer(z.match, wahl) }} wirklich nicht angetreten?</strong>
+            {{ wer(z.match, wahl, true) }} gewinnt dann ohne Zettel.</p>
+          @if (dialogFehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> }
+          <div class="knopfreihe">
+            <button type="button" class="knopf zweitrangig" (click)="abwesendSetzen('WER')">Nein, zurück</button>
+            <button type="button" class="knopf haupt" (click)="nichtAngetreten(wahl)">Ja, eintragen</button>
+          </div>
+        }
+      } @else {
       <p class="leise">{{ z.daten.eingabe.runde }}@if (z.match.scheibe) {, Scheibe {{ z.match.scheibe }}}. Status: {{ z.match.zettelText }}.
         <a [routerLink]="['/eingabe', turnier(), 'finale', z.match.id]" target="_blank">Eingabe wie am Tablet öffnen</a></p>
 
@@ -189,6 +230,10 @@
         </div>
       } @else if (z.daten.hinweis) {
         <p class="hinweis warnung">{{ z.daten.hinweis }}</p>
+      }
+
+      @if (z.match.zettel === 'OFFEN') {
+        <p>Ist jemand nicht da? <button type="button" class="knopf zweitrangig" (click)="abwesendSetzen('WER')">Gegner nicht angetreten</button></p>
       }
 
       @if (!z.daten.erfasst) {
@@ -250,6 +295,7 @@
           }
           <button type="button" class="knopf haupt" (click)="unterschriftenSpeichern()">Unterschriften speichern</button>
         </div>
+      }
       }
     </section>
   }

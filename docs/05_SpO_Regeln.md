@@ -162,6 +162,7 @@ Folgen für Apollon Neu (04 Nr. 37 bis 40, Aufgabe D1):
 
 - Recurve, Blank: Satzsystem, 3 Pfeile je Satz, 2 Punkte Sieg, 1 Punkt Gleichstand, max. 5 Sätze, Sieg bei 6 (6.4.3.2.5).
 - Compound: 5 Passen zu 3 Pfeilen kumulativ (6.4.3.2.6).
+- Freilose und Nichtantreten im Finalmatch regelt die SpO nicht (nachgesehen am 28.12.2026). Nur für das Stechen gilt: Wer nicht antritt, verliert (6.4.3.1.1, 6.4.3.2.5.1, 6.4.3.2.6.1, 6.5.3.1.1, 6.5.3.2.5.1, 6.5.3.2.6.1). Apollon übernimmt das für das Match (04 Nr. 87 und 88).
 - Gleichstand nach dem Match: Stechen mit einem Pfeil. Sieger erhält einen Satzpunkt.
 - Im Finale besteht eine Mannschaft aus 3 Schützen, ein Mixed-Team aus einer Frau und einem Mann (6.5.3.3). Eine Zweiermannschaft der freien Regel bleibt in der Mannschaftswertung, schießt aber kein Finale (`Teamfinale.finalfaehig`).
 - Mannschaft Recurve: 3 Schützen, Satz 6 Pfeile, max. 4 Sätze, Sieg bei 5. Mixed: Frau und Mann, Satz 4 Pfeile (6.5.3.3).

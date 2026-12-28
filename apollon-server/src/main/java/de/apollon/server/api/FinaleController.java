@@ -85,6 +85,22 @@ class FinaleController {
         return pfeile.neuErfassen(turnierId, matchId);
     }
 
+    /** @param abwesend wer nicht angetreten ist */
+    record NichtAngetretenAnfrage(Seite abwesend, int version) {
+    }
+
+    /** „Gegner nicht angetreten“: Der Anwesende gewinnt ohne Zettel (World Archery Book 3, 11.4.2). */
+    @PostMapping("/match/{matchId}/nicht-angetreten")
+    List<KlassenFinale> nichtAngetreten(@PathVariable long turnierId, @PathVariable long matchId, @RequestBody NichtAngetretenAnfrage a) {
+        return service.nichtAngetreten(turnierId, matchId, a.abwesend(), a.version());
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/match/{matchId}/nicht-angetreten")
+    List<KlassenFinale> nichtAngetretenZuruecknehmen(@PathVariable long turnierId, @PathVariable long matchId,
+                                                     @org.springframework.web.bind.annotation.RequestParam int version) {
+        return service.nichtAngetretenZuruecknehmen(turnierId, matchId, version);
+    }
+
     record SiegerAnfrage(Seite sieger) {
     }
 

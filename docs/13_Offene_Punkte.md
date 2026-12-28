@@ -56,6 +56,7 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 
 ## E. Kleinere bekannte Lücken
 
+- Erledigt am 28.12.2026: Finale mit Freilosen wird fertig, auch um Platz 3, und „Gegner nicht angetreten“ gibt es in W7 (04 Nr. 87 und 88). Offen: Bestätigung durch den DSB, dass der Anwesende gewinnt, die SpO nennt dazu nichts.
 - Erledigt mit M23: Limitzahlen und Rekorde werden protokolliert, eine Vorleistung lässt sich leeren.
 - Erledigt mit M17: Startbündel der Oberfläche 385 kB (vorher 816 kB).
 - Erledigt am 27.12.2026: W2 setzt eine Klasse unter der Mindestzahl geschlossen in die nächsthöhere (04 Nr. 63), der Limitrechner schlägt die Plätze aus W1 vor. Die Hälftenregel (links A und C, rechts B und D, 04 Nr. 56) hat der Anwender bestätigt.

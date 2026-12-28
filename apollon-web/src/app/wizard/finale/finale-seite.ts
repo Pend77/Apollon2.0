@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom, Observable } from 'rxjs';
 import { FinaleApi, KlassenFinale, MatchDaten, Seite, ZettelDaten } from '../../api/finale-api';
 import { MatchPfeileEingabe } from '../../eingabe/finale/match-pfeile';
+import { dritter, platzDreiOhneGegner, seitenname, wirdGeschossen } from '../../finale/ohne-gegner';
 import { fehlertext } from '../../api/turnier-api';
 import { Info } from '../shared/info';
 import { gemerkteAdresse } from '../../shared/qr-adresse';
@@ -28,6 +29,8 @@ interface Zettelbearbeitung {
   a: boolean;
   b: boolean;
   schreiber: boolean;
+  /** „Gegner nicht angetreten“: erst fragen, wer fehlt, dann zur Sicherheit nachfragen. */
+  abwesend?: 'WER' | Seite;
 }
 
 /** Wizard 7 "Finale" (docs/02_Wizards.md W7). Ersetzt das separate Final Apollon. */
@@ -50,6 +53,15 @@ export class FinaleSeite {
   protected readonly nurPapier = signal(localStorage.getItem(PAPIER) === '1');
   protected readonly zettel = signal<Zettelbearbeitung | null>(null);
   private readonly zettelEingabe = viewChild(MatchPfeileEingabe);
+
+  protected readonly platzDreiOhneGegner = platzDreiOhneGegner;
+  protected readonly seitenname = seitenname;
+  protected readonly dritter = dritter;
+
+  /** Runden, für die es Finalzettel gibt. Wo niemand schießt, wird nichts gedruckt. */
+  protected zettelRunden(k: KlassenFinale): KlassenFinale['runden'] {
+    return k.runden.filter((r) => r.matches.some(wirdGeschossen));
+  }
 
   /** Eindeutig je Klasse und Wettbewerb. */
   protected schluessel(k: KlassenFinale): string {
@@ -223,6 +235,32 @@ export class FinaleSeite {
     if (!z) return;
     try {
       this.klassen.set(await firstValueFrom(this.api.siegerEntscheiden(this.turnier(), z.match.id, sieger)));
+      this.zettel.set(null);
+    } catch (e) {
+      this.dialogFehler.set(fehlertext(e));
+    }
+  }
+
+  // ---- Gegner nicht angetreten (World Archery Book 3, 11.4.2, 04 Nr. 88)
+
+  protected abwesendSetzen(abwesend: 'WER' | Seite | undefined): void {
+    const z = this.zettel();
+    this.dialogFehler.set(null);
+    if (z) this.zettel.set({ ...z, abwesend });
+  }
+
+  /** Name der Seite, die fehlt, oder ihres Gegners. */
+  protected wer(m: MatchDaten, s: Seite, gegner = false): string {
+    return ((s === 'A') !== gegner ? m.a : m.b)?.name ?? '';
+  }
+
+  protected async nichtAngetreten(abwesend: Seite | null): Promise<void> {
+    const z = this.zettel();
+    if (!z) return;
+    try {
+      this.klassen.set(await firstValueFrom(abwesend
+        ? this.api.nichtAngetreten(this.turnier(), z.match, abwesend)
+        : this.api.nichtAngetretenZuruecknehmen(this.turnier(), z.match)));
       this.zettel.set(null);
     } catch (e) {
       this.dialogFehler.set(fehlertext(e));

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { Baum, BaumMatch, BaumSeite } from '../api/finalbaum-api';
 import { Flagge } from '../shared/flagge';
 import { spalten, titel, verlauf } from './finalbaum-logik';
+import { dritter, platzDreiOhneGegner, seitenname } from './ohne-gegner';
 
 /**
  * Ein Finalbaum zum Lesen (07 D4), auf der Seite /finale/:id und im Monitor in der Ansicht Finale.
@@ -22,8 +23,23 @@ import { spalten, titel, verlauf } from './finalbaum-logik';
               <h3>{{ r.name }}</h3>
               <div class="finalbaum-matches">
                 @for (m of r.matches; track m.id) {
+                  @if (platzDreiOhneGegner(r.runde, m)) {
+                    <article class="finalbaum-match" [class.vorlaeufig]="m.vorlaeufig">
+                      @if (m.vorlaeufig) { <span class="finalbaum-marke">vorläufig</span> }
+                      <div class="finalbaum-zeile" [class.sieger]="!!m.sieger">
+                        <span class="setz">{{ (m.a ?? m.b)?.setz ?? '' }}</span>
+                        <span class="name">
+                          @if (m.a ?? m.b; as x) {
+                            {{ x.name }}@if (x.nation) { <app-flagge [nation]="x.nation" [flagge]="x.flagge" /> }
+                          } @else { <span class="leer">{{ dritter(m) }}</span> }
+                          <small>Platz 3 ohne Gegner</small>
+                        </span>
+                        <span class="punkte"></span>
+                      </div>
+                    </article>
+                  } @else {
                   <article class="finalbaum-match" [class.laeuft]="m.laeuft" [class.vorlaeufig]="m.vorlaeufig"
-                           [class.freilos]="m.freilos" [attr.aria-label]="beschreibung(m)">
+                           [class.freilos]="m.freilos || m.entfallen" [attr.aria-label]="beschreibung(m)">
                     @if (m.laeuft) { <span class="finalbaum-marke">läuft@if (m.scheibe) {, Scheibe {{ m.scheibe }}}</span> }
                     @else if (m.vorlaeufig) { <span class="finalbaum-marke">vorläufig</span> }
                     @for (s of seiten; track s) {
@@ -33,14 +49,15 @@ import { spalten, titel, verlauf } from './finalbaum-logik';
                         <span class="name">
                           @if (x) {
                             {{ x.name }}@if (x.nation) { <app-flagge [nation]="x.nation" [flagge]="x.flagge" /> }
-                          } @else if (m.freilos) { <span class="leer">Freilos</span> }
-                          @else { <span class="leer">offen</span> }
+                          } @else { <span class="leer">{{ seitenname(m, s) }}</span> }
+                          @if (m.nichtAngetreten === s) { <small>nicht angetreten</small> }
                           @if (zeitVerlauf(m, s); as v) { <small>{{ v }}</small> }
                         </span>
                         <span class="punkte">{{ punkte(m, s) }}</span>
                       </div>
                     }
                   </article>
+                  }
                 }
               </div>
             }
@@ -66,6 +83,10 @@ export class FinalbaumAnzeige {
   protected readonly spalten = computed(() => spalten(this.baum()));
   protected readonly name = computed(() => titel(this.baum()));
 
+  protected readonly platzDreiOhneGegner = platzDreiOhneGegner;
+  protected readonly seitenname = seitenname;
+  protected readonly dritter = dritter;
+
   protected punkte(m: BaumMatch, s: 'A' | 'B'): string {
     if (m.freilos || (!m.saetzeA.length && !m.saetzeB.length)) return '';
     return String(s === 'A' ? m.punkteA : m.punkteB);
@@ -76,6 +97,10 @@ export class FinalbaumAnzeige {
   }
 
   protected beschreibung(m: BaumMatch): string {
+    if (m.entfallen) return 'Match entfällt';
+    const allein = m.freilos ? m.a ?? m.b : null;
+    if (allein) return `${allein.name} hat ein Freilos`;
+    if (m.nichtAngetreten) return `${(m.nichtAngetreten === 'A' ? m.a : m.b)?.name} ist nicht angetreten, ${(m.nichtAngetreten === 'A' ? m.b : m.a)?.name} gewinnt`;
     const n = (x: BaumSeite | null) => x?.name ?? 'offen';
     const zustand = m.laeuft ? ', läuft' : m.vorlaeufig ? ', vorläufig' : '';
     const stand = m.saetzeA.length || m.saetzeB.length ? `, ${m.punkteA} zu ${m.punkteB}` : '';
