@@ -202,6 +202,13 @@ Befund und Vorschläge stehen in `16_Freigaben_Phase_M.md`, M9 in `02_Wizards.md
 | 85 | Lizenzen | Reicht es, dass die Lizenztexte der XML-Schemadateien von Tomcat (CDDL, EPL) beiliegen, ohne eigenen Eintrag in `QUELLTEXTE.txt`? | | Ja (27.12.2026) |
 | 86 | Lizenzen | Logback legt nur einen Hinweis bei. Dürfen die vollen Texte von der Eclipse Foundation und von GNU kommen? | | Ja (27.12.2026) |
 
+## Finale ohne Gegner (28.12.2026)
+
+| Nr. | Aufgabe | Frage | Vorschlag | Antwort |
+|---|---|---|---|---|
+| 87 | Finale mit Freilosen | Was passiert, wenn auf eine Seite eines Matches niemand mehr kommen kann, z. B. um Platz 3 bei 3 Schützen im Viererfeld? | | Der andere kommt ohne Match weiter, egal in welcher Runde. Um Platz 3 ist er Dritter, amtlich wird das mit dem Halbfinale, aus dem er kommt. Kann niemand kommen, entfällt das Match (Vorgabe des Anwenders, 28.12.2026) |
+| 88 | Finale, Gegner nicht angetreten | Wer gewinnt, wenn einer zum Finalmatch nicht antritt? | Der Anwesende ohne Zettel, der andere bekommt den Platz des Verlierers | Wie vorgeschlagen (Vorgabe des Anwenders, 28.12.2026). World Archery regelt es so (Book 3, 11.4.2). **Für den DSB ist es eine Annahme:** Die SpO 2027 nennt für das Finalmatch keine Regel, nur für das Stechen gilt, wer nicht antritt, als Verlierer (6.4.3.1.1, 6.4.3.2.5.1, 6.4.3.2.6.1, 6.5.3.1.1, 6.5.3.2.5.1, 6.5.3.2.6.1). Auch für DBSV und DFBV ist es eine Annahme |
+
 ## Entscheidung zu L5 Punkt 11 (26.12.2026)
 
 Die Sicherung lässt die Schlüssel der KI weg. Beim Zurückspielen bleibt der Schlüssel des Laptops (14 M1 Punkt 6).

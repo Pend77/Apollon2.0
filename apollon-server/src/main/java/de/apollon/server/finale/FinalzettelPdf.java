@@ -2,6 +2,7 @@ package de.apollon.server.finale;
 
 import de.apollon.domain.finale.Finalbaum;
 import de.apollon.domain.finale.Finalzettel;
+import de.apollon.domain.finale.Freilose;
 import de.apollon.domain.finale.Matchformat;
 import de.apollon.domain.finale.Wettbewerb;
 import de.apollon.server.finale.FinaleService.KlassenFinale;
@@ -112,6 +113,9 @@ public class FinalzettelPdf {
             for (int r = 1; r <= Finalbaum.runden(groesse); r++) runden.add(r);
             if (groesse >= 4) runden.add(0);
         }
+        // Noch kein Finalbaum: Stehen alle Ergebnisse fest, stehen auch die Freilose fest
+        var besetzung = !kf.erstellt() && kf.schuetzen() != null && kf.schuetzen() >= 2
+                ? Freilose.berechne(groesse, kf.schuetzen()) : java.util.Map.<Freilose.Matchplatz, Freilose.Besetzung>of();
         List<Blatt> out = new ArrayList<>();
         for (int r : runden) {
             Finalzettel z = Finalzettel.fuer(f, FinaleService.finalrunde(groesse, r), kf.wettbewerb(),
@@ -121,10 +125,13 @@ public class FinalzettelPdf {
             if (vorhanden.isPresent() && !vorhanden.get().matches().isEmpty()) {
                 for (MatchDaten m : vorhanden.get().matches()) {
                     // Namen nur aus amtlichen Matches, ein vorläufiger Sieger bleibt leer (07 D3)
-                    if (!m.freilos()) out.add(new Blatt(name, m.nummer(), m.scheibe(), m.aFest() ? m.a() : null, m.bFest() ? m.b() : null, z, m.id()));
+                    if (m.mitZettel()) out.add(new Blatt(name, m.nummer(), m.scheibe(), m.aFest() ? m.a() : null, m.bFest() ? m.b() : null, z, m.id()));
                 }
-            } else {
-                for (int n = 1; n <= Finalbaum.matches(groesse, r); n++) out.add(new Blatt(name, n, null, null, null, z, null));
+            } else if (!kf.erstellt()) {
+                for (int n = 1; n <= Finalbaum.matches(groesse, r); n++) {
+                    Freilose.Besetzung b = besetzung.getOrDefault(new Freilose.Matchplatz(r, n), Freilose.Besetzung.SPIEL);
+                    if (b == Freilose.Besetzung.SPIEL) out.add(new Blatt(name, n, null, null, null, z, null));
+                }
             }
         }
         return out;

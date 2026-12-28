@@ -631,7 +631,12 @@ public class ErgebnisService {
                     "abgeschlossen", "wieder geöffnet");
         }
         t.setAbgeschlossen(abgeschlossen);
-        if (abgeschlossen) namenFesthalten(turnierId);
+        if (abgeschlossen) {
+            namenFesthalten(turnierId);
+        } else {
+            // Ein Finale aus einer älteren Version bleibt im abgeschlossenen Turnier stehen und wird erst jetzt ergänzt
+            finale.freiloseErgaenzen(turnierId);
+        }
     }
 
     /** Name und Verein festhalten (14 M4). Wer nach dem Wiederöffnen schon festgehalten ist, behält den Stand von damals. */

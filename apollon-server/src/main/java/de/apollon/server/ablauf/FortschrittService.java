@@ -67,7 +67,9 @@ public class FortschrittService {
         f.put(Station.GLEICHSTAENDE, offeneFaelle ? Fortschritt.WARNUNG : alle ? Fortschritt.ERLEDIGT : Fortschritt.OFFEN);
 
         List<FinaleService.KlassenFinale> finals = finale.uebersicht(t.getId());
-        boolean finaleFertig = !finals.isEmpty() && finals.stream().allMatch(FinaleService.KlassenFinale::fertig);
+        // Dieselbe Regel wie bei der Rückfrage vor dem Abschluss: Eine Klasse ohne Schützen hält nichts auf
+        boolean finaleFertig = finals.stream().anyMatch(FinaleService.KlassenFinale::fertig)
+                && FinaleService.offene(finals, finalklassen).isEmpty();
         boolean finaleBegonnen = finals.stream().anyMatch(FinaleService.KlassenFinale::erstellt);
         f.put(Station.FINALE, finaleFertig ? Fortschritt.ERLEDIGT : finaleBegonnen ? Fortschritt.BEGONNEN : Fortschritt.OFFEN);
 

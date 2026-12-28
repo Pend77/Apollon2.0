@@ -29,7 +29,7 @@ class MigrationTest {
     void leereDatenbankBekommtAlleMigrationen(@TempDir Path daten) throws IOException {
         List<Integer> dateien = Stream.of("src/main/resources/db/migration", "src/main/java/db/migration")
                 .flatMap(MigrationTest::nummern).sorted().toList();
-        assertThat(dateien).hasSizeGreaterThanOrEqualTo(60).doesNotHaveDuplicates();
+        assertThat(dateien).hasSizeGreaterThanOrEqualTo(61).doesNotHaveDuplicates();
 
         // Wie das fertige Programm: Datei-Datenbank und Einstellungen aus application.yml
         try (var kontext = new SpringApplicationBuilder(ApollonApplication.class).web(WebApplicationType.NONE)

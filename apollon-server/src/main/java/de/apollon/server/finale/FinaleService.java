@@ -4,6 +4,7 @@ import de.apollon.domain.finale.Finalbaum;
 import de.apollon.domain.finale.Finalfreigabe;
 import de.apollon.domain.finale.Matchstatus;
 import de.apollon.domain.finale.Finaltabelle;
+import de.apollon.domain.finale.Freilose;
 import de.apollon.domain.finale.Matchformat;
 import de.apollon.domain.finale.Matchwertung;
 import de.apollon.domain.finale.Matchwertung.Seite;
@@ -56,6 +57,9 @@ public class FinaleService {
      *                    dem Finalzettel der nächsten Runde
      * @param zettelHinweis Hinweis für das Büro, z. B. wenn der Zettel einen anderen Sieger ergibt als das Tablet
      * @param siegerStrittig der Zettel ändert den Sieger, das nächste Match hat aber schon begonnen
+     * @param freilos     es kann keinen Gegner geben, der Vorhandene kommt ohne Match weiter
+     * @param entfallen   auf keine Seite kann jemand kommen
+     * @param nichtAngetreten wer nicht angetreten ist, sonst null. Der andere hat ohne Zettel gewonnen
      */
     public record MatchDaten(long id, int runde, int nummer, Integer scheibe, Seitendaten a, Seitendaten b,
                              List<Integer> passenA, List<Integer> passenB, Matchwertung.Status status,
@@ -63,11 +67,17 @@ public class FinaleService {
                              List<Integer> stechenA, List<Integer> stechenB, int maxPassen, int maxProPasse,
                              Matchstatus zettel, String zettelText, Finalmatch.Erfassung erfassung, String freigabe,
                              boolean aFest, boolean bFest, boolean unterschriftA, boolean unterschriftB,
-                             boolean unterschriftSchreiber, String zettelHinweis, boolean siegerStrittig) {
+                             boolean unterschriftSchreiber, String zettelHinweis, boolean siegerStrittig,
+                             boolean entfallen, Seite nichtAngetreten) {
 
         /** Ein Match ohne Zettel: elektronisch entschieden, aber im Büro noch nicht erfasst. */
         public boolean ohneZettel() {
             return zettel == Matchstatus.VORLAEUFIG;
+        }
+
+        /** Hier wird geschossen, also gibt es auch einen Finalzettel. */
+        public boolean mitZettel() {
+            return !freilos && !entfallen && nichtAngetreten == null;
         }
     }
 
@@ -86,11 +96,13 @@ public class FinaleService {
      * @param stechenPfeile Pfeile je Team im Stechen (Mannschaft 3, Mixed 2), beim Einzel 0
      * @param maxPassen     Passen bzw. Ziele in der ersten Runde, Finalrunden siehe MatchDaten
      * @param parcours      true im Feld und 3D (World Archery): eine Passe ist ein Ziel
+     * @param schuetzen     Schützen oder Teams für die Setzliste, null solange Ergebnisse fehlen. Nur für die leeren Finalzettel
      */
     public record KlassenFinale(int nummer, String name, Wettbewerb wettbewerb, int groesse, boolean satzsystem,
                                 int pfeileProPasse, int maxPassen, int stechenPfeile, boolean erstellt, String nichtBereit,
                                 List<Runde> runden, List<Endplatz> platzierung, boolean fertig, String hinweis,
-                                boolean parcours) {
+                                boolean parcours,
+                                @com.fasterxml.jackson.annotation.JsonIgnore Integer schuetzen) {
     }
 
     /** Wer in der Setzliste steht: ein Teilnehmer oder eine Mannschaft. */
@@ -121,7 +133,7 @@ public class FinaleService {
     /**
      * Runden, die gerade geschossen werden oder als Nächstes dran sind, je Klasse und Wettbewerb (07 C4). Dran ist die
      * früheste Runde mit einem offenen Match, in dem beide Seiten feststehen. Gold und Bronze zählen zusammen.
-     * Ein Finale, in dem noch keine Passe eingetragen ist, fehlt.
+     * Ein Finale, in dem noch keine Passe eingetragen ist, fehlt. Ohne Gegner gibt es nichts zu schießen, ein Freilos fehlt.
      */
     public List<LaufendeRunde> laufendeRunden(long turnierId) {
         Map<String, List<Finalmatch>> jeFinale = new java.util.LinkedHashMap<>();
@@ -130,7 +142,7 @@ public class FinaleService {
                 .forEach(m -> jeFinale.computeIfAbsent(m.getKlasse().getId() + "|" + m.getWettbewerb(), k -> new ArrayList<>()).add(m));
         List<LaufendeRunde> out = new ArrayList<>();
         for (List<Finalmatch> ms : jeFinale.values()) {
-            if (ms.stream().allMatch(m -> m.getBegonnenAm() == null && m.getPassenA().isEmpty() && m.getPassenB().isEmpty())) continue;
+            if (ms.stream().noneMatch(Finalmatch::begonnen)) continue;
             int groesse = 2 * (int) ms.stream().filter(m -> m.getRunde() == 1).count();
             int letzte = Finalbaum.runden(groesse);
             java.util.function.ToIntFunction<Finalmatch> stufe = m -> m.getRunde() == 0 ? letzte : m.getRunde();
@@ -233,11 +245,16 @@ public class FinaleService {
      */
     @Transactional(readOnly = true)
     public List<OffenesFinale> offeneFinals(long turnierId) {
-        Map<String, Integer> schuetzen = new HashMap<>();
-        gleichstaende.uebersicht(turnierId).klassen().forEach(k -> schuetzen.put(schluessel(k.nummer(), k.wettbewerb()), k.schuetzen()));
-        return uebersicht(turnierId).stream()
-                .filter(f -> !f.fertig() && (f.erstellt() || schuetzen.getOrDefault(schluessel(f.nummer(), f.wettbewerb()), 0) > 0))
+        return offene(uebersicht(turnierId), gleichstaende.uebersicht(turnierId).klassen()).stream()
                 .map(f -> new OffenesFinale(f.nummer(), f.wettbewerb(), f.name())).toList();
+    }
+
+    /** Finals, die noch nicht zu Ende geschossen sind. Wo niemand schießt, gibt es auch nichts zu Ende zu bringen. */
+    public static List<KlassenFinale> offene(List<KlassenFinale> finals, List<GleichstandService.KlassenStand> staende) {
+        Map<String, Integer> schuetzen = new HashMap<>();
+        staende.forEach(k -> schuetzen.put(schluessel(k.nummer(), k.wettbewerb()), k.schuetzen()));
+        return finals.stream().filter(f -> !f.fertig()
+                && (f.erstellt() || schuetzen.getOrDefault(schluessel(f.nummer(), f.wettbewerb()), 0) > 0)).toList();
     }
 
     /** Einzelfinale erstellen. */
@@ -289,12 +306,8 @@ public class FinaleService {
             setzen(m, Seite.A, setzliste.get(p.setzOben()), p.setzOben());
             setzen(m, Seite.B, setzliste.get(p.setzUnten()), p.setzUnten());
             m.scheibeSetzen(p.scheibe());
-            // Freilos: der vorhandene Gegner kommt ohne Match weiter
-            if (p.freilos() && m.hatA()) {
-                m.setSieger(Seite.A);
-                weitergeben(groesse, m, baum);
-            }
         }
+        freiloseNachziehen(groesse, baum);
         return uebersicht(turnierId);
     }
 
@@ -375,10 +388,14 @@ public class FinaleService {
      * über „Zettel neu erfassen“.
      */
     void pruefeEingabe(Finalmatch m) {
+        if (m.freilos() || m.entfallen()) throw new IllegalArgumentException("In diesem Match gibt es keinen Gegner. Es wird nicht geschossen.");
+        if (m.nichtAngetreten() != null) {
+            throw new IllegalArgumentException(nichtAngetretenText(m) + " Bitte das erst zurücknehmen.");
+        }
         if (!m.hatA() || !m.hatB()) {
             throw new IllegalArgumentException("Für dieses Match stehen noch nicht beide Gegner fest.");
         }
-        if (m.status().amtlich()) {
+        if (status(m).amtlich()) {
             throw new IllegalArgumentException("Der Zettel dieses Matches ist unterschrieben. Die Ergebnisse lassen sich so "
                     + "nicht mehr ändern. Erst „Zettel neu erfassen“ wählen.");
         }
@@ -401,11 +418,164 @@ public class FinaleService {
         int groesse = groesse(m.getKlasse(), alle);
         Map<String, Finalmatch> baum = baum(alle);
         List<Finalfreigabe.Vorgaenger> v = new ArrayList<>();
-        for (Finalbaum.Ziel z : Finalbaum.vorgaenger(groesse, m.getRunde(), m.getNummer())) {
-            Finalmatch x = baum.get(z.runde() + "|" + z.nummer());
-            if (x != null) v.add(new Finalfreigabe.Vorgaenger(Finalbaum.rundenname(groesse, x.getRunde()) + ", Match " + x.getNummer(), x.status()));
+        for (Finalmatch x : geschosseneVorgaenger(groesse, m, baum)) {
+            v.add(new Finalfreigabe.Vorgaenger(Finalbaum.rundenname(groesse, x.getRunde()) + ", Match " + x.getNummer(),
+                    status(groesse, x, baum)));
         }
         return Finalfreigabe.grund(v);
+    }
+
+    /** Die Matches davor. Statt eines Freiloses das Match, aus dem der Vorhandene kommt, denn nur dafür gibt es einen Zettel. */
+    private static List<Finalmatch> geschosseneVorgaenger(int groesse, Finalmatch m, Map<String, Finalmatch> baum) {
+        List<Finalmatch> out = new ArrayList<>();
+        for (Finalbaum.Ziel z : Finalbaum.vorgaenger(groesse, m.getRunde(), m.getNummer())) {
+            Finalmatch x = baum.get(z.runde() + "|" + z.nummer());
+            if (x == null || x.entfallen()) continue;
+            if (x.freilos()) out.addAll(geschosseneVorgaenger(groesse, x, baum));
+            else out.add(x);
+        }
+        return out;
+    }
+
+    /**
+     * Die Matches danach, in die Sieger und Verlierer kommen. Ein Freilos wird übersprungen, dort ist nichts geschossen,
+     * es zählt das Match dahinter.
+     */
+    private static List<Finalmatch> folgematches(int groesse, Finalmatch m, Map<String, Finalmatch> baum) {
+        List<Finalmatch> out = new ArrayList<>();
+        for (Finalbaum.Ziel z : java.util.Arrays.asList(Finalbaum.sieger(groesse, m.getRunde(), m.getNummer()),
+                Finalbaum.verlierer(groesse, m.getRunde(), m.getNummer()))) {
+            Finalmatch x = z == null ? null : baum.get(z.runde() + "|" + z.nummer());
+            if (x == null || x.entfallen()) continue;
+            if (x.freilos()) out.addAll(folgematches(groesse, x, baum));
+            else out.add(x);
+        }
+        return out;
+    }
+
+    /** Status eines Matches. Ein Freilos ist so amtlich wie das Match, aus dem der Vorhandene kommt. */
+    static Matchstatus status(int groesse, Finalmatch m, Map<String, Finalmatch> baum) {
+        if (!m.freilos() || m.getSieger() == null) return m.status(null);
+        Finalmatch herkunft = Finalbaum.vorgaenger(groesse, m.getRunde(), m.getNummer()).stream()
+                .filter(z -> z.seite() == m.getSieger()).map(z -> baum.get(z.runde() + "|" + z.nummer()))
+                .filter(java.util.Objects::nonNull).findFirst().orElse(null);
+        return m.status(herkunft == null ? null : status(groesse, herkunft, baum));
+    }
+
+    /** Wie {@link #status(int, Finalmatch, Map)}, lädt den Baum selbst. */
+    Matchstatus status(Finalmatch m) {
+        List<Finalmatch> alle = matches.derKlasse(m.getKlasse().getId(), m.getWettbewerb());
+        return status(groesse(m.getKlasse(), alle), m, baum(alle));
+    }
+
+    /**
+     * Trägt alle Freilose und entfallenen Matches ein ({@link Freilose}) und gibt weiter, wer ohne Gegner ist. Läuft nach
+     * jeder Änderung im Baum, so wechselt z. B. der Dritte ohne Gegner von selbst mit.
+     *
+     * @return Matches, die sich dadurch geändert haben
+     */
+    private List<Finalmatch> freiloseNachziehen(int groesse, Map<String, Finalmatch> baum) {
+        List<Freilose.Erste> erste = new ArrayList<>();
+        for (int n = 1; n <= Finalbaum.matches(groesse, 1); n++) {
+            Finalmatch m = baum.get("1|" + n);
+            // Wo Passen stehen, war jemand da, auch wenn er inzwischen fehlt
+            erste.add(new Freilose.Erste(m.hatA() || !m.getPassenA().isEmpty(), m.hatB() || !m.getPassenB().isEmpty()));
+        }
+        Map<Freilose.Matchplatz, Freilose.Besetzung> besetzung = Freilose.berechne(groesse, erste);
+        List<Finalmatch> geaendert = new ArrayList<>();
+        // Von vorn nach hinten, das Match um Platz 3 zuletzt
+        baum.values().stream().sorted(Comparator.comparingInt((Finalmatch m) -> m.getRunde() == 0 ? Integer.MAX_VALUE : m.getRunde())
+                .thenComparingInt(Finalmatch::getNummer)).forEach(m -> {
+            Freilose.Besetzung b = besetzung.get(new Freilose.Matchplatz(m.getRunde(), m.getNummer()));
+            var ausgang = m.getAusgang();
+            Seite sieger = m.getSieger();
+            m.setBesetzung(b);
+            if (ausgang != m.getAusgang() || sieger != m.getSieger()) geaendert.add(m);
+            if (b == Freilose.Besetzung.SPIEL) return;
+            if (m.getSieger() == null) zuruecknehmen(groesse, m, baum);
+            else weitergeben(groesse, m, baum);
+        });
+        return geaendert;
+    }
+
+    /** Turniere, die {@link #freiloseErgaenzen} beim Start prüft. */
+    @Transactional(readOnly = true)
+    public List<Long> offeneTurniereMitFinale() {
+        return matches.offeneTurniere();
+    }
+
+    /**
+     * Ergänzt Freilose in Finalbäumen aus älteren Versionen. Dort blieb z. B. das Match um Platz 3 mit nur einem Schützen
+     * offen. Ergebnisse, Zettel und Unterschriften bleiben. Ein abgeschlossenes Turnier ändert sich nicht, erst wenn das
+     * Büro es wieder öffnet.
+     */
+    public void freiloseErgaenzen(long turnierId) {
+        Turnier t = turnier(turnierId);
+        if (t.isAbgeschlossen()) return;
+        for (List<Finalmatch> alle : jeFinale(matches.imTurnier(turnierId))) {
+            Finalmatch eins = alle.getFirst();
+            List<String> neu = freiloseNachziehen(groesse(eins.getKlasse(), alle), baum(alle)).stream().filter(m -> m.getRunde() != 1)
+                    .map(m -> matchName(m) + (m.entfallen() ? " entfällt" : " ohne Gegner" + (m.getSieger() == null ? ""
+                            : ": " + gegner(m.siegerTeilnehmer(), m.siegerMannschaft())))).toList();
+            if (neu.isEmpty()) continue;
+            protokoll.protokolliereOhnePruefung(t, de.apollon.domain.protokoll.Aenderungsart.FINALE, eins.getKlasse().getId(),
+                    eins.getKlasse().getName(), "Freilose", null, String.join(", ", neu), "Von Apollon ergänzt, niemand muss neu schießen");
+        }
+    }
+
+    /** Die Matches eines Turniers, getrennt nach Finalbaum. */
+    private static java.util.Collection<List<Finalmatch>> jeFinale(List<Finalmatch> imTurnier) {
+        return imTurnier.stream().collect(java.util.stream.Collectors.groupingBy(
+                m -> m.getKlasse().getId() + "|" + m.getWettbewerb(), java.util.LinkedHashMap::new, java.util.stream.Collectors.toList())).values();
+    }
+
+    static String nichtAngetretenText(Finalmatch m) {
+        return gegner(m.verliererTeilnehmer(), m.verliererMannschaft()) + " ist nicht angetreten. "
+                + gegner(m.siegerTeilnehmer(), m.siegerMannschaft()) + " gewinnt ohne Zettel.";
+    }
+
+    /**
+     * „Gegner nicht angetreten“: Der Anwesende gewinnt ohne Zettel (World Archery Book 3, 11.4.2, für den DSB als Annahme
+     * 04_Offene_Fragen Nr. 88). Nur solange noch kein Pfeil eingetragen ist. Der Abwesende gilt als Verlierer.
+     *
+     * @param abwesend wer nicht angetreten ist
+     */
+    public List<KlassenFinale> nichtAngetreten(long turnierId, long matchId, Seite abwesend, int version) {
+        Finalmatch m = match(turnierId, matchId);
+        if (m.getVersion() != version) throw new ObjectOptimisticLockingFailureException(Finalmatch.class, matchId);
+        if (abwesend == null) throw new IllegalArgumentException("Wer ist nicht angetreten?");
+        pruefeEingabe(m);
+        if (m.begonnen() || !pfeile.vom(matchId, Finalmatch.Quelle.TABLET).isEmpty() || !pfeile.vom(matchId, Finalmatch.Quelle.ZETTEL).isEmpty()) {
+            throw new IllegalArgumentException("In diesem Match ist schon geschossen worden. Es zählt der Zettel.");
+        }
+        m.setNichtAngetreten(abwesend);
+        protokoll.protokolliere(m.getTurnier(), de.apollon.domain.protokoll.Aenderungsart.FINALE, m.getId(), matchName(m), null,
+                "Nicht angetreten", null, nichtAngetretenText(m));
+        List<Finalmatch> alle = matches.derKlasse(m.getKlasse().getId(), m.getWettbewerb());
+        int groesse = groesse(m.getKlasse(), alle);
+        Map<String, Finalmatch> baum = baum(alle);
+        weitergeben(groesse, m, baum);
+        freiloseNachziehen(groesse, baum);
+        return uebersicht(turnierId);
+    }
+
+    /** Nimmt „Gegner nicht angetreten“ zurück, solange das nächste Match nicht begonnen hat. */
+    public List<KlassenFinale> nichtAngetretenZuruecknehmen(long turnierId, long matchId, int version) {
+        Finalmatch m = match(turnierId, matchId);
+        if (m.getVersion() != version) throw new ObjectOptimisticLockingFailureException(Finalmatch.class, matchId);
+        if (m.nichtAngetreten() == null) throw new IllegalArgumentException("In diesem Match sind beide angetreten.");
+        List<Finalmatch> alle = matches.derKlasse(m.getKlasse().getId(), m.getWettbewerb());
+        int groesse = groesse(m.getKlasse(), alle);
+        Map<String, Finalmatch> baum = baum(alle);
+        if (folgematchBegonnen(groesse, m, baum)) {
+            throw new IllegalArgumentException("Das nächste Match hat schon begonnen. Das lässt sich nicht mehr zurücknehmen.");
+        }
+        protokoll.protokolliere(m.getTurnier(), de.apollon.domain.protokoll.Aenderungsart.FINALE, m.getId(), matchName(m), null,
+                "Nicht angetreten", nichtAngetretenText(m), "zurückgenommen, das Match wird geschossen");
+        m.setNichtAngetreten(null);
+        zuruecknehmen(groesse, m, baum);
+        freiloseNachziehen(groesse, baum);
+        return uebersicht(turnierId);
     }
 
     static Map<String, Finalmatch> baum(List<Finalmatch> alle) {
@@ -458,6 +628,7 @@ public class FinaleService {
         m.setSieger(neuerSieger);
         if (alterSieger != null) zuruecknehmen(groesse, m, baum);
         if (neuerSieger != null) weitergeben(groesse, m, baum);
+        freiloseNachziehen(groesse, baum);
     }
 
     /**
@@ -475,11 +646,8 @@ public class FinaleService {
         Map<String, Finalmatch> baum = baum(alle);
         Seite alt = m.getSieger();
         if (sieger != alt) {
-            for (Finalbaum.Ziel z : java.util.Arrays.asList(Finalbaum.sieger(groesse, m.getRunde(), m.getNummer()),
-                    Finalbaum.verlierer(groesse, m.getRunde(), m.getNummer()))) {
-                if (z == null) continue;
-                Finalmatch folge = baum.get(z.runde() + "|" + z.nummer());
-                if (folge == null || !folge.begonnen()) continue;
+            for (Finalmatch folge : folgematches(groesse, m, baum)) {
+                if (!folge.begonnen()) continue;
                 if (folge.getSieger() != null && folgematchBegonnen(groesse, folge, baum)) {
                     throw new IllegalArgumentException("Auch das Match danach hat schon begonnen. Das lässt sich hier nicht mehr umstellen.");
                 }
@@ -492,6 +660,7 @@ public class FinaleService {
             zuruecknehmen(groesse, m, baum);
             m.setSieger(sieger);
             weitergeben(groesse, m, baum);
+            freiloseNachziehen(groesse, baum);
         }
         protokoll.protokolliereOhnePruefung(m.getTurnier(), de.apollon.domain.protokoll.Aenderungsart.FINALE, m.getId(),
                 matchName(m), "Sieger", alt == null ? null : alt.name(), sieger.name(), null);
@@ -520,10 +689,11 @@ public class FinaleService {
         return out;
     }
 
-    /** Finale und Bronze sind entschieden und amtlich. */
+    /** Finale und Bronze sind entschieden und amtlich. Ein entfallenes Match um Platz 3 ist erledigt. */
     private static boolean fertig(int groesse, List<Finalmatch> alle) {
+        Map<String, Finalmatch> baum = baum(alle);
         return !alle.isEmpty() && alle.stream().filter(m -> m.getRunde() == Finalbaum.runden(groesse) || m.getRunde() == 0)
-                .allMatch(m -> m.getSieger() != null && m.status().amtlich());
+                .allMatch(m -> m.entfallen() || (m.getSieger() != null && status(groesse, m, baum).amtlich()));
     }
 
     /**
@@ -532,7 +702,11 @@ public class FinaleService {
      */
     @Transactional(readOnly = true)
     public boolean finalsAmtlich(long turnierId) {
-        return matches.imTurnier(turnierId).stream().filter(m -> m.getSieger() != null).allMatch(m -> m.status().amtlich());
+        return jeFinale(matches.imTurnier(turnierId)).stream().allMatch(alle -> {
+            int groesse = groesse(alle.getFirst().getKlasse(), alle);
+            Map<String, Finalmatch> baum = baum(alle);
+            return alle.stream().filter(m -> m.getSieger() != null).allMatch(m -> status(groesse, m, baum).amtlich());
+        });
     }
 
     private void weitergeben(int groesse, Finalmatch m, Map<String, Finalmatch> baum) {
@@ -550,10 +724,7 @@ public class FinaleService {
     }
 
     static boolean folgematchBegonnen(int groesse, Finalmatch m, Map<String, Finalmatch> baum) {
-        Finalbaum.Ziel z = Finalbaum.sieger(groesse, m.getRunde(), m.getNummer());
-        Finalbaum.Ziel v = Finalbaum.verlierer(groesse, m.getRunde(), m.getNummer());
-        return (z != null && baum.get(z.runde() + "|" + z.nummer()).begonnen())
-                || (v != null && baum.containsKey("0|1") && baum.get("0|1").begonnen());
+        return folgematches(groesse, m, baum).stream().anyMatch(Finalmatch::begonnen);
     }
 
     /** Setzposition aus der Qualifikation: Platz in der Rangliste, bei Gleichheit nach Los (SpO 6.4.3.1.1). */
@@ -590,18 +761,21 @@ public class FinaleService {
     private KlassenFinale klasse(Turnier t, Klasse k, Wettbewerb w, GleichstandService.KlassenStand stand) {
         Matchformat f = format(k, w);
         List<Finalmatch> alle = matches.derKlasse(k.getId(), w);
-        int groesse = alle.isEmpty() && stand != null && w != Wettbewerb.EINZEL ? stand.finalgroesse() : groesse(k, alle);
+        // Beim Einzel steht die Größe erst fest, wenn alle Ergebnisse da sind, vorher gilt die Obergrenze aus Wizard 1
+        boolean feststeht = stand != null && (w != Wettbewerb.EINZEL || (stand.vollstaendig() && stand.finalgroesse() > 0));
+        int groesse = alle.isEmpty() && feststeht ? stand.finalgroesse() : groesse(k, alle);
         List<Runde> runden = new ArrayList<>();
         if (!alle.isEmpty()) {
             for (int r = 1; r <= Finalbaum.runden(groesse); r++) runden.add(runde(groesse, r, alle, f));
-            if (alle.stream().anyMatch(m -> m.getRunde() == 0)) runden.add(runde(groesse, 0, alle, f));
+            if (alle.stream().anyMatch(m -> m.getRunde() == 0 && !m.entfallen())) runden.add(runde(groesse, 0, alle, f));
         }
         List<Endplatz> platzierung = platzierung(groesse, alle);
         boolean fertig = fertig(groesse, alle);
         String name = stand != null ? stand.name() : k.getName();
         return new KlassenFinale(k.getNummer(), name, w, groesse, f.satzsystem(), f.pfeileProPasse(), f.maxPassen(),
                 w == Wettbewerb.EINZEL || w == Wettbewerb.GESAMT ? 0 : t.regeln().teamgroesse(t.runde(), w), !alle.isEmpty(), nichtBereit(stand), runden,
-                platzierung, fertig, stand == null ? null : stand.hinweis(), f.parcours());
+                platzierung, fertig, stand == null ? null : stand.hinweis(), f.parcours(),
+                stand != null && stand.vollstaendig() ? stand.schuetzen() : null);
     }
 
     private Runde runde(int groesse, int r, List<Finalmatch> alle, Matchformat f) {
@@ -620,9 +794,9 @@ public class FinaleService {
     private static MatchDaten daten(Finalmatch m, Matchformat f, boolean finalrunde, List<Finalmatch> alle) {
         boolean bereit = m.hatA() && m.hatB();
         boolean freilos = m.freilos();
-        Matchwertung.Matchstand s = bereit
+        Matchwertung.Matchstand s = bereit && m.nichtAngetreten() == null
                 ? Matchwertung.werte(f, finalrunde, m.getPassenA(), m.getPassenB(), m.getStechenSieger())
-                : new Matchwertung.Matchstand(freilos ? Matchwertung.Status.ENTSCHIEDEN : Matchwertung.Status.LAEUFT, 0, 0, 0, m.getSieger());
+                : new Matchwertung.Matchstand(m.getSieger() != null ? Matchwertung.Status.ENTSCHIEDEN : Matchwertung.Status.LAEUFT, 0, 0, 0, m.getSieger());
         // Ein strittiges Match zeigt den Sieger, der im Baum steht, nicht den nach Zettel
         if (m.isSiegerStrittig() || (s.status() == Matchwertung.Status.ENTSCHIEDEN && s.sieger() != m.getSieger())) {
             s = new Matchwertung.Matchstand(m.getSieger() == null ? s.status() : Matchwertung.Status.ENTSCHIEDEN,
@@ -633,16 +807,17 @@ public class FinaleService {
         boolean[] fest = {true, true};
         for (Finalbaum.Ziel z : Finalbaum.vorgaenger(groesse, m.getRunde(), m.getNummer())) {
             Finalmatch x = baum.get(z.runde() + "|" + z.nummer());
-            fest[z.seite() == Seite.A ? 0 : 1] = x == null || x.status().amtlich();
+            fest[z.seite() == Seite.A ? 0 : 1] = x == null || status(groesse, x, baum).amtlich();
         }
-        Matchstatus st = m.status();
+        Matchstatus st = status(groesse, m, baum);
         return new MatchDaten(m.getId(), m.getRunde(), m.getNummer(), m.getScheibe(),
                 seite(m.getTeilnehmerA(), m.getMannschaftA(), m.getSetzA()),
                 seite(m.getTeilnehmerB(), m.getMannschaftB(), m.getSetzB()), m.getPassenA(), m.getPassenB(), s.status(),
                 s.punkteA(), s.punkteB(), m.getSieger(), bereit, freilos, m.getVersion(), m.getStechenA(), m.getStechenB(),
                 f.maxPassen(finalrunde), f.pfeileProPasse() * f.maxProPfeil(), st, st.bezeichnung(), m.getErfassung(),
                 freilos || m.getSieger() != null ? null : freigabe(m, alle), fest[0], fest[1],
-                m.isUnterschriftA(), m.isUnterschriftB(), m.isUnterschriftSchreiber(), m.getZettelHinweis(), m.isSiegerStrittig());
+                m.isUnterschriftA(), m.isUnterschriftB(), m.isUnterschriftSchreiber(), m.getZettelHinweis(), m.isSiegerStrittig(),
+                m.entfallen(), m.nichtAngetreten());
     }
 
     static Seitendaten seite(Teilnehmer t, Mannschaft m, Integer setz) {
@@ -657,9 +832,10 @@ public class FinaleService {
     private static List<Endplatz> platzierung(int groesse, List<Finalmatch> alle) {
         List<Endplatz> out = new ArrayList<>();
         int letzte = alle.isEmpty() ? 0 : Finalbaum.runden(groesse);
+        Map<String, Finalmatch> baum = baum(alle);
         for (Finalmatch m : alle) {
             // Endplätze nur aus amtlichen Matches (07 D3 Punkt 6)
-            if (m.getSieger() == null || !m.status().amtlich()) continue;
+            if (m.getSieger() == null || !status(groesse, m, baum).amtlich()) continue;
             if (m.getRunde() == letzte) out.add(endplatz(1, m, true));
             if (m.getRunde() == 0) out.add(endplatz(3, m, true));
             boolean halbfinale = m.getRunde() == letzte - 1 && alle.stream().anyMatch(x -> x.getRunde() == 0);

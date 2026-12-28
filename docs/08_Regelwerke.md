@@ -107,6 +107,8 @@ Ob „10er“ die X einschließt, sagt der Text nicht ausdrücklich. Der Schieß
 | Recurve, Barebow | 5 Sätze zu 3 Pfeilen, Sieg bei 6 | 4 Sätze zu 4 Pfeilen, Sieg bei 5 | 4 Sätze zu 6 Pfeilen, Sieg bei 5 |
 | Compound | 5 Passen zu 3 Pfeilen kumulativ | 4 Passen zu 4 Pfeilen | 4 Passen zu 6 Pfeilen |
 
+Ein Match mit Freilos findet nicht statt, der Vorhandene kommt weiter (Book 2, 4.5.1.2). Wer zu Beginn des Matches da ist, gewinnt gegen einen Gegner, der nicht antritt, ohne Pfeile (Book 3, 11.4.2).
+
 Größe des Finalbaums 8, 16, 24, 32, 64 oder 104 mit Freilosen. Halle Einzel ab 32, Team und Mixed ab 16. Team 3 Schützen gleichen Geschlechts, Mixed eine Frau und ein Mann, je Mitglied 2 Pfeile.
 
 ### Feld (Book 2, 4.5.2.2 und Book 4)

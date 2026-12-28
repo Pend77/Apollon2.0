@@ -32,7 +32,8 @@ public enum Matchstatus {
 
     /**
      * @param bereit        beide Gegner stehen fest
-     * @param freilos       Runde 1 ohne Gegner: der Vorhandene kommt ohne Match weiter, das ist sofort amtlich
+     * @param freilos       es wird nicht geschossen: Freilos der ersten Runde, entfallenes Match oder nicht angetretener
+     *                      Gegner. Das ist sofort amtlich. Freilose späterer Runden siehe {@link #freilos}
      * @param begonnen      mindestens ein Pfeil oder eine Passe ist eingetragen
      * @param entschieden   der Sieger steht nach der gültigen Quelle fest
      * @param zettelErfasst der Finalzettel ist im Büro erfasst (oder die Summen sind vom Papier übertragen)
@@ -50,6 +51,18 @@ public enum Matchstatus {
         if (!entschieden) return begonnen ? LAEUFT : OFFEN;
         if (!zettelErfasst) return VORLAEUFIG;
         return unterschriftA && unterschriftB && schreiber ? AMTLICH : ZETTEL_ERFASST;
+    }
+
+    /**
+     * Status eines Freiloses: so amtlich wie das Match, aus dem der Vorhandene kommt. Der Dritte ohne Gegner steht also
+     * vorläufig da, bis der Zettel seines Halbfinales unterschrieben ist.
+     *
+     * @param herkunft Status dieses Matches, null in der ersten Runde
+     * @param besetzt  der Vorhandene steht schon fest
+     */
+    public static Matchstatus freilos(Matchstatus herkunft, boolean besetzt) {
+        if (!besetzt) return OFFEN;
+        return herkunft == null || herkunft.amtlich() ? AMTLICH : VORLAEUFIG;
     }
 
     public boolean amtlich() {

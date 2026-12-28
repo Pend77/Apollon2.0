@@ -1,5 +1,8 @@
 package de.apollon.server.finale;
 
+import de.apollon.domain.finale.Freilose.Besetzung;
+import de.apollon.domain.finale.Matchausgang;
+import de.apollon.domain.finale.Matchstatus;
 import de.apollon.domain.finale.Matchwertung.Seite;
 import de.apollon.domain.finale.Wettbewerb;
 import de.apollon.server.teilnehmer.Mannschaft;
@@ -137,6 +140,10 @@ public class Finalmatch {
     @Column(name = "sieger_strittig", nullable = false)
     private boolean siegerStrittig;
 
+    /** Warum hier nicht geschossen wird, null = es wird geschossen. */
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    private Matchausgang ausgang;
+
     @Version
     private int version;
 
@@ -195,8 +202,9 @@ public class Finalmatch {
         this.sieger = s == null ? null : s.name().charAt(0);
     }
 
+    /** Es ist geschossen oder das Büro hat „Gegner nicht angetreten“ eingetragen. Ein Freilos zählt nicht. */
     public boolean begonnen() {
-        return !passenA.isEmpty() || sieger != null || begonnenAm != null;
+        return !passenA.isEmpty() || begonnenAm != null || (sieger != null && !freilos());
     }
 
     /** PFEILE oder SUMMEN (07 D3). */
@@ -205,14 +213,49 @@ public class Finalmatch {
     /** Woher Pfeile kommen. Der Zettel gilt immer vor dem Tablet (07 D1). */
     public enum Quelle { TABLET, ZETTEL }
 
-    /** Runde 1 ohne Gegner: Der Vorhandene kommt ohne Match weiter. */
+    /** Es kann keinen Gegner geben: Der Vorhandene kommt ohne Match weiter. Er steht vielleicht noch nicht fest. */
     public boolean freilos() {
-        return runde == 1 && sieger != null && !hatB();
+        return ausgang == Matchausgang.FREILOS;
     }
 
-    /** Status nach Zettel und Unterschriften, gerechnet im Fachkern (07 D3). */
-    public de.apollon.domain.finale.Matchstatus status() {
-        return de.apollon.domain.finale.Matchstatus.ermittle(hatA() && hatB(), freilos(), begonnen(), sieger != null,
+    /** Auf keine Seite kann jemand kommen. Das Match zählt als erledigt. */
+    public boolean entfallen() {
+        return ausgang == Matchausgang.ENTFALLEN;
+    }
+
+    /** Wer nicht angetreten ist, null wenn beide da sind. */
+    public Seite nichtAngetreten() {
+        if (ausgang != Matchausgang.NICHT_ANGETRETEN) return null;
+        return getSieger() == Seite.A ? Seite.B : Seite.A;
+    }
+
+    /** Der Anwesende gewinnt ohne Zettel (World Archery Book 3, 11.4.2). null nimmt es zurück. */
+    public void setNichtAngetreten(Seite abwesend) {
+        ausgang = abwesend == null ? null : Matchausgang.NICHT_ANGETRETEN;
+        beanstandet = false;
+        setSieger(abwesend == null ? null : abwesend == Seite.A ? Seite.B : Seite.A);
+    }
+
+    /** Trägt ein, was sich aus der ersten Runde ergibt ({@link de.apollon.domain.finale.Freilose}). */
+    void setBesetzung(Besetzung b) {
+        if (b == Besetzung.SPIEL) {
+            if (ausgang != Matchausgang.NICHT_ANGETRETEN) ausgang = null;
+            return;
+        }
+        ausgang = b == Besetzung.ENTFAELLT ? Matchausgang.ENTFALLEN : Matchausgang.FREILOS;
+        setSieger(b == Besetzung.FREILOS_A && hatA() ? Seite.A : b == Besetzung.FREILOS_B && hatB() ? Seite.B : null);
+    }
+
+    public Matchausgang getAusgang() { return ausgang; }
+
+    /**
+     * Status nach Zettel und Unterschriften, gerechnet im Fachkern (07 D3).
+     *
+     * @param herkunft beim Freilos der Status des Matches, aus dem der Vorhandene kommt, null in Runde 1
+     */
+    Matchstatus status(Matchstatus herkunft) {
+        if (freilos()) return Matchstatus.freilos(herkunft, sieger != null);
+        return Matchstatus.ermittle(hatA() && hatB(), ausgang != null, begonnen(), sieger != null,
                 zettelErfasst, unterschriftA, unterschriftB, unterschriftSchreiber, beanstandet);
     }
 
@@ -235,6 +278,7 @@ public class Finalmatch {
         stechenA = "";
         stechenB = "";
         stechenSieger = null;
+        ausgang = null;
         sieger = null;
         begonnenAm = null;
         entschiedenAm = null;

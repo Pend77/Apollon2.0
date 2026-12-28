@@ -51,6 +51,9 @@ public class FinalpfeilService {
      * @param weitererSatz  es wird noch ein Satz geschossen
      * @param stechenNoetig nach dem letzten Satz Gleichstand, das Stechen steht an
      * @param gesperrt      warum hier nichts eingegeben werden kann, sonst null
+     * @param freilos       es kann keinen Gegner geben, a oder b fehlt für immer
+     * @param entfallen     auf keine Seite kann jemand kommen
+     * @param nichtAngetreten wer nicht angetreten ist, sonst null
      */
     public record MatchEingabe(long id, String turnier, String klasse, String runde, Integer scheibe, Seitendaten a,
                                Seitendaten b, String wort, int pfeileJeSatz, int saetze, boolean satzsystem,
@@ -59,7 +62,8 @@ public class FinalpfeilService {
                                List<String> stechenB, Seite naeher, List<Integer> summenA, List<Integer> summenB,
                                List<String> standJeSatz, int punkteA, int punkteB, Matchwertung.Status status,
                                Seite sieger, boolean weitererSatz, boolean stechenNoetig, Matchstatus zettel,
-                               String zettelText, String gesperrt, int version) {
+                               String zettelText, String gesperrt, int version, boolean freilos, boolean entfallen,
+                               Seite nichtAngetreten) {
     }
 
     /**
@@ -125,7 +129,10 @@ public class FinalpfeilService {
 
     /** Warum das Tablet hier nichts eingeben darf, sonst null. */
     private String tabletGesperrt(Finalmatch m) {
-        if (!m.hatA() || !m.hatB()) return m.freilos() ? "Dieses Match ist ein Freilos." : "Für dieses Match stehen noch nicht beide Gegner fest.";
+        if (m.entfallen()) return "Dieses Match entfällt, es gibt keine Gegner.";
+        if (m.freilos()) return "Es gibt keinen Gegner. Hier wird nicht geschossen.";
+        if (m.nichtAngetreten() != null) return FinaleService.nichtAngetretenText(m);
+        if (!m.hatA() || !m.hatB()) return "Für dieses Match stehen noch nicht beide Gegner fest.";
         if (m.getErfassung() == Finalmatch.Erfassung.SUMMEN) return "Dieses Match wird im Büro mit Summen erfasst.";
         if (m.isZettelJeErfasst()) return "Der Zettel ist im Büro erfasst. Änderungen macht nur noch das Büro.";
         if (m.isSiegerStrittig()) return "Über dieses Match entscheidet gerade das Büro.";
@@ -189,7 +196,8 @@ public class FinalpfeilService {
     /** „Zettel fehlt oder ist nicht unterschrieben“: festhalten oder zurücknehmen. Die nächste Runde bleibt gesperrt. */
     public ZettelDaten beanstanden(long turnierId, long matchId, boolean ja) {
         Finalmatch m = finale.match(turnierId, matchId);
-        if (ja && m.status().amtlich()) throw new IllegalArgumentException("Der Zettel ist erfasst und von allen unterschrieben.");
+        if (m.getAusgang() != null) throw new IllegalArgumentException("Für dieses Match gibt es keinen Zettel.");
+        if (ja && finale.status(m).amtlich()) throw new IllegalArgumentException("Der Zettel ist erfasst und von allen unterschrieben.");
         m.setBeanstandet(ja);
         protokoll.protokolliereOhnePruefung(m.getTurnier(), Aenderungsart.FINALE, m.getId(), FinaleService.matchName(m),
                 "Zettel", ja ? null : "beanstandet", ja ? "beanstandet" : "nicht mehr beanstandet", null);
@@ -206,7 +214,7 @@ public class FinalpfeilService {
     public ZettelDaten neuErfassen(long turnierId, long matchId) {
         Finalmatch m = finale.match(turnierId, matchId);
         if (!m.isZettelErfasst()) throw new IllegalArgumentException("Der Zettel dieses Matches ist noch nicht erfasst.");
-        if (m.status().amtlich()) {
+        if (finale.status(m).amtlich()) {
             Begruendungspflicht.verlange("Der Zettel ist von allen unterschrieben.", Aenderungskontext.aktuell().grund());
         }
         String vorher = text(laden(m, Quelle.ZETTEL));
@@ -378,7 +386,7 @@ public class FinalpfeilService {
                     st.status() == Matchwertung.Status.LAEUFT);
         }
         String name = m.getKlasse().getName() + (m.getWettbewerb() == Wettbewerb.EINZEL ? "" : ", " + m.getWettbewerb().bezeichnung());
-        Matchstatus st = m.status();
+        Matchstatus st = finale.status(m);
         return new MatchEingabe(m.getId(), m.getTurnier().getName(), name, Finalbaum.medaillenname(groesse, m.getRunde()),
                 m.getScheibe(), FinaleService.seite(m.getTeilnehmerA(), m.getMannschaftA(), m.getSetzA()),
                 FinaleService.seite(m.getTeilnehmerB(), m.getMannschaftB(), m.getSetzB()), Matchwertung.wort(f),
@@ -386,7 +394,8 @@ public class FinalpfeilService {
                 werte(f, m.getTeilnehmerA(), m.getMannschaftA()), werte(f, m.getTeilnehmerB(), m.getMannschaftB()),
                 p.saetzeA(), p.saetzeB(), p.stechenA(), p.stechenB(), p.naeher(), s.passenA(), s.passenB(), s.standJeSatz(),
                 s.stand().punkteA(), s.stand().punkteB(), s.stand().status(), s.stand().sieger(), s.weitererSatz(),
-                s.stand().status() == Matchwertung.Status.STECHEN_NOETIG, st, st.bezeichnung(), gesperrt, m.getVersion());
+                s.stand().status() == Matchwertung.Status.STECHEN_NOETIG, st, st.bezeichnung(), gesperrt, m.getVersion(),
+                m.freilos(), m.entfallen(), m.nichtAngetreten());
     }
 
     private ZettelDaten zettelDaten(Finalmatch m) {
