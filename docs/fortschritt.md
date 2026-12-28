@@ -1345,3 +1345,8 @@ Auf leerer Datenbank, eigener Datenordner.
 - HTML-Datei der Ergebnisse mit und ohne bunten Stil gleich. Ergebnisliste als PDF bis auf Erstellzeit, Kennung und zufällige Schriftkürzel gleich.
 - Migration an einer Kopie der echten Datenbank, das Original ist unverändert (Prüfsumme).
 - Nicht geprüft: echtes Tablet, echter Fernseher.
+
+### Installationspaket
+
+- `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` aus Commit 45cc083 (118 MB, Datenbank bis V62), gebaut in einer Kopie mit allen Tests. Mit leerem Datenordner gestartet: Der Standard ist leer, ein eigener Stil gilt nach dem Neustart weiter, schlecht lesbare Farben werden abgelehnt. Das vorige Paket liegt daneben mit dem Zusatz `alt-2026-12-28`.
+- Die ersten zwei Läufe brachen ab, einmal mit zwei roten Tests (`FinaleControllerTest`, `GleichstandControllerTest`), einmal mit einem (`FinalpfeileTest`). Der dritte Lauf mit demselben Stand war grün. Es liegt an der Aushangfrist und der Rundung des Zeitpunkts, nicht am Stil, und steht als offener Punkt in `13` unter E. Damit ist wahrscheinlich auch der Fehler von `FinalpfeileTest` beim Finale mit Freilosen erklärt, die dort vermutete zurückspringende Uhr ließ sich nicht messen.
