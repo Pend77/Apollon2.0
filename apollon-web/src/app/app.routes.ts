@@ -39,6 +39,8 @@ export const routes: Routes = [
   /** Stammdaten: Logos und Wappen (14 M13) */
   { path: 'urkunden', loadComponent: () => import('./stamm/urkunden-seite').then((m) => m.UrkundenSeite), canActivate: [nurLaptop], title: 'Urkunden' },
   { path: 'logos', loadComponent: () => import('./stamm/logos-seite').then((m) => m.LogosSeite), canActivate: [nurLaptop], title: 'Logos und Wappen' },
+  /** Stammdaten: eigener Stil für Oberfläche und Monitor (22 N1) */
+  { path: 'stil', loadComponent: () => import('./stamm/stil-seite').then((m) => m.StilSeite), canActivate: [nurLaptop], title: 'Stil' },
   { path: 'vorlagen', loadComponent: () => import('./stamm/vorlagen-seite').then((m) => m.VorlagenSeite), canActivate: [nurLaptop], title: 'Vorlagen' },
   /** Einstellungen am Laptop, bisher nur die KI (07 I1) */
   /** Hilfe im Programm (07 J1), der Teil für Helfer auch auf dem Tablet */

@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 class SpaWeiterleitung {
 
-    @GetMapping({"/hilfe", "/hilfe/**", "/ueber", "/eingabe", "/eingabe/**", "/turnier/**", "/monitor/**", "/finale/**", "/druck/**", "/liga", "/liga/**", "/rekorde", "/schuetzen", "/vereine", "/logos", "/urkunden", "/vorlagen", "/einstellungen", "/anleitung/ki", "/sicherung", "/altes-apollon", "/nur-laptop"})
+    @GetMapping({"/hilfe", "/hilfe/**", "/ueber", "/eingabe", "/eingabe/**", "/turnier/**", "/monitor/**", "/finale/**", "/druck/**", "/liga", "/liga/**", "/rekorde", "/schuetzen", "/vereine", "/logos", "/urkunden", "/vorlagen", "/einstellungen", "/stil", "/anleitung/ki", "/sicherung", "/altes-apollon", "/nur-laptop"})
     String index() {
         return "forward:/index.html";
     }

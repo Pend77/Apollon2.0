@@ -8,8 +8,13 @@
  * Tabelle in apollon-web/README.md.
  */
 
-/* ---------- Token ---------- */
-:root, .ds {
+/* ---------- Token ----------
+ * Einstellbar auf der Seite „Stil“ (22 N1), Werte hier sind der Standard: --ds-akzent, --ds-fuellung, --ds-fuellung-aktiv,
+ * --ds-auf-fuellung, --ds-getoent, --ds-grund, --ds-schriftart, --ds-stufe und alle --mo-. Der Server überschreibt sie in
+ * /stil.css. Wer hier einen davon ändert, ändert ihn auch in StilCss.java, StilTest vergleicht beide.
+ * Nur an :root, sonst käme /stil.css in den Seiten mit .ds nicht an.
+ */
+:root {
   /* Farben hell */
   --ds-grund: #f2f2f7;
   --ds-flaeche: #ffffff;
@@ -20,6 +25,7 @@
   --ds-rand: #8e8e93;
   --ds-akzent: #0062cc;
   --ds-fuellung: #0062cc;
+  --ds-fuellung-aktiv: #0051a8;
   --ds-auf-fuellung: #ffffff;
   --ds-getoent: #e1ecf9;
   --ds-gruen: #1e7b34;
@@ -46,19 +52,41 @@
   --ds-schatten-1: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.08);
   --ds-schatten-2: 0 8px 28px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.08);
 
+  --ds-schriftart: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Schriftgröße in drei Stufen: 1, 1.1, 1.2 */
+  --ds-stufe: 1;
   /* Schriftgrößen wie Large Title, Title, Headline, Body, Footnote */
-  --ds-grosser-titel: 700 34px/41px system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --ds-titel: 700 28px/34px system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --ds-titel-2: 600 22px/28px system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --ds-ueberschrift: 600 17px/22px system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --ds-text-schrift: 400 17px/22px system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --ds-unterzeile: 400 15px/20px system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --ds-fussnote: 400 13px/18px system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ds-grosser-titel: 700 calc(34px * var(--ds-stufe))/calc(41px * var(--ds-stufe)) var(--ds-schriftart);
+  --ds-titel: 700 calc(28px * var(--ds-stufe))/calc(34px * var(--ds-stufe)) var(--ds-schriftart);
+  --ds-titel-2: 600 calc(22px * var(--ds-stufe))/calc(28px * var(--ds-stufe)) var(--ds-schriftart);
+  --ds-ueberschrift: 600 calc(17px * var(--ds-stufe))/calc(22px * var(--ds-stufe)) var(--ds-schriftart);
+  --ds-text-schrift: 400 calc(17px * var(--ds-stufe))/calc(22px * var(--ds-stufe)) var(--ds-schriftart);
+  --ds-unterzeile: 400 calc(15px * var(--ds-stufe))/calc(20px * var(--ds-stufe)) var(--ds-schriftart);
+  --ds-fussnote: 400 calc(13px * var(--ds-stufe))/calc(18px * var(--ds-stufe)) var(--ds-schriftart);
 
   /* Bewegung */
   --ds-dauer: 220ms;
   --ds-kurve: cubic-bezier(0.25, 0.1, 0.25, 1);
   --ds-ziel: 44px;
+
+  /* Monitor, auch Finalbaum auf dem Monitor und Liga. Rot, Grün und Orange behalten ihre Bedeutung, auf hellen Karten werden sie dunkler */
+  --mo-grund: #0b0f17;
+  --mo-karte: #151b26;
+  --mo-karte-2: #1d2533;
+  --mo-text: #f5f7fa;
+  --mo-kraeftig: #ffffff;
+  --mo-leise: #a9b6c9;
+  --mo-leise-2: #9aa6b8;
+  --mo-linie: #2f3b50;
+  --mo-linie-karte: #263042;
+  --mo-ueberschrift: #7cbcff;
+  --mo-hervorhebung: #ffd60a;
+  --mo-auf-hervorhebung: #0b0f17;
+  --mo-lauf: #3a3110;
+  --mo-hoch: #4cd471;
+  --mo-runter: #ff6b6b;
+  --mo-gleich: #8a97ab;
+  --mo-stufe: 1;
 }
 .ds {
   color-scheme: light;
@@ -177,7 +205,7 @@
 .ds-knopf.schlicht { background: none; color: var(--ds-akzent); padding: 0 var(--ds-3); }
 .ds-knopf.schlicht:hover:not(:disabled) { background: var(--ds-getoent); }
 .ds-knopf.gefahr { background: none; color: var(--ds-rot); }
-.ds-knopf.gross { min-height: 56px; padding: 0 var(--ds-6); border-radius: 14px; font-size: 19px; }
+.ds-knopf.gross { min-height: 56px; padding: 0 var(--ds-6); border-radius: 14px; font-size: calc(19px * var(--ds-stufe)); }
 .ds-knopf.breit { width: 100%; }
 .ds-knopf.rund { width: var(--ds-ziel); padding: 0; border-radius: 50%; }
 
@@ -345,7 +373,7 @@ a.ds-zeile:hover, button.ds-zeile:hover { background: var(--ds-flaeche-2); }
 .ds-pos { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--ds-flaeche-2); font: var(--ds-ueberschrift); }
 .ds-pfeil {
   height: 52px; border-radius: 10px; border: 1px solid var(--ds-trenner); background: var(--ds-flaeche-2); color: var(--ds-text);
-  font: 700 22px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer;
+  font: 700 22px/1 var(--ds-schriftart); font-variant-numeric: tabular-nums; cursor: pointer;
 }
 .ds-pfeil.cursor { outline: 3px solid var(--ds-akzent); outline-offset: 1px; }
 .ds-pfeil-summe { min-width: 44px; text-align: right; font: var(--ds-ueberschrift); font-variant-numeric: tabular-nums; color: var(--ds-text-2); }
@@ -356,7 +384,7 @@ a.ds-zeile:hover, button.ds-zeile:hover { background: var(--ds-flaeche-2); }
 }
 .ds-taste {
   min-height: 60px; border-radius: var(--ds-radius); border: 1px solid rgba(0, 0, 0, 0.25); cursor: pointer;
-  font: 700 24px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 700 24px/1 var(--ds-schriftart);
   transition: transform 120ms var(--ds-kurve);
 }
 .ds-taste:active { transform: scale(0.94); }
@@ -370,22 +398,22 @@ a.ds-zeile:hover, button.ds-zeile:hover { background: var(--ds-flaeche-2); }
 .ds .ring-m { background: #8e8e93; color: #fff; }
 .ds .ring-neutral { background: var(--ds-flaeche-2); color: var(--ds-text); }
 
-/* ---------- Monitor: eigenes dunkles Thema, große Schrift, ruhige Animation ---------- */
+/* ---------- Monitor: eigenes Thema (im Standard dunkel), große Schrift, ruhige Animation ---------- */
 .ds.ds-monitor {
-  --ds-grund: #0b0f17;
-  --ds-flaeche: #151b26;
-  --ds-flaeche-2: #1d2533;
-  --ds-text: #f5f7fa;
-  --ds-text-2: #9aa6b8;
-  --ds-trenner: #263042;
-  --ds-akzent: #7cbcff;
-  --ds-gold: #ffd60a;
+  --ds-grund: var(--mo-grund);
+  --ds-flaeche: var(--mo-karte);
+  --ds-flaeche-2: var(--mo-karte-2);
+  --ds-text: var(--mo-text);
+  --ds-text-2: var(--mo-leise-2);
+  --ds-trenner: var(--mo-linie-karte);
+  --ds-akzent: var(--mo-ueberschrift);
+  --ds-gold: var(--mo-hervorhebung);
   color-scheme: dark;
-  min-height: 100vh; padding: var(--ds-10) var(--ds-12); font-size: 26px; line-height: 1.3;
+  min-height: 100vh; padding: var(--ds-10) var(--ds-12); font-size: calc(26px * var(--mo-stufe)); line-height: 1.3;
 }
 .ds-monitor-kopf { display: flex; align-items: center; gap: var(--ds-6); margin-bottom: var(--ds-10); }
-.ds-monitor-kopf h1 { font: 700 52px/1.1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; letter-spacing: -0.01em; }
-.ds-monitor-kopf p { margin: var(--ds-1) 0 0; color: var(--ds-text-2); font-size: 24px; }
+.ds-monitor-kopf h1 { font: 700 calc(52px * var(--mo-stufe))/1.1 var(--ds-schriftart); margin: 0; letter-spacing: -0.01em; }
+.ds-monitor-kopf p { margin: var(--ds-1) 0 0; color: var(--ds-text-2); font-size: calc(24px * var(--mo-stufe)); }
 @keyframes ds-einblenden { from { opacity: 0; transform: translateY(6px); } }
 
 /* ---------- Druck bleibt schlicht schwarz auf weiß ---------- */
@@ -421,3 +449,4 @@ a.ds-zeile:hover, button.ds-zeile:hover { background: var(--ds-flaeche-2); }
 .ds-wahl button:disabled { opacity: 0.4; cursor: default; }
 select.ds-eingabe { padding-right: var(--ds-2); }
 .i-liga { --icon: url("/icons/liga.svg"); }
+.i-stil { --icon: url("/icons/stil.svg"); }

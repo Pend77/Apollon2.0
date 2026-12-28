@@ -24,6 +24,14 @@ Eine Vorlage enthält alle Einstellungen eines Turniers, aber keine Teilnehmer. 
 
 PNG oder JPEG. Beim Anlegen eines Turniers wird eins gewählt und steht dann auf Listen und Monitor.
 
+## Stil
+
+Farben und Schrift für dieses Apollon. Es gibt zwei Karten, eine für Laptop und Tablets, eine für Monitor, Finalbaum auf dem Monitor und Liga. Je Karte gilt „Standard“ oder „Eigener Stil“, beide lassen sich getrennt umschalten.
+
+Die Vorschau zeigt jede Änderung sofort. Ist etwas schlecht zu lesen, steht es darunter, und **Speichern** geht erst danach. Tablets und Monitore zeigen den neuen Stil, sobald ihre Seite neu geladen wird.
+
+**Auf Standard zurücksetzen** füllt die Werte wieder mit denen des Standards. Gedrucktes ändert sich nie. Der Stil steht in jeder Sicherung.
+
 ## Urkunden
 
 Zwei Vorlagen sind dabei. „Schlicht“ druckt eine ganze Urkunde, „Vordruck“ nur den Text auf fertiges Papier. Zum Ändern zuerst **Als eigene Vorlage kopieren**.

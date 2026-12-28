@@ -1318,3 +1318,30 @@ Auf leerer Datenbank, eigener Datenordner.
 ### Installationspaket
 
 - `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` aus Commit a579106 (118 MB, Datenbank bis V61), gebaut in einer Kopie mit allen Tests. Aus dem ZIP mit leerem Datenordner gestartet, ein Finale mit 3 Schützen wird dort fertig. Das vorige Paket liegt daneben mit dem Zusatz `alt-2026-12-27-nacht`.
+
+## Eigener Stil für Oberfläche und Monitor (22 N1, 28.12.2026, Branch stil)
+
+### Umsetzung
+
+- V62 mit Tabelle `stil` (eine Zeile, Werte in Spalten). Beim Umschalten auf „Standard“ bleiben die eigenen Werte gemerkt.
+- `server/stil`: `Farbe` (Mischen, Kontrast nach WCAG), `Stil` (Werte und ihre Prüfung), `StilCss` (Token und Lesbarkeit), `StilService`. `/stil.css` ist beim Standard leer. Unlesbare Werte in der Datenbank, z. B. aus einer von Hand geänderten Sicherung, ergeben den Standard.
+- `design.css` und `styles.css`: Nur die einstellbaren Farben sind jetzt Token, dazu Schriftart und Schriftgröße. Neu sind die Token `--mo-` für Monitor, Finalbaum auf dem Monitor und Liga.
+- Seite „Stil“ mit zwei Karten und Vorschau. Kontraste, abgeleitete Farben und Vorschau rechnet der Server.
+
+### Annahmen
+
+- Die drei Stufen der Schriftgröße heißen Normal, Groß und Sehr groß (Faktor 1, 1,1 und 1,2). Normal ist der Standard.
+- Schriftarten: Standard, Arial, Verdana, Trebuchet, Cambria. Georgia ist nicht dabei, ihre Null sieht aus wie ein kleines o.
+- Farbe für Knöpfe und Links ist eine einzige. Weil Links auf weißen Karten lesbar sein müssen, lässt sich eine helle Farbe wie Gelb nicht speichern.
+- Ein eigener Stil am Monitor gibt auch den Überschriften der Liga seine Farbe, im Standard bleiben sie weiß. Auf hellen Karten werden Grün, Rot und Orange dunkler, ihre Bedeutung bleibt.
+- Der Finalbaum auf dem Handy (`/finale`) gehört zur Oberfläche, nur der auf dem Monitor zum Monitor.
+- Werte eines ausgeschalteten Stils müssen gültige Farben sein, aber nicht lesbar. Zu sehen sind sie nirgends.
+
+### Geprüft
+
+- Tests: Fachkern 378, Server 441 (vorher 427), Oberfläche 163 (vorher 159). Kein Test entfernt. `MigrationTest` verlangt jetzt mindestens 62 Migrationen.
+- Standard: 29 Seiten vor und nach dem Umbau Punkt für Punkt verglichen (Startseite, Wizards, Tablet, Monitor, Finalbaum, Liga, Druckansichten). Gleich bis auf 1 Bildpunkt im Scheibenplan, der auch zwischen zwei Läufen des alten Standes abweicht. Auf der Startseite kommt der Eintrag „Stil“ dazu, für den Vergleich war er ausgeblendet.
+- Nur Oberfläche bunt: Monitor, Liga-Monitor und Druckansichten bleiben gleich. Nur Monitor bunt: Oberfläche, Tablet und Druckansichten bleiben gleich.
+- HTML-Datei der Ergebnisse mit und ohne bunten Stil gleich. Ergebnisliste als PDF bis auf Erstellzeit, Kennung und zufällige Schriftkürzel gleich.
+- Migration an einer Kopie der echten Datenbank, das Original ist unverändert (Prüfsumme).
+- Nicht geprüft: echtes Tablet, echter Fernseher.

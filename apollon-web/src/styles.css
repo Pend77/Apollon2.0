@@ -10,7 +10,7 @@
   /* Trennlinien und Umrisse von Flächen. Bedienelemente nehmen --ds-rand, das hat 3:1 */
   --farbe-rand: #d1d1d6;
   --farbe-haupt: var(--ds-akzent);
-  --farbe-haupt-dunkel: #0051a8;
+  --farbe-haupt-dunkel: var(--ds-fuellung-aktiv);
   --farbe-haupt-hell: var(--ds-getoent);
   --farbe-fehler: var(--ds-rot);
   --farbe-fehler-hell: var(--ds-rot-hell);
@@ -24,17 +24,20 @@
   --ziel: 44px;
   color-scheme: light;
   -webkit-font-smoothing: antialiased;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  font-size: 17px;
+  font-family: var(--ds-schriftart);
+  font-size: calc(17px * var(--ds-stufe));
   line-height: 1.45;
   color: var(--farbe-text);
   background: var(--farbe-grund);
 }
 
+/* Der Monitor hat seine eigene Schriftgröße (22 N1) */
+:root:has(app-monitor) { font-size: calc(17px * var(--mo-stufe)); }
+
 * { box-sizing: border-box; }
 body { margin: 0; }
 h1 { font: var(--ds-titel); margin: 0.4rem 0 1rem; }
-h2 { font: var(--ds-titel-2); font-size: 20px; margin: 0 0 0.75rem; }
+h2 { font: var(--ds-titel-2); font-size: calc(20px * var(--ds-stufe)); margin: 0 0 0.75rem; }
 a { color: var(--farbe-haupt); }
 small, .leise { color: var(--farbe-leise); font-size: 0.9rem; font-weight: normal; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -59,7 +62,7 @@ small, .leise { color: var(--farbe-leise); font-size: 0.9rem; font-weight: norma
 }
 .knopf:hover:not(:disabled) { filter: brightness(0.96); }
 .knopf:active:not(:disabled) { transform: scale(0.98); }
-.knopf.haupt { background: var(--farbe-haupt); color: #fff; }
+.knopf.haupt { background: var(--farbe-haupt); color: var(--ds-auf-fuellung); }
 .knopf.haupt:hover:not(:disabled) { filter: none; background: var(--farbe-haupt-dunkel); }
 .knopf.link { background: none; padding: 0 0.5rem; }
 .knopf.link:hover:not(:disabled) { background: var(--farbe-haupt-hell); filter: none; }
@@ -101,7 +104,7 @@ app-info { display: inline; }
 .schrittpunkte { display: flex; gap: 6px; list-style: none; padding: 0; margin: 0; flex: 1; }
 .schrittpunkte li { flex: 1; max-width: 70px; height: 4px; border-radius: 2px; background: var(--farbe-rand); }
 .schrittpunkte li.erledigt, .schrittpunkte li.aktiv { background: var(--farbe-haupt); }
-.frage { font: var(--ds-grosser-titel); font-size: 30px; line-height: 36px; margin-top: 1.25rem; }
+.frage { font: var(--ds-grosser-titel); font-size: calc(30px * var(--ds-stufe)); line-height: calc(36px * var(--ds-stufe)); margin-top: 1.25rem; }
 .wizard-inhalt { min-height: 240px; }
 .wizard-fuss {
   display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between;
@@ -213,7 +216,7 @@ p > .knopf.klein { margin-right: 0.5rem; }
   min-height: 44px; padding: 0 1rem; border: 1px solid var(--ds-rand); border-radius: 999px;
   background: var(--farbe-flaeche); color: var(--farbe-text); cursor: pointer; font: var(--ds-unterzeile); font-weight: 600;
 }
-.auswahlknoepfe button.an { background: var(--farbe-haupt); border-color: var(--farbe-haupt); color: #fff; }
+.auswahlknoepfe button.an { background: var(--farbe-haupt); border-color: var(--farbe-haupt); color: var(--ds-auf-fuellung); }
 .auswahlknoepfe button:disabled { opacity: 0.45; cursor: default; }
 
 .zaehlerleiste { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1rem; }
@@ -345,39 +348,39 @@ p > .knopf.klein { margin-right: 0.5rem; }
 .adresse { font-size: 1.6rem; font-weight: 700; font-family: ui-monospace, Consolas, monospace; margin: 0.25rem 0; word-break: break-all; }
 
 /* Monitor */
-.monitor { background: #0b0f17; color: #f5f7fa; height: 100vh; padding: 1.5rem 2rem 0; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; }
+.monitor { background: var(--mo-grund); color: var(--mo-text); height: 100vh; padding: 1.5rem 2rem 0; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; }
 /* Nur dieser Bereich läuft (07 C3), Kopf und Laufleiste stehen */
 .monitor-lauf { flex: 1; min-height: 0; overflow: hidden; padding-bottom: 1.5rem; }
-.monitor-kopf { display: flex; flex-shrink: 0; justify-content: space-between; align-items: baseline; gap: 1rem; border-bottom: 2px solid #2f3b50; margin-bottom: 1rem; }
+.monitor-kopf { display: flex; flex-shrink: 0; justify-content: space-between; align-items: baseline; gap: 1rem; border-bottom: 2px solid var(--mo-linie); margin-bottom: 1rem; }
 .monitor-kopf h1 { font-size: 2.2rem; margin: 0 0 0.5rem; }
-.monitor-kopf span { color: #a9b6c9; font-size: 1.1rem; }
+.monitor-kopf span { color: var(--mo-leise); font-size: 1.1rem; }
 .monitor-klassen { max-width: 1400px; margin: 0 auto; }
-.monitor-klasse { break-inside: avoid; margin-bottom: 1.5rem; background: #151b26; border-radius: 20px; padding: 0.75rem 1.5rem 0.5rem; }
+.monitor-klasse { break-inside: avoid; margin-bottom: 1.5rem; background: var(--mo-karte); border-radius: 20px; padding: 0.75rem 1.5rem 0.5rem; }
 .monitor-klasse tr:last-child td { border-bottom: none; }
-.monitor-klasse h2 { color: #7cbcff; font-size: 1.4rem; margin: 0 0 0.35rem; position: sticky; top: 0; z-index: 1; background: #151b26; padding: 0.25rem 0; }
+.monitor-klasse h2 { color: var(--mo-ueberschrift); font-size: 1.4rem; margin: 0 0 0.35rem; position: sticky; top: 0; z-index: 1; background: var(--mo-karte); padding: 0.25rem 0; }
 .monitor-klasse table { width: 100%; border-collapse: collapse; font-size: 1.25rem; }
-.monitor-klasse td { padding: 0.25rem 0.4rem; border-bottom: 1px solid #263042; }
+.monitor-klasse td { padding: 0.25rem 0.4rem; border-bottom: 1px solid var(--mo-linie-karte); }
 .monitor-klasse td.rang { width: 2.5rem; font-weight: 700; text-align: right; }
-.monitor-klasse td.name span { display: block; font-size: 0.9rem; color: #a9b6c9; }
-.monitor-klasse td.zahl { text-align: right; font-variant-numeric: tabular-nums; color: #a9b6c9; white-space: nowrap; }
-.monitor-klasse td.summe { color: #fff; font-weight: 700; }
-.monitor-klasse .rekord-kuerzel { color: #ffd60a; margin-left: 0.4rem; }
-.monitor-klasse tr.offen td.summe { color: #a9b6c9; }
+.monitor-klasse td.name span { display: block; font-size: 0.9rem; color: var(--mo-leise); }
+.monitor-klasse td.zahl { text-align: right; font-variant-numeric: tabular-nums; color: var(--mo-leise); white-space: nowrap; }
+.monitor-klasse td.summe { color: var(--mo-kraeftig); font-weight: 700; }
+.monitor-klasse .rekord-kuerzel { color: var(--mo-hervorhebung); margin-left: 0.4rem; }
+.monitor-klasse tr.offen td.summe { color: var(--mo-leise); }
 .monitor-fehler { font-size: 1.5rem; }
-.monitor-kopf h1 small { display: block; font-size: 1.2rem; font-weight: 400; color: #a9b6c9; }
-.monitor-meldung { flex-shrink: 0; background: #ffd60a; color: #0b0f17; font-size: 1.5rem; font-weight: 700; padding: 0.5rem 1rem; border-radius: 6px; margin: 0 0 1rem; }
-.monitor-kopf .monitor-countdown { color: #ffd60a; font-size: 2.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.monitor-kopf .monitor-uhr { color: #fff; font-size: 1.6rem; font-weight: 700; }
+.monitor-kopf h1 small { display: block; font-size: 1.2rem; font-weight: 400; color: var(--mo-leise); }
+.monitor-meldung { flex-shrink: 0; background: var(--mo-hervorhebung); color: var(--mo-auf-hervorhebung); font-size: 1.5rem; font-weight: 700; padding: 0.5rem 1rem; border-radius: 6px; margin: 0 0 1rem; }
+.monitor-kopf .monitor-countdown { color: var(--mo-hervorhebung); font-size: 2.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.monitor-kopf .monitor-uhr { color: var(--mo-kraeftig); font-size: 1.6rem; font-weight: 700; }
 .monitor-vorlauf { width: 100%; border-collapse: collapse; font-size: 1.35rem; }
-.monitor-vorlauf th { text-align: left; color: #7cbcff; font-weight: 600; padding: 0.3rem 0.5rem; border-bottom: 2px solid #2f3b50;  position: sticky; top: 0; background: #0b0f17; }
-.monitor-vorlauf td { padding: 0.3rem 0.5rem; border-bottom: 1px solid #263042; }
+.monitor-vorlauf th { text-align: left; color: var(--mo-ueberschrift); font-weight: 600; padding: 0.3rem 0.5rem; border-bottom: 2px solid var(--mo-linie);  position: sticky; top: 0; background: var(--mo-grund); }
+.monitor-vorlauf td { padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--mo-linie-karte); }
 .monitor-vorlauf .zahl { text-align: right; font-variant-numeric: tabular-nums; }
 /* Nicht der Platz-Kasten aus W3: sonst stand die Scheibe weiß auf weiß (seit C1, gefunden bei 09 K6) */
-.monitor-vorlauf td.platz { display: table-cell; min-height: 0; width: auto; background: none; border: 0; border-bottom: 1px solid #263042; border-radius: 0; cursor: default; text-align: right; font-weight: 700; color: #fff; }
+.monitor-vorlauf td.platz { display: table-cell; min-height: 0; width: auto; background: none; border: 0; border-bottom: 1px solid var(--mo-linie-karte); border-radius: 0; cursor: default; text-align: right; font-weight: 700; color: var(--mo-kraeftig); }
 .janein.startzeit { flex-wrap: wrap; gap: 0.75rem; align-items: center; }
 .monitor-klasse td.wechsel { width: 2.6rem; padding-left: 0; padding-right: 0; }
 /* Laufleiste (07 C4): läuft von rechts nach links, steht unten fest */
-.monitor-leiste { flex-shrink: 0; overflow: hidden; white-space: nowrap; margin: 0 -2rem; padding: 0.55rem 0; background: #ffd60a; color: #0b0f17; font-size: 1.5rem; font-weight: 700; }
+.monitor-leiste { flex-shrink: 0; overflow: hidden; white-space: nowrap; margin: 0 -2rem; padding: 0.55rem 0; background: var(--mo-hervorhebung); color: var(--mo-auf-hervorhebung); font-size: 1.5rem; font-weight: 700; }
 .monitor-leiste-band { display: inline-block; padding-left: 100%; animation: monitor-leiste 30s linear infinite; }
 @keyframes monitor-leiste { to { transform: translateX(-100%); } }
 @media (prefers-reduced-motion: reduce) {
@@ -386,9 +389,9 @@ p > .knopf.klein { margin-right: 0.5rem; }
 }
 .trend { display: inline-flex; align-items: center; gap: 0.15rem; font-size: 0.95rem; font-weight: 700; }
 .trend svg { width: 1rem; height: 1rem; fill: currentColor; }
-.trend.hoch { color: #4cd471; }
-.trend.runter { color: #ff6b6b; }
-.trend.gleich { color: #8a97ab; }
+.trend.hoch { color: var(--mo-hoch); }
+.trend.runter { color: var(--mo-runter); }
+.trend.gleich { color: var(--mo-gleich); }
 
 /* ---- Wizard 6 Gleichstände ---- */
 .fall { border-left: 4px solid var(--ampel-gelb); padding: 0.25rem 0 0.25rem 1rem; margin: 1rem 0; }
@@ -519,7 +522,7 @@ p > .knopf.klein { margin-right: 0.5rem; }
 .titelzeile h1 { margin-bottom: 0.25rem; }
 .knopfgruppe { display: inline-flex; gap: 0.5rem; flex-wrap: wrap; }
 .adresse.klein { font-size: 1.15rem; }
-.monitor-kopf h1 small { font-size: 1.2rem; color: #a9b6c9; font-weight: normal; margin-left: 0.5rem; }
+.monitor-kopf h1 small { font-size: 1.2rem; color: var(--mo-leise); font-weight: normal; margin-left: 0.5rem; }
 .blattkopf p.klein { font-size: 8.5pt; color: #444; }
 .zettel-frei { color: #666; font-size: 8pt; align-self: flex-end; }
 .altersklassen-zuordnung { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.4rem 1.25rem; padding: 0.25rem 0; }
@@ -704,13 +707,13 @@ select.klein { min-height: 40px; width: auto; font-size: 0.85rem; }
 .match-tabelle .stechfelder .ze-feld { width: calc(100% / 3); }
 .naeher { margin: 0.5rem 0; border: 1px solid var(--farbe-rand); border-radius: var(--radius); }
 
-/* Öffentlicher Finalbaum (07 D4): hell auf der Seite /finale, dunkel im Monitor */
+/* Öffentlicher Finalbaum (07 D4): hell auf der Seite /finale, im Monitor in den Farben des Monitors */
 .finalbaum-seite { padding: 1rem; max-width: 100%; }
 .finalbaum-seite header h1 { margin: 0 0 0.75rem; font-size: 1.5rem; }
 .finalbaum-seite header h1 small { display: block; font-size: 1rem; font-weight: 400; color: #555; }
 .finalbaum-auswahl { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
 .finalbaum {
-  --fb-text: #1c1c1e; --fb-leise: #5f5f66; --fb-rand: #d1d1d6; --fb-flaeche: #fff; --fb-kopf: #0062cc;
+  --fb-text: #1c1c1e; --fb-leise: #5f5f66; --fb-rand: #d1d1d6; --fb-flaeche: #fff; --fb-kopf: var(--ds-akzent);
   --fb-lauf: #fff3c4; --fb-lauf-rand: #b38600; --fb-marke: #6b4f00;
   margin-bottom: 1.5rem; color: var(--fb-text);
 }
@@ -737,8 +740,8 @@ select.klein { min-height: 40px; width: auto; font-size: 0.85rem; }
 .finalbaum-plaetze .rang { font-weight: 700; }
 .finalbaum-legende { font-size: 0.85rem; }
 .monitor .finalbaum {
-  --fb-text: #f5f7fa; --fb-leise: #a9b6c9; --fb-rand: #2f3b50; --fb-flaeche: #151b26; --fb-kopf: #7cbcff;
-  --fb-lauf: #3a3110; --fb-lauf-rand: #ffd60a; --fb-marke: #ffd60a;
+  --fb-text: var(--mo-text); --fb-leise: var(--mo-leise); --fb-rand: var(--mo-linie); --fb-flaeche: var(--mo-karte); --fb-kopf: var(--mo-ueberschrift);
+  --fb-lauf: var(--mo-lauf); --fb-lauf-rand: var(--mo-hervorhebung); --fb-marke: var(--mo-hervorhebung);
   font-size: 1.15rem;
 }
 .monitor .finalbaum h2 { font-size: 1.4rem; }
@@ -813,7 +816,7 @@ fieldset.sperre { display: contents; }
 fieldset.sperre:disabled :is(button, input, select, textarea) { opacity: 0.55; cursor: not-allowed; }
 .schrittwahl { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
 .schrittwahl button { min-height: 44px; padding: 0.4rem 0.9rem; border: 1px solid var(--ds-rand); border-radius: 999px; background: var(--farbe-flaeche); color: inherit; font: var(--ds-unterzeile); font-weight: 600; cursor: pointer; }
-.schrittwahl button.an { background: var(--farbe-haupt); border-color: var(--farbe-haupt); color: #fff; }
+.schrittwahl button.an { background: var(--farbe-haupt); border-color: var(--farbe-haupt); color: var(--ds-auf-fuellung); }
 
 /* Logos und Wappen (14 M13) */
 .logowahl { display: flex; flex-wrap: wrap; gap: 0.75rem; }
@@ -842,6 +845,6 @@ fieldset.sperre:disabled :is(button, input, select, textarea) { opacity: 0.55; c
 /* „?“ neben einer Überschrift (07 J1), sieht aus wie das (i) */
 .hilfe-knopf {
   display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; vertical-align: middle; margin-left: 0.25rem;
-  background: var(--farbe-haupt-hell); color: var(--farbe-haupt); font: var(--ds-ueberschrift); font-size: 16px; text-decoration: none; position: relative;
+  background: var(--farbe-haupt-hell); color: var(--farbe-haupt); font: var(--ds-ueberschrift); font-size: calc(16px * var(--ds-stufe)); text-decoration: none; position: relative;
 }
 .hilfe-knopf::after { content: ""; position: absolute; inset: -8px; }

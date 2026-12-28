@@ -1,5 +1,5 @@
 .hilfe .ds-hinweis { margin-bottom: var(--ds-6); }
-.hilfe-text { font-size: 18px; line-height: 1.55; margin-bottom: var(--ds-8); }
+.hilfe-text { font-size: calc(18px * var(--ds-stufe)); line-height: 1.55; margin-bottom: var(--ds-8); }
 .hilfe-text {
   h1 { font: var(--ds-grosser-titel); margin: var(--ds-2) 0 var(--ds-4); }
   h2 { font: var(--ds-titel-2); margin: var(--ds-8) 0 var(--ds-2); scroll-margin-top: var(--ds-4); }
@@ -10,7 +10,7 @@
   li.abhaken { list-style: none; margin-left: -1.2em; }
   .gemeint { background: var(--ds-getoent); border-radius: 8px; box-shadow: 0 0 0 8px var(--ds-getoent); }
   img { display: block; width: 100%; height: auto; border-radius: var(--ds-radius); box-shadow: var(--ds-schatten-1); margin: var(--ds-4) 0; }
-  table { border-collapse: collapse; width: 100%; margin: var(--ds-3) 0 var(--ds-5); font-size: 16px; background: var(--ds-flaeche); border-radius: var(--ds-radius); }
+  table { border-collapse: collapse; width: 100%; margin: var(--ds-3) 0 var(--ds-5); font-size: calc(16px * var(--ds-stufe)); background: var(--ds-flaeche); border-radius: var(--ds-radius); }
   th, td { text-align: left; vertical-align: top; padding: var(--ds-2) var(--ds-3); border-bottom: 1px solid var(--ds-trenner); }
   pre { background: var(--ds-flaeche); border-radius: var(--ds-radius); padding: var(--ds-3); overflow-x: auto; }
 }
