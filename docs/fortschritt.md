@@ -1314,3 +1314,7 @@ Auf leerer Datenbank, eigener Datenordner.
 - Mannschaften und Mixed: Das Feld ist nie größer als die Zahl der Teams, ein Freilos entsteht dort nur, wenn ein Team im Baum fehlt. Geprüft im Test.
 - Einmal schlug `FinalpfeileTest` beim Aufbau fehl, weil die Einspruchsfrist von 0 Minuten noch lief. Das geht nur, wenn die Uhr des Rechners zurückspringt. Danach nicht wieder aufgetreten, die Ursache ist nicht belegt.
 - Nicht geprüft: echtes Tablet, echter Drucker.
+
+### Installationspaket
+
+- `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` aus Commit a579106 (118 MB, Datenbank bis V61), gebaut in einer Kopie mit allen Tests. Aus dem ZIP mit leerem Datenordner gestartet, ein Finale mit 3 Schützen wird dort fertig. Das vorige Paket liegt daneben mit dem Zusatz `alt-2026-12-27-nacht`.
