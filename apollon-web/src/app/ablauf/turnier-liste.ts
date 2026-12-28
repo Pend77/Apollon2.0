@@ -140,6 +140,7 @@ export class TurnierListe {
     { ziel: '/vereine', icon: 'verein', name: 'Vereine', text: 'Vereinsnummer und Landesverband' },
     { ziel: '/urkunden', icon: 'drucken', name: 'Urkunden', text: 'Vorlagen, Hintergrund, Unterschriften' },
     { ziel: '/logos', icon: 'bild', name: 'Logos', text: 'Wappen für Listen und Monitor' },
+    { ziel: '/stil', icon: 'stil', name: 'Stil', text: 'Farben und Schrift für Programm und Monitor' },
     { ziel: '/rekorde', icon: 'rekord', name: 'Rekorde', text: 'Eintragen, einlesen und nachsehen' },
     { ziel: '/vorlagen', icon: 'vorlage', name: 'Vorlagen', text: 'Einstellungen für das nächste Turnier' },
     { ziel: '/sicherung', icon: 'sicherung', name: 'Sicherung', text: 'Daten sichern und zurückspielen' },

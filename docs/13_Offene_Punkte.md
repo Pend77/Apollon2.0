@@ -56,6 +56,8 @@ Diese Punkte stehen zum Teil in keiner bisherigen Aufgabenliste.
 
 ## E. Kleinere bekannte Lücken
 
+- Erledigt am 28.12.2026: Eigener Stil für Oberfläche und Monitor (`22`, N1), auf dem Branch `stil`. Offen: Probe auf einem echten Tablet und einem echten Fernseher.
+- Offen, gefunden am 28.12.2026: Einzelne Server-Tests scheitern gelegentlich (`FinalpfeileTest`, `FinaleControllerTest`, `GleichstandControllerTest`), weil die Aushangfrist von 0 Minuten im selben Augenblick noch als laufend gilt. Der Zeitpunkt des Aushangs wird beim Speichern auf Mikrosekunden gerundet, oft nach oben, und die Uhr des Rechners steht zeitweise einige Millisekunden still. Im Betrieb ist niemand so schnell. Vorschlag: den Zeitpunkt vor dem Speichern abschneiden (`AenderungService.aushang`), wie es das Änderungsprotokoll schon tut.
 - Erledigt am 28.12.2026: Finale mit Freilosen wird fertig, auch um Platz 3, und „Gegner nicht angetreten“ gibt es in W7 (04 Nr. 87 und 88). Offen: Bestätigung durch den DSB, dass der Anwesende gewinnt, die SpO nennt dazu nichts.
 - Erledigt mit M23: Limitzahlen und Rekorde werden protokolliert, eine Vorleistung lässt sich leeren.
 - Erledigt mit M17: Startbündel der Oberfläche 385 kB (vorher 816 kB).

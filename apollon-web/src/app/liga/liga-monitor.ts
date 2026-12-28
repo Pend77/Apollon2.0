@@ -31,10 +31,10 @@ const ABFRAGE_MS = 5_000;
     </div>
   `,
   styles: `.liga-spalten { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 640px), 1fr)); gap: var(--ds-10); align-items: start; }
-    h2 { font-size: 32px; margin: 0 0 var(--ds-4); } .liga-paar { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--ds-4); align-items: center; padding: var(--ds-4) var(--ds-5); background: var(--ds-flaeche); border-radius: var(--ds-radius); margin-bottom: var(--ds-3); }
-    .liga-paar strong { font-size: 40px; font-variant-numeric: tabular-nums; } .rechts { text-align: right; } .liga-leise { color: var(--ds-text-2); }
-    .liga-monitor ::ng-deep .ds-tabelle th { font-size: 20px; line-height: 1.3; }
-    @media (max-width: 700px) { .liga-monitor { padding: var(--ds-4); font-size: 17px; } .liga-monitor h1 { font-size: 28px; } h2 { font-size: 22px; } .liga-paar strong { font-size: 26px; } .liga-monitor ::ng-deep .ds-tabelle th { font-size: 13px; } }`,
+    h2 { font-size: calc(32px * var(--mo-stufe)); color: var(--mo-ueberschrift-liga, inherit); margin: 0 0 var(--ds-4); } .liga-paar { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--ds-4); align-items: center; padding: var(--ds-4) var(--ds-5); background: var(--ds-flaeche); border-radius: var(--ds-radius); margin-bottom: var(--ds-3); }
+    .liga-paar strong { font-size: calc(40px * var(--mo-stufe)); font-variant-numeric: tabular-nums; } .rechts { text-align: right; } .liga-leise { color: var(--ds-text-2); }
+    .liga-monitor ::ng-deep .ds-tabelle th { font-size: calc(20px * var(--mo-stufe)); line-height: 1.3; }
+    @media (max-width: 700px) { .liga-monitor { padding: var(--ds-4); font-size: calc(17px * var(--mo-stufe)); } .liga-monitor h1 { font-size: calc(28px * var(--mo-stufe)); } h2 { font-size: calc(22px * var(--mo-stufe)); } .liga-paar strong { font-size: calc(26px * var(--mo-stufe)); } .liga-monitor ::ng-deep .ds-tabelle th { font-size: calc(13px * var(--mo-stufe)); } }`,
 })
 export class LigaMonitor implements OnDestroy {
   private readonly api = inject(LigaApi);

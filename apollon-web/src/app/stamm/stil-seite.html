@@ -1,0 +1,81 @@
+<div class="seite">
+  <a routerLink="/" class="zurueck-link">Zur Startseite</a>
+  <h1>Stil <app-hilfe stelle="stammdaten#stil" /></h1>
+  <p class="leise">Farben und Schrift für dieses Apollon. Gedrucktes bleibt immer gleich, Logos stehen auf der Seite Logos.</p>
+  @if (fehler(); as f) { <p class="hinweis fehler" role="alert">{{ f }}</p> }
+
+  @if (stil(); as s) {
+    <section class="karte" aria-labelledby="stil-oberflaeche">
+      <h2 id="stil-oberflaeche">Wie soll die Oberfläche aussehen?</h2>
+      <p class="leise">Gilt für den Laptop und die Tablets.</p>
+      <ds-segment beschriftung="Oberfläche" [optionen]="arten" [wert]="s.oberflaeche.eigen" (wertChange)="oberflaeche({ eigen: $event })" />
+      <div class="stil-raster">
+        <fieldset class="stil-werte" [disabled]="!s.oberflaeche.eigen">
+          <legend class="sr-only">Werte für die Oberfläche</legend>
+          @for (f of farbenOberflaeche; track f.feld) {
+            <label class="stil-farbe"><input type="color" [value]="s.oberflaeche[f.feld]" (input)="farbeOberflaeche(f.feld, $event)" /><span>{{ f.text }}</span></label>
+          }
+          <label class="feld"><span>Schriftart</span>
+            <select (change)="oberflaeche({ schriftart: $any($event.target).value })">
+              @for (a of angebot()!.schriftarten; track a.wert) { <option [value]="a.wert" [selected]="a.wert === s.oberflaeche.schriftart">{{ a.text }}</option> }
+            </select></label>
+          <label class="feld"><span>Schriftgröße</span>
+            <select (change)="oberflaeche({ stufe: $any($event.target).value })">
+              @for (a of angebot()!.stufen; track a.wert) { <option [value]="a.wert" [selected]="a.wert === s.oberflaeche.stufe">{{ a.text }}</option> }
+            </select></label>
+          <button type="button" class="knopf link" (click)="zuruecksetzen('oberflaeche')">Auf Standard zurücksetzen</button>
+        </fieldset>
+        @if (pruefung(); as p) {
+          <div class="vorschau vorschau-oberflaeche" [style]="p.oberflaeche.token" role="img" aria-label="Vorschau der Oberfläche">
+            <p class="v-titel">Welches Turnier soll es sein?</p>
+            <div class="v-karte">
+              <strong>Vereinsmeisterschaft</strong>
+              <span class="v-leise">Halle, 23.01.2027</span>
+              <span class="v-link">Startliste ansehen</span>
+            </div>
+            <div class="v-knoepfe"><span class="v-knopf v-haupt">Weiter</span><span class="v-knopf">Zurück</span></div>
+          </div>
+        }
+      </div>
+      @for (p of problemeOberflaeche(); track p) { <p class="hinweis warnung" role="status">{{ p }}</p> }
+    </section>
+
+    <section class="karte" aria-labelledby="stil-monitor">
+      <h2 id="stil-monitor">Wie soll der Monitor aussehen?</h2>
+      <p class="leise">Gilt für Ergebnisse, Finalbaum und Liga auf dem Fernseher.</p>
+      <ds-segment beschriftung="Monitor" [optionen]="arten" [wert]="s.monitor.eigen" (wertChange)="monitor({ eigen: $event })" />
+      <div class="stil-raster">
+        <fieldset class="stil-werte" [disabled]="!s.monitor.eigen">
+          <legend class="sr-only">Werte für den Monitor</legend>
+          @for (f of farbenMonitor; track f.feld) {
+            <label class="stil-farbe"><input type="color" [value]="s.monitor[f.feld]" (input)="farbeMonitor(f.feld, $event)" /><span>{{ f.text }}</span></label>
+          }
+          <label class="feld"><span>Schriftgröße</span>
+            <select (change)="monitor({ stufe: $any($event.target).value })">
+              @for (a of angebot()!.stufen; track a.wert) { <option [value]="a.wert" [selected]="a.wert === s.monitor.stufe">{{ a.text }}</option> }
+            </select></label>
+          <button type="button" class="knopf link" (click)="zuruecksetzen('monitor')">Auf Standard zurücksetzen</button>
+        </fieldset>
+        @if (pruefung(); as p) {
+          <div class="vorschau vorschau-monitor" [style]="p.monitor.token" role="img" aria-label="Vorschau des Monitors">
+            <p class="v-kopf"><strong>Vereinsmeisterschaft</strong><span class="v-leise">8 von 24</span></p>
+            <div class="v-karte">
+              <p class="v-ueberschrift">Recurve Herren</p>
+              <p class="v-zeile"><span>1 Anton Adler <b>VR</b><small>SV Beispielhausen</small></span><strong>294</strong></p>
+              <p class="v-zeile"><span>2 Bert Birke<small>BSC Musterstadt</small></span><strong>292</strong></p>
+            </div>
+            <div class="v-karte v-lauf"><b>Läuft, Scheibe 2</b> Georg Gerber</div>
+            <p class="v-leiste">Halbfinale auf Scheibe 2</p>
+          </div>
+        }
+      </div>
+      @for (p of problemeMonitor(); track p) { <p class="hinweis warnung" role="status">{{ p }}</p> }
+    </section>
+
+    <p class="knopfreihe">
+      <button type="button" class="knopf haupt" [disabled]="laeuft() || !lesbar()" (click)="speichern()">Speichern</button>
+      @if (!lesbar() && pruefung()) { <span class="leise">Speichern geht erst, wenn alles gut zu lesen ist.</span> }
+    </p>
+    @if (gespeichert()) { <p class="hinweis erfolg" role="status">Der Stil ist gespeichert. Tablets und Monitore zeigen ihn, sobald ihre Seite neu geladen wird.</p> }
+  }
+</div>

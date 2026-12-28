@@ -1,0 +1,31 @@
+.stil-raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 1.5rem; margin-top: 1rem; align-items: start; }
+.stil-werte { border: none; padding: 0; margin: 0; min-width: 0; display: grid; gap: 0.75rem; justify-items: start; }
+.stil-werte:disabled { opacity: 0.5; }
+.stil-werte .feld { width: 100%; max-width: 260px; }
+.stil-farbe { display: flex; align-items: center; gap: 0.75rem; min-height: var(--ziel); }
+.stil-farbe input { width: 64px; height: 44px; padding: 3px; border: 1px solid var(--ds-rand); border-radius: 10px; background: var(--farbe-flaeche); cursor: pointer; }
+.stil-werte:disabled input { cursor: default; }
+
+/* Vorschau: Farben und Schrift kommen als Token vom Server und gelten nur hier */
+.vorschau { border: 1px solid var(--farbe-rand); border-radius: var(--radius); overflow: hidden; }
+.vorschau p { margin: 0; }
+.v-karte { display: grid; border-radius: 10px; }
+.vorschau-oberflaeche { background: var(--ds-grund); font-family: var(--ds-schriftart); font-size: calc(15px * var(--ds-stufe)); padding: 1rem; display: grid; gap: 0.75rem; }
+.vorschau-oberflaeche .v-titel { font-size: 1.35em; font-weight: 700; }
+.vorschau-oberflaeche .v-karte { background: var(--ds-flaeche); padding: 0.75rem 1rem; gap: 0.2rem; }
+.vorschau-oberflaeche .v-leise { color: var(--ds-text-2); }
+.v-link { color: var(--ds-akzent); text-decoration: underline; }
+.v-knoepfe { display: flex; gap: 0.75rem; }
+.v-knopf { padding: 0.5em 1.1em; border-radius: var(--radius); font-weight: 600; background: var(--ds-getoent); color: var(--ds-akzent); }
+.v-knopf.v-haupt { background: var(--ds-fuellung); color: var(--ds-auf-fuellung); }
+.vorschau-monitor { background: var(--mo-grund); color: var(--mo-text); font-family: system-ui, sans-serif; font-size: calc(15px * var(--mo-stufe)); display: grid; gap: 0.6rem; }
+.vorschau-monitor .v-kopf { display: flex; justify-content: space-between; align-items: baseline; margin: 0.75rem 1rem 0; padding-bottom: 0.4rem; border-bottom: 2px solid var(--mo-linie); }
+.vorschau-monitor .v-kopf strong { font-size: 1.25em; }
+.vorschau-monitor .v-leise, .vorschau-monitor small { color: var(--mo-leise); }
+.vorschau-monitor small { display: block; font-size: 0.8em; }
+.vorschau-monitor .v-karte { background: var(--mo-karte); margin: 0 1rem; padding: 0.6rem 1rem; }
+.vorschau-monitor b { color: var(--mo-hervorhebung); }
+.v-ueberschrift { color: var(--mo-ueberschrift); font-weight: 600; font-size: 1.1em; }
+.v-zeile { display: flex; justify-content: space-between; padding: 0.3rem 0; border-top: 1px solid var(--mo-linie-karte); }
+.vorschau-monitor .v-lauf { background: var(--mo-lauf); border: 2px solid var(--mo-hervorhebung); }
+.vorschau-monitor .v-leiste { background: var(--mo-hervorhebung); color: var(--mo-auf-hervorhebung); font-weight: 700; padding: 0.4rem 1rem; }
