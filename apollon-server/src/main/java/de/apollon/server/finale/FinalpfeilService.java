@@ -54,6 +54,8 @@ public class FinalpfeilService {
      * @param freilos       es kann keinen Gegner geben, a oder b fehlt für immer
      * @param entfallen     auf keine Seite kann jemand kommen
      * @param nichtAngetreten wer nicht angetreten ist, sonst null
+     * @param teamA         Mitglieder der Mannschaft A mit Kürzel (13 B1), beim Einzel leer
+     * @param mitgliederA   wer die Pfeile aus saetzeA geschossen hat, null ohne Angabe
      */
     public record MatchEingabe(long id, String turnier, String klasse, String runde, Integer scheibe, Seitendaten a,
                                Seitendaten b, String wort, int pfeileJeSatz, int saetze, boolean satzsystem,
@@ -63,7 +65,13 @@ public class FinalpfeilService {
                                List<String> standJeSatz, int punkteA, int punkteB, Matchwertung.Status status,
                                Seite sieger, boolean weitererSatz, boolean stechenNoetig, Matchstatus zettel,
                                String zettelText, String gesperrt, int version, boolean freilos, boolean entfallen,
-                               Seite nichtAngetreten) {
+                               Seite nichtAngetreten, List<Mitglied> teamA, List<Mitglied> teamB,
+                               List<List<Long>> mitgliederA, List<List<Long>> mitgliederB,
+                               List<Long> stechenMitgliederA, List<Long> stechenMitgliederB) {
+    }
+
+    /** Ein Schütze im Team-Finale. Das Kürzel steht auch auf dem Finalzettel. */
+    public record Mitglied(long id, String kuerzel, String name) {
     }
 
     /**
@@ -82,7 +90,7 @@ public class FinalpfeilService {
     /** Pfeile einer Seite aus Tablet oder Zettel, wie sie die Oberfläche schickt. */
     public record Eingabe(List<List<String>> saetzeA, List<List<String>> saetzeB, List<String> stechenA,
                           List<String> stechenB, Seite naeher, List<List<Long>> mitgliederA, List<List<Long>> mitgliederB,
-                          int version) {
+                          int version, List<Long> stechenMitgliederA, List<Long> stechenMitgliederB) {
     }
 
     private final FinaleService finale;
@@ -302,9 +310,38 @@ public class FinalpfeilService {
                 pfeile.save(new Finalpfeil(m, q, 'B', s + 1, i + 1, p.saetzeB().get(s).get(i), mitglied(e.mitgliederB(), s, i, mitgliederB)));
             }
         }
-        for (int i = 0; i < p.stechenA().size(); i++) pfeile.save(new Finalpfeil(m, q, 'A', 0, i + 1, p.stechenA().get(i), null));
-        for (int i = 0; i < p.stechenB().size(); i++) pfeile.save(new Finalpfeil(m, q, 'B', 0, i + 1, p.stechenB().get(i), null));
+        for (int i = 0; i < p.stechenA().size(); i++) {
+            pfeile.save(new Finalpfeil(m, q, 'A', 0, i + 1, p.stechenA().get(i), mitglied(einzeln(e.stechenMitgliederA()), 0, i, mitgliederA)));
+        }
+        for (int i = 0; i < p.stechenB().size(); i++) {
+            pfeile.save(new Finalpfeil(m, q, 'B', 0, i + 1, p.stechenB().get(i), mitglied(einzeln(e.stechenMitgliederB()), 0, i, mitgliederB)));
+        }
         m.setNaeher(q, p.naeher());
+    }
+
+    private static List<List<Long>> einzeln(List<Long> ids) {
+        return ids == null ? null : List.of(ids);
+    }
+
+    /** Mitglieder mit den Kürzeln des Finalzettels. */
+    private static List<Mitglied> team(Mannschaft m) {
+        if (m == null) return List.of();
+        List<Teilnehmer> l = m.getMitglieder();
+        List<String> k = de.apollon.domain.finale.Teamkuerzel.fuer(l.stream().map(Teilnehmer::anzeigename).toList());
+        List<Mitglied> out = new ArrayList<>();
+        for (int i = 0; i < l.size(); i++) out.add(new Mitglied(l.get(i).getId(), k.get(i), l.get(i).anzeigename()));
+        return out;
+    }
+
+    /** Wer die Pfeile einer Seite geschossen hat, gleicher Aufbau wie die Pfeile. Satz 0 der Liste ist das Stechen. */
+    private static List<List<Long>> schuetzen(List<Finalpfeil> alle, char seite) {
+        List<List<Long>> out = new ArrayList<>(List.of(new ArrayList<>()));
+        for (Finalpfeil p : alle) {
+            if (p.getSeite() != seite) continue;
+            while (out.size() <= p.getSatz()) out.add(new ArrayList<>());
+            out.get(p.getSatz()).add(p.getMitglied() == null ? null : p.getMitglied().getId());
+        }
+        return out;
     }
 
     private static Map<Long, Teilnehmer> mitglieder(Mannschaft team) {
@@ -385,8 +422,11 @@ public class FinalpfeilService {
             s = new Matchwertung.Pfeilstand(m.getPassenA(), m.getPassenB(), m.getStechenSieger(), st, List.of(),
                     st.status() == Matchwertung.Status.LAEUFT);
         }
-        String name = m.getKlasse().getName() + (m.getWettbewerb() == Wettbewerb.EINZEL ? "" : ", " + m.getWettbewerb().bezeichnung());
+        String name = de.apollon.server.ergebnis.Teamauswertung.name(m.getKlasse(), m.getWettbewerb());
         Matchstatus st = finale.status(m);
+        List<Finalpfeil> gespeichert = pfeile.vom(m.getId(), q);
+        List<List<Long>> werA = schuetzen(gespeichert, 'A');
+        List<List<Long>> werB = schuetzen(gespeichert, 'B');
         return new MatchEingabe(m.getId(), m.getTurnier().getName(), name, Finalbaum.medaillenname(groesse, m.getRunde()),
                 m.getScheibe(), FinaleService.seite(m.getTeilnehmerA(), m.getMannschaftA(), m.getSetzA()),
                 FinaleService.seite(m.getTeilnehmerB(), m.getMannschaftB(), m.getSetzB()), Matchwertung.wort(f),
@@ -395,7 +435,8 @@ public class FinalpfeilService {
                 p.saetzeA(), p.saetzeB(), p.stechenA(), p.stechenB(), p.naeher(), s.passenA(), s.passenB(), s.standJeSatz(),
                 s.stand().punkteA(), s.stand().punkteB(), s.stand().status(), s.stand().sieger(), s.weitererSatz(),
                 s.stand().status() == Matchwertung.Status.STECHEN_NOETIG, st, st.bezeichnung(), gesperrt, m.getVersion(),
-                m.freilos(), m.entfallen(), m.nichtAngetreten());
+                m.freilos(), m.entfallen(), m.nichtAngetreten(), team(m.getMannschaftA()), team(m.getMannschaftB()),
+                werA.subList(1, werA.size()), werB.subList(1, werB.size()), werA.getFirst(), werB.getFirst());
     }
 
     private ZettelDaten zettelDaten(Finalmatch m) {

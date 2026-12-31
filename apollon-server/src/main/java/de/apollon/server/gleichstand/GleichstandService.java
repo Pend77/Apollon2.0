@@ -316,7 +316,7 @@ public class GleichstandService {
             for (Vereinsmannschaften.Vorschlag v : vorschlaege) {
                 List<Teilnehmer> mitglieder = v.mitglieder().stream().map(id -> nachId.get(id).teilnehmer()).toList();
                 Teilnehmer erster = mitglieder.get(0);
-                mannschaften.save(Mannschaft.vereinsmannschaft(t, ziel, v.name() + " (" + ziel.getName() + ")", erster.verein(), mitglieder));
+                mannschaften.save(Mannschaft.vereinsmannschaft(t, ziel, v.name() + " (" + t.vereinsmannschaftsname(ziel) + ")", erster.verein(), mitglieder));
             }
         }
         return uebersicht(turnierId);

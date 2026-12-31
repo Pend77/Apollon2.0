@@ -232,6 +232,28 @@ class RegelwerkDbsvTest {
         assertFalse(dbsv.folgendesSportjahrErlaubt(runde(R720), Ebene.LAND, LocalDate.of(2026, 11, 3)));
     }
 
+    /** WKO 1.13 und 7.1.3: Der Name der Mannschaftswertung sagt, wer zusammen schießt (13 B2). */
+    @Test
+    void mannschaftsnameNenntDieGruppe() {
+        Runde r720 = runde(R720);
+        var herren = k(RC, ALLGEMEIN, Geschlecht.MAENNLICH);
+        var damen = k(RC, ALLGEMEIN, Geschlecht.WEIBLICH);
+        assertEquals("Recurve Damen und Herren", dbsv.mannschaftsname(r720, herren, "Rc Herren", java.util.List.of(herren, damen)));
+        // Nur eine Klasse im Turnier: ihr eigener Name
+        assertEquals("Rc Herren", dbsv.mannschaftsname(r720, herren, "Rc Herren", java.util.List.of(herren)));
+        var u18m = k(RC, U18, Geschlecht.MAENNLICH);
+        var u18w = k(RC, U18, Geschlecht.WEIBLICH);
+        var u21w = k(RC, U21, Geschlecht.WEIBLICH);
+        assertEquals("Recurve U18", dbsv.mannschaftsname(r720, u18m, "x", java.util.List.of(u18m, u18w)));
+        assertEquals("Recurve U18 und U21", dbsv.mannschaftsname(r720, u18m, "x", java.util.List.of(u21w, u18m)));
+        assertEquals("Recurve U18 und U21 weiblich", dbsv.mannschaftsname(r720, u18w, "x", java.util.List.of(u18w, u21w)));
+        var ue50 = k(RC, UE50, Geschlecht.MAENNLICH);
+        var ue65 = k(RC, UE65, Geschlecht.WEIBLICH);
+        assertEquals("Recurve Ü50 und Ü65", dbsv.mannschaftsname(r720, ue50, "x", java.util.List.of(ue50, ue65)));
+        // Feld: eine Wertung je Bogenklasse (WKO 7.1.3)
+        assertEquals("Recurve", dbsv.mannschaftsname(runde(FELD), herren, "Rc Herren", java.util.List.of(herren, u18w, ue50)));
+    }
+
     /** WKO 1.13 und 7.1.3: Mannschaften aus Frauen und Männern einer Altersstufe, im Feld je Bogenklasse. */
     @Test
     void mannschaftsgruppen() {

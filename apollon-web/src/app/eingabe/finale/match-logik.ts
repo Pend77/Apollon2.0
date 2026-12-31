@@ -19,6 +19,31 @@ export interface Pfeilstand {
   stechenB: string[];
 }
 
+/** Wer welchen Pfeil geschossen hat (13 B1), gleicher Aufbau wie der Pfeilstand. */
+export interface Schuetzenstand {
+  a: (number | null)[][];
+  b: (number | null)[][];
+  stechenA: (number | null)[];
+  stechenB: (number | null)[];
+}
+
+export function schuetzeAn(s: Schuetzenstand, c: MatchCursor): number | null {
+  if (c.satz < 0) return (c.seite === 'A' ? s.stechenA : s.stechenB)[c.pfeil] ?? null;
+  return (c.seite === 'A' ? s.a : s.b)[c.satz]?.[c.pfeil] ?? null;
+}
+
+export function setzeSchuetze(s: Schuetzenstand, c: MatchCursor, id: number | null): Schuetzenstand {
+  const n: Schuetzenstand = { a: s.a.map((x) => [...x]), b: s.b.map((x) => [...x]), stechenA: [...s.stechenA], stechenB: [...s.stechenB] };
+  if (c.satz < 0) {
+    (c.seite === 'A' ? n.stechenA : n.stechenB)[c.pfeil] = id;
+  } else {
+    const l = c.seite === 'A' ? n.a : n.b;
+    while (l.length <= c.satz) l.push([]);
+    l[c.satz][c.pfeil] = id;
+  }
+  return n;
+}
+
 export function leer(): Pfeilstand {
   return { a: [], b: [], stechenA: [], stechenB: [] };
 }
@@ -107,15 +132,24 @@ export function erstesLeeres(p: Pfeilstand, pfeileJeSatz: number, saetze: number
 }
 
 /** Anfrage an den Server: Lücken und leere Sätze am Ende fallen weg. */
-export function anfrage(p: Pfeilstand, naeher: Seite | null): MatchPfeile {
+export function anfrage(p: Pfeilstand, naeher: Seite | null, wer?: Schuetzenstand): MatchPfeile {
   const saetze = (l: string[][]) => {
     const out = l.map((s) => s.filter((w) => !!w));
     while (out.length && !out[out.length - 1].length) out.pop();
     return out;
   };
-  return {
+  const out: MatchPfeile = {
     saetzeA: saetze(p.a), saetzeB: saetze(p.b),
     stechenA: p.stechenA.filter((w) => !!w), stechenB: p.stechenB.filter((w) => !!w), naeher,
+  };
+  if (!wer) return out;
+  // Lücken fallen bei den Schützen an denselben Stellen weg wie bei den Pfeilen
+  const passend = (werte: string[], ids: (number | null)[] | undefined) =>
+    werte.map((w, i) => ({ w, id: ids?.[i] ?? null })).filter((x) => !!x.w).map((x) => x.id);
+  return {
+    ...out,
+    mitgliederA: p.a.map((s, i) => passend(s, wer.a[i])), mitgliederB: p.b.map((s, i) => passend(s, wer.b[i])),
+    stechenMitgliederA: passend(p.stechenA, wer.stechenA), stechenMitgliederB: passend(p.stechenB, wer.stechenB),
   };
 }
 

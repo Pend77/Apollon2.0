@@ -705,6 +705,8 @@ select.klein { min-height: 40px; width: auto; font-size: 0.85rem; }
 .match-tabelle tr.stechen td { border-top-width: 3px; }
 .match-tabelle .stechfelder { display: table-cell; }
 .match-tabelle .stechfelder .ze-feld { width: calc(100% / 3); }
+.ze-feld .kuerzel { display: block; font-size: 0.7rem; font-weight: 400; line-height: 1; }
+.wer-schiesst { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.5rem 0; }
 .naeher { margin: 0.5rem 0; border: 1px solid var(--farbe-rand); border-radius: var(--radius); }
 
 /* Öffentlicher Finalbaum (07 D4): hell auf der Seite /finale, im Monitor in den Farben des Monitors */

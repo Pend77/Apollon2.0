@@ -603,6 +603,31 @@ public final class DbsvRegelwerk implements Regelwerksdefinition {
         return k.bogenklasse() + "|" + stufe + "|" + einheit(runde, k, meisterschaft, null);
     }
 
+    /**
+     * Schießen mehrere Klassen zusammen, nennt der Name alle: „Recurve Damen und Herren“, „Recurve U18 und U21“
+     * (Altersstufen nach WKO 1.13). Im Parcours gibt es eine Wertung je Bogenklasse (WKO 7.1.3, 8.1.3, 9.1.3, 10.1.3).
+     */
+    @Override
+    public String mannschaftsname(Runde runde, Klassenkennung k, String klassenname, java.util.Collection<Klassenkennung> gruppe) {
+        if (gruppe.size() < 2) return klassenname;
+        String bogen = bogenklasse(k.bogenklasse()).name();
+        if (runde.parcours()) return bogen;
+        boolean frauen = gruppe.stream().anyMatch(x -> x.geschlecht() == Geschlecht.WEIBLICH);
+        boolean maenner = gruppe.stream().anyMatch(x -> x.geschlecht() == Geschlecht.MAENNLICH);
+        List<String> namen = new ArrayList<>();
+        for (String a : List.of(U10, U12, U15, U18, U21, ALLGEMEIN, UE50, UE65)) {
+            if (gruppe.stream().noneMatch(x -> x.altersgruppe().equals(a))) continue;
+            if (!ALLGEMEIN.equals(a)) namen.add(altersgruppe(a).kuerzel());
+            else {
+                if (frauen) namen.add("Damen");
+                if (maenner) namen.add("Herren");
+            }
+        }
+        String text = namen.size() == 1 ? namen.getFirst()
+                : String.join(", ", namen.subList(0, namen.size() - 1)) + " und " + namen.getLast();
+        return bogen + " " + text + (frauen && maenner ? "" : frauen ? " weiblich" : " männlich");
+    }
+
     @Override
     public String mannschaftsgruppeFehler(Runde runde) {
         return "Alle Schützen brauchen dieselbe Bogenklasse, Altersstufe und Auflage bzw. im Feld dieselbe Bogenklasse (WKO 1.13).";

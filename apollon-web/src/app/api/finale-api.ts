@@ -108,6 +108,20 @@ export interface MatchEingabe {
   freilos: boolean;
   entfallen: boolean;
   nichtAngetreten: Seite | null;
+  /** Mitglieder mit dem Kürzel vom Finalzettel (13 B1), beim Einzel leer. */
+  teamA: Teammitglied[];
+  teamB: Teammitglied[];
+  /** Wer welchen Pfeil geschossen hat, Aufbau wie saetzeA, null ohne Angabe. */
+  mitgliederA: (number | null)[][];
+  mitgliederB: (number | null)[][];
+  stechenMitgliederA: (number | null)[];
+  stechenMitgliederB: (number | null)[];
+}
+
+export interface Teammitglied {
+  id: number;
+  kuerzel: string;
+  name: string;
 }
 
 /** Zettelmaske im Büro. Die Pfeile des Tablets kommen erst nach dem blinden Abtippen. */
@@ -134,6 +148,11 @@ export interface MatchPfeile {
   stechenA: string[];
   stechenB: string[];
   naeher: Seite | null;
+  /** Nur im Team-Finale: wer den Pfeil geschossen hat. */
+  mitgliederA?: (number | null)[][];
+  mitgliederB?: (number | null)[][];
+  stechenMitgliederA?: (number | null)[];
+  stechenMitgliederB?: (number | null)[];
 }
 
 export interface KlassenFinale {

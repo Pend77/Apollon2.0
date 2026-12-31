@@ -125,7 +125,7 @@ public class FinaleService {
     /**
      * Eine Runde für die Laufleiste des Monitors (07 C4).
      *
-     * @param name     „Recurve Herren“ oder „Recurve Herren, Mixed“
+     * @param name     „Recurve Herren“ oder „Recurve Mixed“
      * @param runde    Rundenname nach {@link Finalbaum#medaillenname}
      * @param scheiben Scheiben der offenen Matches
      * @param beginn   bei einer laufenden Runde die erste Passe, sonst ab wann die Runde geschossen werden kann
@@ -174,8 +174,7 @@ public class FinaleService {
             if (offen.isEmpty()) continue;
             int jetzt = offen.stream().mapToInt(stufe).min().orElseThrow();
             Finalmatch erstes = ms.getFirst();
-            String name = erstes.getKlasse().getName()
-                    + (erstes.getWettbewerb() == Wettbewerb.EINZEL ? "" : ", " + erstes.getWettbewerb().bezeichnung());
+            String name = Teamauswertung.name(erstes.getKlasse(), erstes.getWettbewerb());
             java.time.LocalDateTime ab = ms.stream().filter(m -> stufe.applyAsInt(m) == jetzt - 1)
                     .map(Finalmatch::getEntschiedenAm).filter(java.util.Objects::nonNull).max(java.util.Comparator.naturalOrder()).orElse(null);
             // Bronze (Runde 0) vor Gold
@@ -193,9 +192,9 @@ public class FinaleService {
         return out;
     }
 
-    /** "Recurve Herren, Mixed, Runde 2 Match 3" */
+    /** „Recurve Mixed, Runde 2 Match 3“ */
     static String matchName(Finalmatch m) {
-        return m.getKlasse().getName() + (m.getWettbewerb() == Wettbewerb.EINZEL ? "" : ", " + m.getWettbewerb().bezeichnung())
+        return Teamauswertung.name(m.getKlasse(), m.getWettbewerb())
                 + (m.getRunde() == 0 ? ", Bronze" : ", Runde " + m.getRunde() + " Match " + m.getNummer());
     }
 

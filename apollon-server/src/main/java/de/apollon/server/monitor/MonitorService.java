@@ -202,7 +202,7 @@ public class MonitorService {
                                 s.zaehler3(), null, 0, null, null,
                                 x.mitglieder().stream().anyMatch(Auswertung.Stand::vorlaeufig), null);
                     }).toList();
-            out.add(new KlassenTabelle(t.regeln().mannschaftsname(t.runde(), k.kennung(), k.getName()), zeilen, k.getNummer()));
+            out.add(new KlassenTabelle(t.mannschaftsname(k), zeilen, k.getNummer()));
         });
         return out;
     }

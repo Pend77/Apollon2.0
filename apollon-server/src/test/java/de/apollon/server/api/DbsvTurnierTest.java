@@ -103,6 +103,26 @@ class DbsvTurnierTest {
                 .andExpect(jsonPath("$.vorschlaege[0].art").value("KEIN_ZIEL"));
     }
 
+    /** 13 B2, WKO 1.13: Schießen Damen und Herren zusammen, nennt die Ergebnisliste beide. */
+    @Test
+    void mannschaftswertungNenntAlleKlassen() throws Exception {
+        TestTurnier t = TestTurnier.mit(mvc, """
+                {"name":"DBSV Mannschaft","typ":"FREILUFT","regelwerk":"DBSV","runde":"R720","datum":"2026-06-21","mannschaften":true,
+                 "klassen":[{"bogenklasse":"RC","altersgruppe":"ALLGEMEIN","geschlecht":"WEIBLICH"},
+                            {"bogenklasse":"RC","altersgruppe":"ALLGEMEIN","geschlecht":"MAENNLICH"}]}
+                """, """
+                Vorname;Nachname;Verein;Bogen;Geschlecht;Geburtsdatum
+                Dora;D;SV Nord;Rc;w;01.01.1990
+                Hans;H;SV Nord;Rc;m;01.01.1990
+                Heiko;H;SV Nord;Rc;m;01.01.1990
+                """);
+        mvc.perform(post(t.basis + "/mannschaften").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"SV Nord 1\",\"teilnehmer\":["
+                + t.ids.get("Dora") + "," + t.ids.get("Hans") + "," + t.ids.get("Heiko") + "]}")).andExpect(status().isCreated());
+        for (String n : List.of("Dora", "Hans", "Heiko")) t.ergebnis(n, 1, 250, 5, 1);
+        assertEquals(List.of("Recurve Damen und Herren"),
+                JsonPath.read(t.json(t.basis + "/ergebnisse"), "$.mannschaften[*].titel"));
+    }
+
     /** WKO 7.5: Finale im Feld über alle Bogenklassen, gesetzt nach Bogenfaktor, Frauen mal 1,1. */
     @Test
     void feldFinaleUeberAlleBogenklassen() throws Exception {

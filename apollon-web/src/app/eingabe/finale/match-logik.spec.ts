@@ -1,4 +1,4 @@
-import { anfrage, erstesLeeres, leer, satzVoll, setze, stechenVoll, summe, weiter } from './match-logik';
+import { anfrage, erstesLeeres, leer, satzVoll, schuetzeAn, setze, setzeSchuetze, stechenVoll, summe, weiter } from './match-logik';
 
 describe('Eingabe eines Finalmatches (07 D3)', () => {
   it('geht im Satz erst über A, dann über B, dann in den nächsten Satz', () => {
@@ -23,6 +23,22 @@ describe('Eingabe eines Finalmatches (07 D3)', () => {
     p = setze(p, { seite: 'A', satz: -1, pfeil: 0 }, '9');
     p = setze(p, { seite: 'B', satz: -1, pfeil: 0 }, '9');
     expect(stechenVoll(p, 1)).toBe(true);
+  });
+
+  it('schickt im Team-Finale zu jedem Pfeil den Schützen (13 B1)', () => {
+    let p = leer();
+    let wer = { a: [], b: [], stechenA: [], stechenB: [] } as Parameters<typeof setzeSchuetze>[0];
+    // Pfeil 2 fehlt noch: seine Lücke darf die Kürzel nicht verschieben
+    for (const i of [0, 2]) p = setze(p, { seite: 'A', satz: 0, pfeil: i }, '9');
+    wer = setzeSchuetze(wer, { seite: 'A', satz: 0, pfeil: 2 }, 7);
+    p = setze(p, { seite: 'B', satz: -1, pfeil: 0 }, '10');
+    wer = setzeSchuetze(wer, { seite: 'B', satz: -1, pfeil: 0 }, 8);
+    expect(schuetzeAn(wer, { seite: 'A', satz: 0, pfeil: 2 })).toBe(7);
+    expect(schuetzeAn(wer, { seite: 'A', satz: 1, pfeil: 0 })).toBeNull();
+    const a = anfrage(p, null, wer);
+    expect(a.saetzeA).toEqual([['9', '9']]);
+    expect(a.mitgliederA).toEqual([[null, 7]]);
+    expect(a.stechenMitgliederB).toEqual([8]);
   });
 
   it('schickt keine Lücken und keine leeren Sätze', () => {

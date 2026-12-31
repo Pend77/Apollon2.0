@@ -518,7 +518,7 @@ public final class WaRegelwerk implements Regelwerksdefinition {
     }
 
     @Override
-    public String mannschaftsname(Runde runde, Klassenkennung k, String klassenname) {
+    public String mannschaftsname(Runde runde, Klassenkennung k, String klassenname, java.util.Collection<Klassenkennung> gruppe) {
         return runde.parcours() ? altersgruppe(k.altersgruppe()).name(k.geschlecht()) : klassenname;
     }
 

@@ -290,9 +290,13 @@ public class FinalzettelPdf {
         if (s != null && s.nation() != null) angaben.add("Land " + s.nation());
         if (!angaben.isEmpty()) name.addElement(new Paragraph(String.join(", ", angaben), PdfSchrift.normal(mass.klein())));
         if (z.kuerzel()) {
-            List<String> mitglieder = s == null || s.mitglieder().isEmpty() ? leereMitglieder(z.stechenPfeile()) : s.mitglieder();
-            name.addElement(new Paragraph("Mitglieder mit Kürzel: " + String.join(",   ", mitglieder.stream()
-                    .map(m -> m + " (____)").toList()), PdfSchrift.normal(mass.klein())));
+            // Dieselben Kürzel zeigt das Tablet (13 B1)
+            boolean leer = s == null || s.mitglieder().isEmpty();
+            List<String> mitglieder = leer ? leereMitglieder(z.stechenPfeile()) : s.mitglieder();
+            List<String> kuerzel = leer ? List.of() : de.apollon.domain.finale.Teamkuerzel.fuer(mitglieder);
+            List<String> texte = new ArrayList<>();
+            for (int i = 0; i < mitglieder.size(); i++) texte.add(mitglieder.get(i) + " (" + (leer ? "____" : kuerzel.get(i)) + ")");
+            name.addElement(new Paragraph("Mitglieder mit Kürzel: " + String.join(",   ", texte), PdfSchrift.normal(mass.klein())));
         }
         tab.addCell(name);
 

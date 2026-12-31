@@ -91,17 +91,27 @@ public class Teamauswertung {
         mannschaften.alleImTurnier(t.getId()).stream().filter(m -> !m.isAutomatisch())
                 .forEach(m -> teams.computeIfAbsent(m.getKlasse(), k -> new ArrayList<>()).add(m));
         teams.forEach((k, liste) -> {
-            if (!liste.isEmpty()) out.add(wettkampf(t, Wettbewerb.MANNSCHAFT, k, t.regeln().mannschaftsname(t.runde(), k.kennung(), k.getName()) + " Mannschaft", liste, staende));
+            if (!liste.isEmpty()) out.add(wettkampf(t, Wettbewerb.MANNSCHAFT, k, name(k, Wettbewerb.MANNSCHAFT), liste, staende));
         });
         Map<Klasse, List<Mannschaft>> mixed = new LinkedHashMap<>();
         mannschaften.mixedImTurnier(t.getId()).forEach(m -> mixed.computeIfAbsent(m.getKlasse(), k -> new ArrayList<>()).add(m));
-        mixed.forEach((k, liste) -> out.add(wettkampf(t, Wettbewerb.MIXED, k, mixedName(k), liste, staende)));
+        mixed.forEach((k, liste) -> out.add(wettkampf(t, Wettbewerb.MIXED, k, name(k, Wettbewerb.MIXED), liste, staende)));
         return out;
     }
 
     public Optional<Wettkampf> wettkampf(Turnier t, Klasse k, Wettbewerb w, Map<Long, Auswertung.Stand> staende) {
         return wettkaempfe(t, staende).stream()
                 .filter(x -> x.wettbewerb() == w && x.klasse().getId().equals(k.getId())).findFirst();
+    }
+
+    /** Name eines Finales, überall gleich: „Recurve Herren“, „Recurve Herren Mannschaft“, „Recurve Mixed“ (13 B11). */
+    public static String name(Klasse k, Wettbewerb w) {
+        return switch (w) {
+            case MANNSCHAFT -> k.getTurnier().mannschaftsname(k) + " Mannschaft";
+            case MIXED -> mixedName(k);
+            case GESAMT -> "Finale aller Bogenklassen";
+            default -> k.getName();
+        };
     }
 
     /** "Recurve Mixed", bei Jugendlichen und Älteren mit Altersklasse, z. B. "Recurve Junioren Mixed". */

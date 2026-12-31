@@ -285,8 +285,12 @@ public interface Regelwerksdefinition {
         return java.util.List.of();
     }
 
-    /** Name der Mannschaftswertung, sonst der Name der Klasse. */
-    default String mannschaftsname(Runde runde, Klassenkennung k, String klassenname) {
+    /**
+     * Name der Mannschaftswertung, sonst der Name der Klasse.
+     *
+     * @param gruppe alle Klassen des Turniers, deren Schützen zusammen eine Mannschaft bilden dürfen
+     */
+    default String mannschaftsname(Runde runde, Klassenkennung k, String klassenname, java.util.Collection<Klassenkennung> gruppe) {
         return klassenname;
     }
 

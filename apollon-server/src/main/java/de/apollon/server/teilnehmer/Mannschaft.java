@@ -176,8 +176,7 @@ public class Mannschaft {
 
     /** Klasse für Listen. Bei World Archery im Parcours mischt eine Mannschaft die Bogenarten, dann steht hier z. B. „Herren“. */
     public String klassenname() {
-        return art != Art.TEAM ? klasse.getName()
-                : turnier.regeln().mannschaftsname(turnier.runde(), klasse.kennung(), klasse.getName());
+        return art != Art.TEAM ? klasse.getName() : turnier.mannschaftsname(klasse);
     }
 
     /** Name des Vereins, nach dem Abschluss der von damals (14 M4). Ein Mixed-Team nennt die Vereine beider Schützen. */

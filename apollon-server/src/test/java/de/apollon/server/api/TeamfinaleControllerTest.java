@@ -170,6 +170,31 @@ class TeamfinaleControllerTest {
                 new java.util.HashSet<>((List<?>) wert(f, "MIXED", ".runden[0].matches[0].a.mitglieder")));
         // Das Einzel ist davon nicht berührt: hier ist kein Einzelfinale gewählt
         assertEquals(0, JsonPath.<List<Object>>read(f, "$[?(@.wettbewerb == 'EINZEL')]").size());
+
+        // 13 B11: Am Tablet heißt das Finale wie überall sonst
+        long match = match(f, "MIXED", 1, 1);
+        String pfad = t.basis + "/eingabe/finale/" + match;
+        String tablet = t.json(pfad);
+        assertEquals("Recurve Mixed", JsonPath.read(tablet, "$.klasse"));
+
+        // 13 B1: Kürzel je Pfeil, freiwillig, auch im Stechen und nur Schützen aus dem Team
+        assertEquals(java.util.Set.of("AX1", "AX2"), new java.util.HashSet<>(JsonPath.<List<String>>read(tablet, "$.teamA[*].kuerzel")));
+        long erster = ((Number) JsonPath.read(tablet, "$.teamA[0].id")).longValue();
+        long fremd = ((Number) JsonPath.read(tablet, "$.teamB[0].id")).longValue();
+        String koerper = "{\"saetzeA\":[[\"10\",\"9\",\"9\",\"9\"]],\"saetzeB\":[[\"8\",\"8\",\"8\",\"8\"]],\"stechenA\":[],\"stechenB\":[],"
+                + "\"mitgliederA\":[[%d,null,null,%d]],\"version\":" + JsonPath.read(tablet, "$.version") + "}";
+        mvc.perform(put(pfad).contentType(MediaType.APPLICATION_JSON).content(koerper.formatted(erster, fremd)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Dieser Schütze gehört nicht zu diesem Team."));
+        mvc.perform(put(pfad).contentType(MediaType.APPLICATION_JSON).content(koerper.formatted(erster, erster)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mitgliederA[0][0]").value(erster))
+                .andExpect(jsonPath("$.mitgliederA[0][1]").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.mitgliederA[0][3]").value(erster))
+                .andExpect(jsonPath("$.mitgliederB[0][0]").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.stechenMitgliederA.length()").value(0));
+        assertEquals("Recurve Mixed, Runde 1 Match 1", JsonPath.<List<String>>read(t.json(t.basis + "/aenderungen"),
+                "$.eintraege[?(@.feld == 'Pfeile Tablet')].betrifft").getFirst());
     }
 
     private org.springframework.test.web.servlet.ResultActions vonHand(String... wer) throws Exception {

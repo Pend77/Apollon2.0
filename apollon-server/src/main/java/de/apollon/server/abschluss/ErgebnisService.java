@@ -411,8 +411,8 @@ public class ErgebnisService {
                         e.gestrichen().contains(String.valueOf(x.getId())));
             }).toList();
             String titel = mixed ? Teamauswertung.mixedName(m.getKlasse())
-                    : m.isAutomatisch() && m.isJeKlasse() ? "Vereinsmannschaften " + m.getKlasse().getName()
-                    : m.isAutomatisch() ? "Vereinsmannschaften " + t.regeln().bogenklasse(m.getKlasse().kennung().bogenklasse()).name() : t.regeln().mannschaftsname(t.runde(), m.getKlasse().kennung(), m.getKlasse().getName());
+                    : m.isAutomatisch() && m.isJeKlasse() ? "Vereinsmannschaften " + t.vereinsmannschaftsname(m.getKlasse())
+                    : m.isAutomatisch() ? "Vereinsmannschaften " + t.regeln().bogenklasse(m.getKlasse().kennung().bogenklasse()).name() : t.mannschaftsname(m.getKlasse());
             Wettbewerb w = mixed ? Wettbewerb.MIXED : m.isAutomatisch() ? null : Wettbewerb.MANNSCHAFT;
             // 07 F2 Punkt 5: Mannschaftsrekord nur, wenn alle Mitglieder fertig sind. Vereinsmannschaften über mehrere
             // Klassen haben keine Rekordklasse, Mixed-Teams zählen als gemischte Klasse.

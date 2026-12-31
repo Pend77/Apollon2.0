@@ -11,7 +11,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -66,7 +65,9 @@ class MonitorFinaleStartgruppeTest {
         }
         assertEquals(4, leiste(t, "").size());
         assertEquals(2, leiste(t, "?durchgang=1").size());
-        assertTrue(leiste(t, "?durchgang=1").stream().allMatch(x -> x.contains("Recurve Herren")), leiste(t, "?durchgang=1").toString());
+        // Das Mixed-Finale heißt überall „Recurve Mixed“ (13 B11)
+        assertEquals(List.of("Recurve Herren", "Recurve Mixed"),
+                leiste(t, "?durchgang=1").stream().map(x -> x.substring(0, x.indexOf(':'))).toList());
         assertEquals(2, leiste(t, "?durchgang=2").size());
         assertEquals(1, leiste(t, "?durchgang=3").size());
         // Auch die Frauen sehen das Mixed-Finale, der Monitor schaltet für sie auf das Finale um
