@@ -270,7 +270,9 @@ public class AenderungService {
 
     /** "Wird diese Liste ausgehängt?" Ja. */
     public void aushang(long turnierId, Integer durchgang, boolean amtlich) {
-        aushaenge.save(new Aushang(turnierId, durchgang, LocalDateTime.now(), Aenderungskontext.aktuell().geraet(), amtlich));
+        // Abgeschnitten wie in eintragen(): Die Datenbank rundet sonst auch nach oben, und der Aushang läge in der Zukunft
+        LocalDateTime jetzt = LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS);
+        aushaenge.save(new Aushang(turnierId, durchgang, jetzt, Aenderungskontext.aktuell().geraet(), amtlich));
     }
 
     @Transactional(readOnly = true)
