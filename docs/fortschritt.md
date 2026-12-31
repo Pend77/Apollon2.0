@@ -1379,3 +1379,31 @@ Auf leerer Datenbank, eigener Datenordner.
 ### Installationspaket
 
 - `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` aus Commit 85fadcd (118 MB, Datenbank bis V63), gebaut in einer Kopie mit allen Tests. Aus dem ZIP mit leerem Datenordner gestartet. Das vorige Paket liegt daneben mit dem Zusatz `alt-2026-12-31`.
+
+## Punkte B1 bis B11 (31.12.2026, Branch restarbeiten)
+
+Auftrag des Anwenders: alle Punkte unter B in `13_Offene_Punkte.md` vor dem Zusammenführen nach main. Die Fragen dort unter D sind beantwortet (04, Bestätigungen vom 31.12.2026).
+
+### Gebaut
+
+- B1, B2, B11: Finalzettel für Teams haben unter jedem Pfeil ein Feld für das Kürzel des Schützen. Mannschaftslisten beim DBSV nennen alle Klassen der Wertung, Mixed heißt überall gleich.
+- B3: Gleichstände im DBSV-Finale aller Bogenklassen klärt Station 6. An der Grenze des Finalfelds wird gestochen, sonst entscheidet das Los über die Setzposition. In den Klassen teilen sich Gleiche weiter den Platz.
+- B4: Wildcard für die zwei Besten einer nicht eröffneten Klasse beim DBSV, in Station 3 (V66).
+- B5: Station 7 fragt je Finalrunde nach der geplanten Uhrzeit. Sie steht auf Finalzetteln und im Finalbaum (V64).
+- B6: Passt ein übernommener Rekord nach einer Korrektur nicht mehr, meldet Station 8 das und nimmt ihn auf Knopfdruck aus dem Stamm.
+- B7: Rekorde auch für Mannschaften aus verschiedenen Bogenarten (World Archery Feld und 3D) und für Vereinsmannschaften, die je Klasse gewertet werden.
+- B8: Bei Schießleitung rechts steht die letzte Scheibe in Scheibenplan und Auflagenplan oben rechts.
+- B9: Foto des Papierzettels an der Eingabe und in der Zettelkontrolle (V67). Tablets laden nur hoch, ansehen und löschen darf der Laptop. Das Foto geht mit dem Turnier und mit dem Schützen.
+- B10: Die Prüfung des Änderungsprotokolls erkennt auch, wenn am Ende Einträge fehlen (V65).
+
+### Annahmen
+
+04 Nr. 92 bis 95. Der Anwender hat sie noch nicht bestätigt.
+
+### Geprüft
+
+- Tests: Fachkern 386 (vorher 379), Server 466 (vorher 454), Oberfläche 169 (vorher 166). Kein Test entfernt. Übersprungen ist nur die Messung.
+- Im Browser mit leerer Datenbank: Uhrzeiten und Finalbaum einer Mannschaft, Stechen und Los im DBSV-Finale, Wildcard, Schießleitung rechts, überholter Rekord aus dem Stamm, Foto hochladen an der Eingabe und ansehen in der Zettelkontrolle. Keine Fehler in der Konsole.
+- Als Bild angesehen: Finalzettel mit Uhrzeit und Kürzeln (ein Blatt je Match) und Auflagenplan mit Schießleitung rechts.
+- Migration an einer Kopie der echten Datenbank (V62 auf V67) ohne Fehler, das Original ist unverändert (Prüfsumme). Dazu ein Turnier mit der Version vom 28.12.2026 angelegt und mit der neuen geöffnet: Das Änderungsprotokoll bleibt vollständig und unverändert.
+- Nicht geprüft: Foto mit der Kamera eines echten Tablets.

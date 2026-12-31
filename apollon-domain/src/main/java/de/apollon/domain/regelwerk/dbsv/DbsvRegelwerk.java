@@ -48,7 +48,7 @@ import java.util.stream.Collectors;
  *   <li>144er Runde für U12 mit den vier Entfernungen des Zweitagesturniers, U10 mit den zwei Entfernungen des
  *       Eintagesturniers (Tabelle 3.1.1). Die erste Entfernung in Passen zu 3 Pfeilen, auch bei der halben Runde.</li>
  *   <li>900er Runde U10 und U12 wie U15 (Tabelle 6.1 nennt sie nicht).</li>
- *   <li>Pflock U10 Gelb (7.2.2 nennt U10 nicht). Wald und 3D mit den Pflöcken des Felds.</li>
+ *   <li>Pflock U10 Gelb (7.2.2 nennt U10 nicht, vom Anwender bestätigt, 04 Nr. 32). Wald und 3D mit den Pflöcken des Felds.</li>
  *   <li>FeWa: Apollon erfasst erst die 12 Feldziele (Durchgang 1), dann die 12 Waldziele (Durchgang 2).
  *       Gleichstand (9.4.5) mit drei Zählern: 5er und 6er, 6er, 15er. Die X der Waldziele zählt Apollon nicht,
  *       weil es nur drei Zähler gibt.</li>
@@ -385,7 +385,7 @@ public final class DbsvRegelwerk implements Regelwerksdefinition {
 
     /**
      * WKO 7.2.2 (am PDF geprüft): Rot Rc und Cu ab U21. Blau Rc und Cu U18, Cb, Bb, Jb, Lb ab U21. Weiß Cb, Bb, Jb,
-     * Lb U18, Pb und Kb ab U18. Gelb alle U12 und U15, U10 angenommen Gelb. Wald, FeWa (9.2.2) und 3D ebenso.
+     * Lb U18, Pb und Kb ab U18. Gelb alle U12 und U15, U10 ebenso (04 Nr. 32). Wald, FeWa (9.2.2) und 3D ebenso.
      */
     @Override
     public Optional<Pflock> pflock(Runde runde, Klassenkennung k) {

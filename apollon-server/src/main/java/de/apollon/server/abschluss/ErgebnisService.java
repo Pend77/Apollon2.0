@@ -480,7 +480,7 @@ public class ErgebnisService {
 
     /**
      * Mixed Mannschaften des DFBV (7.1.2, 14 M19), Schüler und Junioren in eigener Wertung. Platziert wird nach der
-     * gewichteten Summe. Annahme: Bei Gleichheit gelten die Zähler aus 7.1.4 ungewichtet, danach der gleiche Platz (7.1.5).
+     * gewichteten Summe. Vom Anwender bestätigt (31.12.2026): Bei Gleichheit gelten die Zähler aus 7.1.4 ungewichtet, danach der gleiche Platz (7.1.5).
      */
     private List<MannschaftListe> fuenferlisten(Turnier t, Map<Long, Auswertung.Stand> staende) {
         List<Mannschaft> alle = mannschaften.fuenferImTurnier(t.getId());

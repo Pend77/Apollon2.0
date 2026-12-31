@@ -604,8 +604,8 @@ public class FinaleService {
     }
 
     /**
-     * „Gegner nicht angetreten“: Der Anwesende gewinnt ohne Zettel (World Archery Book 3, 11.4.2, für den DSB als Annahme
-     * 04_Offene_Fragen Nr. 88). Nur solange noch kein Pfeil eingetragen ist. Der Abwesende gilt als Verlierer.
+     * „Gegner nicht angetreten“: Der Anwesende gewinnt ohne Zettel (World Archery Book 3, 11.4.2, bei allen
+     * Verbänden, 04_Offene_Fragen Nr. 88). Nur solange noch kein Pfeil eingetragen ist. Der Abwesende gilt als Verlierer.
      *
      * @param abwesend wer nicht angetreten ist
      */

@@ -275,7 +275,7 @@ Pflöcke (7.2.2, am PDF Seite 84 geprüft):
 | Weiß | Cb, Bb, Jb, Lb U18. Pb, Kb ab U18 bis Ü65 |
 | Gelb | alle Bogenklassen U12 und U15 |
 
-U10 steht nicht in der Tabelle. **Offen**, Vorschlag Gelb. Pflöcke dürfen kombiniert werden.
+U10 steht nicht in der Tabelle. Apollon nimmt Gelb (vom Anwender bestätigt, 04 Nr. 32). Pflöcke dürfen kombiniert werden.
 
 Entfernungen bekannt (7.2.6) und unbekannt (7.2.5, PDF Seite 85 geprüft), Gelb, Weiß, Blau, Rot in Metern:
 
@@ -410,7 +410,7 @@ Gruppen mindestens 3 Teilnehmer (6.7.1.5). Bei Meisterschaften alle einer Gruppe
 
 ### Auflagen auf der Scheibe (DFBV 6.6.5.5 und 6.7.2, gelesen am 06.12.2026)
 
-Halle: vier Auflagen je Scheibe, Vollscheibe oder Spotscheibe (6.6.5.5). Ob beide auf einer Scheibe hängen dürfen, steht dort nicht, bis zur Klärung gilt die Hälftenregel wie beim DSB (04, Entscheidungen der neunten Runde). Feld 50 cm: bei zwei Auflagen Teilnehmer 1 und 3 links, 2 und 4 rechts (6.7.2.5).
+Halle: vier Auflagen je Scheibe, Vollscheibe oder Spotscheibe (6.6.5.5). Ob beide auf einer Scheibe hängen dürfen, steht dort nicht. Vom Anwender bestätigt (31.12.2026) gilt die Hälftenregel wie beim DSB (04, Entscheidungen der neunten Runde). Feld 50 cm: bei zwei Auflagen Teilnehmer 1 und 3 links, 2 und 4 rechts (6.7.2.5).
 
 ### Gleichstand (DFBV 7.1.4)
 

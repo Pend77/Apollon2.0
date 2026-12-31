@@ -86,7 +86,7 @@ Grundlage ist `07_Neue_Anforderungen.md`. Die Spalte Aufgabe verweist auf die Au
 | 29 | G2 | Modulares Turnier | Erst nach Phase B und H bauen, wenn klar ist, welche Bausteine gebraucht werden. Vorher Entwurf in `02_Wizards.md` mit dem Anwender abstimmen. |
 | 30 | H3 | Liga | Entschieden am 27.12.2026. Die Ligaordnung des RSB liegt in `../Regelwerke/Ligaordnung`, der Bauplan in `19_Liga.md` ist freigegeben und geht `07` H3 vor. |
 | 31 | J1 | Format der Hilfe | Markdown-Dateien mit eigenem kleinen Umwandler, keine neue Bibliothek. |
-| 32 | B5 | DBSV Feld, Pflock für U10 | Gelb, im Javadoc als Annahme markiert. Beim DBSV nachfragen. |
+| 32 | B5 | DBSV Feld, Pflock für U10 | Gelb. Vom Anwender bestätigt (31.12.2026). |
 | 33 | A2 | Wann gilt eine Ergebnisliste als ausgehängt? | Beim Drucken und beim Öffnen des PDFs der Ergebnisliste fragt Apollon „Wird diese Liste ausgehängt?“. Ja merkt sich Zeitpunkt und Startgruppe (Tabelle `aushang`), ohne Startgruppe gilt es für die Gesamtliste. |
 | 34 | A2 | Wann ist eine Begründung Pflicht? | Nur bei Korrekturen: ein vorhandener Wert ändert sich und seine Startgruppe oder die Gesamtliste hängt aus. Neue Einträge und Änderungen ohne Wirkung auf die Ergebnisliste (Startplatz, Auflage, Zettel mit „Tablet gilt“) brauchen keine. Nach dem Abschluss braucht jede Änderung Begründung und Bestätigung. Protokolliert wird ab dem ersten Ergebnis immer. |
 | 35 | A2 | Filter „Person“ im Änderungsprotokoll | Der betroffene Schütze oder die Mannschaft (eigene Spalte `betrifft`). Das Gerät wird angezeigt, aber nicht gefiltert. |
@@ -99,7 +99,7 @@ Grundlage ist `07_Neue_Anforderungen.md`. Die Spalte Aufgabe verweist auf die Au
 | 26 | Lizenzhinweis für `flag-icons` auf der Seite „Über Apollon“ (J1) | erledigt mit M18 |
 | 27 | Apache POI in `apollon-server/pom.xml` aufnehmen, wenn E2 gebaut wird | erledigt mit E2 (`poi-ooxml` 5.5.1, `datei/Tabellendatei`) |
 | 30 | Ligaordnung des DSB und des Landesverbands beschaffen | Ligaordnung des RSB liegt vor (27.12.2026). Die Ausschreibung des DSB 2026/27 ist gelesen, es fehlt die des RSB |
-| 32 | DBSV fragen, von welchem Pflock U10 im Feld schießt | offen, Aufgabe des Anwenders |
+| 32 | DBSV fragen, von welchem Pflock U10 im Feld schießt | erledigt, Gelb (Anwender, 31.12.2026) |
 
 ## Entscheidungen der sechsten Runde (05.12.2026)
 
@@ -207,7 +207,7 @@ Befund und Vorschläge stehen in `16_Freigaben_Phase_M.md`, M9 in `02_Wizards.md
 | Nr. | Aufgabe | Frage | Vorschlag | Antwort |
 |---|---|---|---|---|
 | 87 | Finale mit Freilosen | Was passiert, wenn auf eine Seite eines Matches niemand mehr kommen kann, z. B. um Platz 3 bei 3 Schützen im Viererfeld? | | Der andere kommt ohne Match weiter, egal in welcher Runde. Um Platz 3 ist er Dritter, amtlich wird das mit dem Halbfinale, aus dem er kommt. Kann niemand kommen, entfällt das Match (Vorgabe des Anwenders, 28.12.2026) |
-| 88 | Finale, Gegner nicht angetreten | Wer gewinnt, wenn einer zum Finalmatch nicht antritt? | Der Anwesende ohne Zettel, der andere bekommt den Platz des Verlierers | Wie vorgeschlagen (Vorgabe des Anwenders, 28.12.2026). World Archery regelt es so (Book 3, 11.4.2). **Für den DSB ist es eine Annahme:** Die SpO 2027 nennt für das Finalmatch keine Regel, nur für das Stechen gilt, wer nicht antritt, als Verlierer (6.4.3.1.1, 6.4.3.2.5.1, 6.4.3.2.6.1, 6.5.3.1.1, 6.5.3.2.5.1, 6.5.3.2.6.1). Auch für DBSV und DFBV ist es eine Annahme |
+| 88 | Finale, Gegner nicht angetreten | Wer gewinnt, wenn einer zum Finalmatch nicht antritt? | Der Anwesende ohne Zettel, der andere bekommt den Platz des Verlierers | Wie vorgeschlagen (Vorgabe des Anwenders, 28.12.2026). World Archery regelt es so (Book 3, 11.4.2). Das gilt bei allen Verbänden (vom Anwender bestätigt, 31.12.2026). Die SpO 2027 nennt für das Finalmatch keine Regel, nur für das Stechen gilt, wer nicht antritt, als Verlierer (6.4.3.1.1, 6.4.3.2.5.1, 6.4.3.2.6.1, 6.5.3.1.1, 6.5.3.2.5.1, 6.5.3.2.6.1) |
 
 ## Mixed-Teams auf Antrag (28.12.2026)
 
@@ -215,7 +215,20 @@ Befund und Vorschläge stehen in `16_Freigaben_Phase_M.md`, M9 in `02_Wizards.md
 |---|---|---|---|---|
 | 89 | Mixed-Teams | Wer bildet Mixed-Teams, und müssen beide aus demselben Verein kommen? | | Nur noch von Hand, auf Antrag oder Nachfrage. Das automatische Bilden entfällt. Beide dürfen aus verschiedenen Vereinen kommen, auch Schützen ohne Verein dürfen mitschießen. Es bleiben: eine Frau und ein Mann, gleiche Bogenart, gleiche Altersklasse (Nr. 71), niemand in zwei Teams. Ohne Mixed-Team gibt es kein Mixed-Finale, und keine Station fragt danach. Bei einer Meisterschaft nach DSB weist Apollon auf SpO 0.7.2.2 hin, sperrt aber nicht. Vorhandene Teams bleiben, auch automatisch gebildete, und lassen sich auflösen (Vorgabe des Anwenders, 28.12.2026) |
 | 90 | Mixed-Teams | Welcher Verein steht bei einem Team aus zwei Vereinen? | | Beide, überall, wo ein Verein steht, auch im Namensvorschlag („SV Nord / SV Süd Recurve Mixed“) und nach dem Abschluss (Vorgabe des Anwenders, 28.12.2026) |
-| 91 | Mixed-Teams | Kann ein Team aus zwei Vereinen einen Mannschaftsrekord schießen? | | Nein (SpO 0.14.2, Vorgabe des Anwenders, 28.12.2026). **Annahme:** Apollon hält es bei World Archery, DBSV und DFBV genauso. Das Startgeld ändert sich nicht |
+| 91 | Mixed-Teams | Kann ein Team aus zwei Vereinen einen Mannschaftsrekord schießen? | | Nein (SpO 0.14.2, Vorgabe des Anwenders, 28.12.2026). Das gilt auch bei World Archery, DBSV und DFBV (vom Anwender bestätigt, 31.12.2026). Das Startgeld ändert sich nicht |
+
+## Restpunkte B1 bis B11 und Fragen an die Verbände (31.12.2026)
+
+Vom Anwender entschieden: Beim DFBV dürfen Vollscheibe und Spotscheibe auf einer Scheibe hängen, je Hälfte eine Art. Bei der Mixed Mannschaft des DFBV bleibt alles wie gebaut (Multiplikator auf zwei Stellen gerundet, niemand in zwei Teams, bei Gleichheit die Zähler ohne Gewichtung, danach der gleiche Platz).
+
+Die Antworten 92 bis 95 sind **Annahmen**, weil die Ordnungen nichts dazu sagen. Der Anwender hat sie noch nicht bestätigt.
+
+| Nr. | Aufgabe | Frage | Antwort |
+|---|---|---|---|
+| 92 | B3 | Wer kommt ins DBSV-Finale aller Bogenklassen, wenn an der Grenze alles gleich ist? | Verglichen wird das gewichtete Ergebnis, dann das ungewichtete, dann die Zähler. Danach sind die Schützen gleichrangig (WKO 7.4.5). An der Grenze stechen sie wie im Match mit einem Pfeil auf die weiteste Entfernung, bei gleichen Ringen zählt der Abstand zur Mitte (WKO 7.5.3, 8.6.3). Innerhalb des Felds entscheidet das Los über die Setzposition. Auf die Plätze in der Klasse wirkt beides nicht |
+| 93 | B4 | Wer sind beim DBSV „die beiden Besten“, die eine Wildcard bekommen (WKO 1.11.2)? | Die mit der höchsten Vorleistung. Bei gleicher oder fehlender Vorleistung wählt das Büro. Höchstens zwei je Klasse. Verzichtet einer, rückt niemand nach |
+| 94 | B7 | In welcher Klasse zählt ein Mannschaftsrekord, wenn die Mannschaft die Bogenarten mischt (World Archery Feld und 3D)? | In der eigenen Rekordklasse „Alle Bogenarten“ je Altersklasse und Geschlecht. Weltrekorde gibt es dort nicht (Book 2, 5.3.1.1). Die Mixed Mannschaft des DFBV hat keine Rekordklasse. Vereinsmannschaften, die Apollon bildet, zählen in ihrer Klasse (SpO 0.14.2) |
+| 95 | B9 | Was darf ein Foto des Papierzettels, und wer sieht es? | Es ist ein Beleg und ändert kein Ergebnis. Tablets laden nur hoch, ansehen und löschen darf nur das Büro. Höchstens 6 je Zettel. Es liegt in der Datenbank, steht damit in jeder Sicherung und verschwindet mit dem Turnier. Wird ein Schütze gelöscht, gehen alle Fotos mit, auf denen er steht |
 
 ## Entscheidung zu L5 Punkt 11 (26.12.2026)
 

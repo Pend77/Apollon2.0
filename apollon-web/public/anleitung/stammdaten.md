@@ -14,7 +14,7 @@ Name, Vereinsnummer und Landesverband. Doppelte Vereine lassen sich zusammenfüh
 
 ## Rekorde
 
-Von Hand eintragen oder eine Liste einlesen. Welche Rekorde ein Turnier prüft, fragt Apollon beim Anlegen.
+Von Hand eintragen oder eine Liste einlesen. Welche Rekorde ein Turnier prüft, fragt Apollon beim Anlegen. Mannschaften im Feld und 3D von World Archery mischen die Bögen, ihr Rekord gehört zu „Alle Bogenarten“.
 
 ## Vorlagen
 

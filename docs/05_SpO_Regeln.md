@@ -182,5 +182,5 @@ Folgen für Apollon Neu (04 Nr. 37 bis 40, Aufgabe D1):
 ## Titel und Rekorde (0.14)
 
 - Meistertitel mit Nennung der Klasse, bei Herren und Damen ohne.
-- 0.14.2: Ein Mannschaftsrekord gehört einem Verein. Ein Mixed-Team aus zwei Vereinen bekommt keinen (`ErgebnisService`, 04 Nr. 91).
+- 0.14.2: Ein Mannschaftsrekord gehört einem Verein. Ein Mixed-Team aus zwei Vereinen bekommt keinen (`ErgebnisService`, 04 Nr. 91). Vereinsmannschaften, die Apollon selbst bildet, werden seit 13 B7 geprüft.
 - Deutsche Rekorde nur bei DM, internationalen DSB-Wettkämpfen und höher. Junioren dürfen Rekorde der Herren- bzw. Damenklasse aufstellen.

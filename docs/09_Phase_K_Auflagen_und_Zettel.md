@@ -157,6 +157,7 @@ Ziel: Ein Zettel mit vier Schützen ist in wenigen Sekunden abgetippt. **Keine H
 3. Nachmeldungen (`ergaenze`, Verteilung `NUR_NEUE`): Ein Schütze kommt bevorzugt auf eine freie Hälfte gleicher Entfernung. Muss eine neue Scheibe angehängt werden und bricht das die Sortierung, zeigt W3 eine Warnung mit dem Angebot „Scheibenplan neu sortieren“. Keine stille Umsortierung, weil Startkarten und Zettel schon gedruckt sein können.
 4. Umsetzen von Hand in W3 ist weiter erlaubt. Bricht es die Sortierung, zeigt W3 eine Warnung (kein Fehler).
 5. W3, Auflagenplan (K3) und Monitor-Vorlauf (C1) zeigen ein Symbol oder den Text „Schießleitung“ an der richtigen Seite der Scheibenreihe, damit Helfer und Büro die Richtung erkennen.
+   Seit 31.12.2026 (13 B8) steht bei Schießleitung rechts die letzte Scheibe im Scheibenplan und im Auflagenplan oben rechts neben dem Hinweis auf die Schießleitung. Die Nummern der Scheiben bleiben.
 6. Die Einstellung geht in Vorlagen (G1) mit.
 7. Javadoc mit Fundstelle, falls SpO oder WA (Book 3, Aufbau des Feldes) dazu etwas sagen. Steht dort nichts, als Anforderung des Anwenders kennzeichnen.
 

@@ -30,6 +30,8 @@ Danach braucht jede Änderung einen Grund und die Liste trägt einen Vermerk. Mi
 
 Ist die Rekordprüfung eingeschaltet, stehen hier die neuen Rekorde. In den Stamm kommen sie erst nach dem Abschluss.
 
+Wird danach ein Ergebnis korrigiert, passt ein übernommener Rekord vielleicht nicht mehr. Apollon zeigt ihn dann hier. **Aus dem Stamm nehmen** entfernt ihn, der vorige gilt wieder.
+
 ## Noch eine Runde an einem anderen Tag
 
 **Zweite Runde anlegen** macht ein verbundenes Turnier. Beide Ergebnisse zählen zusammen.

@@ -121,6 +121,8 @@ Nur im Freien. Teil 6.4 der SpO (Halle) kennt kein Mannschaftsfinale. Voraussetz
 
 **Ergebnisliste:** Die Mannschaftsliste der Klasse und die Mixed-Liste bekommen die Plätze aus dem Finale wie im Einzel. Verlierer einer Runde nach Setzposition.
 
+**Uhrzeit** (13 B5): W7 fragt je Finalrunde freiwillig nach der geplanten Uhrzeit. Sie steht auf den Finalzetteln und im Finalbaum und sperrt nichts.
+
 ## W8 Abschluss
 
 1. Ergebnislisten prüfen (Filter: Durchgang, Klasse, Land, Einzel/Mannschaft).

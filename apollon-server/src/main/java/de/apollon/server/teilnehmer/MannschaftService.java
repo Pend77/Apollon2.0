@@ -156,8 +156,8 @@ public class MannschaftService {
     }
 
     /**
-     * Mixed Mannschaft des DFBV (7.1.2): 5 Schützen aus verschiedenen Klassen, auch aus verschiedenen Vereinen. Annahme:
-     * Jeder schießt nur in einer, die Sportordnung sagt dazu nichts.
+     * Mixed Mannschaft des DFBV (7.1.2): 5 Schützen aus verschiedenen Klassen, auch aus verschiedenen Vereinen.
+     * Jeder schießt nur in einer (vom Anwender bestätigt, 31.12.2026), die Sportordnung sagt dazu nichts.
      */
     public Mannschaft fuenferAnlegen(long turnierId, String name, List<Long> teilnehmerIds) {
         Turnier t = teilnehmerService.turnier(turnierId);

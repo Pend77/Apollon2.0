@@ -17,8 +17,8 @@ import java.util.Set;
  * Klasse, auf 2 Nachkommastellen (7.1.2.6). Der Mittelwert zählt die ersten 5 Plätze, bei weniger Teilnehmern die
  * vorhandenen Ergebnisse (7.1.2.5). Die höchste Summe gewinnt (7.1.2.7).
  * <p>
- * Annahmen: Der Multiplikator wird kaufmännisch gerundet („bis auf zwei signifikante Stellen hinter dem Komma“ lässt
- * auch Abschneiden zu, das Beispiel 536 : 478 = 1,12 passt zu beidem). Profis zählen zu den Erwachsenen.
+ * Vom Anwender bestätigt (31.12.2026): Der Multiplikator wird kaufmännisch gerundet („bis auf zwei signifikante Stellen hinter dem Komma“ lässt
+ * auch Abschneiden zu, das Beispiel 536 : 478 = 1,12 passt zu beidem). Annahme: Profis zählen zu den Erwachsenen.
  */
 public final class IfaaMixedmannschaft {
 

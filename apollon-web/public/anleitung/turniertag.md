@@ -24,6 +24,10 @@ Hatte das Tablet etwas anderes, zeigt Apollon den Unterschied. Es gilt der Zette
 
 Fehlt ein Zettel, wähle **Zettel fehlt oder ist nicht unterschrieben**. Das Ergebnis zählt dann nicht, bis er da ist.
 
+## Fotos der Zettel
+
+Hat ein Helfer den Zettel am Tablet fotografiert, siehst du das Foto beim Abtippen unter der Tabelle. Mit **Zettel fotografieren** kommt eins vom Laptop dazu, zum Beispiel als Datei vom Handy. Fotos bleiben im Turnier und stehen in jeder Sicherung. Löschst du das Turnier oder einen Schützen, der darauf steht, sind sie weg.
+
 ## Ergebnisliste aushängen
 
 **Ergebnisliste zum Aushängen** wählen und drucken. Apollon fragt: „Wird diese Liste ausgehängt?“ Bei Ja läuft die Frist für Einsprüche. Danach braucht jede Korrektur eine Begründung.
