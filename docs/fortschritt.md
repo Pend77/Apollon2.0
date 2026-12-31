@@ -1398,7 +1398,7 @@ Auftrag des Anwenders: alle Punkte unter B in `13_Offene_Punkte.md` vor dem Zusa
 
 ### Annahmen
 
-04 Nr. 92 bis 95. Der Anwender hat sie noch nicht bestätigt.
+04 Nr. 92 bis 95. Der Anwender hat alle vier am 31.12.2026 bestätigt.
 
 ### Geprüft
 

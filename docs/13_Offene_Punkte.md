@@ -13,9 +13,9 @@ Stand 31.12.2026. Alle Phasen A bis M, die Liga (M24), das Finale mit Freilosen,
 
 Vom Anwender geprüft und in Ordnung (31.12.2026): Ausgabe auf Tablet, Fernseher und Drucker (A1, A3), eine Person ohne Vorwissen (A2), KI mit echtem Schlüssel und lokale KI (A7), Installation (A8). Die Funktionen aus B1 bis B11 kamen erst danach dazu.
 
-## B. Annahmen, die der Anwender bestätigen sollte
+## B. Vom Anwender bestätigte Annahmen (31.12.2026)
 
-Die Ordnungen regeln diese Stellen nicht. So ist es gebaut:
+Die Ordnungen regeln diese Stellen nicht. So ist es gebaut und bestätigt, hier ist nichts mehr zu tun:
 
 | Nr. | Stelle | Annahme |
 |---|---|---|

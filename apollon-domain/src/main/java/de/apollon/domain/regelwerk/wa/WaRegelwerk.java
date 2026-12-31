@@ -553,7 +553,7 @@ public final class WaRegelwerk implements Regelwerksdefinition {
     }
 
     /**
-     * Annahme (04 Nr. 94): Im Feld und 3D mischt eine Mannschaft die Bogenarten, ihr Rekord zählt in einer eigenen
+     * Vom Anwender bestätigt (04 Nr. 94): Im Feld und 3D mischt eine Mannschaft die Bogenarten, ihr Rekord zählt in einer eigenen
      * Klasse „Alle Bogenarten“. Welche Verbände solche Rekorde führen, steht im Rekordstamm, ohne Eintrag dort wird
      * nichts markiert.
      */

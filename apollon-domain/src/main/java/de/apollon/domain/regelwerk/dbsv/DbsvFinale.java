@@ -80,7 +80,7 @@ public final class DbsvFinale {
 
     /**
      * Reihenfolge vor Stechen und Los: gewichtetes Ergebnis (WKO 7.5.1), dann das ungewichtete, dann die Zähler der
-     * Runde (WKO 7.4.5). Annahme: Die WKO regelt nicht, was bei gleichem gewichtetem Ergebnis gilt (04 Nr. 92).
+     * Runde (WKO 7.4.5). Vom Anwender bestätigt: Die WKO regelt nicht, was bei gleichem gewichtetem Ergebnis gilt (04 Nr. 92).
      */
     private static Comparator<Bewerber> ohneEntscheidung(Ergebnisvergleich vergleich) {
         return Comparator.comparing((Bewerber b) -> b.eintrag().wert()).reversed()
@@ -96,7 +96,7 @@ public final class DbsvFinale {
     }
 
     /**
-     * Wer ist völlig gleich? Annahme (04 Nr. 92), die WKO regelt es nicht: Liegen Gleiche an der Grenze des
+     * Wer ist völlig gleich? Vom Anwender bestätigt (04 Nr. 92), die WKO regelt es nicht: Liegen Gleiche an der Grenze des
      * Finalfelds, stechen sie wie im Match mit einem Pfeil auf die weiteste Entfernung, bei gleichen Ringen
      * entscheidet der Abstand zur Mitte (WKO 7.5.3, 8.6.3). Innerhalb des Felds entscheidet das Los über die
      * Setzposition.

@@ -221,7 +221,7 @@ Befund und Vorschläge stehen in `16_Freigaben_Phase_M.md`, M9 in `02_Wizards.md
 
 Vom Anwender entschieden: Beim DFBV dürfen Vollscheibe und Spotscheibe auf einer Scheibe hängen, je Hälfte eine Art. Bei der Mixed Mannschaft des DFBV bleibt alles wie gebaut (Multiplikator auf zwei Stellen gerundet, niemand in zwei Teams, bei Gleichheit die Zähler ohne Gewichtung, danach der gleiche Platz).
 
-Die Antworten 92 bis 95 sind **Annahmen**, weil die Ordnungen nichts dazu sagen. Der Anwender hat sie noch nicht bestätigt.
+Die Antworten 92 bis 95 waren Annahmen, weil die Ordnungen nichts dazu sagen. Der Anwender hat alle vier am 31.12.2026 bestätigt.
 
 | Nr. | Aufgabe | Frage | Antwort |
 |---|---|---|---|

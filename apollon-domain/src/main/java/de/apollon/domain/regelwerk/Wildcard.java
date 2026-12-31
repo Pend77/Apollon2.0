@@ -22,7 +22,7 @@ public final class Wildcard {
     }
 
     /**
-     * Wer darf noch eine Wildcard bekommen? Annahme (04 Nr. 93): „Die Besten“ sind die mit der höchsten Vorleistung.
+     * Wer darf noch eine Wildcard bekommen? Vom Anwender bestätigt (04 Nr. 93): „Die Besten“ sind die mit der höchsten Vorleistung.
      * Bei gleicher Vorleistung kommen alle Gleichen in Frage, ebenso jeder ohne bekannte Vorleistung, dann entscheidet
      * das Büro. Verzichtet einer der beiden, rückt niemand nach.
      */
