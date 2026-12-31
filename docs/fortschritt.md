@@ -1407,3 +1407,7 @@ Auftrag des Anwenders: alle Punkte unter B in `13_Offene_Punkte.md` vor dem Zusa
 - Als Bild angesehen: Finalzettel mit Uhrzeit und Kürzeln (ein Blatt je Match) und Auflagenplan mit Schießleitung rechts.
 - Migration an einer Kopie der echten Datenbank (V62 auf V67) ohne Fehler, das Original ist unverändert (Prüfsumme). Dazu ein Turnier mit der Version vom 28.12.2026 angelegt und mit der neuen geöffnet: Das Änderungsprotokoll bleibt vollständig und unverändert.
 - Nicht geprüft: Foto mit der Kamera eines echten Tablets.
+
+### Installationspaket
+
+- `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` aus Commit 02e40f0 (118 MB, Datenbank bis V67), gebaut in einer Kopie mit allen Tests. Aus dem ZIP mit leerem Datenordner gestartet und fünf Turniere angelegt. Das vorige Paket liegt daneben mit dem Zusatz `alt-2026-12-31-vormittag`.
