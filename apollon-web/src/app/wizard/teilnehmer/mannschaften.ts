@@ -77,8 +77,9 @@ import { MixedTeams } from '../shared/mixed-teams';
         <app-mixed-fuenfer [turnier]="turnier()" [liste]="liste()" (geaendert)="geaendert.emit()" />
       }
       @if (liste().mixed?.moeglich) {
-        <h3>Welche Mixed-Teams gibt es?</h3>
-        <p class="leise">Eine Frau und ein Mann desselben Vereins, mit gleichem Bogen und gleicher Altersklasse. Ohne Angabe bildet Apollon die Teams in Station 6 aus den Besten der Qualifikation.</p>
+        <h3>Mixed-Teams</h3>
+        <p>Mixed-Teams werden auf Antrag angelegt.</p>
+        <p class="leise">Eine Frau und ein Mann mit gleichem Bogen und gleicher Altersklasse, auch aus verschiedenen Vereinen. Ab 4 Teams gibt es ein Finale.</p>
         <app-mixed-teams [turnier]="turnier()" [stand]="liste()" />
       }
     </section>

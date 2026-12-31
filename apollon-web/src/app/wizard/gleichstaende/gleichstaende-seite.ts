@@ -33,7 +33,7 @@ export class GleichstaendeSeite {
 
   /** "Schützen" beim Einzel, sonst "Mannschaften". */
   protected wer(k: KlassenStand): string {
-    return k.wettbewerb === 'EINZEL' ? 'Schützen' : 'Mannschaften';
+    return k.wettbewerb === 'EINZEL' || k.wettbewerb === 'GESAMT' ? 'Schützen' : 'Mannschaften';
   }
 
   protected readonly offeneKlassen = computed(() =>
@@ -142,10 +142,6 @@ export class GleichstaendeSeite {
     await this.ausfuehren(this.api.losen(this.turnier(), k.nummer, wiederholen, k.wettbewerb));
   }
 
-  protected async mixed(): Promise<void> {
-    if (this.u()?.mixedGebildet && !confirm('Die automatisch gebildeten Mixed-Teams werden ersetzt. Weiter?')) return;
-    await this.ausfuehren(this.api.mixed(this.turnier()));
-  }
 
   protected async vereinsmannschaften(): Promise<void> {
     if (this.u()?.vereinsmannschaftenGebildet && !confirm('Die bisher automatisch gebildeten Vereinsmannschaften werden ersetzt. Weiter?')) return;

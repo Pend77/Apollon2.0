@@ -1,5 +1,7 @@
 package de.apollon.server.teilnehmer;
 
+import de.apollon.domain.mannschaft.Mixedbildung;
+import de.apollon.domain.model.Geschlecht;
 import de.apollon.server.stamm.Verein;
 import de.apollon.server.turnier.Klasse;
 import de.apollon.server.turnier.Turnier;
@@ -15,7 +17,9 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 /** Mannschaft eines Turniers. Mitglieder dürfen aus allen Durchgängen kommen (Funktionslandkarte 8.5). */
 @Entity
@@ -44,7 +48,7 @@ public class Mannschaft {
     private String festVerein;
 
     /**
-     * TEAM = gemeldete oder automatische Mannschaft, MIXED = Mixed-Team (Frau und Mann), automatisch oder von Hand,
+     * TEAM = gemeldete oder automatische Mannschaft, MIXED = Mixed-Team (Frau und Mann) auf Antrag (04 Nr. 89),
      * FUENFER = Mixed Mannschaft des DFBV aus 5 Schützen verschiedener Klassen (14 M19).
      */
     public enum Art { TEAM, MIXED, FUENFER }
@@ -72,7 +76,10 @@ public class Mannschaft {
     @Column(name = "gleichstand_zaehler3")
     private Integer gleichstandZaehler3;
 
-    /** true, wenn in Wizard 6 gebildet (Vereinsmannschaft oder Mixed-Team), false = von Hand. */
+    /**
+     * true = in Wizard 6 gebildete Vereinsmannschaft, false = von Hand. Mixed-Teams aus älteren Versionen können true
+     * tragen, sie gelten wie die von Hand angelegten (04 Nr. 89).
+     */
     @Column(nullable = false)
     private boolean automatisch;
 
@@ -121,11 +128,10 @@ public class Mannschaft {
     /**
      * Mixed-Team aus einer Frau und einem Mann (SpO 6.5.3.3.2).
      *
-     * @param automatisch in Wizard 6 gebildet. Von Hand gebildete Teams bleiben beim Neubilden (07 H1)
+     * @param verein der gemeinsame Verein, null bei zwei Vereinen oder ohne. Angezeigt wird {@link #vereinsname()}
      */
-    public static Mannschaft mixed(Turnier turnier, Klasse klasse, String name, Verein verein, boolean automatisch,
-                                   List<Teilnehmer> paar) {
-        Mannschaft m = new Mannschaft(turnier, klasse, name, verein, automatisch, paar);
+    public static Mannschaft mixed(Turnier turnier, Klasse klasse, String name, Verein verein, List<Teilnehmer> paar) {
+        Mannschaft m = new Mannschaft(turnier, klasse, name, verein, false, paar);
         m.art = Art.MIXED;
         return m;
     }
@@ -170,16 +176,61 @@ public class Mannschaft {
 
     /** Klasse für Listen. Bei World Archery im Parcours mischt eine Mannschaft die Bogenarten, dann steht hier z. B. „Herren“. */
     public String klassenname() {
-        return art != Art.TEAM ? klasse.getName()
-                : turnier.regeln().mannschaftsname(turnier.runde(), klasse.kennung(), klasse.getName());
+        return art != Art.TEAM ? klasse.getName() : turnier.mannschaftsname(klasse);
     }
 
-    /** Name des Vereins, nach dem Abschluss der von damals (14 M4). */
-    public String vereinsname() { return festVerein != null ? festVerein : verein == null ? null : verein.getName(); }
+    /** Name des Vereins, nach dem Abschluss der von damals (14 M4). Ein Mixed-Team nennt die Vereine beider Schützen. */
+    public String vereinsname() { return festVerein != null ? festVerein : vereinHeute(); }
+
+    private String vereinHeute() {
+        if (art == Art.MIXED && !mitglieder.isEmpty()) {
+            return Mixedbildung.vereine(getMitglieder().stream().map(Teilnehmer::vereinsname).toList());
+        }
+        return verein == null ? null : verein.getName();
+    }
+
+    /** Verein eines Mixed-Teams für Listen, die sonst nur den Namen des Teams zeigen. Null, wenn der Name ihn schon nennt. */
+    public String vereinszusatz() {
+        String v = art == Art.MIXED ? vereinsname() : null;
+        return v == null || name.toLowerCase(Locale.ROOT).contains(v.toLowerCase(Locale.ROOT)) ? null : v;
+    }
 
     public void festhalten() {
-        if (festVerein == null && verein != null) festVerein = verein.getName();
+        if (festVerein == null) festVerein = vereinHeute();
     }
+
+    /** Der Verein eines Mitglieds wurde nach dem Festhalten berichtigt. */
+    void vereineNeuFesthalten() {
+        if (art == Art.MIXED && festVerein != null) festVerein = vereinHeute();
+    }
+
+    /** Alle Mitglieder sind aus demselben Verein, nach dem Abschluss zählt der von damals. */
+    public boolean gemeinsamerVerein() { return Mixedbildung.einVerein(partner()); }
+
+    /** Hinweis des Büros zum Mixed-Team (SpO 0.7.2.2), sonst null. */
+    public String hinweis() {
+        return art != Art.MIXED ? null
+                : Mixedbildung.hinweis(partner(), turnier.getRegelwerk(), turnier.isMeisterschaft()).orElse(null);
+    }
+
+    private List<Mixedbildung.Partner> partner() { return getMitglieder().stream().map(Mannschaft::partner).toList(); }
+
+    static Mixedbildung.Partner partner(Teilnehmer x) {
+        String v = x.isFestgehalten() ? x.vereinsname() : x.verein() == null ? null : String.valueOf(x.verein().getId());
+        return new Mixedbildung.Partner(x.anzeigename(), v, x.getKlasse().getBogenklasse() + "|" + x.getKlasse().getAltersgruppe(),
+                weiblich(x));
+    }
+
+    private static boolean weiblich(Teilnehmer x) {
+        Geschlecht g = x.getKlasse().getGeschlecht();
+        return (g == Geschlecht.GEMISCHT ? x.getSchuetze().getGeschlecht() : g) == Geschlecht.WEIBLICH;
+    }
+
     public boolean isAutomatisch() { return automatisch; }
-    public List<Teilnehmer> getMitglieder() { return List.copyOf(mitglieder); }
+
+    /** Beim Mixed-Team die Frau zuerst, so stehen Namen und Vereine überall in derselben Reihenfolge. */
+    public List<Teilnehmer> getMitglieder() {
+        return art != Art.MIXED ? List.copyOf(mitglieder)
+                : mitglieder.stream().sorted(Comparator.comparing((Teilnehmer x) -> !weiblich(x)).thenComparing(Teilnehmer::getId)).toList();
+    }
 }

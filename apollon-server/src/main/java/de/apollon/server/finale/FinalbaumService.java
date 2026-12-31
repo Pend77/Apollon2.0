@@ -5,6 +5,9 @@ import de.apollon.domain.finale.Matchwertung;
 import de.apollon.domain.finale.Wettbewerb;
 import de.apollon.domain.model.Nationen;
 import de.apollon.server.finale.Finalmatch.Quelle;
+import de.apollon.server.teilnehmer.Teilnehmer;
+import de.apollon.server.teilnehmer.TeilnehmerRepository;
+import de.apollon.server.turnier.Klasse;
 import de.apollon.server.turnier.Turnier;
 import de.apollon.server.turnier.TurnierRepository;
 import org.springframework.stereotype.Service;
@@ -12,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Öffentlicher Finalbaum (07 D4): alle Finals des Turniers nur zum Lesen, für Handys im WLAN und den Monitor.
@@ -22,8 +27,10 @@ public class FinalbaumService {
 
     /**
      * @param flagge Dateiname der Flagge (07 C5), null bei nationalen Turnieren
+     * @param vereinszusatz Vereine eines Mixed-Teams, wenn sein Name sie nicht nennt, sonst null
      */
-    public record Seite(String name, String verein, Integer setz, List<String> mitglieder, String nation, String flagge) {
+    public record Seite(String name, String verein, Integer setz, List<String> mitglieder, String nation, String flagge,
+                        String vereinszusatz) {
     }
 
     /**
@@ -42,7 +49,8 @@ public class FinalbaumService {
                         Matchwertung.Seite nichtAngetreten) {
     }
 
-    public record Runde(int runde, String name, List<Match> matches) {
+    /** @param uhrzeit geplanter Beginn „14:30“ (13 B5), sonst null */
+    public record Runde(int runde, String name, List<Match> matches, String uhrzeit) {
     }
 
     /**
@@ -61,20 +69,29 @@ public class FinalbaumService {
     private final FinaleService finale;
     private final FinalmatchRepository matches;
     private final FinalpfeilRepository pfeile;
+    private final TeilnehmerRepository teilnehmer;
 
     public FinalbaumService(TurnierRepository turniere, FinaleService finale, FinalmatchRepository matches,
-                            FinalpfeilRepository pfeile) {
+                            FinalpfeilRepository pfeile, TeilnehmerRepository teilnehmer) {
+        this.teilnehmer = teilnehmer;
         this.turniere = turniere;
         this.finale = finale;
         this.matches = matches;
         this.pfeile = pfeile;
     }
 
-    /** Alle erstellten Finals, in der Reihenfolge von W7. */
+    /**
+     * Alle erstellten Finals, in der Reihenfolge von W7.
+     *
+     * @param durchgang nur Finals mit Klassen dieser Startgruppe (Monitor mit ?durchgang=n), null = alle
+     */
     @Transactional(readOnly = true)
-    public Finalbaum finalbaum(long turnierId) {
+    public Finalbaum finalbaum(long turnierId, Integer durchgang) {
         Turnier t = turniere.findById(turnierId).orElseThrow(() -> new NoSuchElementException("Turnier nicht gefunden"));
+        Set<Klasse> klassen = durchgang == null ? null : teilnehmer.alleImTurnier(turnierId).stream()
+                .filter(x -> x.getDurchgang() == durchgang && !x.isAbmeldungEinzel()).map(Teilnehmer::getKlasse).collect(Collectors.toSet());
         List<Baum> baeume = finale.uebersicht(turnierId).stream().filter(FinaleService.KlassenFinale::erstellt)
+                .filter(k -> klassen == null || FinaleService.betrifft(t.klasse(k.nummer()), k.wettbewerb(), klassen))
                 .map(k -> baum(t, k)).toList();
         return new Finalbaum(t.getName(), baeume);
     }
@@ -82,7 +99,7 @@ public class FinalbaumService {
     private Baum baum(Turnier t, FinaleService.KlassenFinale k) {
         String wort = k.parcours() ? "Ziel" : k.satzsystem() ? "Satz" : "Passe";
         List<Runde> runden = k.runden().stream()
-                .map(r -> new Runde(r.runde(), r.name(), r.matches().stream().map(m -> match(t, m)).toList())).toList();
+                .map(r -> new Runde(r.runde(), r.name(), r.matches().stream().map(m -> match(t, m)).toList(), k.uhrzeit(r.runde()))).toList();
         return new Baum(k.nummer(), k.name(), k.wettbewerb(), wort, k.satzsystem(), runden, k.platzierung(), k.fertig());
     }
 
@@ -113,6 +130,6 @@ public class FinalbaumService {
     }
 
     private static Seite seite(FinaleService.Seitendaten s) {
-        return s == null ? null : new Seite(s.name(), s.verein(), s.setz(), s.mitglieder(), s.nation(), Nationen.flagge(s.nation()));
+        return s == null ? null : new Seite(s.name(), s.verein(), s.setz(), s.mitglieder(), s.nation(), Nationen.flagge(s.nation()), s.vereinszusatz());
     }
 }

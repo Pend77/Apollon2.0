@@ -46,8 +46,14 @@ class WaMannschaftTest {
             csv.append(v).append("b;X;SV ").append(v).append(";Barebow;m;01.01.1990\n");
         }
         csv.append("A2;X;SV A;Recurve;m;01.01.1990\nAw;X;SV A;Recurve;w;01.01.1990\n");
+        // 13 B7: Der Rekord einer Mannschaft im Feld gilt für alle Bogenarten zusammen
+        mvc.perform(post("/api/rekorde").contentType(MediaType.APPLICATION_JSON).content("""
+                {"regelwerk":"WA","runde":"FELD","bogenklasse":"ALLE","altersgruppe":"ALLGEMEIN","geschlecht":"MAENNLICH",
+                 "mannschaft":true,"ebene":"LAND","gebiet":"Westfalen","ringe":850,"inhaber":"Alt","datum":"2020-01-18"}
+                """)).andExpect(status().isOk());
         TestTurnier t = TestTurnier.mit(mvc, """
                 {"name":"WA Feld","typ":"FELD","regelwerk":"WA","runde":"FELD","datum":"2027-06-05","finale":true,
+                 "rekorde":true,"rekordebenen":[{"ebene":"LAND","gebiet":"Westfalen"}],
                  "mannschaften":true,"mannschaftsregel":"SPO",
                  "klassen":[{"bogenklasse":"RECURVE","altersgruppe":"ALLGEMEIN","geschlecht":"MAENNLICH","finalgroesse":0},
                             {"bogenklasse":"COMPOUND","altersgruppe":"ALLGEMEIN","geschlecht":"MAENNLICH","finalgroesse":0},
@@ -72,6 +78,8 @@ class WaMannschaftTest {
         String e = t.json(t.basis + "/ergebnisse");
         assertEquals("Herren", JsonPath.read(e, "$.mannschaften[0].titel"));
         assertEquals(900, (int) JsonPath.read(e, "$.mannschaften[0].zeilen[0].ringe"));
+        assertEquals("LR", JsonPath.read(e, "$.mannschaften[0].zeilen[0].rekord"));
+        org.junit.jupiter.api.Assertions.assertNull(JsonPath.<String>read(e, "$.mannschaften[0].zeilen[1].rekord"));
 
         String f = mvc.perform(post(t.basis + "/finale/1/erstellen?wettbewerb=MANNSCHAFT")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);

@@ -74,6 +74,9 @@ export function tag(iso: string | null): string {
               <label class="haken"><input type="checkbox" [checked]="mitRekorden()" (change)="mitRekorden.set(!mitRekorden())" />
                 Sie gehören dieser Person. Auch dort den Namen löschen.</label>
             }
+            @if (d.zettelfotos) {
+              <p>{{ d.zettelfotos === 1 ? 'Ein Foto eines Schießzettels wird' : d.zettelfotos + ' Fotos von Schießzetteln werden' }} mit gelöscht. Dort stehen auch andere Schützen.</p>
+            }
             <p class="hinweis warnung">Das lässt sich nicht rückgängig machen. Frühere Sicherungen, ausgedruckte Listen und gespeicherte
               PDF-Dateien enthalten den Namen weiter. Automatische Sicherungen löscht Apollon nach 30 Tagen, die übrigen bitte selbst löschen.</p>
           }

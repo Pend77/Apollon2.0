@@ -70,6 +70,10 @@ public class Teilnehmer {
     @Column(name = "unter_limit", nullable = false)
     private boolean unterLimit;
 
+    /** Startet mit einer Wildcard, Nummer der nicht eröffneten Klasse (DBSV WKO 1.11.2, 13 B4), sonst null. */
+    @Column(name = "wildcard_aus")
+    private Integer wildcardAus;
+
     /** Platz im Stechen, höher ist besser, 0 = kein Stechen. */
     @Column(nullable = false)
     private int stechen;
@@ -142,8 +146,13 @@ public class Teilnehmer {
 
     public void setKlasse(Klasse klasse) {
         if (klasse == null) throw new IllegalArgumentException("In welcher Klasse startet der Schütze?");
+        // Wechselt er danach noch einmal, ist die Wildcard wieder frei
+        if (this.klasse != null && this.klasse.getNummer() != klasse.getNummer()) this.wildcardAus = null;
         this.klasse = klasse;
     }
+
+    public Integer getWildcardAus() { return wildcardAus; }
+    public void setWildcardAus(Integer klassennummer) { this.wildcardAus = klassennummer; }
 
     public void setDurchgang(int durchgang) {
         if (durchgang < 1 || durchgang > turnier.getDurchgaenge()) {

@@ -26,8 +26,8 @@ Umsetzung:
 Geänderte Dateien: `domain/model/Ergebnis`, `Ergebnisvergleich` (neu), `Wertungsschema`, `wertung/Rangliste`, `Gleichstandspruefung`, `mannschaft/*`, `ablauf/Ablaufleiste`, `planung/Einheiten`, `regelwerk/**` (neu). Server: `turnier/Turnier`, `Klasse`, `teilnehmer/Auflagen`, `TeilnehmerService`, `ergebnis/Auswertung`, `EingabeService`, `ZettelService`, `Teamauswertung`, `abschluss/ErgebnisService`, `gleichstand/GleichstandService`, `finale/FinaleService`, `planung/ScheibenplanService`, `druck/DruckService`, `api/TurnierWizardController`, `TurnierController`, `MonitorController`, `TurnierDaten`, Migration V18.
 
 Offene Punkte:
-- Die API nimmt noch die DSB-Enums `Bogenart` und `Altersklasse` an (W1 Klassen, W2 Bogen). Umstellung auf Schlüssel in B2.
-- Plausibilitätsprüfung und Pfeilwertung rechnen noch mit `Wertungsschema` bzw. `Turniertyp`. Umstellung in B3.
+- Die API nimmt noch die DSB-Enums `Bogenart` und `Altersklasse` an (W1 Klassen, W2 Bogen). Umstellung auf Schlüssel in B2. **Stand 31.12.2026:** Erledigt mit B2.
+- Plausibilitätsprüfung und Pfeilwertung rechnen noch mit `Wertungsschema` bzw. `Turniertyp`. Umstellung in B3. **Stand 31.12.2026:** Erledigt mit B3.
 
 ## B2: Runden, Bogenklassen und Altersgruppen als Daten
 
@@ -47,10 +47,10 @@ Umsetzung:
 Geänderte Dateien: `domain/regelwerk/Regelwerksdefinition`. Server: `turnier/Turnier`, `Klasse`, `stamm/Schuetze`, `teilnehmer/TeilnehmerService`, `TeilnehmerImport`, `api/TurnierWizardController`, `TurnierDaten`, `TeilnehmerController`, `StammController`, Migration V19. Tests: `RegelwerkDatenTest`, `RegelwerkAnlageTest`.
 
 Offene Punkte:
-- 07 B2.4: `Turniertyp` ist noch nicht `@Deprecated`. `Rundenvorgabe`, `Wettkampfvorgabe`, `Plausibilitaet`, `Pfeilwertung` und `Turnier.typ` (Grundform) hängen noch daran. Markierung am Ende von B3, wenn die Wertung umgestellt ist.
-- Die Spalten `klasse.bogenart` und `klasse.altersklasse` bleiben, bis alle Regelwerke laufen (07 B2.5). Entfernen nur nach Rückfrage.
-- Die W1-Oberfläche schickt weiter nur `typ`. Auswahl von Regelwerk und Runde folgt in B7.
-- `RegelwerkAnlageTest.regelwerkOhneUmsetzungWirdAbgelehnt` nutzt IFAA und wird in B6 angepasst.
+- 07 B2.4: `Turniertyp` ist noch nicht `@Deprecated`. `Rundenvorgabe`, `Wettkampfvorgabe`, `Plausibilitaet`, `Pfeilwertung` und `Turnier.typ` (Grundform) hängen noch daran. Markierung am Ende von B3, wenn die Wertung umgestellt ist. **Stand 31.12.2026:** Bleibt so, siehe `13` C.
+- Die Spalten `klasse.bogenart` und `klasse.altersklasse` bleiben, bis alle Regelwerke laufen (07 B2.5). Entfernen nur nach Rückfrage. **Stand 31.12.2026:** Alle Regelwerke laufen seit B6, die Spalten sind noch da, siehe `13` C.
+- Die W1-Oberfläche schickt weiter nur `typ`. Auswahl von Regelwerk und Runde folgt in B7. **Stand 31.12.2026:** Erledigt mit B7.
+- `RegelwerkAnlageTest.regelwerkOhneUmsetzungWirdAbgelehnt` nutzt IFAA und wird in B6 angepasst. **Stand 31.12.2026:** Erledigt mit B6.
 
 ## B3: Allgemeine Wertung und Gleichstand
 
@@ -81,8 +81,8 @@ Zwischenstand Server und Oberfläche (Test `WertungAllgemeinEingabeTest` grün):
 - Oberfläche: Tastatur „Treffer nach Pfeil“ (erst der Pfeil, dann die Zone), Zählerfelder aus dem Server, Spalte für den dritten Zähler, K.O.-Runde in W6.
 
 Offen nach B3:
-- `PlausibilitaetController` prüft weiter nur nach DSB über den Turniertyp. Die Eingabe nutzt `/eingabe/pruefen`.
-- `Turniertyp` wird noch nicht `@Deprecated` gesetzt, weil `Wettkampfvorgabe` und die DSB-Tests ihn brauchen. Das folgt, wenn B4 bis B6 eigene Rundenvorgaben haben.
+- `PlausibilitaetController` prüft weiter nur nach DSB über den Turniertyp. Die Eingabe nutzt `/eingabe/pruefen`. **Stand 31.12.2026:** Die Oberfläche ruft ihn nicht mehr auf, siehe `13` C.
+- `Turniertyp` wird noch nicht `@Deprecated` gesetzt, weil `Wettkampfvorgabe` und die DSB-Tests ihn brauchen. Das folgt, wenn B4 bis B6 eigene Rundenvorgaben haben. **Stand 31.12.2026:** Bleibt so, siehe `13` C.
 
 Stand: erledigt, committet als „B3: Allgemeine Wertung und Gleichstand“.
 
@@ -113,9 +113,9 @@ Zwischenstand Server und Oberfläche (Test `WaTurnierTest` grün):
 - Höhermeldung gilt nur beim DSB. Ein Bogen aus dem Stamm, den die Runde nicht kennt, wird über `bogenklasseAusText` übersetzt (Blankbogen wird Barebow).
 
 Offen nach B4:
-- Mannschaften im Feld und 3D nach WA (je ein Schütze jeder Bogenart) und deren Finale.
-- Bei weniger als 16 Schützen im Feld fragt W6 nach der Größe (Book 2 lässt dann alle ins Finale).
-- Hinweis zum Langbogen im Feld erscheint im Fachkern (`hinweis`), die Anzeige in W1 kommt mit B7.
+- Mannschaften im Feld und 3D nach WA (je ein Schütze jeder Bogenart) und deren Finale. **Stand 31.12.2026:** Erledigt mit M19.
+- Bei weniger als 16 Schützen im Feld fragt W6 nach der Größe (Book 2 lässt dann alle ins Finale). **Stand 31.12.2026:** So gebaut, das Büro entscheidet in W6.
+- Hinweis zum Langbogen im Feld erscheint im Fachkern (`hinweis`), die Anzeige in W1 kommt mit B7. **Stand 31.12.2026:** Erledigt mit B7 (`TurnierWizardController`, `klassenHinweise` in W1).
 
 ## B5: DBSV
 
@@ -139,9 +139,9 @@ Server und Oberfläche (Test `DbsvTurnierTest` grün):
 - `DbsvTurnierTest`: FeWa mit eigener Eingabe je Durchgang, Klasseneröffnung mit Bestätigung und eigener Mindestzahl, Feldfinale über alle Bogenklassen nach Bogenfaktor, Einspruchsfrist nach dem Aushang.
 
 Offen nach B5:
-- Gleichstand an der Grenze des Gesamtfinales: Reihenfolge nach gewichtetem, dann ungewichtetem Ergebnis, dann Zählern (Annahme). Kein Stechen in W6.
-- Mannschaftsnamen in der Ergebnisliste zeigen die Ankerklasse, bei DBSV also z. B. „Rc-D“ für Damen und Herren gemeinsam.
-- Wildcard bei der Klasseneröffnung ist nur ein Hinweis, das Büro setzt die zwei Besten in W2 um.
+- Gleichstand an der Grenze des Gesamtfinales: Reihenfolge nach gewichtetem, dann ungewichtetem Ergebnis, dann Zählern (Annahme). Kein Stechen in W6. **Stand 31.12.2026:** Bleibt offen, siehe `13` B.
+- Mannschaftsnamen in der Ergebnisliste zeigen die Ankerklasse, bei DBSV also z. B. „Rc-D“ für Damen und Herren gemeinsam. **Stand 31.12.2026:** Bleibt offen, siehe `13` B.
+- Wildcard bei der Klasseneröffnung ist nur ein Hinweis, das Büro setzt die zwei Besten in W2 um. **Stand 31.12.2026:** Bleibt so, siehe `13` B.
 
 Annahmen B5 (im Javadoc von `DbsvRegelwerk`): siehe dort. U12 schießt die 144er Runde wie im Zweitagesturnier, U10 wie im Eintagesturnier. 900er U10 und U12 wie U15. Pflock U10 Gelb, Wald und 3D wie Feld. FeWa ohne die X der Waldziele. Vorgeschaltete Meisterschaft im Parcours ab September. Mindestzahl der Jugend auch für U10.
 
@@ -186,9 +186,9 @@ Zwischenstand Server und Oberfläche (Tests `IfaaTurnierTest` und `RegelwerkAnla
 - Kurznamen der IFAA-Auflagen in der Oberfläche.
 
 Offen nach B6:
-- Mixed Mannschaft und Limit stehen nur im Fachkern. Server und Oberfläche folgen mit E2 (Limitzahlen) bzw. wenn Mannschaften je Regelwerk gebildet werden.
-- Ehrung ab 2 Mannschaften ist nicht umgesetzt, die Ergebnisliste vergibt Plätze ab einer Mannschaft.
-- W1 schlägt bei IFAA noch die Mannschaftsregel des DSB vor, das folgt mit B7.
+- Mixed Mannschaft und Limit stehen nur im Fachkern. Server und Oberfläche folgen mit E2 (Limitzahlen) bzw. wenn Mannschaften je Regelwerk gebildet werden. **Stand 31.12.2026:** Erledigt mit M19.
+- Ehrung ab 2 Mannschaften ist nicht umgesetzt, die Ergebnisliste vergibt Plätze ab einer Mannschaft. **Stand 31.12.2026:** Erledigt mit M19.
+- W1 schlägt bei IFAA noch die Mannschaftsregel des DSB vor, das folgt mit B7. **Stand 31.12.2026:** Erledigt mit B7.
 - K.O.-Runde der IFAA läuft über den Ablauf aus B3 (Reihenfolge eintragen), eine Passe auf Spot ist nur Hinweis.
 - Leistungsklassen A, B, C der IFAA bewusst nicht umgesetzt (07 B6 Punkt 10).
 
@@ -293,7 +293,7 @@ Zwischenstand Fachkern und Server (Tests `NationenTest` und `NationTest` grün):
 - `Turnier.nation(schuetze)` gibt das Land nur bei internationalem Turnier zurück. Das Land bleibt am Schützen gespeichert und erscheint wieder, sobald ein Turnier international ist.
 - PDF: OpenPDF kann kein SVG zeichnen. `pdf/PdfFlagge` beschreibt deshalb die Flaggen, die nur aus Streifen, einem Kreuz oder einer Scheibe bestehen (31 Länder, darunter alle Nachbarn Deutschlands außer Tschechien), und zeichnet sie als Vektor vor das Kürzel. Flaggen mit Wappen oder Sternen zeichnet das PDF nicht nach, dort steht nur das Kürzel. Die Ergebnisliste hat bei internationalen Turnieren die Spalte Land.
 - Flaggen als SVG: 112 Dateien aus `flag-icons` 7.6.0 (4x3) in `apollon-web/public/flaggen`, mit `LIZENZ.txt` (MIT). Keine der Dateien lädt etwas nach.
-- Urkunden gibt es noch nicht (Nächste Schritte 3). Die Druckdaten liefern das Land schon, die Urkunde übernimmt es, wenn sie gebaut wird.
+- Urkunden gibt es noch nicht (Nächste Schritte 3). Die Druckdaten liefern das Land schon, die Urkunde übernimmt es, wenn sie gebaut wird. **Stand 31.12.2026:** Erledigt mit M14.
 
 Zwischenstand Oberfläche (48 Tests grün):
 - `shared/flagge.ts` (`app-flagge`) zeigt Flagge und Kürzel, ohne Flagge nur das Kürzel.
@@ -301,7 +301,7 @@ Zwischenstand Oberfläche (48 Tests grün):
 - W2: Bei internationalen Turnieren hat die Teilnehmerliste die Spalte Land, der Dialog „Ändern“ fragt „Für welches Land startet …?“ mit der Liste aus `/api/nationen`. Neue Teilnehmer bekommen ihr Land über den Import oder danach über „Ändern“.
 - Monitor (Vorlauf und Ergebnisse), Startliste, Startliste alphabetisch und Ergebnisliste zeigen die Flagge hinter dem Namen. Bei nationalen Turnieren liefert der Server kein Land, dann erscheint nichts.
 
-Offen: Ländervergleich (Funktionslandkarte 13.1) nutzt das Feld, sobald er gebaut wird. Urkunde siehe oben.
+Offen: Ländervergleich (Funktionslandkarte 13.1) nutzt das Feld, sobald er gebaut wird. Urkunde siehe oben. **Stand 31.12.2026:** Beides erledigt, Ländervergleich mit M16, Urkunde mit M14.
 
 # Phase C abgeschlossen
 
@@ -324,7 +324,7 @@ Stand: erledigt.
 - Oberfläche: Zettelseite mit Unterschriften, optionalen Pfeilwerten, „Zettel neu erfassen“ und „Zettel fehlt oder ist nicht unterschrieben“.
 - Tests: `ZettelTest` (8), `PapierzettelTest` (6). Bestehende Tests rufen vor Stechen und Finale `TestTurnier.amtlich()` auf (mit Zustimmung des Anwenders). Der Test „Tablet gilt“ prüft jetzt, dass der Zettel immer gilt. Vier Korrekturen nach dem Aushang schicken eine Begründung mit.
 
-Offen: Das Büro kann Zettel nur am Laptop erfassen. Ein Foto des Zettels gibt es nicht.
+Offen: Das Büro kann Zettel nur am Laptop erfassen. Ein Foto des Zettels gibt es nicht. **Stand 31.12.2026:** So gewollt, das Foto steht in `13` B.
 
 ## D2: Schießzettel für das Finale
 
@@ -336,10 +336,10 @@ Stand: erledigt.
 - Tests: Server `FinalzettelTest` (4): Halbfinale mit beiden Namen, Runde und drei Unterschriften, zwei Exemplare auf Papier, Leerzettel, falsche Angaben, Mannschaft mit Mitgliedern, Kürzel und 6 Pfeilen. Beispiel-PDFs schreibt der Test nach `apollon-server/target/testdaten`.
 
 Offen:
-- QR-Codes auf dem Finalzettel kommen mit D5.
-- Eine geplante Uhrzeit je Finalrunde gibt es nicht. Der Zettel hat dafür ein leeres Feld.
-- W7 bietet die Zettel der nächsten Runde noch nicht erst nach amtlichem Match an, das kommt mit D3.
-- Das Aussehen des PDF ist nicht im Bild geprüft, nur über den ausgelesenen Text. Bitte einmal ausdrucken und anschauen.
+- QR-Codes auf dem Finalzettel kommen mit D5. **Stand 31.12.2026:** Erledigt mit D5.
+- Eine geplante Uhrzeit je Finalrunde gibt es nicht. Der Zettel hat dafür ein leeres Feld. **Stand 31.12.2026:** Bleibt offen, siehe `13` B.
+- W7 bietet die Zettel der nächsten Runde noch nicht erst nach amtlichem Match an, das kommt mit D3. **Stand 31.12.2026:** Erledigt mit D3.
+- Das Aussehen des PDF ist nicht im Bild geprüft, nur über den ausgelesenen Text. Bitte einmal ausdrucken und anschauen. **Stand 31.12.2026:** Als Bild geprüft am 31.12.2026, dabei die leere Seite bei langen Namen behoben. Der Ausdruck auf Papier fehlt, siehe `13` A.
 
 ## D3: Erfassung der Finals im Satzmodus
 
@@ -376,9 +376,9 @@ Oberfläche:
 - W7: je Match der Status („ohne Zettel“, „Unterschrift fehlt“, „amtlich“, „Bitte entscheiden“), vorläufige Matches kursiv. Klick öffnet „Zettel“: blind abtippen, Vergleich, drei Unterschriften, „Zettel neu erfassen“, „Zettel fehlt“, bei strittigem Sieger die Entscheidung. „Nur Summen eintragen“ für Matches ohne Pfeile. Finalzettel einer Runde erst, wenn die Matches davor amtlich sind.
 
 Offen:
-- Das Kürzelfeld (wer im Team welchen Pfeil geschossen hat) nimmt die API an, die Oberfläche fragt es noch nicht.
-- Der Monitor zeigt im Finale nur „Das Finale läuft“. Vorläufige Matches markiert der Finalbaum aus D4.
-- Nicht auf einem echten Tablet ausprobiert.
+- Das Kürzelfeld (wer im Team welchen Pfeil geschossen hat) nimmt die API an, die Oberfläche fragt es noch nicht. **Stand 31.12.2026:** Bleibt offen, siehe `13` B.
+- Der Monitor zeigt im Finale nur „Das Finale läuft“. Vorläufige Matches markiert der Finalbaum aus D4. **Stand 31.12.2026:** Erledigt mit D4.
+- Nicht auf einem echten Tablet ausprobiert. **Stand 31.12.2026:** Siehe `13` A.
 
 ## D4: Öffentlicher Finalbaum
 
@@ -392,8 +392,8 @@ Stand 05.12.2026, erledigt.
 - Tests: `FinalbaumTest` (Server, 3 Tests: Satz vom Tablet erscheint im Baum, Sieger rückt vorläufig nach, ohne Finale leer), `finalbaum-logik.spec.ts` (3 Tests).
 
 Offen:
-- Im Browser nur gebaut, noch nicht auf einem echten Handy und am Fernseher angesehen.
-- Der Monitor zeigt bei `?durchgang=n` alle Finals, nicht nur die der Klassen dieser Startgruppe.
+- Im Browser nur gebaut, noch nicht auf einem echten Handy und am Fernseher angesehen. **Stand 31.12.2026:** Im Browser geprüft mit M22, echte Geräte siehe `13` A.
+- Der Monitor zeigt bei `?durchgang=n` alle Finals, nicht nur die der Klassen dieser Startgruppe. **Stand 31.12.2026:** Erledigt am 31.12.2026 (`MonitorFinaleStartgruppeTest`).
 
 ## D5: QR-Codes auf Schießzettel und Finalzettel
 
@@ -407,8 +407,8 @@ Stand 05.12.2026, erledigt.
 - Tests: `FinalzettelTest.zweiLinksMitDerMatchId` (beide Links mit Match-ID und gewählter Adresse), Satz vom Tablet im Finalbaum steht in `FinalbaumTest` (D4), `live-adresse.spec.ts` (2 Tests).
 
 Offen:
-- Layout der Zettel mit QR-Code nur über Seitenzahl und Text geprüft, nicht gedruckt angesehen. Den Code mit einem echten Handy scannen (wie bei Punkt 17).
-- Das Bündel der Oberfläche liegt mit 610 kB über der Warnschwelle von 500 kB (schon vor D5 609 kB, Fehler erst ab 1 MB).
+- Layout der Zettel mit QR-Code nur über Seitenzahl und Text geprüft, nicht gedruckt angesehen. Den Code mit einem echten Handy scannen (wie bei Punkt 17). **Stand 31.12.2026:** Als Bild geprüft mit M10. Druck und Scannen vom Papier siehe `13` A.
+- Das Bündel der Oberfläche liegt mit 610 kB über der Warnschwelle von 500 kB (schon vor D5 609 kB, Fehler erst ab 1 MB). **Stand 31.12.2026:** Erledigt mit M17 (385 kB).
 
 # Phase E: Weitermeldung
 
@@ -455,11 +455,11 @@ Annahmen:
 - `GET /api/turnier/{id}/meldung.csv`: alle, die weitergehen, mit Vorleistung, Weitermeldung und Stand. Die höhere Meisterschaft liest sie in W2 wie eine Teilnehmerliste ein, die Ringe werden Vorleistung. Damit ist der erste Schritt der Meldekette (04 Nr. 3) gemacht.
 
 Offen nach Phase E:
-- Der alte CSV-Export (Apollon-Spalten) bleibt unverändert, die Weitermeldung steht nur in der neuen Meldedatei.
-- Zusammenführen mehrerer unterer Meisterschaften geht über mehrfachen Import in W2. Eine eigene Ansicht der Meldekette (Nr. 3) fehlt noch.
-- Klassenmodell der nächsten Meisterschaft (Funktionslandkarte 18.2) nicht gebaut (Nr. 44).
-- Vorleistung lässt sich in W2 ändern, aber nicht leeren.
-- Die Limitzahlen in W8 werden nicht protokolliert.
+- Der alte CSV-Export (Apollon-Spalten) bleibt unverändert, die Weitermeldung steht nur in der neuen Meldedatei. **Stand 31.12.2026:** So gewollt. Eigene Spalten gibt es seit M12.
+- Zusammenführen mehrerer unterer Meisterschaften geht über mehrfachen Import in W2. Eine eigene Ansicht der Meldekette (Nr. 3) fehlt noch. **Stand 31.12.2026:** Erledigt mit M9.
+- Klassenmodell der nächsten Meisterschaft (Funktionslandkarte 18.2) nicht gebaut (Nr. 44). **Stand 31.12.2026:** Erledigt mit M9.
+- Vorleistung lässt sich in W2 ändern, aber nicht leeren. **Stand 31.12.2026:** Erledigt mit M23.
+- Die Limitzahlen in W8 werden nicht protokolliert. **Stand 31.12.2026:** Erledigt mit M23.
 
 # Phase F: Rekorde
 
@@ -483,10 +483,10 @@ Annahmen:
 - Alte Spalten `turniertyp` und `spo_ziffer` bleiben für den Import aus der .mdb und dürfen jetzt leer sein. Zeilen ohne Regelwerk zeigt die Seite nicht.
 
 Offen:
-- Import aus der alten .mdb (Punkt 5) kommt mit dem Jackcess-Import.
-- PDF-Rekordlisten über die KI (Phase I).
-- Änderungen an Rekorden im Stamm werden nicht protokolliert. Das Änderungsprotokoll (A2) gehört zu einem Turnier, die Übernahme aus einem Turnier protokolliert F3.
-- Seite nicht im Browser durchgeklickt.
+- Import aus der alten .mdb (Punkt 5) kommt mit dem Jackcess-Import. **Stand 31.12.2026:** Erledigt mit M15.
+- PDF-Rekordlisten über die KI (Phase I). **Stand 31.12.2026:** Erledigt mit I2.
+- Änderungen an Rekorden im Stamm werden nicht protokolliert. Das Änderungsprotokoll (A2) gehört zu einem Turnier, die Übernahme aus einem Turnier protokolliert F3. **Stand 31.12.2026:** Erledigt mit M23.
+- Seite nicht im Browser durchgeklickt. **Stand 31.12.2026:** Erledigt mit M22.
 
 ## F2: Rekorde automatisch markieren
 
@@ -502,11 +502,11 @@ Annahmen:
 - Ohne geltenden Rekord im Stamm wird nichts markiert. Ein erster Rekord entsteht nur durch Eintrag im Stamm.
 - WA verlangt bei gleichen Ringen mehr X. Der Stamm kennt die X des alten Rekords nicht, deshalb zählt bei WA nur mehr Ringe oder ein gemeinsamer Halter am selben Tag.
 - IFAA: „RM“ ist die Landesebene, Halle schließt Flint ein.
-- Turniere von vor F2 haben keine Rekordebenen, W1 lässt sich nachträglich nicht ändern (Nächste Schritte Punkt 2).
+- Turniere von vor F2 haben keine Rekordebenen, W1 lässt sich nachträglich nicht ändern (Nächste Schritte Punkt 2). **Stand 31.12.2026:** Erledigt mit M3, W1 lässt sich nachträglich ändern.
 
 Offen:
-- Urkunden gibt es noch nicht, dort fehlt das Kürzel.
-- Ein Rekord aus demselben Turnier, der schon im Stamm steht, wird erst mit F3 erkannt (`rekord.turnier_id`).
+- Urkunden gibt es noch nicht, dort fehlt das Kürzel. **Stand 31.12.2026:** Erledigt mit M14.
+- Ein Rekord aus demselben Turnier, der schon im Stamm steht, wird erst mit F3 erkannt (`rekord.turnier_id`). **Stand 31.12.2026:** Erledigt mit F3.
 
 ## F3: Neue Rekorde übernehmen
 
@@ -525,8 +525,8 @@ Annahmen:
 - Ort des neuen Rekords ist der Ort des Turniers.
 
 Offen:
-- Wird ein übernommener Rekord nach Wiederöffnen des Turniers ungültig (Ergebnis korrigiert), bleibt er im Stamm. Das Büro löscht ihn auf der Seite Rekorde.
-- Urkunden mit Rekordkürzel kommen mit den Urkunden.
+- Wird ein übernommener Rekord nach Wiederöffnen des Turniers ungültig (Ergebnis korrigiert), bleibt er im Stamm. Das Büro löscht ihn auf der Seite Rekorde. **Stand 31.12.2026:** Bleibt offen, siehe `13` B.
+- Urkunden mit Rekordkürzel kommen mit den Urkunden. **Stand 31.12.2026:** Erledigt mit M14.
 
 # Phase G: Turnierkonzepte und Stammdaten
 
@@ -549,12 +549,12 @@ Annahmen:
 - Startgeld, Limitzahl und Plätze je Klasse kommen aus der Vorlage, solange das Büro in W1 Schritt 7 den vorgeschlagenen Wert (den der ersten Klasse) nicht ändert. Ändert es ihn, gilt der neue Wert für alle Klassen.
 - Das folgende Sportjahr wird nicht übernommen, Schritt 4 schlägt es für das neue Datum neu vor.
 - Gesamttitel und Titel der Startgruppen entstehen wie bisher aus dem neuen Namen.
-- Logos gibt es noch nicht (Nächste Schritte Punkt 2), deshalb übernimmt die Vorlage keine.
+- Logos gibt es noch nicht (Nächste Schritte Punkt 2), deshalb übernimmt die Vorlage keine. **Stand 31.12.2026:** Erledigt mit M13.
 - Die Ansicht und Meldung des Monitors gehören zum Turniertag und werden nicht übernommen, nur Laufgeschwindigkeit und Ankündigung.
 - Teilnehmer des Vorjahres gibt es nur bei „wie ein früheres Turnier“ oder einer Vorlage, die aus einem Turnier gespeichert wurde. Eine eingelesene Datei hat kein Vorjahr.
 
 Offen:
-- Das Startbündel ist um rund 36 kB gewachsen (675 kB, Warnung ab 500 kB, Fehler ab 1 MB).
+- Das Startbündel ist um rund 36 kB gewachsen (675 kB, Warnung ab 500 kB, Fehler ab 1 MB). **Stand 31.12.2026:** Erledigt mit M17.
 - Nicht im Browser durchgeklickt.
 
 ## G2: Modulares Turnier
@@ -565,7 +565,7 @@ Stand 05.12.2026: Entwurf geschrieben, Bau zurückgestellt. Nach 04_Offene_Frage
 - Offene Fragen Nr. 48 bis 53 in `docs/04_Offene_Fragen.md`, je mit Vorschlag.
 
 Offen:
-- Nr. 48 bis 53 am 05.12.2026 entschieden (alle wie vorgeschlagen, keine weiteren Turniere mit zwei Runden). Bau nach Phase H.
+- Nr. 48 bis 53 am 05.12.2026 entschieden (alle wie vorgeschlagen, keine weiteren Turniere mit zwei Runden). Bau nach Phase H. **Stand 31.12.2026:** Erledigt mit M20.
 
 # Phase I: KI
 
@@ -587,8 +587,8 @@ Stand 05.12.2026: Server und Oberfläche gebaut, Tests grün (Server 12 neue Tes
 - Tests: `ClaudeKiDienstTest` (8) gegen `FakeApi`, eine nachgebaute API auf localhost. `KiEinstellungTest` (3) mit geschlossenem Port statt Internet, `SchemapruefungTest` (1), `ki.spec.ts` (2). Kein Test ruft das Internet.
 
 Offen:
-- Mit einem echten Schlüssel noch nicht ausprobiert. Die Form der Anfrage folgt der Dokumentation der API (Stand Dezember 2026).
-- Ein Schlüssel aus der Umgebungsvariable `ANTHROPIC_API_KEY` wird nicht gelesen, nur der aus den Einstellungen.
+- Mit einem echten Schlüssel noch nicht ausprobiert. Die Form der Anfrage folgt der Dokumentation der API (Stand Dezember 2026). **Stand 31.12.2026:** Siehe `13` A.
+- Ein Schlüssel aus der Umgebungsvariable `ANTHROPIC_API_KEY` wird nicht gelesen, nur der aus den Einstellungen. **Stand 31.12.2026:** So gewollt, der Schlüssel kommt nur aus den Einstellungen.
 
 ## I2: Anwendungsfälle
 
@@ -615,9 +615,9 @@ Oberfläche:
 
 Offene Punkte:
 
-- Nicht mit einem echten Schlüssel und echten Dokumenten getestet. Wie gut die KI Ausschreibungen und handschriftliche Meldungen liest, zeigt erst der Probelauf.
-- Die Ausschreibung übernimmt keine Mannschaftsregel und keine Rekordebenen, das fragt W1 wie bisher.
-- Die Meldung per KI kennt keine Auflage und keine Höhermeldung, beides setzt das Büro danach in W2.
+- Nicht mit einem echten Schlüssel und echten Dokumenten getestet. Wie gut die KI Ausschreibungen und handschriftliche Meldungen liest, zeigt erst der Probelauf. **Stand 31.12.2026:** Siehe `13` A.
+- Die Ausschreibung übernimmt keine Mannschaftsregel und keine Rekordebenen, das fragt W1 wie bisher. **Stand 31.12.2026:** So gewollt.
+- Die Meldung per KI kennt keine Auflage und keine Höhermeldung, beides setzt das Büro danach in W2. **Stand 31.12.2026:** So gewollt.
 
 # Phase K: Auflagen je Scheibenhälfte und Zettel ohne Tablet
 
@@ -638,7 +638,7 @@ Vorab geprüft (SpO 2027 als PDF in `../Regelwerke/SpO`, WA Book 2 und 3, DBSV W
 
 Offene Punkte:
 
-- IFAA: Ob Vollscheibe und Spotscheibe auf einer Scheibe hängen dürfen, regelt DFBV 6.6.5.5 nicht. Bis zur Klärung gilt die Hälftenregel (04, Entscheidungen der neunten Runde).
+- IFAA: Ob Vollscheibe und Spotscheibe auf einer Scheibe hängen dürfen, regelt DFBV 6.6.5.5 nicht. Bis zur Klärung gilt die Hälftenregel (04, Entscheidungen der neunten Runde). **Stand 31.12.2026:** Bleibt offen, siehe `13` D.
 - Nachtrag aus K2: Teilt eine Einheit keine Scheibe mit einer anderen, werden ihre Scheiben wie bisher gleichmäßig gefüllt (6 Schützen: 3 und 3, nicht 4 und 2).
 
 ## K2: Scheibenplan W3 und Nachmeldungen
@@ -656,7 +656,7 @@ Stand 06.12.2026: erledigt.
 
 Abweichung von `09`: Der Test „Spot auf B neben 40er auf A wird abgewiesen“ passt nicht zur berichtigten Nr. 56, A und B stehen in verschiedenen Hälften. Geprüft wird stattdessen C neben A.
 
-Offen: Im Browser noch nicht angesehen, das folgt mit dem Durchklicken nach Phase K.
+Offen: Im Browser noch nicht angesehen, das folgt mit dem Durchklicken nach Phase K. **Stand 31.12.2026:** Erledigt nach Phase K.
 
 ## K3: Auflagenplan für die Helfer
 
@@ -668,7 +668,7 @@ Stand 06.12.2026: erledigt.
 - Druckansicht `/druck/:id/AUFLAGENPLAN` mit demselben Aufbau und Knopf „Als PDF-Datei öffnen“ (fragt nicht nach dem Aushang, das tut nur die Ergebnisliste). Erreichbar aus W3, W4 und dem Turniertag, nicht am Tablet.
 - Tests: `AuflageUndQrTest.auflagenplanMitBedarfUndPdf` (Bedarf 40er und Spot, Zeile der rechten Hälfte, Text im PDF), `ScheibenbelegungTest.bedarfZaehltAuflagenJeStartgruppe` und Umbau.
 
-Offen: Das PDF ist nur über den Text geprüft, nicht angesehen (kein PDF-Betrachter in der Kommandozeile). Ansehen beim Durchklicken nach Phase K.
+Offen: Das PDF ist nur über den Text geprüft, nicht angesehen (kein PDF-Betrachter in der Kommandozeile). Ansehen beim Durchklicken nach Phase K. **Stand 31.12.2026:** Erledigt nach Phase K.
 
 ## K4: Zettelkontrolle ohne Tablet am Laptop
 
@@ -689,7 +689,7 @@ Umgesetzt:
 - Der Hinweis auf „Nur Summen“ in der Fehlermeldung ist weg.
 - Tests `PapierzettelTest`: `ohneTabletAlleBlaetterAusDemScheibenplan`, `zettelOhneTabletWirdAmtlich`, `zettelOhneTabletOhneUnterschriftKeinStechen`, `spaeteresTabletAendertDenZettelNicht` (287 ändert 285 nicht). `EingabeControllerTest` an das neue Verhalten angepasst.
 
-Offen: Ein Tablet, das nach dem Zettel Pfeil für Pfeil weiter eingeben will, sieht die Summe vom Zettel und keine Pfeile. Es kann nur noch einen Vergleichswert schicken. Das ist gewollt, im Browser am Tablet aber nicht angesehen.
+Offen: Ein Tablet, das nach dem Zettel Pfeil für Pfeil weiter eingeben will, sieht die Summe vom Zettel und keine Pfeile. Es kann nur noch einen Vergleichswert schicken. Das ist gewollt, im Browser am Tablet aber nicht angesehen. **Stand 31.12.2026:** Seit M22 (P3) zeigt es den Zettel und ist gesperrt.
 
 ## K5: Zettelerfassung nur mit Tastatur
 
@@ -721,7 +721,7 @@ Dabei gefunden und behoben:
 - Der Bedarf nannte „Vertikale Dreifachauflage“, die Karten „Spot“. Der Bedarf zeigt jetzt beides, z. B. „Vertikale Dreifachauflage (Spot)“, in Ansicht und PDF.
 - PDF: Die Überschrift der Karte stieß an das Schema, freie Zellen am Ende einer Reihe hatten einen Rahmen.
 
-Offen: Als Überschrift der Startgruppe steht im Auflagenplan ihr Titel, ohne eigenen Titel also der Name des Turniers. Station 4 (Drucken) bleibt grau, solange die Pflichtlisten nicht gedruckt sind, das ist gewollt.
+Offen: Als Überschrift der Startgruppe steht im Auflagenplan ihr Titel, ohne eigenen Titel also der Name des Turniers. Station 4 (Drucken) bleibt grau, solange die Pflichtlisten nicht gedruckt sind, das ist gewollt. **Stand 31.12.2026:** So gewollt.
 
 ## K6: Entfernungen zur Schießleitung hin sortiert
 
@@ -744,7 +744,7 @@ Im Browser durchgeklickt (06.12.2026, headless Edge, eigene leere Datenbank). W1
 
 Dabei gefunden und behoben: Im Monitor-Vorlauf stand die Spalte Scheibe weiß auf weiß. Die Zelle hat die Klasse `platz`, die seit C1 auch den weißen Platz-Kasten aus W3 bekam. `.monitor-vorlauf td.platz` setzt das jetzt zurück.
 
-Offen: Im Raster von W3 und im Auflagenplan laufen die Scheiben zeilenweise. Bei RECHTS steht die letzte Scheibe deshalb nicht immer ganz rechts, der Hinweis sagt die Richtung in Worten.
+Offen: Im Raster von W3 und im Auflagenplan laufen die Scheiben zeilenweise. Bei RECHTS steht die letzte Scheibe deshalb nicht immer ganz rechts, der Hinweis sagt die Richtung in Worten. **Stand 31.12.2026:** Bleibt so, siehe `13` B.
 
 
 # Phase L: Scheibenzahl, Finalvorauswahl, Ausschreibung und KI-Anbieter
@@ -789,7 +789,7 @@ Gebaut:
 - Punkt 6: Felder mit Auswahl sind jetzt `anyOf` aus `{type, enum}` und `{type: null}` ohne `type` daneben (`KiTabelle.auswahlOderNull`, auch für Regelwerk und Ebene der Ausschreibung). `Schemapruefung` kennt `anyOf`.
 - Tests: `KiVerbindungTest` jetzt 11 (zweiter Speicher macht die Verbindung möglich, über 127.0.0.1 statt localhost wird trotzdem abgelehnt, nur Java lehnt ab, Workspace-Header mit und ohne Eintrag, fehlender Workspace mit eigener Meldung und als Hinweis), `SchemapruefungTest` 2 (Auswahl oder null, Form der Meldung), `KiEinstellungTest` mit Workspace speichern, leeren und ablehnen.
 
-Offen in L4: Ursache mit „Verbindung testen“ beim Anwender belegen.
+Offen in L4: Ursache mit „Verbindung testen“ beim Anwender belegen. **Stand 31.12.2026:** Siehe `13` A.
 
 ## L5: Mehrere KI-Anbieter (26. und 27.12.2026)
 
@@ -855,7 +855,7 @@ Antworten des Anwenders: Nr. 61 eine Scheibenzahl für das ganze Turnier, Nr. 62
 - Schritt 3: W2 zeigt je Klasse „gemeldet von Plätzen“ und gesamt, Warnung bei voller Klasse und unter der Mindestzahl. Limitrechner (W3) nimmt ohne eigene Eingabe Scheiben mal Startgruppen und Schützen je Scheibe aus W1 und sagt das, gespeichert wird erst mit einer Änderung, bestätigte Limits bleiben. Beschriftung jetzt „über alle Startgruppen zusammen“. Scheibenplan warnt, wenn mehr Scheiben gebraucht werden als in W1 angegeben.
 - Tests: `PlatzverteilungTest` (6, auch 160, 120, 16 von 160, 15 Scheiben und 40 Klassen ergeben genau 60, feste Startgruppe), `TurnierWizardControllerTest` (Platzrechnung, Höchstzahl, Ziele bei Feld, altes Turnier ohne Angaben), `VorlageTest.scheibenUndPlaetzeInDerVorlage`, `KiAnwendungTest` (Scheiben und Plätze aus der Ausschreibung), `PlaetzeTest` (3: W2 mit voller Klasse ohne Sperre, Mindestzahl, Limitrechner übernimmt 40 Scheiben, Scheibenplan warnt, altes Turnier wie bisher), `entwurf.spec.ts` (2).
 - Am gebauten JAR mit eigenem Datenordner über die API durchgespielt: Bezirksmeisterschaft Halle, 20 Scheiben, 2 Startgruppen. 160 Plätze, gleichmäßig auf 3 Klassen 53, 54, 53, angelegt mit Finale nach L2, W2 „1 von 54“ mit Hinweis Mindestzahl, Limitrechner 40 Scheiben aus Station 1, Scheibenplan ohne Warnung. Nicht im Browser durchgeklickt (kein steuerbarer Browser in dieser Sitzung), die neuen Texte stehen im gebauten Bundle.
-- Offen: Schützen einer Klasse unter der Mindestzahl automatisch in die nächsthöhere Klasse setzen. Das gibt es bisher nur beim DBSV (Klasseneröffnung in W3). Für die anderen Regelwerke fragt W2, umgesetzt wird von Hand. Der Limitrechner rechnet weiter mit Scheiben je Klasse, die Plätze je Klasse aus W1 nutzt er noch nicht als Vorschlag.
+- Offen: Schützen einer Klasse unter der Mindestzahl automatisch in die nächsthöhere Klasse setzen. Das gibt es bisher nur beim DBSV (Klasseneröffnung in W3). Für die anderen Regelwerke fragt W2, umgesetzt wird von Hand. Der Limitrechner rechnet weiter mit Scheiben je Klasse, die Plätze je Klasse aus W1 nutzt er noch nicht als Vorschlag. **Stand 31.12.2026:** Beides erledigt am 27.12.2026, siehe „Reste nach M24“.
 
 ## L3: Ausschreibung herunterladen (27.12.2026)
 
@@ -887,7 +887,7 @@ Ablauf mit dem Anwender abgestimmt, Neustart nach seiner Antwort im selben Progr
 - Tests: `TauschTest` (7, auch Stromausfall nach der ersten Umbenennung und vor dem Löschen der Vormerkung), `SicherungTest` (6: sichern, ändern, zurückspielen mit Tausch an einer Kopie, fremdes, beschädigtes und abgeschnittenes ZIP, `../` und Unterordner im ZIP, altes Schema V30 angehoben, V999 abgelehnt, Tablet 403), `sicherung-logik.spec.ts` (5).
 - Durchlauf am gebauten JAR (26.12.2026), mit dem Java aus dem PATH und dem des Installationspakets: Laptop A mit zwei Turnieren gesichert, auf Laptop B mit leerem Datenordner zurückgespielt. B startet selbst neu, danach sind beide Turniere mit ihren Teilnehmern da, `apollon.mv.db.alt-…` und `sicherungen/apollon-vor-zurueckspielen-….zip` liegen im Datenordner.
 - Nicht im Browser durchgeklickt (kein steuerbarer Browser in dieser Sitzung). Die Seite nutzt nur die geprüften Endpunkte.
-- Offen: Die Liste der automatischen Sicherungen mit „zurückspielen“ kommt mit M2.
+- Offen: Die Liste der automatischen Sicherungen mit „zurückspielen“ kommt mit M2. **Stand 31.12.2026:** Erledigt mit M2.
 
 ## M2: Automatische Sicherung (26.12.2026)
 
@@ -937,7 +937,7 @@ Nr. 66 beantwortet: alle 5 Minuten, wenn sich etwas geändert hat, sonst wie der
 - Die Kopfzeile wird unter den ersten zehn beschriebenen Zeilen gesucht. Werden Vorname oder Nachname nicht erkannt, fragt Apollon nach der Spalte. Alle Spalten lassen sich von Hand zuordnen.
 - Zweistellige Geburtsjahre werden erst nach Bestätigung übernommen. Schreibt jemand das Datum als Text mit Schrägstrichen, fragt Apollon nach dem Tag, denn 3/4/2012 ist zweideutig.
 - Leere Meldeliste für Vereine: `GET /meldeliste.xlsx`, Auswahllisten für Bogen (nur die des Turniers), Geschlecht und Startgruppe.
-- Offen: die alte Namentabelle von Apollon. Dafür braucht es ein Muster vom Anwender.
+- Offen: die alte Namentabelle von Apollon. Dafür braucht es ein Muster vom Anwender. **Stand 31.12.2026:** Siehe `13` A.
 - Tests: `TabellendateiTest`, `DateiImportTest` (7). Im Browser durchgeklickt.
 
 ## M6: Pflock beim DSB in Feld und 3D (27.12.2026)
@@ -954,7 +954,7 @@ Nr. 66 beantwortet: alle 5 Minuten, wenn sich etwas geändert hat, sonst wie der
 
 - Station 2 (Mannschaften) und Station 6 zeigen alle Mixed-Teams und stellen eins von Hand zusammen: erst die Frau, dann nur die Männer aus demselben Verein mit demselben Bogen.
 - Die Prüfung steht im Fachkern (`Mixedbildung.pruefe`, SpO 6.5.3.3): eine Frau und ein Mann, gleicher Verein, gleicher Bogen, gleiche Altersklasse (04 Nr. 71), niemand in zwei Teams von Hand.
-- „Mixed-Teams bilden“ ersetzt nur die automatischen. Teams von Hand (`mannschaft.automatisch = false`) bleiben, ihre Schützen werden nicht noch einmal eingeteilt.
+- „Mixed-Teams bilden“ ersetzt nur die automatischen. Teams von Hand (`mannschaft.automatisch = false`) bleiben, ihre Schützen werden nicht noch einmal eingeteilt. **Stand 31.12.2026:** Seit dem 28.12.2026 überholt, das automatische Bilden gibt es nicht mehr (04 Nr. 89).
 - Auflösen geht, bis das Finale begonnen hat, nach dem Aushang mit Begründung.
 - Tests: `MixedVonHandTest`, `TeamfinaleControllerTest.mixedVonHandBleibtBeimBilden`. Im Browser durchgeklickt.
 - **Sicherung, zweite Beobachtung:** `SicherungTest` fiel einmal unter Last um, das Turnier fehlte in der frischen Sicherung. Wie bei M2 lief der Test ohne `WRITE_DELAY=0`, das Programm läuft immer damit. Der Test ist angeglichen. Vermutung aus dem Bytecode von H2 2.2.224: Der Hintergrundschreiber gibt den letzten Block an einen eigenen Thread, `BACKUP TO` wartet nicht auf ihn. Mit `WRITE_DELAY=0` ist er aus. Nachstellen ließ sich der Fehler nicht, die Ursache ist also nicht bewiesen.
@@ -1010,7 +1010,7 @@ Nr. 66 beantwortet: alle 5 Minuten, wenn sich etwas geändert hat, sonst wie der
   - Gleichstand zweier Mixed Mannschaften: nicht geregelt. Apollon nimmt die Zähler aus 7.1.4 ohne Gewichtung, danach gleicher Platz.
   - Fehlt das Limit einer Klasse, gilt der Titel als offen und Station 8 fragt danach.
   - World Archery schreibt „die besten acht“ Teams. Bei weniger als 8 schießen die besten 4 (Annahme).
-- **Nicht gebaut:** Rekorde für Mannschaften aus verschiedenen Bogenarten.
+- **Nicht gebaut:** Rekorde für Mannschaften aus verschiedenen Bogenarten. **Stand 31.12.2026:** Siehe `13` B.
 - Tests: `DfbvMannschaftTest` (3), `WaMannschaftTest`, `RegelwerkWaTest.mannschaftImParcours`. Im Browser durchgeklickt, das Mannschaftsfinale in Station 7 nur über den Test.
 
 ## M22: Probelauf auf leerer Datenbank (27.12.2026)
@@ -1075,7 +1075,7 @@ Checkliste für den Test mit einem echten Tablet und einer Person ohne Vorwissen
 - Abweichungen von der Zuordnung und was ungeprüft ist, steht in `15_Import_mdb.md`. **Es fehlt ein echter Ordner `Archivfiles`.**
 - Nebenbei: Ein abgeschlossenes Turnier schlägt keinen nächsten Schritt mehr vor (`Ablaufleiste`), auch wenn nie ein Schießzettel gedruckt wurde.
 - Tests: Fachkern 315, Server 316, Oberfläche 110.
-- Das Installationspaket vom 27.12.2026 enthält M15 noch nicht.
+- Das Installationspaket vom 27.12.2026 enthält M15 noch nicht. **Stand 31.12.2026:** Erledigt, alle späteren Pakete enthalten M15.
 
 ## M9: Meldekette und Klassen der nächsten Meisterschaft (27.12.2026)
 
@@ -1350,3 +1350,64 @@ Auf leerer Datenbank, eigener Datenordner.
 
 - `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` aus Commit 45cc083 (118 MB, Datenbank bis V62), gebaut in einer Kopie mit allen Tests. Mit leerem Datenordner gestartet: Der Standard ist leer, ein eigener Stil gilt nach dem Neustart weiter, schlecht lesbare Farben werden abgelehnt. Das vorige Paket liegt daneben mit dem Zusatz `alt-2026-12-28`.
 - Die ersten zwei Läufe brachen ab, einmal mit zwei roten Tests (`FinaleControllerTest`, `GleichstandControllerTest`), einmal mit einem (`FinalpfeileTest`). Der dritte Lauf mit demselben Stand war grün. Es liegt an der Aushangfrist und der Rundung des Zeitpunkts, nicht am Stil, und steht als offener Punkt in `13` unter E. Damit ist wahrscheinlich auch der Fehler von `FinalpfeileTest` beim Finale mit Freilosen erklärt, die dort vermutete zurückspringende Uhr ließ sich nicht messen.
+
+## Restarbeiten (31.12.2026, Branch restarbeiten)
+
+### Mixed-Teams auf Antrag (04 Nr. 89 bis 91)
+
+- Das automatische Bilden ist weg (Knopf, Schnittstelle, `Mixedbildung.bilde`). Teams legt nur das Büro an, in Station 2 oder 6, auch aus verschiedenen Vereinen und ohne Verein. Vorhandene Teams bleiben und lassen sich auflösen.
+- Bei einer Meisterschaft nach DSB steht am Team der Hinweis auf SpO 0.7.2.2. Gesperrt wird nicht.
+- Beide Vereine stehen überall, wo ein Verein steht. V63 macht dafür die Felder für Name, Verein und Auslosung länger. Der Finalzettel wird bei sehr langen Namen kleiner gesetzt, vorher gab es eine leere Seite.
+- Kein Mannschaftsrekord für Teams aus zwei Vereinen (SpO 0.14.2). Annahme: Das gilt auch bei World Archery, DBSV und DFBV.
+- Annahme: Bei Schützen mit und ohne Verein in einem Team zählt das als „nicht aus demselben Verein“, der Hinweis erscheint auch dort.
+- Dabei gefunden und behoben: Station 7 blieb offen, wenn es gar kein Finale gab. Im Scheibenplan stand bei Schützen ohne Verein ein loses Komma.
+
+### Aushang und Monitor
+
+- Der Zeitpunkt des Aushangs wird vor dem Speichern auf Millisekunden abgeschnitten. `AushangZeitpunktTest` war ohne die Korrektur rot. `FinalpfeileTest`, `FinaleControllerTest` und `GleichstandControllerTest` liefen danach zwanzigmal hintereinander grün.
+- Der Monitor mit `?durchgang=n` zeigt im Finale nur noch die Klassen dieser Startgruppe, auch in der Laufleiste (`MonitorFinaleStartgruppeTest`, `monitor.spec.ts`).
+
+### Geprüft
+
+- Tests: Fachkern 379 (vorher 378), Server 454 (vorher 441), Oberfläche 166 (vorher 163). Übersprungen ist nur die Messung.
+- Im Browser: Kreismeisterschaft im Freien mit 8 Schützen und 4 Mixed-Teams, eines aus zwei Vereinen mit langen Namen und eines mit einer Schützin ohne Verein. Von Station 1 bis zur Urkunde, das erste Match am Tablet Pfeil für Pfeil, die Zettel dieses Matches und des Mixed-Finales im Büro. Import, Ergebnisse, Aushang und die übrigen Matches kamen über die Schnittstelle.
+- Als Bild angesehen: Urkunden, Ergebnisliste, Siegerehrung, Finalzettel, Finalbaum und Monitor.
+- Kopie der echten Datenbank: Sie enthält kein Turnier mehr, nur eine Liga. Alle Seiten der Liga öffnen ohne Fehler, die Antworten sind gleich wie mit der Version vom 28.12.2026. Das Original ist unverändert (Prüfsumme).
+- Ersatz für die fehlenden Turniere: Mit der Version vom 28.12.2026 ein Turnier mit vier automatisch gebildeten Mixed-Teams angelegt und mit der neuen geöffnet. Alle Teams sind da, eines ließ sich auflösen, alle Stationen öffnen.
+- Nicht geprüft: echtes Tablet, echter Drucker, echter Fernseher, `installieren.cmd`.
+
+### Installationspaket
+
+- `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` aus Commit 85fadcd (118 MB, Datenbank bis V63), gebaut in einer Kopie mit allen Tests. Aus dem ZIP mit leerem Datenordner gestartet. Das vorige Paket liegt daneben mit dem Zusatz `alt-2026-12-31`.
+
+## Punkte B1 bis B11 (31.12.2026, Branch restarbeiten)
+
+Auftrag des Anwenders: alle Punkte unter B in `13_Offene_Punkte.md` vor dem Zusammenführen nach main. Die Fragen dort unter D sind beantwortet (04, Bestätigungen vom 31.12.2026).
+
+### Gebaut
+
+- B1, B2, B11: Finalzettel für Teams haben unter jedem Pfeil ein Feld für das Kürzel des Schützen. Mannschaftslisten beim DBSV nennen alle Klassen der Wertung, Mixed heißt überall gleich.
+- B3: Gleichstände im DBSV-Finale aller Bogenklassen klärt Station 6. An der Grenze des Finalfelds wird gestochen, sonst entscheidet das Los über die Setzposition. In den Klassen teilen sich Gleiche weiter den Platz.
+- B4: Wildcard für die zwei Besten einer nicht eröffneten Klasse beim DBSV, in Station 3 (V66).
+- B5: Station 7 fragt je Finalrunde nach der geplanten Uhrzeit. Sie steht auf Finalzetteln und im Finalbaum (V64).
+- B6: Passt ein übernommener Rekord nach einer Korrektur nicht mehr, meldet Station 8 das und nimmt ihn auf Knopfdruck aus dem Stamm.
+- B7: Rekorde auch für Mannschaften aus verschiedenen Bogenarten (World Archery Feld und 3D) und für Vereinsmannschaften, die je Klasse gewertet werden.
+- B8: Bei Schießleitung rechts steht die letzte Scheibe in Scheibenplan und Auflagenplan oben rechts.
+- B9: Foto des Papierzettels an der Eingabe und in der Zettelkontrolle (V67). Tablets laden nur hoch, ansehen und löschen darf der Laptop. Das Foto geht mit dem Turnier und mit dem Schützen.
+- B10: Die Prüfung des Änderungsprotokolls erkennt auch, wenn am Ende Einträge fehlen (V65).
+
+### Annahmen
+
+04 Nr. 92 bis 95. Der Anwender hat sie noch nicht bestätigt.
+
+### Geprüft
+
+- Tests: Fachkern 386 (vorher 379), Server 466 (vorher 454), Oberfläche 169 (vorher 166). Kein Test entfernt. Übersprungen ist nur die Messung.
+- Im Browser mit leerer Datenbank: Uhrzeiten und Finalbaum einer Mannschaft, Stechen und Los im DBSV-Finale, Wildcard, Schießleitung rechts, überholter Rekord aus dem Stamm, Foto hochladen an der Eingabe und ansehen in der Zettelkontrolle. Keine Fehler in der Konsole.
+- Als Bild angesehen: Finalzettel mit Uhrzeit und Kürzeln (ein Blatt je Match) und Auflagenplan mit Schießleitung rechts.
+- Migration an einer Kopie der echten Datenbank (V62 auf V67) ohne Fehler, das Original ist unverändert (Prüfsumme). Dazu ein Turnier mit der Version vom 28.12.2026 angelegt und mit der neuen geöffnet: Das Änderungsprotokoll bleibt vollständig und unverändert.
+- Nicht geprüft: Foto mit der Kamera eines echten Tablets.
+
+### Installationspaket
+
+- `installer/ausgabe/ApollonNeu-0.1.0-Windows.zip` aus Commit 02e40f0 (118 MB, Datenbank bis V67), gebaut in einer Kopie mit allen Tests. Aus dem ZIP mit leerem Datenordner gestartet und fünf Turniere angelegt. Das vorige Paket liegt daneben mit dem Zusatz `alt-2026-12-31-vormittag`.

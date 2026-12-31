@@ -7,6 +7,7 @@ import { neuGesperrt, vorgabeFuer } from './pfeile';
 import { fehlertext } from '../api/turnier-api';
 import { PfeilEingabe } from './pfeil-eingabe';
 import { HilfeKnopf } from '../hilfe/hilfe-knopf';
+import { Zettelfoto } from '../shared/zettelfoto';
 
 interface Zeile {
   ringe: string;
@@ -27,7 +28,7 @@ export type Eingabeart = 'PFEILE' | 'SUMMEN';
 /** W5 Schritt 3 bis 5: Ergebnisse einer Scheibe eingeben, sofort prüfen, speichern und weiter. */
 @Component({
   selector: 'app-eingabe-scheibe',
-  imports: [HilfeKnopf, RouterLink, PfeilEingabe],
+  imports: [HilfeKnopf, RouterLink, PfeilEingabe, Zettelfoto],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './eingabe-scheibe.html',
 })

@@ -122,8 +122,12 @@ public class AenderungService {
         // Millisekunden: so liest die Datenbank den Zeitpunkt genau so zurück, wie er in die Prüfsumme ging
         LocalDateTime jetzt = LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS);
         String grund = k.grund() != null ? k.grund() : hinweis;
-        aenderungen.save(new Aenderung(t.getId(), jetzt, k.geraet(), art, objektId, kurz(betrifft, 200), kurz(feld, 100),
+        Aenderung a = aenderungen.save(new Aenderung(t.getId(), jetzt, k.geraet(), art, objektId, kurz(betrifft, 200), kurz(feld, 100),
                 kurz(alt, 1000), kurz(neu, 1000), kurz(grund, 1000), vorgaenger));
+        // Weitergezählt, nie nachgezählt: Ein vorher gelöschter Eintrag soll auch nach dem nächsten auffallen (13 B10)
+        if (jdbc.update("UPDATE aenderung_stand SET anzahl = anzahl + 1, pruefsumme = ? WHERE turnier_id = ?", a.getPruefsumme(), t.getId()) == 0) {
+            jdbc.update("INSERT INTO aenderung_stand (turnier_id, anzahl, pruefsumme) VALUES (?, 1, ?)", t.getId(), a.getPruefsumme());
+        }
         if (t.getAbgeschlossenAm() != null && art != Aenderungsart.ABSCHLUSS && art != Aenderungsart.REKORD
                 && art != Aenderungsart.DATENSCHUTZ) t.geaendertNachAbschluss(jetzt);
         if (art.wirktAufErgebnisliste()) {
@@ -260,6 +264,9 @@ public class AenderungService {
             jdbc.update("UPDATE aenderung SET betrifft = ?, alt = ?, neu = ?, grund = ?, pruefsumme = ? WHERE id = ?",
                     f.get(5), f.get(7), f.get(8), f.get(9), summen.get(i), alle.get(i).getId());
         }
+        // Passte das Ende vorher nicht, bleibt es unstimmig
+        jdbc.update("UPDATE aenderung_stand SET pruefsumme = ? WHERE turnier_id = ? AND pruefsumme = ?", summen.getLast(), t.getId(),
+                alt.getLast().pruefsumme());
         protokolliereOhnePruefung(t, Aenderungsart.DATENSCHUTZ, null, null, "Persönliche Daten", null,
                 "Ein Schütze wurde gelöscht. Sein Name ist in " + betroffen.size()
                         + (betroffen.size() == 1 ? " Eintrag" : " Einträgen") + " ersetzt, die Prüfsummen sind neu gerechnet.", null);
@@ -270,7 +277,9 @@ public class AenderungService {
 
     /** "Wird diese Liste ausgehängt?" Ja. */
     public void aushang(long turnierId, Integer durchgang, boolean amtlich) {
-        aushaenge.save(new Aushang(turnierId, durchgang, LocalDateTime.now(), Aenderungskontext.aktuell().geraet(), amtlich));
+        // Abgeschnitten wie in eintragen(): Die Datenbank rundet sonst auch nach oben, und der Aushang läge in der Zukunft
+        LocalDateTime jetzt = LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS);
+        aushaenge.save(new Aushang(turnierId, durchgang, jetzt, Aenderungskontext.aktuell().geraet(), amtlich));
     }
 
     @Transactional(readOnly = true)
@@ -306,17 +315,33 @@ public class AenderungService {
                 a.getObjekt().bezeichnung(), a.getBetrifft(), a.getFeld(), a.getAlt(), a.getNeu(), a.getGrund())).toList();
         List<AushangInfo> aus = aushaenge.findByTurnierIdOrderByZeitpunkt(turnierId).stream()
                 .map(a -> new AushangInfo(a.getDurchgang(), a.getZeitpunkt(), a.getGeraet(), a.isAmtlich())).toList();
-        return new Protokoll(pruefen(alle), eintraege, aus);
+        return new Protokoll(pruefen(alle, stand(turnierId)), eintraege, aus);
     }
 
     /** Meldet, ob ein Eintrag nachträglich in der Datenbank verändert oder mittendrin gelöscht wurde. */
     @Transactional(readOnly = true)
     public Pruefung pruefen(long turnierId) {
-        return pruefen(aenderungen.findByTurnierIdOrderByIdAsc(turnierId));
+        return pruefen(aenderungen.findByTurnierIdOrderByIdAsc(turnierId), stand(turnierId));
     }
 
-    private static Pruefung pruefen(List<Aenderung> alle) {
-        int bruch = Pruefkette.ersterBruch(alle.stream().map(a -> new Pruefkette.Glied(a.kettenfelder(), a.getPruefsumme())).toList());
+    private Pruefkette.Stand stand(long turnierId) {
+        return jdbc.query("SELECT anzahl, pruefsumme FROM aenderung_stand WHERE turnier_id = ?",
+                rs -> rs.next() ? new Pruefkette.Stand(rs.getInt(1), rs.getString(2)) : null, turnierId);
+    }
+
+    private static Pruefung pruefen(List<Aenderung> alle, Pruefkette.Stand stand) {
+        List<Pruefkette.Glied> kette = alle.stream().map(a -> new Pruefkette.Glied(a.kettenfelder(), a.getPruefsumme())).toList();
+        int bruch = Pruefkette.ersterBruch(kette);
+        Pruefkette.Ende ende = Pruefkette.ende(kette, stand);
+        if (bruch < 0 && ende == Pruefkette.Ende.EINTRAEGE_FEHLEN) {
+            int fehlen = stand.anzahl() - alle.size();
+            return new Pruefung(false, null, alle.size(), "Achtung: Das Protokoll wurde außerhalb von Apollon verändert. "
+                    + (fehlen == 1 ? "Ein Eintrag fehlt." : fehlen + " Einträge fehlen."));
+        }
+        if (bruch < 0 && ende == Pruefkette.Ende.VERAENDERT) {
+            return new Pruefung(false, null, alle.size(), "Achtung: Das Protokoll wurde außerhalb von Apollon verändert. "
+                    + "Die letzten Einträge sind nicht verlässlich.");
+        }
         if (bruch < 0) {
             return new Pruefung(true, null, alle.size(), alle.isEmpty() ? "Noch keine Änderungen."
                     : "Das Protokoll ist vollständig und unverändert.");

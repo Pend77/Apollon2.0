@@ -75,12 +75,13 @@ public class ErgebnisService {
     /**
      * @param ausFinale Platz aus dem Mannschafts- oder Mixed-Finale
      * @param punkte    gewichtetes Ergebnis der Mixed Mannschaft des DFBV, z. B. „2712,40“, sonst null und es gelten die Ringe
+     * @param vereinszusatz Vereine eines Mixed-Teams, wenn sein Name sie nicht nennt, sonst null
      */
     public record MannschaftZeile(Integer platz, String name, String verein, List<Mitglied> mitglieder, Integer ringe,
                                   Integer zaehler1, Integer zaehler2, boolean geplatzt, Long id, boolean ausFinale,
-                                  Integer zaehler3, String rekord, String punkte) {
+                                  Integer zaehler3, String rekord, String punkte, String vereinszusatz) {
         MannschaftZeile mitPlatz(Integer neu, boolean finale) {
-            return new MannschaftZeile(neu, name, verein, mitglieder, ringe, zaehler1, zaehler2, geplatzt, id, finale, zaehler3, rekord, punkte);
+            return new MannschaftZeile(neu, name, verein, mitglieder, ringe, zaehler1, zaehler2, geplatzt, id, finale, zaehler3, rekord, punkte, vereinszusatz);
         }
     }
 
@@ -410,34 +411,36 @@ public class ErgebnisService {
                         e.gestrichen().contains(String.valueOf(x.getId())));
             }).toList();
             String titel = mixed ? Teamauswertung.mixedName(m.getKlasse())
-                    : m.isAutomatisch() && m.isJeKlasse() ? "Vereinsmannschaften " + m.getKlasse().getName()
-                    : m.isAutomatisch() ? "Vereinsmannschaften " + t.regeln().bogenklasse(m.getKlasse().kennung().bogenklasse()).name() : t.regeln().mannschaftsname(t.runde(), m.getKlasse().kennung(), m.getKlasse().getName());
+                    : m.isAutomatisch() && m.isJeKlasse() ? "Vereinsmannschaften " + t.vereinsmannschaftsname(m.getKlasse())
+                    : m.isAutomatisch() ? "Vereinsmannschaften " + t.regeln().bogenklasse(m.getKlasse().kennung().bogenklasse()).name() : t.mannschaftsname(m.getKlasse());
             Wettbewerb w = mixed ? Wettbewerb.MIXED : m.isAutomatisch() ? null : Wettbewerb.MANNSCHAFT;
-            // 07 F2 Punkt 5: Mannschaftsrekord nur, wenn alle Mitglieder fertig sind. Vereinsmannschaften über mehrere
-            // Klassen haben keine Rekordklasse, Mixed-Teams zählen als gemischte Klasse.
+            // 07 F2 Punkt 5: Mannschaftsrekord nur, wenn alle Mitglieder fertig sind. Alte Vereinsmannschaften mit einer
+            // Liste je Bogen haben keine Rekordklasse, Mixed-Teams zählen als gemischte Klasse.
             boolean fertig = !e.geplatzt() && mitglieder.stream().allMatch(x -> {
                 Auswertung.Stand s = staende.get(x.getId());
                 return s != null && s.vollstaendig() && !s.beanstandet();
             });
             String rekord = null;
-            // Im Parcours von World Archery mischt eine Mannschaft die Bogenarten, dafür gibt es hier keine Rekordklasse
-            boolean gemischt = !mixed && !t.regeln().pruefeMannschaft(t.runde(), List.of()).isEmpty();
-            if (rekorde != null && fertig && !m.isAutomatisch() && !gemischt) {
-                var k = m.getKlasse().kennung();
-                var kennung = mixed ? new de.apollon.domain.regelwerk.Klassenkennung(k.bogenklasse(), k.altersgruppe(),
-                        de.apollon.domain.model.Geschlecht.GEMISCHT) : k;
+            // Mischt eine Mannschaft die Bogenarten, sagt das Regelwerk, in welcher Klasse ihr Rekord zählt (13 B7)
+            var rekordklasse = mixed ? java.util.Optional.of(new de.apollon.domain.regelwerk.Klassenkennung(
+                    m.getKlasse().kennung().bogenklasse(), m.getKlasse().kennung().altersgruppe(), de.apollon.domain.model.Geschlecht.GEMISCHT))
+                    : m.isAutomatisch() && !m.isJeKlasse() ? java.util.Optional.<de.apollon.domain.regelwerk.Klassenkennung>empty()
+                    : t.regeln().rekordklasseMannschaft(t.runde(), m.getKlasse().kennung());
+            // SpO 0.14.2: Ein Mannschaftsrekord gehört einem Verein, Mixed-Teams aus zwei Vereinen bekommen keinen (04 Nr. 91)
+            boolean zweiVereine = mixed && !m.gemeinsamerVerein();
+            if (rekorde != null && fertig && rekordklasse.isPresent() && !zweiVereine) {
                 String verein = m.vereinsname();
                 String namen = mitglieder.stream().filter(x -> !e.gestrichen().contains(String.valueOf(x.getId())))
                         .map(x -> x.vorname() + " " + x.nachname())
                         .collect(Collectors.joining(", "));
-                rekord = rekordtext(gefunden(funde, rekorde.mannschaft(kennung, e.summe().ringe(), verein),
+                rekord = rekordtext(gefunden(funde, rekorde.mannschaft(rekordklasse.get(), e.summe().ringe(), verein),
                         m.getName() + " (" + namen + ")", verein, e.summe().ringe()), e.summe().ringe(), beste);
             }
             gruppen.computeIfAbsent(titel, g -> new Gruppe(m.getKlasse(), w, new ArrayList<>())).zeilen().add(
                     new MannschaftZeile(null, m.getName(), m.vereinsname(), mz,
                             e.geplatzt() ? null : e.summe().ringe(), e.geplatzt() ? null : e.summe().zaehler1(),
                             e.geplatzt() ? null : e.summe().zaehler2(), e.geplatzt(), m.getId(), false,
-                            e.geplatzt() ? null : e.summe().zaehler3(), rekord, null));
+                            e.geplatzt() ? null : e.summe().zaehler3(), rekord, null, m.vereinszusatz()));
         }
         List<MannschaftListe> out = new ArrayList<>();
         gruppen.forEach((titel, g) -> {
@@ -477,7 +480,7 @@ public class ErgebnisService {
 
     /**
      * Mixed Mannschaften des DFBV (7.1.2, 14 M19), Schüler und Junioren in eigener Wertung. Platziert wird nach der
-     * gewichteten Summe. Annahme: Bei Gleichheit gelten die Zähler aus 7.1.4 ungewichtet, danach der gleiche Platz (7.1.5).
+     * gewichteten Summe. Vom Anwender bestätigt (31.12.2026): Bei Gleichheit gelten die Zähler aus 7.1.4 ungewichtet, danach der gleiche Platz (7.1.5).
      */
     private List<MannschaftListe> fuenferlisten(Turnier t, Map<Long, Auswertung.Stand> staende) {
         List<Mannschaft> alle = mannschaften.fuenferImTurnier(t.getId());
@@ -517,7 +520,7 @@ public class ErgebnisService {
                 BigDecimal gesamt = gewertet ? IfaaMixedmannschaft.summe(punkte) : null;
                 zeilen.add(new Gewertet(new MannschaftZeile(null, m.getName(), null, mz, gewertet ? summe.ringe() : null,
                         gewertet ? summe.zaehler1() : null, gewertet ? summe.zaehler2() : null, !gewertet, m.getId(), false,
-                        gewertet ? summe.zaehler3() : null, null, gewertet ? komma(gesamt) : null), gesamt, summe));
+                        gewertet ? summe.zaehler3() : null, null, gewertet ? komma(gesamt) : null, null), gesamt, summe));
             }
             if (zeilen.isEmpty()) continue;
             Comparator<Gewertet> c = (a, b) -> {

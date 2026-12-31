@@ -13,6 +13,7 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -29,6 +30,9 @@ class DbsvTurnierTest {
 
     @Autowired
     MockMvc mvc;
+
+    @Autowired
+    org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     /** FeWa (WKO Teil 9): erst Feldziele mit Pfeilwerten, dann Waldziele mit Treffer nach Pfeil. */
     @Test
@@ -103,6 +107,68 @@ class DbsvTurnierTest {
                 .andExpect(jsonPath("$.vorschlaege[0].art").value("KEIN_ZIEL"));
     }
 
+    /** 13 B4, WKO 1.11.2: Die zwei Besten einer nicht eröffneten Klasse dürfen mit Wildcard in die höhere Klasse. */
+    @Test
+    void wildcardFuerDieZweiBesten() throws Exception {
+        TestTurnier t = TestTurnier.mit(mvc, """
+                {"name":"DBSV Wildcard","typ":"FREILUFT","regelwerk":"DBSV","runde":"R720","datum":"2026-06-20",
+                 "meisterschaft":true,"ebene":"LAND",
+                 "klassen":[{"bogenklasse":"RC","altersgruppe":"U15","geschlecht":"MAENNLICH"},
+                            {"bogenklasse":"RC","altersgruppe":"U21","geschlecht":"MAENNLICH"}]}
+                """, """
+                Vorname;Nachname;Bogen;Geschlecht;Geburtsdatum
+                Eins;E;Rc;m;01.06.2012
+                Zwei;Z;Rc;m;01.06.2012
+                Drei;D;Rc;m;01.06.2012
+                Alt1;A;Rc;m;01.06.2006
+                Alt2;A;Rc;m;01.06.2006
+                Alt3;A;Rc;m;01.06.2006
+                Alt4;A;Rc;m;01.06.2006
+                """);
+        jdbc.update("UPDATE teilnehmer SET vorleistung = 500 WHERE id = ?", t.ids.get("Eins"));
+        jdbc.update("UPDATE teilnehmer SET vorleistung = 450 WHERE id = ?", t.ids.get("Zwei"));
+        jdbc.update("UPDATE teilnehmer SET vorleistung = 400 WHERE id = ?", t.ids.get("Drei"));
+        String e = mvc.perform(put(t.basis + "/eroeffnung/mindestzahlen").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"mindestens\":null,\"mindestensJugend\":4}")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.vorschlaege[0].wildcard").value(true))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertEquals(List.of(500, 450), JsonPath.read(e, "$.vorschlaege[0].wildcards[*].vorleistung"));
+        int klasse = JsonPath.read(e, "$.vorschlaege[0].klasseNummer");
+        String frage = "{\"klasseNummer\":" + klasse + ",\"teilnehmer\":%s}";
+
+        mvc.perform(post(t.basis + "/eroeffnung/wildcard").contentType(MediaType.APPLICATION_JSON).content(frage.formatted(t.ids.get("Drei"))))
+                .andExpect(status().isBadRequest());
+        // Zwei wünscht es, Eins bleibt übrig, Drei rückt nicht nach
+        mvc.perform(post(t.basis + "/eroeffnung/wildcard").contentType(MediaType.APPLICATION_JSON).content(frage.formatted(t.ids.get("Zwei"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.vorschlaege[0].wildcards[*].vorleistung").value(org.hamcrest.Matchers.contains(500)));
+        String liste = t.json(t.basis + "/teilnehmer");
+        assertEquals(JsonPath.<List<String>>read(liste, "$.teilnehmer[?(@.vorname == 'Alt1')].klasse"),
+                JsonPath.<List<String>>read(liste, "$.teilnehmer[?(@.vorname == 'Zwei')].klasse"));
+        mvc.perform(post(t.basis + "/eroeffnung/wildcard").contentType(MediaType.APPLICATION_JSON).content(frage.formatted(t.ids.get("Eins"))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.vorschlaege[0].wildcards.length()").value(0));
+    }
+
+    /** 13 B2, WKO 1.13: Schießen Damen und Herren zusammen, nennt die Ergebnisliste beide. */
+    @Test
+    void mannschaftswertungNenntAlleKlassen() throws Exception {
+        TestTurnier t = TestTurnier.mit(mvc, """
+                {"name":"DBSV Mannschaft","typ":"FREILUFT","regelwerk":"DBSV","runde":"R720","datum":"2026-06-21","mannschaften":true,
+                 "klassen":[{"bogenklasse":"RC","altersgruppe":"ALLGEMEIN","geschlecht":"WEIBLICH"},
+                            {"bogenklasse":"RC","altersgruppe":"ALLGEMEIN","geschlecht":"MAENNLICH"}]}
+                """, """
+                Vorname;Nachname;Verein;Bogen;Geschlecht;Geburtsdatum
+                Dora;D;SV Nord;Rc;w;01.01.1990
+                Hans;H;SV Nord;Rc;m;01.01.1990
+                Heiko;H;SV Nord;Rc;m;01.01.1990
+                """);
+        mvc.perform(post(t.basis + "/mannschaften").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"SV Nord 1\",\"teilnehmer\":["
+                + t.ids.get("Dora") + "," + t.ids.get("Hans") + "," + t.ids.get("Heiko") + "]}")).andExpect(status().isCreated());
+        for (String n : List.of("Dora", "Hans", "Heiko")) t.ergebnis(n, 1, 250, 5, 1);
+        assertEquals(List.of("Recurve Damen und Herren"),
+                JsonPath.read(t.json(t.basis + "/ergebnisse"), "$.mannschaften[*].titel"));
+    }
+
     /** WKO 7.5: Finale im Feld über alle Bogenklassen, gesetzt nach Bogenfaktor, Frauen mal 1,1. */
     @Test
     void feldFinaleUeberAlleBogenklassen() throws Exception {
@@ -141,6 +207,49 @@ class DbsvTurnierTest {
         List<String> gegner1 = JsonPath.read(finale, "$[0].runden[0].matches[?(@.a.setz == 1)].b.name");
         assertTrue(gegner1.get(0).contains("Rudi"));
         assertEquals(4, (int) JsonPath.read(finale, "$[0].runden[0].matches[0].maxPassen"));
+    }
+
+    /** 13 B3, 04 Nr. 92: völlig Gleiche an der Finalgrenze stechen, danach lost W6 die Setzposition. */
+    @Test
+    void gleichstandImGesamtfinale() throws Exception {
+        TestTurnier t = TestTurnier.mit(mvc, """
+                {"name":"DBSV Feld gleich","typ":"FELD","regelwerk":"DBSV","runde":"FELD","datum":"2026-07-11","finale":true,
+                 "klassen":[{"bogenklasse":"RC","altersgruppe":"ALLGEMEIN","geschlecht":"MAENNLICH"}]}
+                """, """
+                Vorname;Nachname;Bogen;Geschlecht;Geburtsdatum
+                Eins;E;Rc;m;01.01.1990
+                Zwei;Z;Rc;m;01.01.1990
+                Drei;D;Rc;m;01.01.1990
+                Vier;V;Rc;m;01.01.1990
+                Fuenf;F;Rc;m;01.01.1990
+                """);
+        int[] ringe = {150, 145, 140, 140, 140};
+        String[] namen = {"Eins", "Zwei", "Drei", "Vier", "Fuenf"};
+        for (int i = 0; i < namen.length; i++) for (int d = 1; d <= 2; d++) t.ergebnis(namen[i], d, ringe[i], 10, 5);
+        t.amtlich();
+        String gs = t.json(t.basis + "/gleichstaende");
+        assertEquals(List.of("STECHEN"), JsonPath.read(gs, "$.klassen[0].faelle[*].art"));
+        assertEquals(2, (int) JsonPath.read(gs, "$.klassen[0].faelle[0].plaetze"));
+        int anker = JsonPath.read(gs, "$.klassen[0].nummer");
+        // Ohne Entscheidung kein Finale
+        mvc.perform(post(t.basis + "/finale/" + anker + "/erstellen?wettbewerb=GESAMT")).andExpect(status().isBadRequest());
+
+        gs = mvc.perform(post(t.basis + "/gleichstaende/stechen").contentType(MediaType.APPLICATION_JSON).content("{\"klasse\":" + anker
+                        + ",\"wettbewerb\":\"GESAMT\",\"weiter\":[" + t.ids.get("Vier") + "," + t.ids.get("Fuenf") + "]}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertEquals(List.of("STECHEN", "LOS"), JsonPath.read(gs, "$.klassen[0].faelle[*].art"));
+        assertEquals(List.of(true, false), JsonPath.read(gs, "$.klassen[0].faelle[*].erledigt"));
+        gs = mvc.perform(post(t.basis + "/gleichstaende/losen?klasse=" + anker + "&wettbewerb=GESAMT"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertEquals(List.of(true, true), JsonPath.read(gs, "$.klassen[0].faelle[*].erledigt"));
+        assertEquals(1, (int) JsonPath.read(gs, "$.klassen[0].auslosungen.length()"));
+
+        // In der Klasse teilen sich alle drei weiter den dritten Platz (WKO 7.4.5)
+        assertEquals(List.of(1, 2, 3, 3, 3), JsonPath.read(t.json(t.basis + "/ergebnisse"), "$.klassen[0].zeilen[*].platz"));
+        String finale = mvc.perform(post(t.basis + "/finale/" + anker + "/erstellen?wettbewerb=GESAMT"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertFalse(finale.contains("Drei"));
+        assertTrue(finale.contains("Fuenf") && finale.contains("Vier"));
     }
 
     /** WKO 1.10.4: Ende der Einspruchsfrist steht auf der Ergebnisliste, sobald sie ausgehängt ist. */

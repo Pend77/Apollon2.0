@@ -23,6 +23,12 @@ Die linke Hälfte der Scheibe gehört A und C, die rechte B und D.
 
 Kommen Nachmeldungen dazu, sortiert Apollon nie von selbst um. Steht eine Entfernung am falschen Ende, erscheint der Knopf **Scheibenplan neu sortieren**.
 
+Steht die Schießleitung rechts, zeigt Apollon die Scheiben von rechts nach links. So liegt die große Entfernung auch am Bildschirm auf ihrer Seite.
+
+## Haben alle Klassen genug Meldungen?
+
+Das fragt Apollon nur bei Meisterschaften des DBSV. Hat eine Klasse zu wenige, starten alle in der nächsthöheren. Schießt die eine andere Entfernung oder Auflage, dürfen nur die zwei Besten dorthin, wenn sie es möchten. Neben ihren Namen steht dann ein Knopf für die Wildcard. Die Reihenfolge kommt aus der Vorleistung in der Meldung.
+
 ## Was wird an Material gebraucht?
 
 So viele Auflagen je Sorte müssen da sein. Den Plan zum Aufhängen für die Helfer gibt es mit **Auflagenplan für die Helfer drucken**.

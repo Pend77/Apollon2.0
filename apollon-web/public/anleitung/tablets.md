@@ -25,9 +25,13 @@ Geht es nicht Pfeil für Pfeil, auf **Nur Summen** umstellen. Dann am Ende Ringe
 
 Der Zettel wird immer mitgeschrieben. Am Ende unterschreiben Schütze und Schreiber, dann kommt er ins Büro. Hat das Büro ihn erfasst, lässt sich am Tablet nichts mehr ändern.
 
+## Zettel fotografieren
+
+**Zettel fotografieren** öffnet die Kamera. Das Foto geht ins Büro und hilft, wenn später etwas unklar ist. Es ersetzt den Zettel nicht und ändert kein Ergebnis.
+
 ## Finale
 
-In der Liste der Scheiben das Match wählen. Links steht der erste Schütze, rechts der zweite. Nach jedem vollen Satz rechnet Apollon den Stand.
+In der Liste der Scheiben das Match wählen. Links steht der erste Schütze, rechts der zweite. Nach jedem vollen Satz rechnet Apollon den Stand. Bei Mannschaft und Mixed kannst du vor dem Pfeil antippen, wer schießt.
 
 ## Wenn etwas hakt
 

@@ -12,6 +12,10 @@ Wer keinen Gegner haben kann, kommt ohne Match weiter. Bei 3 Schützen im Vierer
 
 Kommt ein Schütze nicht zum Match, das Match antippen und **Gegner nicht angetreten** wählen. Apollon fragt, wer fehlt. Der andere gewinnt ohne Zettel. Das geht nur, solange noch kein Pfeil eingetragen ist. Kommt der Schütze doch noch, das Match antippen und **Zurücknehmen** wählen, solange das nächste Match nicht begonnen hat.
 
+## Wann beginnen die Runden?
+
+Unter **Wann beginnen die Runden?** trägst du je Runde eine Uhrzeit ein. Sie steht dann auf den Finalzetteln und im Finalbaum. Ohne Eingabe bleibt auf dem Zettel ein leeres Feld.
+
 ## Finalzettel drucken
 
 Unter dem Baum gibt es die Zettel je Runde. Ein Blatt je Match. Ohne Tablets oben den Haken setzen, dann druckt Apollon zwei je Match.
@@ -19,6 +23,8 @@ Unter dem Baum gibt es die Zettel je Runde. Ein Blatt je Match. Ohne Tablets obe
 ## Ein Match erfassen
 
 Am Tablet wird Pfeil für Pfeil getippt. Apollon rechnet Sätze und Punkte. Nach dem Match unterschreiben beide Schützen und der Schreiber.
+
+Bei Mannschaft und Mixed kann der Schreiber je Pfeil antippen, wer ihn schießt. Das Kürzel sind die Anfangsbuchstaben des Namens. Die Angabe ist freiwillig.
 
 ![Eingabe eines Finalmatches am Tablet](/anleitung/bilder/finale.jpg)
 

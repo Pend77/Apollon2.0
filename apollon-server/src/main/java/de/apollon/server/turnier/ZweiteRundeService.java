@@ -99,8 +99,8 @@ public class ZweiteRundeService {
         }
         int teams = 0;
         for (Mannschaft m : mannschaften.jedeArtImTurnier(turnierId)) {
-            // Automatisch gebildete entstehen in Station 6 neu, dann aus beiden Runden
-            if (m.isAutomatisch()) continue;
+            // Vereinsmannschaften entstehen in Station 6 neu, dann aus beiden Runden. Mixed-Teams bildet niemand neu
+            if (m.isAutomatisch() && m.getArt() == Mannschaft.Art.TEAM) continue;
             List<Teilnehmer> mitglieder = m.getMitglieder().stream().map(x -> neu.get(x.getId())).filter(java.util.Objects::nonNull).toList();
             if (mitglieder.isEmpty()) continue;
             mannschaften.save(m.fuerZweiteRunde(z, z.klasse(m.getKlasse().getNummer()), mitglieder));

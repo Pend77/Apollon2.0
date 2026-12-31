@@ -67,7 +67,7 @@ import { startanzeige } from './zeit';
             @for (b of baeume(); track b.klasse + b.wettbewerb) {
               <app-finalbaum-anzeige [baum]="b" [mitTitel]="true" />
             } @empty {
-              <p class="monitor-meldung">Das Finale läuft.</p>
+              <p class="monitor-meldung">{{ m.durchgang ? 'Für diese Startgruppe gibt es noch kein Finale.' : 'Das Finale läuft.' }}</p>
             }
             @if (baeume().length) { <p class="monitor-legende">Hervorgehoben = läuft gerade. <span class="vorlaeufig">Kursiv</span> = vorläufig, der Zettel ist noch nicht unterschrieben erfasst.</p> }
           }
@@ -236,7 +236,7 @@ export class Monitor implements OnDestroy {
 
   private async finalbaumLaden(): Promise<void> {
     try {
-      const baeume = (await firstValueFrom(this.finalbaumApi.finalbaum(Number(this.id())))).baeume;
+      const baeume = (await firstValueFrom(this.finalbaumApi.finalbaum(Number(this.id()), this.nummer()))).baeume;
       this.baeume.set(baeume);
       const eigenes = finaleDerKlasse(baeume, this.klasse());
       if (eigenes) {

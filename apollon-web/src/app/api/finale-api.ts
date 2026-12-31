@@ -108,6 +108,20 @@ export interface MatchEingabe {
   freilos: boolean;
   entfallen: boolean;
   nichtAngetreten: Seite | null;
+  /** Mitglieder mit dem Kürzel vom Finalzettel (13 B1), beim Einzel leer. */
+  teamA: Teammitglied[];
+  teamB: Teammitglied[];
+  /** Wer welchen Pfeil geschossen hat, Aufbau wie saetzeA, null ohne Angabe. */
+  mitgliederA: (number | null)[][];
+  mitgliederB: (number | null)[][];
+  stechenMitgliederA: (number | null)[];
+  stechenMitgliederB: (number | null)[];
+}
+
+export interface Teammitglied {
+  id: number;
+  kuerzel: string;
+  name: string;
 }
 
 /** Zettelmaske im Büro. Die Pfeile des Tablets kommen erst nach dem blinden Abtippen. */
@@ -134,6 +148,11 @@ export interface MatchPfeile {
   stechenA: string[];
   stechenB: string[];
   naeher: Seite | null;
+  /** Nur im Team-Finale: wer den Pfeil geschossen hat. */
+  mitgliederA?: (number | null)[][];
+  mitgliederB?: (number | null)[][];
+  stechenMitgliederA?: (number | null)[];
+  stechenMitgliederB?: (number | null)[];
 }
 
 export interface KlassenFinale {
@@ -158,12 +177,27 @@ export interface KlassenFinale {
   parcours?: boolean;
 }
 
+/** Geplanter Beginn je Runde, „14:30“ (13 B5). */
+export interface Finalzeit {
+  nummer: number;
+  wettbewerb: Wettbewerb;
+  zeiten: { runde: number; name: string; uhrzeit: string | null }[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class FinaleApi {
   private readonly http = inject(HttpClient);
 
   uebersicht(turnier: number): Observable<KlassenFinale[]> {
     return this.http.get<KlassenFinale[]>(`/api/turnier/${turnier}/finale`);
+  }
+
+  uhrzeiten(turnier: number): Observable<Finalzeit[]> {
+    return this.http.get<Finalzeit[]>(`/api/turnier/${turnier}/finale/uhrzeiten`);
+  }
+
+  uhrzeit(turnier: number, klasse: number, wettbewerb: Wettbewerb, runde: number, uhrzeit: string | null): Observable<Finalzeit[]> {
+    return this.http.put<Finalzeit[]>(`/api/turnier/${turnier}/finale/${klasse}/uhrzeit`, { wettbewerb, runde, uhrzeit });
   }
 
   erstellen(turnier: number, klasse: number, wettbewerb: Wettbewerb = 'EINZEL'): Observable<KlassenFinale[]> {

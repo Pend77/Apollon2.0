@@ -1,35 +1,23 @@
 package de.apollon.domain.mannschaft;
 
-import de.apollon.domain.model.Ergebnis;
-import de.apollon.domain.model.Ergebnisvergleich;
+import de.apollon.domain.regelwerk.Regelwerk;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
- * Bildet Mixed-Teams aus der Qualifikation. SpO 6.5.3.3.2: ein Mixed-Team besteht aus einer Frau und einem Mann.
- * Wie das Paar gebildet wird, sagt die SpO nicht. Annahme (docs/02_Wizards.md W7): je Verein die beste Frau und
- * der beste Mann derselben Bogenart und Altersklasse. Gruppiert wird nach Vereins-ID, nicht nach dem Namen.
+ * Mixed-Teams auf Antrag (04 Nr. 89). SpO 6.5.3.3.2: ein Mixed-Team besteht aus einer Frau und einem Mann. Wer mit wem
+ * schießt, sagt die SpO nicht. Das Büro legt die Teams an, Apollon bildet keine von selbst.
  */
 public final class Mixedbildung {
 
     /**
-     * @param vereinId Schlüssel für die Gruppierung (06_Umsetzung_Review Aufgabe 12), Schreibweisen des Namens zählen nicht
-     * @param verein   Name für die Anzeige
-     */
-    public record Kandidat(String id, String vereinId, String verein, boolean weiblich, Ergebnis ergebnis) {
-    }
-
-    public record Paar(String vereinId, String verein, String frau, String mann, Ergebnis summe) {
-    }
-
-    /**
-     * Eine Person, die von Hand in ein Team kommt (07 H1).
+     * Eine Person, die in ein Team kommt.
      *
-     * @param gruppe Bogenart und Altersklasse, gleicher Schlüssel heißt gleiche Gruppe
+     * @param vereinId Schlüssel des Vereins, null ohne Verein
+     * @param gruppe   Bogenart und Altersklasse, gleicher Schlüssel heißt gleiche Gruppe
      */
     public record Partner(String name, String vereinId, String gruppe, boolean weiblich) {
     }
@@ -38,9 +26,8 @@ public final class Mixedbildung {
     }
 
     /**
-     * Prüft ein von Hand gebildetes Team, leer = in Ordnung. SpO 6.5.3.3.2: eine Frau und ein Mann. Gleicher Verein und
-     * gleiche Bogenart nach 07 H1, gleiche Altersklasse nach 04 Nr. 71, sonst wäre offen, in welchem Finale das Team
-     * schießt.
+     * Prüft ein Team, leer = in Ordnung. SpO 6.5.3.3.2: eine Frau und ein Mann. Gleiche Bogenart und Altersklasse nach
+     * 04 Nr. 71, sonst wäre offen, in welchem Finale das Team schießt. Der Verein darf verschieden sein (04 Nr. 89).
      */
     public static List<String> pruefe(List<Partner> team) {
         if (team.size() != 2 || team.get(0).weiblich() == team.get(1).weiblich()) {
@@ -48,40 +35,28 @@ public final class Mixedbildung {
         }
         Partner a = team.get(0);
         Partner b = team.get(1);
-        List<String> fehler = new ArrayList<>();
-        if (a.vereinId() == null || !a.vereinId().equals(b.vereinId())) {
-            fehler.add(a.name() + " und " + b.name() + " schießen nicht für denselben Verein.");
-        }
-        if (!a.gruppe().equals(b.gruppe())) {
-            fehler.add(a.name() + " und " + b.name() + " brauchen dieselbe Bogenart und Altersklasse.");
-        }
-        return fehler;
+        return a.gruppe().equals(b.gruppe()) ? List.of()
+                : List.of(a.name() + " und " + b.name() + " brauchen dieselbe Bogenart und Altersklasse.");
     }
 
-    /** Ohne Vereins-ID oder ohne vollständiges Ergebnis wird niemand berücksichtigt. Bei Gleichheit zählt die Reihenfolge. */
-    public static List<Paar> bilde(List<Kandidat> kandidaten, Ergebnisvergleich schema) {
-        Map<String, List<Kandidat>> jeVerein = new LinkedHashMap<>();
-        for (Kandidat k : kandidaten) {
-            if (k.vereinId() == null || k.ergebnis() == null) continue;
-            jeVerein.computeIfAbsent(k.vereinId(), v -> new ArrayList<>()).add(k);
-        }
-        List<Paar> out = new ArrayList<>();
-        jeVerein.forEach((vereinId, liste) -> {
-            Optional<Kandidat> frau = beste(liste, true, schema);
-            Optional<Kandidat> mann = beste(liste, false, schema);
-            if (frau.isPresent() && mann.isPresent()) {
-                out.add(new Paar(vereinId, liste.get(0).verein(), frau.get().id(), mann.get().id(), frau.get().ergebnis().plus(mann.get().ergebnis())));
-            }
-        });
-        return out;
+    /** Alle gehören zu demselben Verein. Wer keinen hat, gehört auch nicht zum Verein des anderen. */
+    public static boolean einVerein(List<Partner> team) {
+        return !team.isEmpty() && team.stream().allMatch(p -> p.vereinId() != null && p.vereinId().equals(team.get(0).vereinId()));
     }
 
-    private static Optional<Kandidat> beste(List<Kandidat> liste, boolean weiblich, Ergebnisvergleich schema) {
-        Kandidat beste = null;
-        for (Kandidat k : liste) {
-            if (k.weiblich() != weiblich) continue;
-            if (beste == null || schema.vergleiche(k.ergebnis(), beste.ergebnis()) > 0) beste = k;
-        }
-        return Optional.ofNullable(beste);
+    /**
+     * SpO 0.7.2.2: Mannschaften kommen aus einem Verein, außer die Ausschreibung erlaubt es anders. Bei einer Meisterschaft
+     * nach DSB weist Apollon darauf hin, gesperrt wird das Team nicht (04 Nr. 89).
+     */
+    public static Optional<String> hinweis(List<Partner> team, Regelwerk regelwerk, boolean meisterschaft) {
+        if (regelwerk != Regelwerk.DSB || !meisterschaft || einVerein(team)) return Optional.empty();
+        return Optional.of("Die beiden sind nicht aus demselben Verein. Bei einer Meisterschaft geht das nur, "
+                + "wenn die Ausschreibung es erlaubt (SpO 0.7.2.2).");
+    }
+
+    /** „SV Nord / SV Süd“, ein gemeinsamer Verein nur einmal, null ohne Verein. */
+    public static String vereine(List<String> namen) {
+        String text = namen.stream().filter(Objects::nonNull).distinct().collect(Collectors.joining(" / "));
+        return text.isEmpty() ? null : text;
     }
 }

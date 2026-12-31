@@ -160,7 +160,7 @@ public class RekordService {
             Regelwerksdefinition d = r.definition();
             return new RegelwerkAuswahl(r.name(), r.bezeichnung(),
                     d.runden().stream().map(x -> new Wert(x.schluessel(), x.name())).toList(),
-                    d.bogenklassen().stream().map(b -> new Wert(b.schluessel(), b.name())).toList(),
+                    d.rekordBogenklassen().stream().map(b -> new Wert(b.schluessel(), b.name())).toList(),
                     d.altersgruppen().stream().map(a -> new AltersAuswahl(a.schluessel(), a.nameM(), a.nameW(), a.gemischt())).toList());
         }).toList();
         List<EbeneAuswahl> ebenen = Arrays.stream(Rekordebene.values())
@@ -354,7 +354,10 @@ public class RekordService {
         d.runde(e.runde());
         if (e.distanzen() != null && e.distanzen() < 1) throw new IllegalArgumentException("Wie viele Durchgänge hat die Runde?");
         if (e.bogenklasse() == null || e.bogenklasse().isBlank()) throw new IllegalArgumentException("Mit welchem Bogen wurde der Rekord geschossen?");
-        d.bogenklasse(e.bogenklasse());
+        if (d.rekordBogenklassen().stream().noneMatch(b -> b.schluessel().equals(e.bogenklasse()))) d.bogenklasse(e.bogenklasse());
+        else if (!e.mannschaft() && d.bogenklassen().stream().noneMatch(b -> b.schluessel().equals(e.bogenklasse()))) {
+            throw new IllegalArgumentException("„Alle Bogenarten“ gibt es nur für Mannschaften. Mit welchem Bogen wurde der Rekord geschossen?");
+        }
         if (e.altersgruppe() == null || e.altersgruppe().isBlank()) throw new IllegalArgumentException("In welcher Altersklasse gilt der Rekord?");
         Altersgruppe a = d.altersgruppe(e.altersgruppe());
         if (e.geschlecht() == null || e.geschlecht().isBlank()) throw new IllegalArgumentException("Männlich, weiblich oder gemischt?");
@@ -537,7 +540,7 @@ public class RekordService {
                 // Klasse ist in dieser Runde nicht ausgeschrieben, dann aus den Teilen
             }
         }
-        String bogen = d.bogenklassen().stream().filter(b -> b.schluessel().equals(r.klasse().bogenklasse()))
+        String bogen = d.rekordBogenklassen().stream().filter(b -> b.schluessel().equals(r.klasse().bogenklasse()))
                 .map(b -> b.name()).findFirst().orElse(r.klasse().bogenklasse());
         String alter = d.altersgruppen().stream().filter(a -> a.schluessel().equals(r.klasse().altersgruppe()))
                 .map(a -> a.name(r.klasse().geschlecht())).findFirst().orElse(r.klasse().altersgruppe());

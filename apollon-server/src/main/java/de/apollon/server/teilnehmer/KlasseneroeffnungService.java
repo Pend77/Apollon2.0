@@ -2,6 +2,7 @@ package de.apollon.server.teilnehmer;
 
 import de.apollon.domain.regelwerk.Eroeffnungsvorschlag;
 import de.apollon.domain.regelwerk.Klassenkennung;
+import de.apollon.domain.regelwerk.Wildcard;
 import de.apollon.server.finale.FinalmatchRepository;
 import de.apollon.server.protokoll.AenderungService;
 import de.apollon.server.turnier.Klasse;
@@ -10,6 +11,7 @@ import de.apollon.server.turnier.TurnierRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +28,11 @@ public class KlasseneroeffnungService {
     /** Ein Vorschlag für W3. zusammenlegen = das Büro kann ihn mit einem Klick übernehmen. */
     public record Vorschlag(int klasseNummer, String klasse, int meldungen, int mindestens,
                             Eroeffnungsvorschlag.Art art, Integer zielNummer, String ziel, boolean wildcard,
-                            boolean zusammenlegen, String text) {
+                            boolean zusammenlegen, String text, List<WildcardBewerber> wildcards) {
+    }
+
+    /** Wer eine Wildcard bekommen darf (WKO 1.11.2, {@link Wildcard}). */
+    public record WildcardBewerber(long teilnehmer, String name, String verein, Integer vorleistung) {
     }
 
     /**
@@ -68,34 +74,67 @@ public class KlasseneroeffnungService {
             nachKennung.put(k.kennung(), k);
             meldungen.put(k.kennung(), 0);
         }
-        for (Teilnehmer x : teilnehmer.alleImTurnier(turnierId)) {
-            if (x.isAbmeldungEinzel()) continue;
-            meldungen.merge(x.getKlasse().kennung(), 1, Integer::sum);
-        }
+        List<Teilnehmer> gemeldet = teilnehmer.alleImTurnier(turnierId).stream().filter(x -> !x.isAbmeldungEinzel()).toList();
+        for (Teilnehmer x : gemeldet) meldungen.merge(x.getKlasse().kennung(), 1, Integer::sum);
         List<Vorschlag> out = t.regeln().klasseneroeffnung(t.runde(), meldungen, regel).stream()
-                .map(v -> vorschlag(v, nachKennung.get(v.klasse()), v.ziel() == null ? null : nachKennung.get(v.ziel())))
+                .map(v -> vorschlag(v, nachKennung.get(v.klasse()), v.ziel() == null ? null : nachKennung.get(v.ziel()), gemeldet))
                 .toList();
         return new Uebersicht(true, regel.mindestens(), regel.mindestensJugend(), vorgabe.mindestens(),
                 vorgabe.mindestensJugend(), out);
     }
 
-    private static Vorschlag vorschlag(Eroeffnungsvorschlag v, Klasse k, Klasse ziel) {
+    private static List<WildcardBewerber> wildcards(Klasse k, List<Teilnehmer> gemeldet) {
+        List<Teilnehmer> alle = gemeldet.stream().filter(x -> x.getKlasse().getNummer() == k.getNummer()
+                || Integer.valueOf(k.getNummer()).equals(x.getWildcardAus())).toList();
+        List<Long> berechtigt = Wildcard.berechtigt(alle.stream()
+                .map(x -> new Wildcard.Bewerber(x.getId(), x.getVorleistung(), x.getWildcardAus() != null)).toList());
+        return alle.stream().filter(x -> berechtigt.contains(x.getId()))
+                .sorted(Comparator.comparing(Teilnehmer::getVorleistung, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(Teilnehmer::anzeigename))
+                .map(x -> new WildcardBewerber(x.getId(), x.anzeigename(), x.vereinsname(), x.getVorleistung())).toList();
+    }
+
+    private static Vorschlag vorschlag(Eroeffnungsvorschlag v, Klasse k, Klasse ziel, List<Teilnehmer> gemeldet) {
         String anfang = "Nur " + v.meldungen() + (v.meldungen() == 1 ? " Meldung" : " Meldungen") + ", nötig sind "
                 + v.mindestens() + ".";
         String text;
         boolean zusammenlegen = false;
+        List<WildcardBewerber> wildcards = List.of();
         if (ziel == null) {
             text = anfang + " Eine passende Klasse gibt es nicht. Die Klasse wird nicht eröffnet.";
         } else if (v.wildcard()) {
+            wildcards = wildcards(k, gemeldet);
             text = anfang + " Die Klasse " + ziel.getName() + " schießt eine andere Entfernung oder Auflage. "
-                    + "Die zwei Besten dürfen auf Wunsch eine Wildcard für diese Klasse erhalten.";
+                    + (wildcards.isEmpty() ? "Die zwei Wildcards für diese Klasse sind vergeben."
+                    : "Die zwei Besten dürfen auf Wunsch mit einer Wildcard dort starten.");
         } else {
             zusammenlegen = true;
             text = anfang + " Sollen alle in der Klasse " + ziel.getName() + " starten?";
         }
         return new Vorschlag(k.getNummer(), k.getName(), v.meldungen(), v.mindestens(), v.art(),
                 ziel == null ? null : ziel.getNummer(), ziel == null ? null : ziel.getName(), v.wildcard(),
-                zusammenlegen, text);
+                zusammenlegen, text, wildcards);
+    }
+
+    /** „Wer möchte dort starten?“ Der Schütze startet mit Wildcard in der höheren Klasse. Wird protokolliert. */
+    @Transactional
+    public Uebersicht wildcard(long turnierId, int klasseNummer, long teilnehmerId) {
+        Turnier t = turnier(turnierId);
+        Vorschlag v = uebersicht(turnierId).vorschlaege().stream().filter(x -> x.klasseNummer() == klasseNummer)
+                .findFirst().orElseThrow(() -> new IllegalArgumentException("Die Klasse hat genug Meldungen."));
+        if (v.wildcards().stream().noneMatch(x -> x.teilnehmer() == teilnehmerId)) {
+            throw new IllegalArgumentException("Für diesen Schützen gibt es keine Wildcard. Sie steht nur den zwei Besten der Klasse zu.");
+        }
+        Klasse nach = klasse(t, v.zielNummer()).orElseThrow();
+        if (finalmatches.begonnen(nach.getId())) {
+            throw new IllegalArgumentException("Das Finale von " + nach.getName() + " hat schon begonnen. Dort kann niemand mehr dazukommen.");
+        }
+        var vorher = protokoll.bild(turnierId);
+        Teilnehmer x = teilnehmer.findById(teilnehmerId).orElseThrow();
+        teilnehmerService.umsetzen(x, nach);
+        x.setWildcardAus(klasseNummer);
+        protokoll.vergleiche(t, vorher);
+        return uebersicht(turnierId);
     }
 
     /** Eigene Mindestzahlen, null = Vorgabe des Regelwerks. */

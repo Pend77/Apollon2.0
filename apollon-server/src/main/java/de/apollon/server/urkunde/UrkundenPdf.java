@@ -141,7 +141,7 @@ public class UrkundenPdf {
                     for (ErgebnisService.Mitglied g : z.mitglieder()) {
                         Map<Platzhalter, String> x = new EnumMap<>(w);
                         x.put(Platzhalter.NAME, g.name());
-                        x.put(Platzhalter.VEREIN, z.name());
+                        x.put(Platzhalter.VEREIN, z.vereinszusatz() == null ? z.name() : z.name() + ", " + z.vereinszusatz());
                         x.put(Platzhalter.ERGEBNIS, quali + "mit der Mannschaft");
                         out.add(x);
                     }

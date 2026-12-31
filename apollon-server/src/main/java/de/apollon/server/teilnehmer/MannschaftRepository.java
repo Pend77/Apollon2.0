@@ -12,7 +12,7 @@ public interface MannschaftRepository extends JpaRepository<Mannschaft, Long> {
     @Query("select distinct m from Mannschaft m left join fetch m.mitglieder where m.turnier.id = :turnier and m.art = de.apollon.server.teilnehmer.Mannschaft.Art.TEAM order by m.name")
     List<Mannschaft> alleImTurnier(@Param("turnier") long turnierId);
 
-    /** In Wizard 6 gebildete Mixed-Teams (Frau und Mann). */
+    /** Mixed-Teams (Frau und Mann). */
     @Query("select distinct m from Mannschaft m left join fetch m.mitglieder where m.turnier.id = :turnier and m.art = de.apollon.server.teilnehmer.Mannschaft.Art.MIXED order by m.name")
     List<Mannschaft> mixedImTurnier(@Param("turnier") long turnierId);
 

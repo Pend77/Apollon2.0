@@ -11,12 +11,30 @@ import java.util.List;
  * seine eigenen Felder und die Prüfsumme seines Vorgängers. Wird ein Eintrag nachträglich in der Datenbank geändert
  * oder mittendrin gelöscht, passt ab dieser Stelle keine Prüfsumme mehr.
  * <p>
- * Grenze: Das Entfernen des letzten Eintrags fällt so nicht auf.
+ * Das Entfernen des letzten Eintrags fällt der Kette allein nicht auf. Dafür merkt sich Apollon getrennt den {@link Stand},
+ * also wie viele Einträge es gibt und wie der letzte endet ({@link #ende}, 13 B10). Wer beides zugleich passend fälscht,
+ * bleibt unentdeckt, die Datenbank liegt offen auf dem Laptop.
  */
 public final class Pruefkette {
 
     /** Ein Eintrag der Kette: seine Felder in fester Reihenfolge und die gespeicherte Prüfsumme. */
     public record Glied(List<String> felder, String pruefsumme) {
+    }
+
+    /** Was nach dem letzten Eintrag gemerkt wurde. */
+    public record Stand(int anzahl, String pruefsumme) {
+    }
+
+    /** Wie das Ende der Kette zum gemerkten Stand passt. */
+    public enum Ende {
+        PASST, EINTRAEGE_FEHLEN, VERAENDERT
+    }
+
+    /** @param stand null, wenn nichts gemerkt ist */
+    public static Ende ende(List<Glied> kette, Stand stand) {
+        if (stand == null) return kette.isEmpty() ? Ende.PASST : Ende.VERAENDERT;
+        if (kette.size() < stand.anzahl()) return Ende.EINTRAEGE_FEHLEN;
+        return kette.size() == stand.anzahl() && kette.getLast().pruefsumme().equals(stand.pruefsumme()) ? Ende.PASST : Ende.VERAENDERT;
     }
 
     private static final char TRENNER = '\u001f';

@@ -46,6 +46,22 @@ class FinaleController {
         return service.erstellen(turnierId, klasse, wettbewerb);
     }
 
+    /** @param uhrzeit „14:30“ oder null */
+    record UhrzeitAnfrage(de.apollon.domain.finale.Wettbewerb wettbewerb, int runde, java.time.LocalTime uhrzeit) {
+    }
+
+    @GetMapping("/uhrzeiten")
+    List<FinaleService.Finalzeit> uhrzeiten(@PathVariable long turnierId) {
+        return service.uhrzeiten(turnierId);
+    }
+
+    /** Geplante Uhrzeit einer Finalrunde (13 B5). */
+    @PutMapping("/{klasse}/uhrzeit")
+    List<FinaleService.Finalzeit> uhrzeit(@PathVariable long turnierId, @PathVariable int klasse, @RequestBody UhrzeitAnfrage a) {
+        return service.uhrzeit(turnierId, klasse, a.wettbewerb() == null ? de.apollon.domain.finale.Wettbewerb.EINZEL : a.wettbewerb(),
+                a.runde(), a.uhrzeit());
+    }
+
     @PutMapping("/match/{matchId}")
     List<KlassenFinale> passen(@PathVariable long turnierId, @PathVariable long matchId, @RequestBody PassenAnfrage a) {
         return service.passen(turnierId, matchId, a.passenA() == null ? List.of() : a.passenA(),

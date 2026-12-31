@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
 import { MatchEingabe, MatchPfeile, Seite } from '../../api/finale-api';
 import {
-  anfrage, erstesLeeres, farbe, kopie, leer, MatchCursor, Pfeilstand, satzVoll, setze, stechenVoll, summe, weiter, wertAn,
+  anfrage, erstesLeeres, farbe, kopie, leer, MatchCursor, Pfeilstand, satzVoll, Schuetzenstand, schuetzeAn, setze,
+  setzeSchuetze, stechenVoll, summe, weiter, wertAn,
 } from './match-logik';
 
 /**
@@ -42,7 +43,7 @@ import {
                 <td class="zelle">
                   <button type="button" [class]="'ze-feld wert-' + farbeVon(w)" [disabled]="gesperrt()"
                           [class.cursor]="istCursor(seite, s, i)" (click)="waehlen(seite, s, i)"
-                          [attr.aria-label]="name(seite) + ', ' + daten().wort + ' ' + (s + 1) + ', Pfeil ' + (i + 1)">{{ w ?? '' }}</button>
+                          [attr.aria-label]="name(seite) + ', ' + daten().wort + ' ' + (s + 1) + ', Pfeil ' + (i + 1) + werText(seite, s, i)">{{ w ?? '' }}@if (kuerzel(seite, s, i); as k) {<small class="kuerzel">{{ k }}</small>}</button>
                 </td>
               }
               <td class="summe">{{ satzsumme(seite, s) }}</td>
@@ -59,7 +60,7 @@ import {
                   @let w = wertVon(seite, -1, i);
                   <button type="button" [class]="'ze-feld wert-' + farbeVon(w)" [disabled]="gesperrt()"
                           [class.cursor]="istCursor(seite, -1, i)" (click)="waehlen(seite, -1, i)"
-                          [attr.aria-label]="name(seite) + ', Stechen, Pfeil ' + (i + 1)">{{ w ?? '' }}</button>
+                          [attr.aria-label]="name(seite) + ', Stechen, Pfeil ' + (i + 1) + werText(seite, -1, i)">{{ w ?? '' }}@if (kuerzel(seite, -1, i); as k) {<small class="kuerzel">{{ k }}</small>}</button>
                 }
               </td>
               <td class="summe">{{ stechsumme(seite) }}</td>
@@ -85,6 +86,15 @@ import {
       </fieldset>
     }
 
+    @if (cursor() && !gesperrt() && mannschaft().length) {
+      <div class="wer-schiesst" role="group" aria-label="Wer schießt für {{ name(cursor()!.seite) }}?">
+        <span>Wer schießt? <span class="leise">(freiwillig)</span></span>
+        @for (m of mannschaft(); track m.id) {
+          <button type="button" class="knopf" [class.haupt]="gewaehlt() === m.id" [class.zweitrangig]="gewaehlt() !== m.id"
+                  [attr.aria-pressed]="gewaehlt() === m.id" (click)="schuetzeWaehlen(m.id)">{{ m.kuerzel }} <small>{{ m.name }}</small></button>
+        }
+      </div>
+    }
     @if (cursor() && !gesperrt()) {
       <div class="tastatur" role="group" aria-label="Pfeilwert">
         @for (w of tastatur(); track w) {
@@ -107,9 +117,21 @@ export class MatchPfeileEingabe {
   protected readonly pfeile = signal<Pfeilstand>(leer());
   protected readonly cursor = signal<MatchCursor | null>(null);
   protected readonly naeher = signal<Seite | null>(null);
+  /** Team-Finale (13 B1): wer welchen Pfeil geschossen hat, und wer je Seite gerade schießt. */
+  private readonly wer = signal<Schuetzenstand>({ a: [], b: [], stechenA: [], stechenB: [] });
+  private readonly amSchuss = signal<Record<Seite, number | null>>({ A: null, B: null });
 
   /** Eingabe für den Zettel: der aktuelle Stand als Anfrage. */
-  readonly stand = computed(() => anfrage(this.pfeile(), this.naeher()));
+  readonly stand = computed(() => this.alsAnfrage());
+
+  /** Mitglieder der Seite, für die gerade eingegeben wird. Beim Einzel leer. */
+  protected readonly mannschaft = computed(() => this.team(this.cursor()?.seite));
+  /** Im gefüllten Feld der Schütze dieses Pfeils, sonst wer gerade schießt. */
+  protected readonly gewaehlt = computed(() => {
+    const c = this.cursor();
+    if (!c) return null;
+    return wertAn(this.pfeile(), c) ? schuetzeAn(this.wer(), c) : this.amSchuss()[c.seite];
+  });
 
   constructor() {
     // Neue Daten vom Server (nach dem Speichern): Stand übernehmen, Cursor auf das erste leere Feld
@@ -117,6 +139,7 @@ export class MatchPfeileEingabe {
       const d = this.daten();
       untracked(() => {
         this.pfeile.set(kopie(d.saetzeA, d.saetzeB, d.stechenA, d.stechenB));
+        this.wer.set({ a: d.mitgliederA, b: d.mitgliederB, stechenA: d.stechenMitgliederA, stechenB: d.stechenMitgliederB });
         this.naeher.set(d.naeher);
         this.cursor.set(erstesLeeres(this.pfeile(), d.pfeileJeSatz, this.saetze(), d.stechenPfeile, this.mitStechen()));
       });
@@ -173,6 +196,43 @@ export class MatchPfeileEingabe {
     return l.some((w) => !!w) ? String(summe(l)) : '';
   }
 
+  private team(seite: Seite | undefined) {
+    return seite === 'A' ? this.daten().teamA : seite === 'B' ? this.daten().teamB : [];
+  }
+
+  private alsAnfrage(naeher = this.naeher()): MatchPfeile {
+    return anfrage(this.pfeile(), naeher, this.daten().teamA.length || this.daten().teamB.length ? this.wer() : undefined);
+  }
+
+  private schuetze(seite: Seite, satz: number, pfeil: number) {
+    const id = schuetzeAn(this.wer(), { seite, satz, pfeil });
+    return id === null ? undefined : this.team(seite).find((m) => m.id === id);
+  }
+
+  protected kuerzel(seite: Seite, satz: number, pfeil: number): string {
+    return this.wertVon(seite, satz, pfeil) ? this.schuetze(seite, satz, pfeil)?.kuerzel ?? '' : '';
+  }
+
+  protected werText(seite: Seite, satz: number, pfeil: number): string {
+    const m = this.wertVon(seite, satz, pfeil) ? this.schuetze(seite, satz, pfeil) : undefined;
+    return m ? ', ' + m.name : '';
+  }
+
+  /** Noch einmal getippt heißt: doch keine Angabe. In einem gefüllten Feld ändert es nur diesen Pfeil. */
+  protected schuetzeWaehlen(id: number): void {
+    const c = this.cursor();
+    if (!c) return;
+    const neu = this.gewaehlt() === id ? null : id;
+    if (!wertAn(this.pfeile(), c)) {
+      this.amSchuss.update((x) => ({ ...x, [c.seite]: neu }));
+      return;
+    }
+    this.wer.set(setzeSchuetze(this.wer(), c, neu));
+    const voll = c.satz < 0 ? stechenVoll(this.pfeile(), this.daten().stechenPfeile)
+      : satzVoll(this.pfeile(), c.satz, this.daten().pfeileJeSatz);
+    if (this.modus() === 'TABLET' && voll) this.speichern.emit(this.alsAnfrage());
+  }
+
   protected waehlen(seite: Seite, satz: number, pfeil: number): void {
     this.cursor.set({ seite, satz, pfeil });
   }
@@ -181,6 +241,8 @@ export class MatchPfeileEingabe {
     const c = this.cursor();
     if (!c) return;
     const d = this.daten();
+    // Beim Berichtigen eines Pfeils bleibt sein Schütze
+    if (!wertAn(this.pfeile(), c)) this.wer.set(setzeSchuetze(this.wer(), c, this.amSchuss()[c.seite]));
     this.pfeile.set(setze(this.pfeile(), c, w));
     const naechster = weiter(c, d.pfeileJeSatz, this.saetze(), d.stechenPfeile);
     if (this.modus() === 'TABLET') {
@@ -188,7 +250,7 @@ export class MatchPfeileEingabe {
       const stechenFertig = c.satz < 0 && stechenVoll(this.pfeile(), d.stechenPfeile);
       if (satzFertig || stechenFertig) {
         this.cursor.set(null);
-        this.speichern.emit(anfrage(this.pfeile(), this.naeher()));
+        this.speichern.emit(this.alsAnfrage());
         return;
       }
     }
@@ -203,6 +265,6 @@ export class MatchPfeileEingabe {
 
   protected naeherWaehlen(seite: Seite): void {
     this.naeher.set(seite);
-    if (this.modus() === 'TABLET') this.speichern.emit(anfrage(this.pfeile(), seite));
+    if (this.modus() === 'TABLET') this.speichern.emit(this.alsAnfrage(seite));
   }
 }

@@ -42,11 +42,16 @@ public class RekordUebernahmeService {
                       boolean uebernommen) {
     }
 
+    /** Ein aus diesem Turnier übernommener Rekord, der nicht mehr zu den Ergebnissen passt (13 B6), und warum. */
+    public record Ueberholt(long id, String kuerzel, String gebiet, String klasse, String inhaber, String verein, int ringe,
+                            String grund) {
+    }
+
     /**
      * @param abgeschlossen erst nach dem Abschluss lässt sich übernehmen
      * @param pruefung      das Turnier prüft überhaupt Rekorde (W1)
      */
-    public record Uebersicht(boolean abgeschlossen, boolean pruefung, List<Neu> rekorde) {
+    public record Uebersicht(boolean abgeschlossen, boolean pruefung, List<Neu> rekorde, List<Ueberholt> ueberholt) {
     }
 
     private final ErgebnisService ergebnisse;
@@ -67,8 +72,38 @@ public class RekordUebernahmeService {
     @Transactional(readOnly = true)
     public Uebersicht uebersicht(long turnierId) {
         Turnier t = turnier(turnierId);
+        List<Stand> alle = vorschlaege(t);
         return new Uebersicht(t.isAbgeschlossen(), rekordpruefung.pruefer(t) != null,
-                vorschlaege(t).stream().map(v -> neu(v.vorschlag(), v.uebernommen())).toList());
+                alle.stream().map(v -> neu(v.vorschlag(), v.uebernommen())).toList(), ueberholt(t, alle));
+    }
+
+    private List<Ueberholt> ueberholt(Turnier t, List<Stand> alle) {
+        return rekorde.ausTurnier(t.getId()).stream()
+                .filter(r -> alle.stream().noneMatch(s -> RekordService.derselbe(r, s.vorschlag().neu())))
+                .map(r -> {
+                    boolean nurName = alle.stream().map(s -> s.vorschlag().neu())
+                            .anyMatch(n -> n.schluessel().equals(r.schluessel()) && n.ringe() == r.ringe());
+                    RekordService.Zeile z = RekordService.anzeige(r);
+                    return new Ueberholt(r.id(), r.ebene().kuerzel(), r.gebiet(), z.klasseName(), r.inhaber(),
+                            r.inhaberVerein(), r.ringe(), nurName ? "Der Name im Turnier lautet anders."
+                            : "So steht es nicht mehr in den Ergebnissen.");
+                }).toList();
+    }
+
+    /** Nimmt einen Rekord wieder aus dem Stamm, der nicht mehr zu den Ergebnissen passt (13 B6). Ein abgelöster gilt dann wieder. */
+    @Transactional
+    public Uebersicht zuruecknehmen(long turnierId, long rekordId) {
+        Turnier t = turnier(turnierId);
+        if (!t.isAbgeschlossen()) {
+            throw new IllegalArgumentException("Das geht erst nach dem Abschluss, damit sich die Ergebnisse nicht mehr ändern. Ist das Turnier fertig?");
+        }
+        Ueberholt u = ueberholt(t, vorschlaege(t)).stream().filter(x -> x.id() == rekordId).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Dieser Rekord passt zu den Ergebnissen oder steht nicht mehr im Stamm. Bitte die Seite neu laden."));
+        rekorde.loeschen(rekordId);
+        aenderungen.protokolliereOhnePruefung(t, Aenderungsart.REKORD, rekordId, u.inhaber(),
+                u.kuerzel() + " " + u.klasse() + (u.gebiet() == null ? "" : " " + u.gebiet()),
+                u.ringe() + " " + u.inhaber(), null, "Rekord wieder aus dem Stamm genommen");
+        return uebersicht(turnierId);
     }
 
     /** Übernimmt die gewählten Rekorde. Schon übernommene werden übersprungen. */

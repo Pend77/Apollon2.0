@@ -62,7 +62,7 @@ export interface GleichstandUebersicht {
   finalgroessen?: number[];
   klassen: KlassenStand[];
   vereinsmannschaftenGebildet: number;
-  /** Mixed-Teams können gebildet werden (Finale und Mannschaften im Freien). */
+  /** Mixed-Teams sind möglich (Finale und Mannschaften im Freien). */
   mixedMoeglich: boolean;
   mixedGebildet: number;
   /** Einspruchsfrist vor Stechen und Finale in Minuten (04_Offene_Fragen Nr. 39). */
@@ -104,9 +104,6 @@ export class AuswertungApi {
   }
 
   /** Je Verein, Bogenart und Altersklasse die beste Frau und der beste Mann. */
-  mixed(turnier: number): Observable<GleichstandUebersicht> {
-    return this.http.post<GleichstandUebersicht>(`/api/turnier/${turnier}/gleichstaende/mixed`, null);
-  }
 
   vereinsmannschaften(turnier: number): Observable<GleichstandUebersicht> {
     return this.http.post<GleichstandUebersicht>(`/api/turnier/${turnier}/gleichstaende/vereinsmannschaften`, null);

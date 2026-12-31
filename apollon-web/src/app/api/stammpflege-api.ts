@@ -63,6 +63,8 @@ export interface LoeschVorschau {
   hindernis: string | null;
   teilnahmen: string[];
   rekorde: string[];
+  /** Fotos von Schießzetteln, auf denen er steht, sie werden mit gelöscht. */
+  zettelfotos: number;
 }
 
 export interface SchuetzeFilter {

@@ -133,7 +133,7 @@ class AltTurnierAnlage {
         Set<Verein> vereine = mitglieder.stream().map(Teilnehmer::verein).collect(Collectors.toSet());
         Verein v = vereine.size() == 1 ? vereine.iterator().next() : null;
         Klasse k = t.klasse(teamklasse(x)).orElseThrow();
-        return x.klasse().art() == Altklasse.Art.MIXED ? Mannschaft.mixed(t, k, x.name(), v, false, mitglieder)
+        return x.klasse().art() == Altklasse.Art.MIXED ? Mannschaft.mixed(t, k, x.name(), v, mitglieder)
                 : new Mannschaft(t, k, x.name(), v, false, mitglieder);
     }
 

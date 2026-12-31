@@ -48,7 +48,7 @@ import java.util.stream.Collectors;
  *   <li>144er Runde für U12 mit den vier Entfernungen des Zweitagesturniers, U10 mit den zwei Entfernungen des
  *       Eintagesturniers (Tabelle 3.1.1). Die erste Entfernung in Passen zu 3 Pfeilen, auch bei der halben Runde.</li>
  *   <li>900er Runde U10 und U12 wie U15 (Tabelle 6.1 nennt sie nicht).</li>
- *   <li>Pflock U10 Gelb (7.2.2 nennt U10 nicht). Wald und 3D mit den Pflöcken des Felds.</li>
+ *   <li>Pflock U10 Gelb (7.2.2 nennt U10 nicht, vom Anwender bestätigt, 04 Nr. 32). Wald und 3D mit den Pflöcken des Felds.</li>
  *   <li>FeWa: Apollon erfasst erst die 12 Feldziele (Durchgang 1), dann die 12 Waldziele (Durchgang 2).
  *       Gleichstand (9.4.5) mit drei Zählern: 5er und 6er, 6er, 15er. Die X der Waldziele zählt Apollon nicht,
  *       weil es nur drei Zähler gibt.</li>
@@ -385,7 +385,7 @@ public final class DbsvRegelwerk implements Regelwerksdefinition {
 
     /**
      * WKO 7.2.2 (am PDF geprüft): Rot Rc und Cu ab U21. Blau Rc und Cu U18, Cb, Bb, Jb, Lb ab U21. Weiß Cb, Bb, Jb,
-     * Lb U18, Pb und Kb ab U18. Gelb alle U12 und U15, U10 angenommen Gelb. Wald, FeWa (9.2.2) und 3D ebenso.
+     * Lb U18, Pb und Kb ab U18. Gelb alle U12 und U15, U10 ebenso (04 Nr. 32). Wald, FeWa (9.2.2) und 3D ebenso.
      */
     @Override
     public Optional<Pflock> pflock(Runde runde, Klassenkennung k) {
@@ -601,6 +601,31 @@ public final class DbsvRegelwerk implements Regelwerksdefinition {
         String stufe = JUGEND.contains(k.altersgruppe()) ? "JUGEND"
                 : UE50.equals(k.altersgruppe()) || UE65.equals(k.altersgruppe()) ? "UE50" : "ALLGEMEIN";
         return k.bogenklasse() + "|" + stufe + "|" + einheit(runde, k, meisterschaft, null);
+    }
+
+    /**
+     * Schießen mehrere Klassen zusammen, nennt der Name alle: „Recurve Damen und Herren“, „Recurve U18 und U21“
+     * (Altersstufen nach WKO 1.13). Im Parcours gibt es eine Wertung je Bogenklasse (WKO 7.1.3, 8.1.3, 9.1.3, 10.1.3).
+     */
+    @Override
+    public String mannschaftsname(Runde runde, Klassenkennung k, String klassenname, java.util.Collection<Klassenkennung> gruppe) {
+        if (gruppe.size() < 2) return klassenname;
+        String bogen = bogenklasse(k.bogenklasse()).name();
+        if (runde.parcours()) return bogen;
+        boolean frauen = gruppe.stream().anyMatch(x -> x.geschlecht() == Geschlecht.WEIBLICH);
+        boolean maenner = gruppe.stream().anyMatch(x -> x.geschlecht() == Geschlecht.MAENNLICH);
+        List<String> namen = new ArrayList<>();
+        for (String a : List.of(U10, U12, U15, U18, U21, ALLGEMEIN, UE50, UE65)) {
+            if (gruppe.stream().noneMatch(x -> x.altersgruppe().equals(a))) continue;
+            if (!ALLGEMEIN.equals(a)) namen.add(altersgruppe(a).kuerzel());
+            else {
+                if (frauen) namen.add("Damen");
+                if (maenner) namen.add("Herren");
+            }
+        }
+        String text = namen.size() == 1 ? namen.getFirst()
+                : String.join(", ", namen.subList(0, namen.size() - 1)) + " und " + namen.getLast();
+        return bogen + " " + text + (frauen && maenner ? "" : frauen ? " weiblich" : " männlich");
     }
 
     @Override

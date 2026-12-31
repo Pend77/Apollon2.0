@@ -20,7 +20,7 @@ import { dritter, platzDreiOhneGegner, seitenname } from './ohne-gegner';
         @for (sp of spalten(); track sp.name) {
           <div class="finalbaum-spalte">
             @for (r of sp.runden; track r.runde) {
-              <h3>{{ r.name }}</h3>
+              <h3>{{ r.name }}@if (r.uhrzeit) {, {{ r.uhrzeit }} Uhr}</h3>
               <div class="finalbaum-matches">
                 @for (m of r.matches; track m.id) {
                   @if (platzDreiOhneGegner(r.runde, m)) {
@@ -32,6 +32,7 @@ import { dritter, platzDreiOhneGegner, seitenname } from './ohne-gegner';
                           @if (m.a ?? m.b; as x) {
                             {{ x.name }}@if (x.nation) { <app-flagge [nation]="x.nation" [flagge]="x.flagge" /> }
                           } @else { <span class="leer">{{ dritter(m) }}</span> }
+                          @if ((m.a ?? m.b)?.vereinszusatz; as v) { <small>{{ v }}</small> }
                           <small>Platz 3 ohne Gegner</small>
                         </span>
                         <span class="punkte"></span>
@@ -50,6 +51,7 @@ import { dritter, platzDreiOhneGegner, seitenname } from './ohne-gegner';
                           @if (x) {
                             {{ x.name }}@if (x.nation) { <app-flagge [nation]="x.nation" [flagge]="x.flagge" /> }
                           } @else { <span class="leer">{{ seitenname(m, s) }}</span> }
+                          @if (x?.vereinszusatz; as v) { <small>{{ v }}</small> }
                           @if (m.nichtAngetreten === s) { <small>nicht angetreten</small> }
                           @if (zeitVerlauf(m, s); as v) { <small>{{ v }}</small> }
                         </span>
@@ -67,7 +69,7 @@ import { dritter, platzDreiOhneGegner, seitenname } from './ohne-gegner';
       @if (baum().platzierung.length) {
         <ol class="finalbaum-plaetze">
           @for (p of baum().platzierung.slice(0, 4); track $index) {
-            <li><span class="rang">{{ p.platz }}.</span> {{ p.name }}</li>
+            <li><span class="rang">{{ p.platz }}.</span> {{ p.name }}@if (p.vereinszusatz) {, {{ p.vereinszusatz }}}</li>
           }
         </ol>
       }

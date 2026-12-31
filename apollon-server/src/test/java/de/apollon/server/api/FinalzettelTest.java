@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -48,6 +49,28 @@ class FinalzettelTest {
 
     private static String seite(byte[] pdf, int seite) throws Exception {
         return new PdfTextExtractor(new PdfReader(pdf)).getTextFromPage(seite);
+    }
+
+    /** 13 B5: Die geplante Uhrzeit steht auf dem Zettel und im Finalbaum und übersteht ein neues Erstellen. */
+    @Test
+    void geplanteUhrzeitJeRunde() throws Exception {
+        TestTurnier t = halle();
+        mvc.perform(put(t.basis + "/finale/1/uhrzeit").contentType(MediaType.APPLICATION_JSON).content("{\"runde\":1,\"uhrzeit\":\"14:30\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].zeiten[*].name").value(org.hamcrest.Matchers.contains("Halbfinale", "Um Platz 3", "Finale")))
+                .andExpect(jsonPath("$[0].zeiten[0].uhrzeit").value("14:30"));
+        // Schon auf den leeren Zetteln
+        String leer = seite(pdf(t.basis + "/pdf/FINALZETTEL?klasse=1&runde=1"), 1);
+        assertTrue(leer.contains("Uhrzeit: 14:30 Uhr"), leer);
+        assertTrue(seite(pdf(t.basis + "/pdf/FINALZETTEL?klasse=1&runde=2"), 1).contains("Uhrzeit: ____"));
+        mvc.perform(post(t.basis + "/finale/1/erstellen")).andExpect(status().isOk());
+        assertTrue(seite(pdf(t.basis + "/pdf/FINALZETTEL?klasse=1&runde=1"), 1).contains("Uhrzeit: 14:30 Uhr"));
+        mvc.perform(get(t.basis + "/finalbaum")).andExpect(jsonPath("$.baeume[0].runden[0].uhrzeit").value("14:30"));
+
+        mvc.perform(put(t.basis + "/finale/1/uhrzeit").contentType(MediaType.APPLICATION_JSON).content("{\"runde\":1,\"uhrzeit\":null}"))
+                .andExpect(jsonPath("$[0].zeiten[0].uhrzeit").value(org.hamcrest.Matchers.nullValue()));
+        mvc.perform(put(t.basis + "/finale/1/uhrzeit").contentType(MediaType.APPLICATION_JSON).content("{\"runde\":5,\"uhrzeit\":\"15:00\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     /** Zum Anschauen des Layouts: target/testdaten/<name>. */

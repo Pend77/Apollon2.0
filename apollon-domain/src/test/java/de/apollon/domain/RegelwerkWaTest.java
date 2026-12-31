@@ -266,6 +266,16 @@ class RegelwerkWaTest {
         assertEquals(1, r.mindestensMehr());
         assertTrue(r.xBeiVoll());
         assertTrue(r.gleichstandGemeinsam());
+        // 5.3.1.1: Weltrekorde nur auf der Scheibe, andere Ebenen regelt der Verband
+        var welt = de.apollon.domain.rekord.Rekordebene.WELT;
+        assertTrue(wa.rekordMoeglich(runde(FREI_72), null, false, true, welt));
+        assertFalse(wa.rekordMoeglich(runde(FELD), null, false, true, welt));
+        assertTrue(wa.rekordMoeglich(runde(FELD), null, false, false, de.apollon.domain.rekord.Rekordebene.LAND));
+        // 04 Nr. 94: Mannschaften im Parcours mischen die Bogenarten und haben eine eigene Rekordklasse
+        var herren = new de.apollon.domain.regelwerk.Klassenkennung(RECURVE, "ALLGEMEIN", de.apollon.domain.model.Geschlecht.MAENNLICH);
+        assertEquals("ALLE", wa.rekordklasseMannschaft(runde(FELD), herren).orElseThrow().bogenklasse());
+        assertEquals(herren, wa.rekordklasseMannschaft(runde(FREI_72), herren).orElseThrow());
+        assertEquals("Alle Bogenarten", wa.rekordBogenklassen().getLast().name());
         assertTrue(wa.finale(runde(FREI_1440), Wettbewerb.EINZEL).isEmpty());
         assertFalse(wa.folgendesSportjahrErlaubt(runde(FREI_72), null, LocalDate.of(2026, 11, 1)));
     }

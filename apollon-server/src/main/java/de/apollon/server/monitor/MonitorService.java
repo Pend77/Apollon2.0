@@ -151,7 +151,7 @@ public class MonitorService {
         long erfasst = staende.values().stream().mapToLong(s -> s.distanzen().size()).sum();
 
         boolean hatErgebnis = inGruppe.stream().anyMatch(Auswertung.Stand::begonnen);
-        Set<Integer> klassenDerGruppe = inGruppe.stream().map(s -> s.teilnehmer().getKlasse().getNummer()).collect(Collectors.toSet());
+        Set<Klasse> klassenDerGruppe = inGruppe.stream().map(s -> s.teilnehmer().getKlasse()).collect(Collectors.toSet());
         boolean fertig = inGruppe.stream().allMatch(Auswertung.Stand::vollstaendig);
         Monitoransicht ansicht = Monitoransicht.ermittle(t.getMonitorAnsicht(), hatErgebnis, zeigeFinale(turnierId, klassenDerGruppe, fertig));
         Durchgang d = t.getDurchgangsplan().stream().filter(x -> x.getNummer() == gruppe).findFirst().orElse(null);
@@ -165,7 +165,7 @@ public class MonitorService {
                 t.gleichstand().bezeichnung(2), erfasst, gesamt, klassen, t.gleichstand().bezeichnung(3),
                 ansicht, LocalDateTime.now().withNano(0), gruppe, d == null ? gruppe + ". Startgruppe" : d.getTitel(),
                 d == null ? null : d.getStartzeit(), vorlauf, t.getMonitorMeldung(), t.getMonitorTempo(),
-                laufleiste(t, gruppe), t.schiessleitung().sortiert() ? t.schiessleitung().name() : null);
+                laufleiste(t, gruppe, durchgang == null ? null : klassenDerGruppe), t.schiessleitung().sortiert() ? t.schiessleitung().name() : null);
     }
 
     /**
@@ -202,7 +202,7 @@ public class MonitorService {
                                 s.zaehler3(), null, 0, null, null,
                                 x.mitglieder().stream().anyMatch(Auswertung.Stand::vorlaeufig), null);
                     }).toList();
-            out.add(new KlassenTabelle(t.regeln().mannschaftsname(t.runde(), k.kennung(), k.getName()), zeilen, k.getNummer()));
+            out.add(new KlassenTabelle(t.mannschaftsname(k), zeilen, k.getNummer()));
         });
         return out;
     }
@@ -213,10 +213,14 @@ public class MonitorService {
         return treffer == null ? null : treffer.kuerzel(s.nurEigene().summe().ringe(), beste);
     }
 
-    /** Laufleiste (07 C4): laufende Finals, die Meldung des Büros und auf Wunsch die nächste Startgruppe. */
-    private List<String> laufleiste(Turnier t, int gruppe) {
+    /**
+     * Laufleiste (07 C4): laufende Finals, die Meldung des Büros und auf Wunsch die nächste Startgruppe.
+     *
+     * @param klassen nur Finals dieser Klassen (Monitor einer Startgruppe), null = alle
+     */
+    private List<String> laufleiste(Turnier t, int gruppe, Set<Klasse> klassen) {
         List<String> out = new ArrayList<>();
-        for (var r : finale.laufendeRunden(t.getId())) {
+        for (var r : finale.laufendeRunden(t.getId(), klassen)) {
             out.add(Laufleiste.finale(r.name(), r.runde(), r.scheiben(),
                     r.beginn() == null ? null : r.beginn().toLocalTime(), r.laeuft()));
         }
@@ -283,9 +287,9 @@ public class MonitorService {
      * Ein Finale einer Klasse der Startgruppe hat begonnen (erste Passe eingetragen). Ist es zu Ende, bleibt es stehen,
      * wenn auch die Startgruppe fertig ist. Sonst stünde nach der Siegerehrung wieder der Beste der Qualifikation oben.
      */
-    private boolean zeigeFinale(long turnierId, Set<Integer> klassen, boolean gruppeFertig) {
+    private boolean zeigeFinale(long turnierId, Set<Klasse> klassen, boolean gruppeFertig) {
         Map<String, List<Finalmatch>> jeFinale = finalmatches.imTurnier(turnierId).stream()
-                .filter(m -> klassen.contains(m.getKlasse().getNummer()))
+                .filter(m -> de.apollon.server.finale.FinaleService.betrifft(m.getKlasse(), m.getWettbewerb(), klassen))
                 .collect(Collectors.groupingBy(m -> m.getKlasse().getNummer() + "|" + m.getWettbewerb()));
         return jeFinale.values().stream().anyMatch(ms -> ms.stream().anyMatch(Finalmatch::begonnen)
                 && (gruppeFertig || ms.stream().anyMatch(m -> m.hatA() && m.hatB() && m.getSieger() == null)));

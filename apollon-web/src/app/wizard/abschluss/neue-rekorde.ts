@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { NeueRekorde as Uebersicht, NeuerRekord, RekordApi } from '../../api/rekord-api';
+import { NeueRekorde as Uebersicht, NeuerRekord, RekordApi, UeberholterRekord } from '../../api/rekord-api';
 import { fehlertext } from '../../api/turnier-api';
 import { Info } from '../shared/info';
 
@@ -72,6 +72,21 @@ export function datumText(iso: string | null): string {
           <app-info text="Vorgeschlagen ist je Rekord das beste Ergebnis des Turniers. Jede Übernahme steht im Änderungsprotokoll." />
         </div>
       }
+      @if (u.ueberholt.length) {
+        <div class="hinweis warnung">
+          <p><strong>Diese Rekorde stehen im Stamm, passen aber nicht mehr zu diesem Turnier.</strong> Sollen sie heraus?</p>
+          <ul>
+            @for (r of u.ueberholt; track r.id) {
+              <li>
+                <span class="rekord-kuerzel">{{ r.kuerzel }}</span> {{ r.gebiet ?? '' }} {{ r.klasse }}: {{ r.ringe }} Ringe, {{ r.inhaber }}. {{ r.grund }}
+                @if (u.abgeschlossen) {
+                  <button type="button" class="knopf link" (click)="zuruecknehmen(r)">Aus dem Stamm nehmen</button>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      }
       @if (meldung()) { <p class="hinweis erfolg">{{ meldung() }}</p> }
     }
     @if (fehler()) { <p class="hinweis fehler">{{ fehler() }}</p> }
@@ -118,6 +133,17 @@ export class NeueRekorde {
     if ((ev.target as HTMLInputElement).checked) neu.add(r.kennung);
     else neu.delete(r.kennung);
     this.gewaehlt.set(neu);
+  }
+
+  protected async zuruecknehmen(r: UeberholterRekord): Promise<void> {
+    if (!confirm(`Soll der Rekord von ${r.inhaber} (${r.ringe} Ringe) aus dem Stamm genommen werden? Der vorige gilt dann wieder.`)) return;
+    try {
+      this.zeigen(await firstValueFrom(this.api.neueZuruecknehmen(this.turnier(), r.id)));
+      this.meldung.set('Der Rekord ist nicht mehr im Stamm.');
+      this.fehler.set(null);
+    } catch (e) {
+      this.fehler.set(fehlertext(e));
+    }
   }
 
   protected async uebernehmen(): Promise<void> {

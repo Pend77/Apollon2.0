@@ -182,8 +182,8 @@
                   @else { Größte Entfernung, Schießleitung bei der letzten {{ a.scheibenwort }} ▶ }
                 </p>
               }
-              <div class="auflagen-raster">
-                @for (s of g.scheiben; track s.nummer) {
+              <div class="auflagen-raster" [class.von-rechts]="a.schiessleitung === 'RECHTS'">
+                @for (s of vonSchiessleitung(g.scheiben, a.schiessleitung); track s.nummer) {
                   <div class="auflagen-karte" [class.umbau]="s.umbau">
                     <strong class="gross">{{ a.scheibenwort }} {{ s.nummer }}@if (s.entfernung) {, {{ s.entfernung }} {{ a.entfernungEinheit }}}</strong>
                     <app-auflagen-schema [figuren]="s.figuren" />
@@ -289,7 +289,7 @@
                 <thead><tr><th>Platz</th><th>Mannschaft</th><th>Schützen</th><th class="zahl">Ringe</th></tr></thead>
                 <tbody>
                   @for (z of m.zeilen; track z.name) {
-                    <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.name }}</td><td>@for (mg of z.mitglieder; track mg.name) {<span [class.gestrichen]="mg.gestrichen">{{ mg.name }} {{ mg.ringe ?? '' }} {{ mg.rechnung ?? '' }}</span>@if (!$last) {, }}</td><td class="zahl">{{ z.geplatzt ? 'nicht gewertet' : z.punkte ?? z.ringe }}@if (z.rekord) {&ngsp;<span class="rekord-kuerzel">{{ z.rekord }}</span>}</td></tr>
+                    <tr><td>{{ z.platz ?? '' }}</td><td>{{ z.name }}@if (z.vereinszusatz) {<br /><small>{{ z.vereinszusatz }}</small>}</td><td>@for (mg of z.mitglieder; track mg.name) {<span [class.gestrichen]="mg.gestrichen">{{ mg.name }} {{ mg.ringe ?? '' }} {{ mg.rechnung ?? '' }}</span>@if (!$last) {, }}</td><td class="zahl">{{ z.geplatzt ? 'nicht gewertet' : z.punkte ?? z.ringe }}@if (z.rekord) {&ngsp;<span class="rekord-kuerzel">{{ z.rekord }}</span>}</td></tr>
                   }
                 </tbody>
               </table>
@@ -324,7 +324,7 @@
                   @if (m.finaleOffen) { <p class="drucktext klein">{{ finaleOffen }}</p> }
                   <ol class="siegerliste">
                     @for (z of teams; track $index) {
-                      <li><strong>{{ z.platz }}.</strong> {{ z.name }}, {{ wert(z) }} ({{ namen(z.mitglieder) }})</li>
+                      <li><strong>{{ z.platz }}.</strong> {{ z.name }}@if (z.vereinszusatz) {, {{ z.vereinszusatz }}}, {{ wert(z) }} ({{ namen(z.mitglieder) }})</li>
                     }
                   </ol>
                 }

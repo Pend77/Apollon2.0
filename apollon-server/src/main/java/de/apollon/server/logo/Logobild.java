@@ -43,7 +43,16 @@ public record Logobild(String typ, byte[] daten, int breite, int hoehe) {
         if (datei.length > HOECHSTENS_BYTES) throw new IllegalArgumentException("Das Bild ist zu groß, höchstens 20 MB.");
         String typ = typ(datei);
         BufferedImage bild = verkleinert(lies(datei, typ), "PNG".equals(typ), kante);
-        return new Logobild(typ, schreibe(bild, typ), bild.getWidth(), bild.getHeight());
+        return new Logobild(typ, schreibe(bild, typ, 0.92f), bild.getWidth(), bild.getHeight());
+    }
+
+    /** Foto eines Papierzettels (13 B9), immer JPEG und kleiner gespeichert als ein Logo. */
+    public static Logobild foto(byte[] datei, int kante, float qualitaet) {
+        if (datei == null || datei.length < 4 || (datei[0] & 0xFF) != 0xFF || (datei[1] & 0xFF) != 0xD8) {
+            throw new IllegalArgumentException("Das ist kein Foto. Bitte den Zettel noch einmal aufnehmen.");
+        }
+        BufferedImage bild = verkleinert(lies(datei, "JPEG"), false, kante);
+        return new Logobild("JPEG", schreibe(bild, "JPEG", qualitaet), bild.getWidth(), bild.getHeight());
     }
 
     private static String typ(byte[] d) {
@@ -104,7 +113,7 @@ public record Logobild(String typ, byte[] daten, int breite, int hoehe) {
         return bild;
     }
 
-    private static byte[] schreibe(BufferedImage bild, String typ) {
+    private static byte[] schreibe(BufferedImage bild, String typ, float qualitaet) {
         try (ByteArrayOutputStream aus = new ByteArrayOutputStream()) {
             ImageWriter w = ImageIO.getImageWritersByFormatName(typ).next();
             try (var strom = ImageIO.createImageOutputStream(aus)) {
@@ -112,7 +121,7 @@ public record Logobild(String typ, byte[] daten, int breite, int hoehe) {
                 ImageWriteParam p = w.getDefaultWriteParam();
                 if ("JPEG".equals(typ)) {
                     p.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
-                    p.setCompressionQuality(0.92f);
+                    p.setCompressionQuality(qualitaet);
                 }
                 w.write(null, new IIOImage(bild, null, null), p);
             } finally {

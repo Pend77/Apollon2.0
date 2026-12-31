@@ -43,8 +43,10 @@ public class FinaleService {
      * @param id         Teilnehmer-ID beim Einzel, Mannschafts-ID bei Mannschaft und Mixed
      * @param mitglieder bei Mannschaft und Mixed die Namen der Mitglieder, sonst leer
      * @param nation     Land nach IOC beim Einzel eines internationalen Turniers (07 C5), sonst null
+     * @param vereinszusatz Vereine eines Mixed-Teams, wenn sein Name sie nicht nennt (04 Nr. 90), sonst null
      */
-    public record Seitendaten(Long id, String name, String verein, Integer setz, List<String> mitglieder, String nation) {
+    public record Seitendaten(Long id, String name, String verein, Integer setz, List<String> mitglieder, String nation,
+                              String vereinszusatz) {
     }
 
     /**
@@ -88,8 +90,15 @@ public class FinaleService {
     public record Runde(int runde, String name, List<MatchDaten> matches, boolean zettelBereit) {
     }
 
-    /** @param id Teilnehmer-ID beim Einzel, Mannschafts-ID bei Mannschaft und Mixed */
-    public record Endplatz(int platz, long id, String name, String verein) {
+    /** Geplante Uhrzeit einer Runde, „14:30“ oder null (13 B5). Gibt es schon, bevor der Finalbaum erstellt ist. */
+    public record Rundenzeit(int runde, String name, String uhrzeit) {
+    }
+
+    /**
+     * @param id Teilnehmer-ID beim Einzel, Mannschafts-ID bei Mannschaft und Mixed
+     * @param vereinszusatz wie bei {@link Seitendaten}
+     */
+    public record Endplatz(int platz, long id, String name, String verein, String vereinszusatz) {
     }
 
     /**
@@ -102,7 +111,13 @@ public class FinaleService {
                                 int pfeileProPasse, int maxPassen, int stechenPfeile, boolean erstellt, String nichtBereit,
                                 List<Runde> runden, List<Endplatz> platzierung, boolean fertig, String hinweis,
                                 boolean parcours,
-                                @com.fasterxml.jackson.annotation.JsonIgnore Integer schuetzen) {
+                                @com.fasterxml.jackson.annotation.JsonIgnore Integer schuetzen,
+                                @com.fasterxml.jackson.annotation.JsonIgnore List<Rundenzeit> zeiten) {
+        /** Geplante Uhrzeit dieser Runde oder null. */
+        String uhrzeit(int runde) {
+            return zeiten.stream().filter(z -> z.runde() == runde).map(Rundenzeit::uhrzeit)
+                    .filter(java.util.Objects::nonNull).findFirst().orElse(null);
+        }
     }
 
     /** Wer in der Setzliste steht: ein Teilnehmer oder eine Mannschaft. */
@@ -116,11 +131,12 @@ public class FinaleService {
     private final GleichstandService gleichstaende;
     private final de.apollon.server.protokoll.AenderungService protokoll;
     private final FinalpfeilRepository pfeile;
+    private final Finalzeiten zeiten;
 
     /**
      * Eine Runde für die Laufleiste des Monitors (07 C4).
      *
-     * @param name     „Recurve Herren“ oder „Recurve Herren, Mixed“
+     * @param name     „Recurve Herren“ oder „Recurve Mixed“
      * @param runde    Rundenname nach {@link Finalbaum#medaillenname}
      * @param scheiben Scheiben der offenen Matches
      * @param beginn   bei einer laufenden Runde die erste Passe, sonst ab wann die Runde geschossen werden kann
@@ -136,8 +152,27 @@ public class FinaleService {
      * Ein Finale, in dem noch keine Passe eingetragen ist, fehlt. Ohne Gegner gibt es nichts zu schießen, ein Freilos fehlt.
      */
     public List<LaufendeRunde> laufendeRunden(long turnierId) {
+        return laufendeRunden(turnierId, null);
+    }
+
+    /**
+     * Gehört dieses Finale zu einer der Klassen? Ein Mixed-Finale hängt an der Klasse der Männer und gehört auch zu der der
+     * Frauen, ein Mannschaftsfinale zu allen Klassen seiner Mannschaftsgruppe, das Gesamtfinale zu jeder.
+     */
+    public static boolean betrifft(Klasse anker, Wettbewerb w, java.util.Collection<Klasse> klassen) {
+        Turnier t = anker.getTurnier();
+        return klassen.stream().anyMatch(k -> switch (w) {
+            case EINZEL -> k.getNummer() == anker.getNummer();
+            case MIXED -> k.gleicheGruppe(anker);
+            case MANNSCHAFT -> t.mannschaftsgruppe(k).equals(t.mannschaftsgruppe(anker));
+            case GESAMT -> true;
+        });
+    }
+
+    /** @param klassen nur Finals dieser Klassen, null = alle */
+    public List<LaufendeRunde> laufendeRunden(long turnierId, java.util.Collection<Klasse> klassen) {
         Map<String, List<Finalmatch>> jeFinale = new java.util.LinkedHashMap<>();
-        matches.imTurnier(turnierId).stream()
+        matches.imTurnier(turnierId).stream().filter(m -> klassen == null || betrifft(m.getKlasse(), m.getWettbewerb(), klassen))
                 .sorted(java.util.Comparator.comparing((Finalmatch m) -> m.getKlasse().getNummer()).thenComparing(Finalmatch::getWettbewerb))
                 .forEach(m -> jeFinale.computeIfAbsent(m.getKlasse().getId() + "|" + m.getWettbewerb(), k -> new ArrayList<>()).add(m));
         List<LaufendeRunde> out = new ArrayList<>();
@@ -150,8 +185,7 @@ public class FinaleService {
             if (offen.isEmpty()) continue;
             int jetzt = offen.stream().mapToInt(stufe).min().orElseThrow();
             Finalmatch erstes = ms.getFirst();
-            String name = erstes.getKlasse().getName()
-                    + (erstes.getWettbewerb() == Wettbewerb.EINZEL ? "" : ", " + erstes.getWettbewerb().bezeichnung());
+            String name = Teamauswertung.name(erstes.getKlasse(), erstes.getWettbewerb());
             java.time.LocalDateTime ab = ms.stream().filter(m -> stufe.applyAsInt(m) == jetzt - 1)
                     .map(Finalmatch::getEntschiedenAm).filter(java.util.Objects::nonNull).max(java.util.Comparator.naturalOrder()).orElse(null);
             // Bronze (Runde 0) vor Gold
@@ -169,9 +203,9 @@ public class FinaleService {
         return out;
     }
 
-    /** "Recurve Herren, Mixed, Runde 2 Match 3" */
+    /** „Recurve Mixed, Runde 2 Match 3“ */
     static String matchName(Finalmatch m) {
-        return m.getKlasse().getName() + (m.getWettbewerb() == Wettbewerb.EINZEL ? "" : ", " + m.getWettbewerb().bezeichnung())
+        return Teamauswertung.name(m.getKlasse(), m.getWettbewerb())
                 + (m.getRunde() == 0 ? ", Bronze" : ", Runde " + m.getRunde() + " Match " + m.getNummer());
     }
 
@@ -196,7 +230,8 @@ public class FinaleService {
 
     public FinaleService(TurnierRepository turniere, FinalmatchRepository matches, Auswertung auswertung,
                          Teamauswertung teams, GleichstandService gleichstaende,
-                         de.apollon.server.protokoll.AenderungService protokoll, FinalpfeilRepository pfeile) {
+                         de.apollon.server.protokoll.AenderungService protokoll, FinalpfeilRepository pfeile, Finalzeiten zeiten) {
+        this.zeiten = zeiten;
         this.pfeile = pfeile;
         this.protokoll = protokoll;
         this.turniere = turniere;
@@ -255,6 +290,40 @@ public class FinaleService {
         staende.forEach(k -> schuetzen.put(schluessel(k.nummer(), k.wettbewerb()), k.schuetzen()));
         return finals.stream().filter(f -> !f.fertig()
                 && (f.erstellt() || schuetzen.getOrDefault(schluessel(f.nummer(), f.wettbewerb()), 0) > 0)).toList();
+    }
+
+    public record Finalzeit(int nummer, Wettbewerb wettbewerb, List<Rundenzeit> zeiten) {
+    }
+
+    /** Geplante Uhrzeiten aller Finals des Turniers (13 B5). */
+    @Transactional(readOnly = true)
+    public List<Finalzeit> uhrzeiten(long turnierId) {
+        return uebersicht(turnierId).stream().map(k -> new Finalzeit(k.nummer(), k.wettbewerb(), k.zeiten())).toList();
+    }
+
+    /** „Wann beginnt diese Runde?“ (13 B5). Null = keine Angabe. */
+    public List<Finalzeit> uhrzeit(long turnierId, int klasse, Wettbewerb w, int runde, java.time.LocalTime uhrzeit) {
+        List<KlassenFinale> alle = uebersicht(turnierId);
+        KlassenFinale k = alle.stream().filter(x -> x.nummer() == klasse && x.wettbewerb() == w).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Für diese Klasse gibt es kein Finale."));
+        if (k.zeiten().stream().noneMatch(z -> z.runde() == runde)) {
+            throw new IllegalArgumentException("Diese Runde gibt es in diesem Finale nicht.");
+        }
+        zeiten.setze(turnier(turnierId).klasse(klasse).getId(), w, Finalbaum.feld(k.groesse(), runde), uhrzeit);
+        return uhrzeiten(turnierId);
+    }
+
+    private List<Rundenzeit> zeiten(Klasse k, Wettbewerb w, int groesse) {
+        if (groesse < 2) return List.of();
+        Map<Integer, java.time.LocalTime> gespeichert = zeiten.lese(k.getId(), w);
+        List<Integer> runden = new ArrayList<>();
+        for (int r = 1; r <= Finalbaum.runden(groesse); r++) runden.add(r);
+        // Um Platz 3 meist vor dem Finale
+        if (groesse >= 4) runden.add(runden.size() - 1, 0);
+        return runden.stream().map(r -> {
+            java.time.LocalTime u = gespeichert.get(Finalbaum.feld(groesse, r));
+            return new Rundenzeit(r, Finalbaum.rundenname(groesse, r), u == null ? null : u.toString());
+        }).toList();
     }
 
     /** Einzelfinale erstellen. */
@@ -535,8 +604,8 @@ public class FinaleService {
     }
 
     /**
-     * „Gegner nicht angetreten“: Der Anwesende gewinnt ohne Zettel (World Archery Book 3, 11.4.2, für den DSB als Annahme
-     * 04_Offene_Fragen Nr. 88). Nur solange noch kein Pfeil eingetragen ist. Der Abwesende gilt als Verlierer.
+     * „Gegner nicht angetreten“: Der Anwesende gewinnt ohne Zettel (World Archery Book 3, 11.4.2, bei allen
+     * Verbänden, 04_Offene_Fragen Nr. 88). Nur solange noch kein Pfeil eingetragen ist. Der Abwesende gilt als Verlierer.
      *
      * @param abwesend wer nicht angetreten ist
      */
@@ -775,7 +844,7 @@ public class FinaleService {
         return new KlassenFinale(k.getNummer(), name, w, groesse, f.satzsystem(), f.pfeileProPasse(), f.maxPassen(),
                 w == Wettbewerb.EINZEL || w == Wettbewerb.GESAMT ? 0 : t.regeln().teamgroesse(t.runde(), w), !alle.isEmpty(), nichtBereit(stand), runden,
                 platzierung, fertig, stand == null ? null : stand.hinweis(), f.parcours(),
-                stand != null && stand.vollstaendig() ? stand.schuetzen() : null);
+                stand != null && stand.vollstaendig() ? stand.schuetzen() : null, zeiten(k, w, groesse));
     }
 
     private Runde runde(int groesse, int r, List<Finalmatch> alle, Matchformat f) {
@@ -823,10 +892,10 @@ public class FinaleService {
     static Seitendaten seite(Teilnehmer t, Mannschaft m, Integer setz) {
         if (m != null) {
             return new Seitendaten(m.getId(), m.getName(), m.vereinsname(), setz,
-                    m.getMitglieder().stream().map(Teilnehmer::anzeigename).toList(), null);
+                    m.getMitglieder().stream().map(Teilnehmer::anzeigename).toList(), null, m.vereinszusatz());
         }
         return t == null ? null : new Seitendaten(t.getId(), t.anzeigename(), t.vereinsname(), setz, List.of(),
-                t.getTurnier().nation(t));
+                t.getTurnier().nation(t), null);
     }
 
     private static List<Endplatz> platzierung(int groesse, List<Finalmatch> alle) {
@@ -849,10 +918,10 @@ public class FinaleService {
     private static Endplatz endplatz(int platz, Finalmatch m, boolean sieger) {
         Mannschaft team = sieger ? m.siegerMannschaft() : m.verliererMannschaft();
         if (team != null) {
-            return new Endplatz(platz, team.getId(), team.getName(), team.vereinsname());
+            return new Endplatz(platz, team.getId(), team.getName(), team.vereinsname(), team.vereinszusatz());
         }
         Teilnehmer t = sieger ? m.siegerTeilnehmer() : m.verliererTeilnehmer();
-        return new Endplatz(platz, t.getId(), t.anzeigename(), t.vereinsname());
+        return new Endplatz(platz, t.getId(), t.anzeigename(), t.vereinsname(), null);
     }
 
     /** Größe eines erstellten Baums: doppelt so viele Plätze wie Matches in Runde 1. */

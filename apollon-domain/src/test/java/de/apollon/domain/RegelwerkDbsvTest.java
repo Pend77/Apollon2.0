@@ -16,6 +16,7 @@ import de.apollon.domain.regelwerk.Regelwerk;
 import de.apollon.domain.regelwerk.Regelwerksdefinition;
 import de.apollon.domain.regelwerk.Runde;
 import de.apollon.domain.regelwerk.dbsv.DbsvFinale;
+import de.apollon.domain.wertung.Gleichstandsfall;
 import de.apollon.domain.wertung.Pfeilwertung;
 import org.junit.jupiter.api.Test;
 
@@ -111,6 +112,40 @@ class RegelwerkDbsvTest {
         assertEquals(Matchformat.DBSV_FELD, dbsv.matchformat(runde(FELD), RC, Wettbewerb.EINZEL));
         assertEquals(Matchformat.DBSV_TIER, dbsv.matchformat(runde(DREI_D), RC, Wettbewerb.EINZEL));
         assertEquals(Matchformat.EINZEL_SATZ, dbsv.matchformat(runde(R720), CU, Wettbewerb.EINZEL));
+    }
+
+    private static DbsvFinale.Bewerber bewerber(String id, int ringe, String bogen, int zaehler, int stechen, int los) {
+        return new DbsvFinale.Bewerber(new DbsvFinale.Eintrag(id, ringe, bogen, ALLGEMEIN, Geschlecht.MAENNLICH),
+                new de.apollon.domain.wertung.Wertungseintrag(id, new Ergebnis(ringe, zaehler, 0), stechen, los));
+    }
+
+    /** 04 Nr. 92: völlig Gleiche stechen an der Grenze des Finalfelds, innerhalb des Felds lost W6 die Setzposition. */
+    @Test
+    void gesamtfinaleGleichstand() {
+        var regel = dbsv.gleichstand(runde(FELD));
+        var a = bewerber("a", 300, RC, 10, 0, 0);
+        var b = bewerber("b", 300, RC, 10, 0, 0);
+        var c = bewerber("c", 290, RC, 9, 0, 0);
+        var d = bewerber("d", 290, RC, 9, 0, 0);
+        var e = bewerber("e", 290, RC, 9, 0, 0);
+        var f = bewerber("f", 290, RC, 8, 0, 0);
+        var faelle = DbsvFinale.gleichstaende(List.of(f, e, d, c, b, a), regel, 4);
+        assertEquals(List.of(Gleichstandsfall.Art.LOS, Gleichstandsfall.Art.STECHEN), faelle.stream().map(Gleichstandsfall::art).toList());
+        assertEquals(2, faelle.get(1).plaetze());
+        // f hat weniger 5er und 6er und ist nicht beteiligt
+        assertEquals(3, faelle.get(1).beteiligte().size());
+        assertFalse(faelle.get(1).erledigt());
+
+        // d und e kommen weiter, um ihre Setzposition wird danach gelost
+        var nachStechen = List.of(bewerber("a", 300, RC, 10, 0, 1), bewerber("b", 300, RC, 10, 0, 2),
+                bewerber("c", 290, RC, 9, 1, 0), bewerber("d", 290, RC, 9, 2, 0), bewerber("e", 290, RC, 9, 2, 0), f);
+        faelle = DbsvFinale.gleichstaende(nachStechen, regel, 4);
+        assertEquals(List.of(true, true, false), faelle.stream().map(Gleichstandsfall::erledigt).toList());
+        assertEquals(Gleichstandsfall.Art.LOS, faelle.get(2).art());
+        assertEquals(List.of("b", "a", "d", "e", "c", "f"), DbsvFinale.setzliste(nachStechen, regel).stream()
+                .map(x -> x.eintrag().id()).toList());
+        // Gleich hinter dem Finalfeld ist egal
+        assertTrue(DbsvFinale.gleichstaende(List.of(c, d, a), regel, 1).isEmpty());
     }
 
     /** WKO 7.4.5: im Feld erst 5er und 6er zusammen, dann die 6er. */
@@ -230,6 +265,28 @@ class RegelwerkDbsvTest {
         assertTrue(dbsv.folgendesSportjahrErlaubt(runde(HALLE_18), Ebene.LAND, LocalDate.of(2026, 10, 3)));
         assertFalse(dbsv.folgendesSportjahrErlaubt(runde(HALLE_18), Ebene.LAND, LocalDate.of(2026, 9, 3)));
         assertFalse(dbsv.folgendesSportjahrErlaubt(runde(R720), Ebene.LAND, LocalDate.of(2026, 11, 3)));
+    }
+
+    /** WKO 1.13 und 7.1.3: Der Name der Mannschaftswertung sagt, wer zusammen schießt (13 B2). */
+    @Test
+    void mannschaftsnameNenntDieGruppe() {
+        Runde r720 = runde(R720);
+        var herren = k(RC, ALLGEMEIN, Geschlecht.MAENNLICH);
+        var damen = k(RC, ALLGEMEIN, Geschlecht.WEIBLICH);
+        assertEquals("Recurve Damen und Herren", dbsv.mannschaftsname(r720, herren, "Rc Herren", java.util.List.of(herren, damen)));
+        // Nur eine Klasse im Turnier: ihr eigener Name
+        assertEquals("Rc Herren", dbsv.mannschaftsname(r720, herren, "Rc Herren", java.util.List.of(herren)));
+        var u18m = k(RC, U18, Geschlecht.MAENNLICH);
+        var u18w = k(RC, U18, Geschlecht.WEIBLICH);
+        var u21w = k(RC, U21, Geschlecht.WEIBLICH);
+        assertEquals("Recurve U18", dbsv.mannschaftsname(r720, u18m, "x", java.util.List.of(u18m, u18w)));
+        assertEquals("Recurve U18 und U21", dbsv.mannschaftsname(r720, u18m, "x", java.util.List.of(u21w, u18m)));
+        assertEquals("Recurve U18 und U21 weiblich", dbsv.mannschaftsname(r720, u18w, "x", java.util.List.of(u18w, u21w)));
+        var ue50 = k(RC, UE50, Geschlecht.MAENNLICH);
+        var ue65 = k(RC, UE65, Geschlecht.WEIBLICH);
+        assertEquals("Recurve Ü50 und Ü65", dbsv.mannschaftsname(r720, ue50, "x", java.util.List.of(ue50, ue65)));
+        // Feld: eine Wertung je Bogenklasse (WKO 7.1.3)
+        assertEquals("Recurve", dbsv.mannschaftsname(runde(FELD), herren, "Rc Herren", java.util.List.of(herren, u18w, ue50)));
     }
 
     /** WKO 1.13 und 7.1.3: Mannschaften aus Frauen und Männern einer Altersstufe, im Feld je Bogenklasse. */

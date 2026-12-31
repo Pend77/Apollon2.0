@@ -5,6 +5,7 @@ import { AbschlussApi, Auflagenplan, Druckdaten, DruckPerson, Ergebnisse, Ergebn
 import { AuflagenSchema } from '../shared/auflagen-schema';
 import { fehlertext } from '../api/turnier-api';
 import { TurnierLogo } from '../shared/turnier-logo';
+import { vonSchiessleitung } from '../shared/schiessleitung';
 import { Flagge } from '../shared/flagge';
 import { Pflock } from '../shared/pflock';
 import { FINALE_OFFEN } from '../wizard/abschluss/abschluss-logik';
@@ -87,6 +88,7 @@ export class Druckansicht {
   protected readonly e = signal<Ergebnisse | null>(null);
   protected readonly fehler = signal<string | null>(null);
   protected readonly datum = datumLesbar;
+  protected readonly vonSchiessleitung = vonSchiessleitung;
   protected readonly finaleOffen = FINALE_OFFEN;
   protected readonly jetzt = new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
   protected readonly titel = computed(() => DOKUMENT_TITEL[this.dokument()] ?? 'Druck');
@@ -356,7 +358,7 @@ export class Druckansicht {
       const quali = m.finaleOffen ? 'in der Qualifikation ' : '';
       for (const z of this.geehrteTeams(m).reverse()) {
         if (this.jeMitglied() === '1') {
-          for (const mg of z.mitglieder) out.push({ name: mg.name, verein: z.name, platz: z.platz!, klasse: m.titel, wert: `${quali}mit der Mannschaft ${z.name}` });
+          for (const mg of z.mitglieder) out.push({ name: mg.name, verein: z.vereinszusatz ? `${z.name}, ${z.vereinszusatz}` : z.name, platz: z.platz!, klasse: m.titel, wert: `${quali}mit der Mannschaft ${z.name}` });
         } else {
           out.push({ name: z.name, verein: z.verein === z.name ? null : z.verein, platz: z.platz!, klasse: m.titel, wert: `${quali}mit ${this.wert(z, true)}` });
         }

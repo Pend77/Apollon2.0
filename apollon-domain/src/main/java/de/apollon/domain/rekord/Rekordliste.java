@@ -185,7 +185,7 @@ public final class Rekordliste {
             String k = normal(klasseText);
             for (String wort : MANNSCHAFT_WOERTER) k = k.replace(wort, "");
             rest = k;
-            List<Bogenklasse> nachLaenge = def.bogenklassen().stream()
+            List<Bogenklasse> nachLaenge = def.rekordBogenklassen().stream()
                     .sorted(Comparator.comparingInt((Bogenklasse b) -> normal(b.name()).length()).reversed()).toList();
             for (Bogenklasse b : nachLaenge) {
                 String n = normal(b.name());

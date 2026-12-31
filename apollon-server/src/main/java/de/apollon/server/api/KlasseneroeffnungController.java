@@ -37,6 +37,15 @@ class KlasseneroeffnungController {
         return service.mindestzahlen(turnierId, m.mindestens(), m.mindestensJugend());
     }
 
+    record WildcardAnfrage(int klasseNummer, long teilnehmer) {
+    }
+
+    /** Einer der zwei Besten startet in der höheren Klasse (WKO 1.11.2, 13 B4). */
+    @PostMapping("/wildcard")
+    Uebersicht wildcard(@PathVariable long turnierId, @RequestBody WildcardAnfrage a) {
+        return service.wildcard(turnierId, a.klasseNummer(), a.teilnehmer());
+    }
+
     @PostMapping("/bestaetigen")
     Uebersicht bestaetigen(@PathVariable long turnierId, @RequestBody Bestaetigung b) {
         return service.bestaetigen(turnierId, b.klasseNummer());

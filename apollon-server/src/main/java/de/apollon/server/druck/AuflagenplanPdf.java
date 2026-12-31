@@ -100,13 +100,31 @@ public class AuflagenplanPdf {
         return g.startzeit() == null ? t : t + ", " + WANN.format(g.startzeit());
     }
 
+    /**
+     * Steht die Schießleitung rechts, liegt die letzte Scheibe oben rechts unter ihr und die Reihen laufen von rechts (13 B8).
+     * Vor einer kurzen Reihe bleiben die freien Plätze links.
+     */
+    static <T> List<T> reihenfolge(List<T> scheiben, boolean rechts) {
+        if (!rechts) return scheiben;
+        List<T> out = new ArrayList<>();
+        for (int bis = scheiben.size(); bis > 0; bis -= JE_ZEILE) {
+            for (int i = 0; i < JE_ZEILE - bis; i++) out.add(null);
+            out.addAll(scheiben.subList(Math.max(0, bis - JE_ZEILE), bis));
+        }
+        return out;
+    }
+
     private static PdfPTable scheiben(PdfDokument pdf, AuflagenplanService.Daten d, AuflagenplanService.Startgruppe g) {
         PdfPTable tab = new PdfPTable(JE_ZEILE);
         tab.setWidthPercentage(100);
         tab.setSpacingBefore(4);
         // Freie Zellen am Ende der Reihe ohne Rahmen
         tab.getDefaultCell().setBorder(Rectangle.NO_BORDER);
-        for (AuflagenplanService.Scheibe s : g.scheiben()) {
+        for (AuflagenplanService.Scheibe s : reihenfolge(g.scheiben(), "RECHTS".equals(d.schiessleitung()))) {
+            if (s == null) {
+                tab.addCell("");
+                continue;
+            }
             PdfPCell c = new PdfPCell();
             c.setBorder(Rectangle.BOX);
             c.setBorderWidth(0.6f);

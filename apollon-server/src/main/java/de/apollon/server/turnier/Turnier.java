@@ -672,6 +672,18 @@ public class Turnier {
         return klasse(mannschaftsgruppen().get(k.kennung())).orElse(k);
     }
 
+    /** Name der Mannschaftswertung, in der die Mannschaften dieser Klasse stehen (13 B2). */
+    public String mannschaftsname(Klasse k) {
+        String gruppe = mannschaftsgruppe(k);
+        return regeln().mannschaftsname(runde(), k.kennung(), k.getName(), klassen.stream()
+                .filter(x -> mannschaftsgruppe(x).equals(gruppe)).map(Klasse::kennung).toList());
+    }
+
+    /** Wie {@link #mannschaftsname} für Mannschaften, die Apollon aus den Besten je Verein bildet. Sie mischen nie die Bögen. */
+    public String vereinsmannschaftsname(Klasse k) {
+        return regeln().pruefeMannschaft(runde(), java.util.List.of()).isEmpty() ? mannschaftsname(k) : k.getName();
+    }
+
     /**
      * Schlüssel der Mannschaftsgruppe. Beim DSB die Gruppen aus W1, sonst die des Regelwerks. Im Parcours von World
      * Archery gehören dazu auch verschiedene Bögen.

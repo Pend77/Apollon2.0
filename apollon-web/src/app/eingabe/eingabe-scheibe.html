@@ -81,6 +81,7 @@
     </div>
     }
     }
+    <app-zettelfoto [turnier]="+id()" [startgruppe]="d.durchgang" [scheibe]="d.scheibe" [distanz]="distanz()" />
   } @else {
     @if (fehler(); as f) { <div class="hinweis fehler" role="alert"><p>{{ f }}</p></div> } @else { <p class="leise">Wird geladen ...</p> }
   }

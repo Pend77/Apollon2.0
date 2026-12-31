@@ -44,7 +44,7 @@ public class FinalzettelPdf {
     private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
     /** Ein Blatt: ein Match oder ein leeres Match einer Runde, deren Paarungen noch nicht feststehen. */
-    record Blatt(String runde, int nummer, Integer scheibe, Seitendaten a, Seitendaten b, Finalzettel zettel, Long matchId) {
+    record Blatt(String runde, int nummer, Integer scheibe, Seitendaten a, Seitendaten b, Finalzettel zettel, Long matchId, String uhrzeit) {
     }
 
     private final TurnierRepository turniere;
@@ -68,17 +68,32 @@ public class FinalzettelPdf {
         int exemplare = Finalzettel.exemplare(papier);
         String titel = wettbewerb(kf);
         PdfDokument.Kopf kopf = new PdfDokument.Kopf("Finalzettel " + titel, t.getName(), null, LocalDateTime.now());
+        java.util.Map<Blatt, Mass> masse = new java.util.HashMap<>();
+        for (Blatt b : blaetter) {
+            masse.put(b, MASSE.stream().filter(m -> PdfDokument.passtAufEinBlatt(kopf,
+                    pdf -> blatt(pdf, t, titel, b, 1, exemplare, links(basis, t, kf, b), m))).findFirst().orElse(MASSE.getLast()));
+        }
         return PdfDokument.erzeugeBlaetter(kopf, pdf -> {
             boolean erstes = true;
             for (Blatt b : blaetter) {
                 for (int ex = 1; ex <= exemplare; ex++) {
                     if (!erstes) pdf.neueSeite();
                     erstes = false;
-                    blatt(pdf, t, titel, b, ex, exemplare, links(basis, t, kf, b));
+                    blatt(pdf, t, titel, b, ex, exemplare, links(basis, t, kf, b), masse.get(b));
                 }
             }
         });
     }
+
+    /**
+     * Größen eines Blatts in Punkt. Lange Namen, z. B. ein Mixed-Team aus zwei Vereinen, brauchen mehr Zeilen. Dann wird
+     * die Schrift und zuletzt auch das Feld für die Pfeile kleiner, bis das Match auf ein Blatt passt.
+     */
+    private record Mass(float zeile, float kuerzel, float name, float klein) {
+    }
+
+    private static final List<Mass> MASSE = List.of(new Mass(22, 14, 12, 9), new Mass(22, 14, 10, 8), new Mass(20, 13, 9, 8),
+            new Mass(18, 12, 9, 7), new Mass(16, 11, 8, 7), new Mass(14, 10, 7, 6));
 
     /** "2027-07-10 Kreismeisterschaft Finalzettel Recurve Herren Viertelfinale.pdf" */
     public String dateiname(long turnierId, int klasse, Wettbewerb w, Integer runde) {
@@ -125,12 +140,12 @@ public class FinalzettelPdf {
             if (vorhanden.isPresent() && !vorhanden.get().matches().isEmpty()) {
                 for (MatchDaten m : vorhanden.get().matches()) {
                     // Namen nur aus amtlichen Matches, ein vorläufiger Sieger bleibt leer (07 D3)
-                    if (m.mitZettel()) out.add(new Blatt(name, m.nummer(), m.scheibe(), m.aFest() ? m.a() : null, m.bFest() ? m.b() : null, z, m.id()));
+                    if (m.mitZettel()) out.add(new Blatt(name, m.nummer(), m.scheibe(), m.aFest() ? m.a() : null, m.bFest() ? m.b() : null, z, m.id(), kf.uhrzeit(r)));
                 }
             } else if (!kf.erstellt()) {
                 for (int n = 1; n <= Finalbaum.matches(groesse, r); n++) {
                     Freilose.Besetzung b = besetzung.getOrDefault(new Freilose.Matchplatz(r, n), Freilose.Besetzung.SPIEL);
-                    if (b == Freilose.Besetzung.SPIEL) out.add(new Blatt(name, n, null, null, null, z, null));
+                    if (b == Freilose.Besetzung.SPIEL) out.add(new Blatt(name, n, null, null, null, z, null, kf.uhrzeit(r)));
                 }
             }
         }
@@ -164,13 +179,13 @@ public class FinalzettelPdf {
         return out;
     }
 
-    private void blatt(PdfDokument pdf, Turnier t, String titel, Blatt b, int ex, int exemplare, List<Link> links) {
+    private void blatt(PdfDokument pdf, Turnier t, String titel, Blatt b, int ex, int exemplare, List<Link> links, Mass mass) {
         pdf.element(kopf(t, titel, b, ex, exemplare));
         qrCodes(pdf, links);
         boolean team = b.zettel().kuerzel();
-        pdf.element(seite("A", b.a(), b.zettel()));
-        pdf.element(seite("B", b.b(), b.zettel()));
-        pdf.element(stechen(b));
+        pdf.element(seite("A", b.a(), b.zettel(), mass));
+        pdf.element(seite("B", b.b(), b.zettel(), mass));
+        pdf.element(stechen(b, mass));
         pdf.element(fuss(team));
         Paragraph p = new Paragraph("Der unterschriebene Zettel ist das führende Dokument. Weicht das Tablet ab, gilt der Zettel.",
                 PdfSchrift.grau(8));
@@ -193,8 +208,8 @@ public class FinalzettelPdf {
         PdfPCell rechts = ohneRahmen();
         rechts.addElement(new Paragraph(titel, PdfSchrift.fett(11)));
         rechts.addElement(new Paragraph(b.runde() + ", Match " + b.nummer(), PdfSchrift.fett(11)));
-        rechts.addElement(new Paragraph("Scheibe: " + (b.scheibe() == null ? "________" : b.scheibe())
-                + "     Uhrzeit: ________", PdfSchrift.normal(10)));
+        rechts.addElement(new Paragraph("Scheibe: " + (b.scheibe() == null ? "________" : b.scheibe()), PdfSchrift.normal(10)));
+        rechts.addElement(new Paragraph("Uhrzeit: " + (b.uhrzeit() == null ? "________" : b.uhrzeit() + " Uhr"), PdfSchrift.normal(10)));
         if (exemplare > 1) rechts.addElement(new Paragraph("Exemplar " + ex + " von " + exemplare, PdfSchrift.grau(9)));
         tab.addCell(rechts);
         tab.addCell(ohneRahmen());
@@ -243,7 +258,7 @@ public class FinalzettelPdf {
     }
 
     /** Eine Seite des Matches: Name, Verein, Setzplatz, Land, bei Mannschaften die Mitglieder, darunter die Zeilen. */
-    private static PdfPTable seite(String seite, Seitendaten s, Finalzettel z) {
+    private static PdfPTable seite(String seite, Seitendaten s, Finalzettel z, Mass mass) {
         int pfeile = z.pfeileJeZeile();
         List<Float> breiten = new ArrayList<>(List.of(1.6f));
         for (int i = 0; i < pfeile; i++) breiten.add(1f);
@@ -265,18 +280,23 @@ public class FinalzettelPdf {
         name.setBorder(Rectangle.NO_BORDER);
         name.setPaddingBottom(4);
         Paragraph kopf = new Paragraph();
-        kopf.add(new Phrase(seite + ":  ", PdfSchrift.fett(12)));
-        kopf.add(new Phrase(s == null || s.name() == null ? "______________________________" : s.name(), PdfSchrift.fett(12)));
+        kopf.add(new Phrase(seite + ":  ", PdfSchrift.fett(mass.name())));
+        kopf.add(new Phrase(s == null || s.name() == null ? "______________________________" : s.name(), PdfSchrift.fett(mass.name())));
         name.addElement(kopf);
         List<String> angaben = new ArrayList<>();
         if (s != null && s.setz() != null) angaben.add("Setzplatz " + s.setz());
-        if (s != null && s.verein() != null) angaben.add(s.verein());
+        // „SV Nord / SV Süd Recurve Mixed“ nennt die Vereine schon
+        if (s != null && s.verein() != null && !(z.kuerzel() && s.name().contains(s.verein()))) angaben.add(s.verein());
         if (s != null && s.nation() != null) angaben.add("Land " + s.nation());
-        if (!angaben.isEmpty()) name.addElement(new Paragraph(String.join(", ", angaben), PdfSchrift.normal(9)));
+        if (!angaben.isEmpty()) name.addElement(new Paragraph(String.join(", ", angaben), PdfSchrift.normal(mass.klein())));
         if (z.kuerzel()) {
-            List<String> mitglieder = s == null || s.mitglieder().isEmpty() ? leereMitglieder(z.stechenPfeile()) : s.mitglieder();
-            name.addElement(new Paragraph("Mitglieder mit Kürzel: " + String.join(",   ", mitglieder.stream()
-                    .map(m -> m + " (____)").toList()), PdfSchrift.normal(9)));
+            // Dieselben Kürzel zeigt das Tablet (13 B1)
+            boolean leer = s == null || s.mitglieder().isEmpty();
+            List<String> mitglieder = leer ? leereMitglieder(z.stechenPfeile()) : s.mitglieder();
+            List<String> kuerzel = leer ? List.of() : de.apollon.domain.finale.Teamkuerzel.fuer(mitglieder);
+            List<String> texte = new ArrayList<>();
+            for (int i = 0; i < mitglieder.size(); i++) texte.add(mitglieder.get(i) + " (" + (leer ? "____" : kuerzel.get(i)) + ")");
+            name.addElement(new Paragraph("Mitglieder mit Kürzel: " + String.join(",   ", texte), PdfSchrift.normal(mass.klein())));
         }
         tab.addCell(name);
 
@@ -291,12 +311,12 @@ public class FinalzettelPdf {
         }
         int rest = z.satzsystem() ? 3 : 2;
         for (int zeile = 1; zeile <= z.zeilen(); zeile++) {
-            PdfPCell nr = feld(zeile + ".", PdfSchrift.fett(10), z.kuerzel() ? 2 : 1, 22);
+            PdfPCell nr = feld(zeile + ".", PdfSchrift.fett(10), z.kuerzel() ? 2 : 1, mass.zeile());
             tab.addCell(nr);
-            for (int i = 0; i < pfeile; i++) tab.addCell(feld("", PdfSchrift.normal(10), 1, 22));
-            for (int i = 0; i < rest; i++) tab.addCell(feld("", PdfSchrift.normal(10), z.kuerzel() ? 2 : 1, 22));
+            for (int i = 0; i < pfeile; i++) tab.addCell(feld("", PdfSchrift.normal(10), 1, mass.zeile()));
+            for (int i = 0; i < rest; i++) tab.addCell(feld("", PdfSchrift.normal(10), z.kuerzel() ? 2 : 1, mass.zeile()));
             if (z.kuerzel()) {
-                for (int i = 0; i < pfeile; i++) tab.addCell(beschriftet("Kürzel", 14));
+                for (int i = 0; i < pfeile; i++) tab.addCell(beschriftet("Kürzel", mass.kuerzel()));
             }
         }
         return tab;
@@ -312,7 +332,7 @@ public class FinalzettelPdf {
      * Stechen: Einzel ein Pfeil, Mannschaft ein Pfeil je Mitglied (SpO 6.5.3.3.8). Bei gleichem Wert entscheidet,
      * wer näher am Zentrum ist, mit Feld für den gemessenen Abstand.
      */
-    private static PdfPTable stechen(Blatt b) {
+    private static PdfPTable stechen(Blatt b, Mass mass) {
         Finalzettel z = b.zettel();
         int pfeile = z.stechenPfeile();
         boolean team = z.kuerzel();
@@ -340,15 +360,15 @@ public class FinalzettelPdf {
             Seitendaten s = seite.equals("A") ? b.a() : b.b();
             String name = seite + (s == null || s.name() == null ? "" : ":  " + s.name());
             int hoehe = team ? 2 : 1;
-            PdfPCell links = feld(name, PdfSchrift.normal(9), hoehe, 22);
+            PdfPCell links = feld(name, PdfSchrift.normal(mass.klein()), hoehe, mass.zeile());
             links.setHorizontalAlignment(Element.ALIGN_LEFT);
             tab.addCell(links);
-            for (int i = 0; i < pfeile; i++) tab.addCell(feld("", PdfSchrift.normal(10), 1, 22));
-            if (team) tab.addCell(feld("", PdfSchrift.normal(10), 2, 22));
+            for (int i = 0; i < pfeile; i++) tab.addCell(feld("", PdfSchrift.normal(10), 1, mass.zeile()));
+            if (team) tab.addCell(feld("", PdfSchrift.normal(10), 2, mass.zeile()));
             tab.addCell(kreuzfeld(hoehe));
-            tab.addCell(feld("", PdfSchrift.normal(10), hoehe, 22));
+            tab.addCell(feld("", PdfSchrift.normal(10), hoehe, mass.zeile()));
             if (team) {
-                for (int i = 0; i < pfeile; i++) tab.addCell(beschriftet("Kürzel", 14));
+                for (int i = 0; i < pfeile; i++) tab.addCell(beschriftet("Kürzel", mass.kuerzel()));
             }
         }
         return tab;

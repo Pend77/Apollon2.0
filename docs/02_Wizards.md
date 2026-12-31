@@ -49,7 +49,7 @@ Automatisch und sichtbar:
 - Dublettenprüfung (gleicher Name und Geburtsdatum oder gleiche Passnummer).
 - Zähler: Teilnehmer je Klasse, noch ohne Startplatz. Mit Plätzen aus W1 „12 von 16“ je Klasse und gesamt (11 L1). Eine volle Klasse ist nur eine Warnung, gemeldet werden kann trotzdem (04 Nr. 64). Hat eine Klasse weniger Meldungen als die Mindestzahl, bietet W2 „Alle in die nächsthöhere Klasse setzen“ an (04 Nr. 63). Die Vorschau zeigt, wer wohin wechselt, wer bleibt und warum. Erst die Bestätigung setzt um. Nennt das Regelwerk keine höhere Klasse oder wird keine angeboten, steht das dort. Mit Klasseneröffnung (DBSV Meisterschaft) verweist W2 auf W3. Einzeln geht es weiter mit „Ändern“.
 
-Unterschritt **Mannschaften** (falls aktiv): "Neue Mannschaft", Name aus Verein vorgeschlagen, Schützen per Suche zuordnen. Nur passende Klassen werden angeboten.
+Unterschritt **Mannschaften** (falls aktiv): "Neue Mannschaft", Name aus Verein vorgeschlagen, Schützen per Suche zuordnen. Nur passende Klassen werden angeboten. Mixed-Teams werden auf Antrag angelegt, hier oder in W6: erst die Frau, dann alle passenden Männer mit Verein, zuerst die aus ihrem Verein (04 Nr. 89).
 
 ## W3 Scheibenplan
 
@@ -112,7 +112,7 @@ Nur im Freien. Teil 6.4 der SpO (Halle) kennt kein Mannschaftsfinale. Voraussetz
 **Wettbewerbe.** Neben dem Einzel gibt es je Klasse das Mannschaftsfinale und je Bogenart und Altersklasse das Mixed-Finale.
 
 - **Mannschaft:** alle gemeldeten Mannschaften der Klasse, die gewertet werden (nicht geplatzt). Automatische Vereinsmannschaften schießen kein Finale.
-- **Mixed:** W6 bildet die Mixed-Teams auf Knopfdruck "Mixed-Teams bilden". Je Verein, Bogenart und Altersklasse die beste Frau und der beste Mann der Qualifikation. Annahme, die SpO sagt nur "eine Frau und ein Mann" (6.5.3.3.2). Erneut bilden ersetzt die Teams, solange das Mixed-Finale nicht begonnen hat. Gruppiert wird nach Vereins-ID, nicht nach dem Namen. Das gilt auch für die Vereinsmannschaften.
+- **Mixed:** Teams gibt es nur auf Antrag. Das Büro stellt sie in W2 oder W6 zusammen, eine Frau und ein Mann (6.5.3.3.2) mit gleicher Bogenart und gleicher Altersklasse, auch aus verschiedenen Vereinen und ohne Verein. Bei einer Meisterschaft nach DSB weist Apollon dann auf SpO 0.7.2.2 hin (04 Nr. 89). Beide Vereine stehen überall, wo ein Verein steht. Ohne Mixed-Team gibt es kein Mixed-Finale, und keine Station wartet darauf. Auflösen geht, bis das Mixed-Finale begonnen hat.
 - **Nur volle Teams im Finale (06_Umsetzung_Review Aufgabe 8):** Am Finale nehmen nur Mannschaften mit 3 gewerteten Schützen und Mixed-Teams mit 2 teil (SpO 6.5.3.3). Eine Zweiermannschaft der freien Regel steht in der Ergebnisliste, aber nicht in Setzliste, Stechen und Los. W6 zeigt dazu: "1 Mannschaft hat keine 3 gewerteten Schützen und nimmt nicht am Finale teil."
 - **Größe:** die größte von 4, 8 und 16, die zur Zahl der gewerteten Teams passt. Unter 4 Teams gibt es kein Mannschaftsfinale. Annahme, die SpO nennt keine Größe.
 - **Setzliste:** nach dem Mannschaftsergebnis (Summe der gewerteten Schützen, dann Zähler) wie im Einzel. Gleichstand an der Finalgrenze wird gestochen, völlig Gleiche für die Setzposition gelost. W6 zeigt diese Fälle unter dem Namen des Wettbewerbs, zum Beispiel "Recurve Herren Mannschaft".
@@ -120,6 +120,8 @@ Nur im Freien. Teil 6.4 der SpO (Halle) kennt kein Mannschaftsfinale. Voraussetz
 **Stechen im Match** (6.5.3.3.8): Jedes Teammitglied schießt einen Pfeil. W7 fragt "Welche Ringe hat jeder Pfeil?" je Team. Die höhere Summe gewinnt. Bei gleicher Summe fragt W7 "Wessen Pfeil liegt näher am Zentrum?".
 
 **Ergebnisliste:** Die Mannschaftsliste der Klasse und die Mixed-Liste bekommen die Plätze aus dem Finale wie im Einzel. Verlierer einer Runde nach Setzposition.
+
+**Uhrzeit** (13 B5): W7 fragt je Finalrunde freiwillig nach der geplanten Uhrzeit. Sie steht auf den Finalzetteln und im Finalbaum und sperrt nichts.
 
 ## W8 Abschluss
 

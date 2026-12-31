@@ -68,7 +68,8 @@ public class FortschrittService {
 
         List<FinaleService.KlassenFinale> finals = finale.uebersicht(t.getId());
         // Dieselbe Regel wie bei der Rückfrage vor dem Abschluss: Eine Klasse ohne Schützen hält nichts auf
-        boolean finaleFertig = finals.stream().anyMatch(FinaleService.KlassenFinale::fertig)
+        // Gibt es nach der fertigen Qualifikation gar kein Finale, z. B. ohne Mixed-Team (04 Nr. 89), bleibt nichts offen
+        boolean finaleFertig = (alle && zettelFertig || finals.stream().anyMatch(FinaleService.KlassenFinale::fertig))
                 && FinaleService.offene(finals, finalklassen).isEmpty();
         boolean finaleBegonnen = finals.stream().anyMatch(FinaleService.KlassenFinale::erstellt);
         f.put(Station.FINALE, finaleFertig ? Fortschritt.ERLEDIGT : finaleBegonnen ? Fortschritt.BEGONNEN : Fortschritt.OFFEN);

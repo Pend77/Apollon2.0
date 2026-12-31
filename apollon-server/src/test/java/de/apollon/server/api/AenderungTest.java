@@ -120,6 +120,23 @@ class AenderungTest {
                 .andExpect(jsonPath("$.pruefung.text", containsString("außerhalb von Apollon verändert")));
     }
 
+    /** 13 B10: Auch der letzte Eintrag lässt sich nicht unbemerkt löschen, auch nicht, wenn danach neue dazukommen. */
+    @Test
+    void geloeschterLetzterEintragWirdErkannt() throws Exception {
+        t.ergebnis("Anton", 1, 280, 20, 8);
+        t.ergebnis("Anton", 1, 279, 19, 8);
+        t.ergebnis("Anton", 1, 278, 18, 8);
+        long turnierId = Long.parseLong(t.basis.substring(t.basis.lastIndexOf('/') + 1));
+        jdbc.update("DELETE FROM aenderung WHERE id = (SELECT MAX(id) FROM aenderung WHERE turnier_id = ?)", turnierId);
+        mvc.perform(get(t.basis + "/aenderungen"))
+                .andExpect(jsonPath("$.pruefung.unveraendert").value(false))
+                .andExpect(jsonPath("$.pruefung.text", containsString("Ein Eintrag fehlt.")));
+        t.ergebnis("Anton", 1, 277, 18, 8);
+        mvc.perform(get(t.basis + "/aenderungen"))
+                .andExpect(jsonPath("$.pruefung.unveraendert").value(false))
+                .andExpect(jsonPath("$.pruefung.text", containsString("Ein Eintrag fehlt.")));
+    }
+
     /** Nach dem Abschluss braucht jede Änderung Grund und Bestätigung, die Ergebnisliste trägt einen Vermerk. */
     @Test
     void nachAbschlussGrundUndBestaetigung() throws Exception {
@@ -169,6 +186,7 @@ class AenderungTest {
         assertTrue(text.contains("Adler, Anton"), text);
         assertTrue(text.contains("279 Ringe (19/8)"), text);
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM aenderung WHERE turnier_id = ?", Integer.class, turnierId));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM aenderung_stand WHERE turnier_id = ?", Integer.class, turnierId));
     }
 
     /** Das Protokoll als PDF lässt sich nach Art filtern. */

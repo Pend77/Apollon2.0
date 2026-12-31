@@ -46,6 +46,13 @@
                   @if (v.zusammenlegen) {
                     <button type="button" (click)="zusammenlegen(v)">In {{ v.ziel }} starten lassen</button>
                   }
+                  @if (v.wildcards.length) {
+                    Wer möchte?
+                    <app-info text="Nach der Wettkampfordnung (1.11.2) erhalten nur die zwei Besten der Klasse eine Wildcard, wenn sie es wünschen. Die Reihenfolge kommt aus der Vorleistung der Meldung. Fehlt sie oder ist sie gleich, entscheidet das Büro. Verzichtet einer, rückt niemand nach." />
+                    @for (w of v.wildcards; track w.teilnehmer) {
+                      <button type="button" (click)="wildcard(v, w.teilnehmer)">{{ w.name }}{{ w.vorleistung !== null ? ' (' + w.vorleistung + ' Ringe)' : '' }} mit Wildcard</button>
+                    }
+                  }
                 </p>
               } @empty {
                 <p class="hinweis">Ja, jede Klasse hat genug Meldungen.</p>
@@ -183,8 +190,8 @@
               @else { Größte Entfernung, Schießleitung bei der letzten {{ p.scheibenwort }} ▶ }
             </p>
           }
-          <div class="scheibenraster">
-            @for (s of d.scheiben; track s.nummer) {
+          <div class="scheibenraster" [class.von-rechts]="p.schiessleitung === 'RECHTS'">
+            @for (s of vonSchiessleitung(d.scheiben, p.schiessleitung); track s.nummer) {
               <div class="scheibe">
                 <div class="scheibe-kopf">
                   <strong>{{ s.nummer }}</strong>
@@ -204,7 +211,7 @@
                             (dragover)="ueberZiel($event, s.nummer + pos)" (dragleave)="ueber.set(null)" (drop)="ablegen($event, s.nummer, pos)"
                             (click)="tippen(s.nummer, pos, { teilnehmerId: b.teilnehmerId, name: b.name })">
                       <span class="pos">{{ pos }}</span>
-                      <span>{{ b.name }}<span class="leise">{{ b.mannschaft ? 'Mannschaft ' + b.mannschaft : (b.verein ?? '') }}, {{ b.klasse }}@if (b.auflage) {, {{ b.auflage }}}@if (b.pflock) {, <app-pflock [pflock]="b.pflock" />}</span></span>
+                      <span>{{ b.name }}<span class="leise">{{ b.mannschaft ? 'Mannschaft ' + b.mannschaft + ', ' : b.verein ? b.verein + ', ' : '' }}{{ b.klasse }}@if (b.auflage) {, {{ b.auflage }}}@if (b.pflock) {, <app-pflock [pflock]="b.pflock" />}</span></span>
                     </button>
                   } @else {
                     <button type="button" class="platz frei" [class.ziel]="ueber() === s.nummer + pos" [class.aktiv]="auswahl() || zieht()"

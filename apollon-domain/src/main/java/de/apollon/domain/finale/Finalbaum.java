@@ -75,6 +75,14 @@ public final class Finalbaum {
     }
 
     /**
+     * Zahl der Plätze einer Runde: 8 im Viertelfinale, 4 im Halbfinale, 2 im Finale, 3 beim Match um Platz 3. Anders als
+     * die Nummer der Runde bleibt sie gleich, wenn sich die Größe des Finales ändert.
+     */
+    public static int feld(int groesse, int runde) {
+        return runde == 0 ? 3 : 2 * matches(groesse, runde);
+    }
+
+    /**
      * Endplatz eines Verlierers. Verlierer einer Runde mit n Matches teilen sich Platz n + 1
      * (z. B. Viertelfinale: Platz 5). Finale und Platz 3 entscheiden die Plätze 1 bis 4.
      */

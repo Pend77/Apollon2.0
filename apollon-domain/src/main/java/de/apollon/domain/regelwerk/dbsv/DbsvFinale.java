@@ -1,9 +1,14 @@
 package de.apollon.domain.regelwerk.dbsv;
 
+import de.apollon.domain.model.Ergebnisvergleich;
 import de.apollon.domain.model.Geschlecht;
+import de.apollon.domain.wertung.Gleichstandsfall;
+import de.apollon.domain.wertung.Gleichstandspruefung;
+import de.apollon.domain.wertung.Wertungseintrag;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -67,6 +72,57 @@ public final class DbsvFinale {
         public BigDecimal wert() {
             return gewichtet(ringe, bogenklasse, geschlecht);
         }
+    }
+
+    /** Ein startberechtigter Schütze mit Ergebnis, Zählern und den Entscheidungen aus W6. */
+    public record Bewerber(Eintrag eintrag, Wertungseintrag wertung) {
+    }
+
+    /**
+     * Reihenfolge vor Stechen und Los: gewichtetes Ergebnis (WKO 7.5.1), dann das ungewichtete, dann die Zähler der
+     * Runde (WKO 7.4.5). Annahme: Die WKO regelt nicht, was bei gleichem gewichtetem Ergebnis gilt (04 Nr. 92).
+     */
+    private static Comparator<Bewerber> ohneEntscheidung(Ergebnisvergleich vergleich) {
+        return Comparator.comparing((Bewerber b) -> b.eintrag().wert()).reversed()
+                .thenComparing((a, b) -> vergleich.vergleiche(b.wertung().ergebnis(), a.wertung().ergebnis()));
+    }
+
+    /** Setzliste mit Stechen und Los. Wer danach noch gleich ist, bleibt in der Reihenfolge der Eingabe. */
+    public static List<Bewerber> setzliste(List<Bewerber> alle, Ergebnisvergleich vergleich) {
+        return alle.stream().sorted(ohneEntscheidung(vergleich)
+                        .thenComparing(Comparator.comparingInt((Bewerber b) -> b.wertung().stechen()).reversed())
+                        .thenComparing(Comparator.comparingInt((Bewerber b) -> b.wertung().los()).reversed()))
+                .limit(GROESSE).toList();
+    }
+
+    /**
+     * Wer ist völlig gleich? Annahme (04 Nr. 92), die WKO regelt es nicht: Liegen Gleiche an der Grenze des
+     * Finalfelds, stechen sie wie im Match mit einem Pfeil auf die weiteste Entfernung, bei gleichen Ringen
+     * entscheidet der Abstand zur Mitte (WKO 7.5.3, 8.6.3). Innerhalb des Felds entscheidet das Los über die
+     * Setzposition.
+     */
+    public static List<Gleichstandsfall> gleichstaende(List<Bewerber> alle, Ergebnisvergleich vergleich, int groesse) {
+        List<Gleichstandsfall> faelle = new ArrayList<>();
+        Comparator<Bewerber> ordnung = ohneEntscheidung(vergleich);
+        List<Bewerber> sortiert = alle.stream().sorted(ordnung).toList();
+        for (int i = 0, j; i < Math.min(groesse, sortiert.size()); i = j) {
+            j = i + 1;
+            while (j < sortiert.size() && ordnung.compare(sortiert.get(i), sortiert.get(j)) == 0) j++;
+            List<Wertungseintrag> gruppe = sortiert.subList(i, j).stream().map(Bewerber::wertung).toList();
+            if (j > groesse) {
+                int plaetze = groesse - i;
+                List<Wertungseintrag> weiter = gruppe.stream().filter(e -> e.stechen() == Gleichstandspruefung.WEITER).toList();
+                boolean erledigt = gruppe.stream().allMatch(e -> e.stechen() > 0) && weiter.size() == plaetze;
+                faelle.add(new Gleichstandsfall(Gleichstandsfall.Art.STECHEN, gruppe, erledigt, plaetze));
+                gruppe = erledigt ? weiter : List.of();
+            }
+            if (gruppe.size() > 1) {
+                boolean gelost = gruppe.stream().allMatch(e -> e.los() > 0)
+                        && gruppe.stream().map(Wertungseintrag::los).distinct().count() == gruppe.size();
+                faelle.add(new Gleichstandsfall(Gleichstandsfall.Art.LOS, gruppe, gelost));
+            }
+        }
+        return faelle;
     }
 
     /**
