@@ -90,6 +90,10 @@ public class FinaleService {
     public record Runde(int runde, String name, List<MatchDaten> matches, boolean zettelBereit) {
     }
 
+    /** Geplante Uhrzeit einer Runde, „14:30“ oder null (13 B5). Gibt es schon, bevor der Finalbaum erstellt ist. */
+    public record Rundenzeit(int runde, String name, String uhrzeit) {
+    }
+
     /**
      * @param id Teilnehmer-ID beim Einzel, Mannschafts-ID bei Mannschaft und Mixed
      * @param vereinszusatz wie bei {@link Seitendaten}
@@ -107,7 +111,13 @@ public class FinaleService {
                                 int pfeileProPasse, int maxPassen, int stechenPfeile, boolean erstellt, String nichtBereit,
                                 List<Runde> runden, List<Endplatz> platzierung, boolean fertig, String hinweis,
                                 boolean parcours,
-                                @com.fasterxml.jackson.annotation.JsonIgnore Integer schuetzen) {
+                                @com.fasterxml.jackson.annotation.JsonIgnore Integer schuetzen,
+                                @com.fasterxml.jackson.annotation.JsonIgnore List<Rundenzeit> zeiten) {
+        /** Geplante Uhrzeit dieser Runde oder null. */
+        String uhrzeit(int runde) {
+            return zeiten.stream().filter(z -> z.runde() == runde).map(Rundenzeit::uhrzeit)
+                    .filter(java.util.Objects::nonNull).findFirst().orElse(null);
+        }
     }
 
     /** Wer in der Setzliste steht: ein Teilnehmer oder eine Mannschaft. */
@@ -121,6 +131,7 @@ public class FinaleService {
     private final GleichstandService gleichstaende;
     private final de.apollon.server.protokoll.AenderungService protokoll;
     private final FinalpfeilRepository pfeile;
+    private final Finalzeiten zeiten;
 
     /**
      * Eine Runde für die Laufleiste des Monitors (07 C4).
@@ -219,7 +230,8 @@ public class FinaleService {
 
     public FinaleService(TurnierRepository turniere, FinalmatchRepository matches, Auswertung auswertung,
                          Teamauswertung teams, GleichstandService gleichstaende,
-                         de.apollon.server.protokoll.AenderungService protokoll, FinalpfeilRepository pfeile) {
+                         de.apollon.server.protokoll.AenderungService protokoll, FinalpfeilRepository pfeile, Finalzeiten zeiten) {
+        this.zeiten = zeiten;
         this.pfeile = pfeile;
         this.protokoll = protokoll;
         this.turniere = turniere;
@@ -278,6 +290,40 @@ public class FinaleService {
         staende.forEach(k -> schuetzen.put(schluessel(k.nummer(), k.wettbewerb()), k.schuetzen()));
         return finals.stream().filter(f -> !f.fertig()
                 && (f.erstellt() || schuetzen.getOrDefault(schluessel(f.nummer(), f.wettbewerb()), 0) > 0)).toList();
+    }
+
+    public record Finalzeit(int nummer, Wettbewerb wettbewerb, List<Rundenzeit> zeiten) {
+    }
+
+    /** Geplante Uhrzeiten aller Finals des Turniers (13 B5). */
+    @Transactional(readOnly = true)
+    public List<Finalzeit> uhrzeiten(long turnierId) {
+        return uebersicht(turnierId).stream().map(k -> new Finalzeit(k.nummer(), k.wettbewerb(), k.zeiten())).toList();
+    }
+
+    /** „Wann beginnt diese Runde?“ (13 B5). Null = keine Angabe. */
+    public List<Finalzeit> uhrzeit(long turnierId, int klasse, Wettbewerb w, int runde, java.time.LocalTime uhrzeit) {
+        List<KlassenFinale> alle = uebersicht(turnierId);
+        KlassenFinale k = alle.stream().filter(x -> x.nummer() == klasse && x.wettbewerb() == w).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Für diese Klasse gibt es kein Finale."));
+        if (k.zeiten().stream().noneMatch(z -> z.runde() == runde)) {
+            throw new IllegalArgumentException("Diese Runde gibt es in diesem Finale nicht.");
+        }
+        zeiten.setze(turnier(turnierId).klasse(klasse).getId(), w, Finalbaum.feld(k.groesse(), runde), uhrzeit);
+        return uhrzeiten(turnierId);
+    }
+
+    private List<Rundenzeit> zeiten(Klasse k, Wettbewerb w, int groesse) {
+        if (groesse < 2) return List.of();
+        Map<Integer, java.time.LocalTime> gespeichert = zeiten.lese(k.getId(), w);
+        List<Integer> runden = new ArrayList<>();
+        for (int r = 1; r <= Finalbaum.runden(groesse); r++) runden.add(r);
+        // Um Platz 3 meist vor dem Finale
+        if (groesse >= 4) runden.add(runden.size() - 1, 0);
+        return runden.stream().map(r -> {
+            java.time.LocalTime u = gespeichert.get(Finalbaum.feld(groesse, r));
+            return new Rundenzeit(r, Finalbaum.rundenname(groesse, r), u == null ? null : u.toString());
+        }).toList();
     }
 
     /** Einzelfinale erstellen. */
@@ -798,7 +844,7 @@ public class FinaleService {
         return new KlassenFinale(k.getNummer(), name, w, groesse, f.satzsystem(), f.pfeileProPasse(), f.maxPassen(),
                 w == Wettbewerb.EINZEL || w == Wettbewerb.GESAMT ? 0 : t.regeln().teamgroesse(t.runde(), w), !alle.isEmpty(), nichtBereit(stand), runden,
                 platzierung, fertig, stand == null ? null : stand.hinweis(), f.parcours(),
-                stand != null && stand.vollstaendig() ? stand.schuetzen() : null);
+                stand != null && stand.vollstaendig() ? stand.schuetzen() : null, zeiten(k, w, groesse));
     }
 
     private Runde runde(int groesse, int r, List<Finalmatch> alle, Matchformat f) {

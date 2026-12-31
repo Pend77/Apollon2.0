@@ -53,6 +53,8 @@ export interface BaumRunde {
   runde: number;
   name: string;
   matches: BaumMatch[];
+  /** Geplanter Beginn, „14:30“. */
+  uhrzeit?: string | null;
 }
 
 export interface Baum {

@@ -20,7 +20,7 @@ import { dritter, platzDreiOhneGegner, seitenname } from './ohne-gegner';
         @for (sp of spalten(); track sp.name) {
           <div class="finalbaum-spalte">
             @for (r of sp.runden; track r.runde) {
-              <h3>{{ r.name }}</h3>
+              <h3>{{ r.name }}@if (r.uhrzeit) {, {{ r.uhrzeit }} Uhr}</h3>
               <div class="finalbaum-matches">
                 @for (m of r.matches; track m.id) {
                   @if (platzDreiOhneGegner(r.runde, m)) {

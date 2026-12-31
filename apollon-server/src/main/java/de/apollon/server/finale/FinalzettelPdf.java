@@ -44,7 +44,7 @@ public class FinalzettelPdf {
     private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
     /** Ein Blatt: ein Match oder ein leeres Match einer Runde, deren Paarungen noch nicht feststehen. */
-    record Blatt(String runde, int nummer, Integer scheibe, Seitendaten a, Seitendaten b, Finalzettel zettel, Long matchId) {
+    record Blatt(String runde, int nummer, Integer scheibe, Seitendaten a, Seitendaten b, Finalzettel zettel, Long matchId, String uhrzeit) {
     }
 
     private final TurnierRepository turniere;
@@ -140,12 +140,12 @@ public class FinalzettelPdf {
             if (vorhanden.isPresent() && !vorhanden.get().matches().isEmpty()) {
                 for (MatchDaten m : vorhanden.get().matches()) {
                     // Namen nur aus amtlichen Matches, ein vorläufiger Sieger bleibt leer (07 D3)
-                    if (m.mitZettel()) out.add(new Blatt(name, m.nummer(), m.scheibe(), m.aFest() ? m.a() : null, m.bFest() ? m.b() : null, z, m.id()));
+                    if (m.mitZettel()) out.add(new Blatt(name, m.nummer(), m.scheibe(), m.aFest() ? m.a() : null, m.bFest() ? m.b() : null, z, m.id(), kf.uhrzeit(r)));
                 }
             } else if (!kf.erstellt()) {
                 for (int n = 1; n <= Finalbaum.matches(groesse, r); n++) {
                     Freilose.Besetzung b = besetzung.getOrDefault(new Freilose.Matchplatz(r, n), Freilose.Besetzung.SPIEL);
-                    if (b == Freilose.Besetzung.SPIEL) out.add(new Blatt(name, n, null, null, null, z, null));
+                    if (b == Freilose.Besetzung.SPIEL) out.add(new Blatt(name, n, null, null, null, z, null, kf.uhrzeit(r)));
                 }
             }
         }
@@ -208,8 +208,8 @@ public class FinalzettelPdf {
         PdfPCell rechts = ohneRahmen();
         rechts.addElement(new Paragraph(titel, PdfSchrift.fett(11)));
         rechts.addElement(new Paragraph(b.runde() + ", Match " + b.nummer(), PdfSchrift.fett(11)));
-        rechts.addElement(new Paragraph("Scheibe: " + (b.scheibe() == null ? "________" : b.scheibe())
-                + "     Uhrzeit: ________", PdfSchrift.normal(10)));
+        rechts.addElement(new Paragraph("Scheibe: " + (b.scheibe() == null ? "________" : b.scheibe()), PdfSchrift.normal(10)));
+        rechts.addElement(new Paragraph("Uhrzeit: " + (b.uhrzeit() == null ? "________" : b.uhrzeit() + " Uhr"), PdfSchrift.normal(10)));
         if (exemplare > 1) rechts.addElement(new Paragraph("Exemplar " + ex + " von " + exemplare, PdfSchrift.grau(9)));
         tab.addCell(rechts);
         tab.addCell(ohneRahmen());

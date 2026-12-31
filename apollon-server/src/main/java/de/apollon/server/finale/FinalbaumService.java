@@ -49,7 +49,8 @@ public class FinalbaumService {
                         Matchwertung.Seite nichtAngetreten) {
     }
 
-    public record Runde(int runde, String name, List<Match> matches) {
+    /** @param uhrzeit geplanter Beginn „14:30“ (13 B5), sonst null */
+    public record Runde(int runde, String name, List<Match> matches, String uhrzeit) {
     }
 
     /**
@@ -98,7 +99,7 @@ public class FinalbaumService {
     private Baum baum(Turnier t, FinaleService.KlassenFinale k) {
         String wort = k.parcours() ? "Ziel" : k.satzsystem() ? "Satz" : "Passe";
         List<Runde> runden = k.runden().stream()
-                .map(r -> new Runde(r.runde(), r.name(), r.matches().stream().map(m -> match(t, m)).toList())).toList();
+                .map(r -> new Runde(r.runde(), r.name(), r.matches().stream().map(m -> match(t, m)).toList(), k.uhrzeit(r.runde()))).toList();
         return new Baum(k.nummer(), k.name(), k.wettbewerb(), wort, k.satzsystem(), runden, k.platzierung(), k.fertig());
     }
 

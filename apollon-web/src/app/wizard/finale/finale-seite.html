@@ -29,6 +29,17 @@
             : 'Die Ringe aller Passen werden zusammengezählt. Wer mehr hat, gewinnt (SpO 6.4.3.2.6).'" />
         </h2>
 
+        @if (uhrzeiten(k).length && !k.fertig) {
+          <details class="finalzeiten">
+            <summary>Wann beginnen die Runden?</summary>
+            <p class="leise">Freiwillig. Die Uhrzeit steht auf den Finalzetteln und im Finalbaum.</p>
+            <div class="finalzeiten-felder">
+              @for (z of uhrzeiten(k); track z.runde) {
+                <label>{{ z.name }} <input type="time" [value]="z.uhrzeit ?? ''" (change)="uhrzeitSetzen(k, z.runde, $any($event.target).value)" /></label>
+              }
+            </div>
+          </details>
+        }
         @if (k.hinweis && k.erstellt) { <p class="hinweis warnung" role="alert">{{ k.hinweis }}</p> }
         @if (!k.erstellt) {
           @if (k.nichtBereit) {

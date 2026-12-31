@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom, Observable } from 'rxjs';
-import { FinaleApi, KlassenFinale, MatchDaten, Seite, ZettelDaten } from '../../api/finale-api';
+import { Finalzeit, FinaleApi, KlassenFinale, MatchDaten, Seite, ZettelDaten } from '../../api/finale-api';
 import { MatchPfeileEingabe } from '../../eingabe/finale/match-pfeile';
 import { dritter, platzDreiOhneGegner, seitenname, wirdGeschossen } from '../../finale/ohne-gegner';
 import { fehlertext } from '../../api/turnier-api';
@@ -46,6 +46,7 @@ export class FinaleSeite {
   readonly id = input.required<string>();
   protected readonly turnier = computed(() => Number(this.id()));
   protected readonly klassen = signal<KlassenFinale[] | null>(null);
+  private readonly zeiten = signal<Finalzeit[]>([]);
   protected readonly fehler = signal<string | null>(null);
   protected readonly dialogFehler = signal<string | null>(null);
   protected readonly bearbeitung = signal<Bearbeitung | null>(null);
@@ -72,6 +73,7 @@ export class FinaleSeite {
     effect(() => {
       this.turnier();
       void this.ausfuehren(this.api.uebersicht(this.turnier()));
+      void this.zeitenLaden(this.api.uhrzeiten(this.turnier()));
     });
   }
 
@@ -88,6 +90,22 @@ export class FinaleSeite {
 
   protected async erstellen(k: KlassenFinale): Promise<void> {
     await this.ausfuehren(this.api.erstellen(this.turnier(), k.nummer, k.wettbewerb));
+  }
+
+  protected uhrzeiten(k: KlassenFinale): Finalzeit['zeiten'] {
+    return this.zeiten().find((z) => z.nummer === k.nummer && z.wettbewerb === k.wettbewerb)?.zeiten ?? [];
+  }
+
+  protected async uhrzeitSetzen(k: KlassenFinale, runde: number, uhrzeit: string): Promise<void> {
+    await this.zeitenLaden(this.api.uhrzeit(this.turnier(), k.nummer, k.wettbewerb, runde, uhrzeit || null));
+  }
+
+  private async zeitenLaden(aufruf: Observable<Finalzeit[]>): Promise<void> {
+    try {
+      this.zeiten.set(await firstValueFrom(aufruf));
+    } catch (e) {
+      this.fehler.set(fehlertext(e));
+    }
   }
 
   protected oeffnen(k: KlassenFinale, m: MatchDaten): void {
