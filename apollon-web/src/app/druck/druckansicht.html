@@ -182,8 +182,8 @@
                   @else { Größte Entfernung, Schießleitung bei der letzten {{ a.scheibenwort }} ▶ }
                 </p>
               }
-              <div class="auflagen-raster">
-                @for (s of g.scheiben; track s.nummer) {
+              <div class="auflagen-raster" [class.von-rechts]="a.schiessleitung === 'RECHTS'">
+                @for (s of vonSchiessleitung(g.scheiben, a.schiessleitung); track s.nummer) {
                   <div class="auflagen-karte" [class.umbau]="s.umbau">
                     <strong class="gross">{{ a.scheibenwort }} {{ s.nummer }}@if (s.entfernung) {, {{ s.entfernung }} {{ a.entfernungEinheit }}}</strong>
                     <app-auflagen-schema [figuren]="s.figuren" />

@@ -102,6 +102,8 @@ export interface Eroeffnungsvorschlag {
   wildcard: boolean;
   zusammenlegen: boolean;
   text: string;
+  /** Wer noch eine Wildcard für die höhere Klasse bekommen darf (WKO 1.11.2). */
+  wildcards: { teilnehmer: number; name: string; verein: string | null; vorleistung: number | null }[];
 }
 
 export interface Eroeffnung {
@@ -173,6 +175,10 @@ export class PlanungApi {
 
   mindestzahlen(turnier: number, mindestens: number | null, mindestensJugend: number | null): Observable<Eroeffnung> {
     return this.http.put<Eroeffnung>(`/api/turnier/${turnier}/eroeffnung/mindestzahlen`, { mindestens, mindestensJugend });
+  }
+
+  wildcard(turnier: number, klasseNummer: number, teilnehmer: number): Observable<Eroeffnung> {
+    return this.http.post<Eroeffnung>(`/api/turnier/${turnier}/eroeffnung/wildcard`, { klasseNummer, teilnehmer });
   }
 
   eroeffnungBestaetigen(turnier: number, klasseNummer: number): Observable<Eroeffnung> {

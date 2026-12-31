@@ -19,6 +19,7 @@ interface Auswahl {
 
 /** Wizard 3 "Scheibenplan" (docs/02_Wizards.md W3). */
 import { anker } from '../../shared/markdown';
+import { vonSchiessleitung } from '../../shared/schiessleitung';
 @Component({
   selector: 'app-scheibenplan-wizard',
   imports: [WizardRahmen, Info, LimitrechnerKarte, AuflagenSchema, Pflock],
@@ -45,6 +46,7 @@ export class ScheibenplanWizard {
 
   protected readonly schritte = [1, 2, 3, 4];
   protected readonly anker = anker;
+  protected readonly vonSchiessleitung = vonSchiessleitung;
   protected readonly fragen: Record<number, string> = {
     1: 'Wie viele Schützen pro Scheibe?',
     2: 'Wie sollen sie verteilt werden?',
@@ -126,6 +128,18 @@ export class ScheibenplanWizard {
     if (!confirm(`Alle aus ${v.klasse} starten in der Klasse ${v.ziel}. Ihre Startplätze werden frei. Übernehmen?`)) return;
     try {
       this.eroeffnung.set(await firstValueFrom(this.api.eroeffnungBestaetigen(this.turnier(), v.klasseNummer)));
+      this.fehler.set([]);
+      await this.laden();
+    } catch (e) {
+      this.fehler.set([fehlertext(e)]);
+    }
+  }
+
+  protected async wildcard(v: Eroeffnungsvorschlag, teilnehmer: number): Promise<void> {
+    const name = v.wildcards.find((w) => w.teilnehmer === teilnehmer)?.name;
+    if (!confirm(`${name} startet mit einer Wildcard in der Klasse ${v.ziel}. Der Startplatz wird frei. Übernehmen?`)) return;
+    try {
+      this.eroeffnung.set(await firstValueFrom(this.api.wildcard(this.turnier(), v.klasseNummer, teilnehmer)));
       this.fehler.set([]);
       await this.laden();
     } catch (e) {
