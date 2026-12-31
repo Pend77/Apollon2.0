@@ -10,6 +10,7 @@ import {
   naechsterOffener, unterschriftText,
 } from './zettel-tastatur';
 import { HilfeKnopf } from '../../hilfe/hilfe-knopf';
+import { Zettelfoto } from '../../shared/zettelfoto';
 
 type Feld = 'ringe' | 'zaehler1' | 'zaehler2' | 'zaehler3' | 'pfeile' | 'unterschrift';
 
@@ -24,7 +25,7 @@ type Feld = 'ringe' | 'zaehler1' | 'zaehler2' | 'zaehler3' | 'pfeile' | 'untersc
  */
 @Component({
   selector: 'app-zettel-seite',
-  imports: [HilfeKnopf, RouterLink, Info],
+  imports: [HilfeKnopf, RouterLink, Info, Zettelfoto],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="seite">
@@ -160,6 +161,7 @@ type Feld = 'ringe' | 'zaehler1' | 'zaehler2' | 'zaehler3' | 'pfeile' | 'untersc
               }
             </tbody>
           </table>
+          <app-zettelfoto [turnier]="turnier()" [startgruppe]="b.startgruppe" [scheibe]="b.scheibe" [distanz]="b.durchgang" [buero]="true" />
           @if (escapeGefragt()) {
             <div class="hinweis" role="alert"><p>Es ist schon etwas eingetippt. Noch einmal Escape schließt ohne Speichern, weitertippen behält alles.</p></div>
           }

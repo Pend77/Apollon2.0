@@ -52,8 +52,9 @@ public class SchuetzeService {
      * @param hindernis  warum gerade nicht gelöscht werden kann, null = geht
      * @param teilnahmen Turniere, in denen danach „Gelöschter Schütze“ steht
      * @param rekorde    Rekorde mit diesem Namen, das Büro entscheidet, ob sie zu dieser Person gehören
+     * @param zettelfotos Fotos von Schießzetteln, auf denen er steht. Sie werden ganz gelöscht (13 B9)
      */
-    public record LoeschVorschau(Zeile schuetze, String hindernis, List<String> teilnahmen, List<String> rekorde) {
+    public record LoeschVorschau(Zeile schuetze, String hindernis, List<String> teilnahmen, List<String> rekorde, int zettelfotos) {
     }
 
     public static final int HOECHSTENS = 200;
@@ -255,6 +256,7 @@ public class SchuetzeService {
                     + "ON n.mannschaft_id = m.mannschaft_id AND n.schuetze_id = ? WHERE m.schuetze_id = ?)", bleibt, bleibt, weg);
             jdbc.update("DELETE FROM liga_meldung WHERE schuetze_id = ? AND mannschaft_id IN (SELECT mannschaft_id FROM liga_meldung WHERE schuetze_id = ?)", weg, bleibt);
             jdbc.update("UPDATE liga_meldung SET schuetze_id = ? WHERE schuetze_id = ?", bleibt, weg);
+            jdbc.update("UPDATE zettelfoto_person SET schuetze_id = ? WHERE schuetze_id = ?", bleibt, weg);
             jdbc.update("DELETE FROM hoehermeldung WHERE schuetze_id = ? AND sportjahr IN (SELECT sportjahr FROM hoehermeldung WHERE schuetze_id = ?)", weg, bleibt);
             jdbc.update("UPDATE hoehermeldung SET schuetze_id = ? WHERE schuetze_id = ?", bleibt, weg);
             jdbc.update("UPDATE stamm_aenderung SET objekt_id = ? WHERE art = 'SCHUETZE' AND objekt_id = ?", bleibt, weg);
@@ -299,7 +301,11 @@ public class SchuetzeService {
                 + "JOIN liga l ON l.id = t.liga_id WHERE m.schuetze_id = ? AND l.abschluss IS NULL", String.class, id));
         String hindernis = offen.isEmpty() ? null : "Der Schütze ist noch gemeldet bei: " + String.join(", ", offen)
                 + ". Bitte dort zuerst löschen oder das Turnier abschließen.";
-        return new LoeschVorschau(z, hindernis, teilnahmen(id), rekorde(namen(id)).stream().map(Rekordzeile::text).toList());
+        return new LoeschVorschau(z, hindernis, teilnahmen(id), rekorde(namen(id)).stream().map(Rekordzeile::text).toList(), zettelfotos(id));
+    }
+
+    private int zettelfotos(long id) {
+        return jdbc.queryForObject("SELECT COUNT(DISTINCT foto_id) FROM zettelfoto_person WHERE schuetze_id = ?", Integer.class, id);
     }
 
     /** Alle Schreibweisen: heute, früher und in alten Turnieren, je „Vorname Nachname“ und „Nachname, Vorname“. */
@@ -376,6 +382,8 @@ public class SchuetzeService {
         }
 
         jdbc.update("DELETE FROM hoehermeldung WHERE schuetze_id = ?", id);
+        // Auf dem Foto eines Zettels steht sein Name
+        jdbc.update("DELETE FROM zettelfoto WHERE id IN (SELECT foto_id FROM zettelfoto_person WHERE schuetze_id = ?)", id);
         protokoll.leeren(id, ersatz);
         // Auch die Einträge „Zusammengeführt mit“ und Namen bei anderen, falls niemand sonst so heißt
         if (!namensgleich) {
@@ -427,6 +435,8 @@ public class SchuetzeService {
         }, id);
         abschnitt(sb, "Rekorde mit diesem Namen");
         rekorde(namen(id)).forEach(r -> zeile(sb, r.text()));
+        abschnitt(sb, "Fotos von Schießzetteln");
+        zeile(sb, zettelfotos(id) + (zettelfotos(id) == 1 ? " Foto" : " Fotos"));
         abschnitt(sb, "Änderungen an den Stammdaten");
         protokoll.lies(Art.SCHUETZE, id).forEach(e -> zeile(sb, tag(e.zeitpunkt().toLocalDate()) + ", " + e.feld() + ": "
                 + oder(e.alt()) + " zu " + oder(e.neu())));

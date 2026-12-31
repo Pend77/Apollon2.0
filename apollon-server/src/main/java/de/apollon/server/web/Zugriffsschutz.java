@@ -44,6 +44,8 @@ public class Zugriffsschutz extends OncePerRequestFilter {
             f("GET", "/api/turnier/\\d+/eingabe/\\d+/\\d+"),
             f("PUT", "/api/turnier/\\d+/eingabe/\\d+/\\d+"),
             f("POST", "/api/turnier/\\d+/eingabe/pruefen"),
+            // Foto des Papierzettels, nur hochladen (13 B9)
+            f("POST", "/api/turnier/\\d+/zettelfoto/\\d+/\\d+/\\d+"),
             // Eingabe eines Finalmatches (07 D3). Die Zettelerfassung bleibt am Laptop.
             f("GET", "/api/turnier/\\d+/eingabe/finale/\\d+"),
             f("PUT", "/api/turnier/\\d+/eingabe/finale/\\d+"),
