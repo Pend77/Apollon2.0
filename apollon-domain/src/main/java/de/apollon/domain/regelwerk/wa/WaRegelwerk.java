@@ -542,6 +542,33 @@ public final class WaRegelwerk implements Regelwerksdefinition {
         return new Rekordregel(1, true, true, true);
     }
 
+    /** Rekordklasse der Mannschaften im Feld und 3D, in denen jede Bogenart einmal vertreten ist. */
+    public static final String ALLE_BOEGEN = "ALLE";
+
+    @Override
+    public List<Bogenklasse> rekordBogenklassen() {
+        List<Bogenklasse> alle = new java.util.ArrayList<>(bogenklassen());
+        alle.add(new Bogenklasse(ALLE_BOEGEN, "Alle", "Alle Bogenarten", null, false));
+        return alle;
+    }
+
+    /**
+     * Annahme (04 Nr. 94): Im Feld und 3D mischt eine Mannschaft die Bogenarten, ihr Rekord zählt in einer eigenen
+     * Klasse „Alle Bogenarten“. Welche Verbände solche Rekorde führen, steht im Rekordstamm, ohne Eintrag dort wird
+     * nichts markiert.
+     */
+    @Override
+    public java.util.Optional<Klassenkennung> rekordklasseMannschaft(Runde runde, Klassenkennung k) {
+        return java.util.Optional.of(runde.parcours() ? new Klassenkennung(ALLE_BOEGEN, k.altersgruppe(), k.geschlecht()) : k);
+    }
+
+    /** Book 2, 5.3.1.1: Weltrekorde gibt es für die Runden auf der Scheibe, nicht im Feld und 3D. */
+    @Override
+    public boolean rekordMoeglich(Runde runde, Ebene turnierEbene, boolean meisterschaft, boolean international,
+                                  de.apollon.domain.rekord.Rekordebene rekordebene) {
+        return rekordebene != de.apollon.domain.rekord.Rekordebene.WELT || !runde.parcours();
+    }
+
     /** World Archery rechnet nach dem Jahr des Turniers, ein folgendes Sportjahr gibt es nicht. */
     @Override
     public boolean folgendesSportjahrErlaubt(Runde runde, Ebene ebene, LocalDate datum) {

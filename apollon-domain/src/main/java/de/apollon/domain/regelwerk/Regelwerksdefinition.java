@@ -340,6 +340,19 @@ public interface Regelwerksdefinition {
         return rekorde().vorhanden();
     }
 
+    /** Bögen, für die es Rekorde geben kann: alle, dazu eine eigene „Klasse“ für Mannschaften aus verschiedenen Bogenarten. */
+    default List<Bogenklasse> rekordBogenklassen() {
+        return bogenklassen();
+    }
+
+    /**
+     * Klasse, in der der Rekord einer Mannschaft zählt, leer wenn es dafür keine Rekordklasse gibt. Ohne eigene Regel
+     * die Klasse der Mannschaft, solange alle denselben Bogen schießen.
+     */
+    default Optional<Klassenkennung> rekordklasseMannschaft(Runde runde, Klassenkennung klasse) {
+        return pruefeMannschaft(runde, List.of()).isEmpty() ? Optional.of(klasse) : Optional.empty();
+    }
+
     /**
      * Klassen, deren Rekorde ein Schütze dieser Klasse zusätzlich aufstellen darf, z. B. Junioren in der
      * Herrenklasse (SpO 0.14). Ohne eigene Regel keine.

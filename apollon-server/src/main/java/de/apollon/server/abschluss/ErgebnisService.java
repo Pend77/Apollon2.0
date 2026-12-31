@@ -414,26 +414,26 @@ public class ErgebnisService {
                     : m.isAutomatisch() && m.isJeKlasse() ? "Vereinsmannschaften " + t.vereinsmannschaftsname(m.getKlasse())
                     : m.isAutomatisch() ? "Vereinsmannschaften " + t.regeln().bogenklasse(m.getKlasse().kennung().bogenklasse()).name() : t.mannschaftsname(m.getKlasse());
             Wettbewerb w = mixed ? Wettbewerb.MIXED : m.isAutomatisch() ? null : Wettbewerb.MANNSCHAFT;
-            // 07 F2 Punkt 5: Mannschaftsrekord nur, wenn alle Mitglieder fertig sind. Vereinsmannschaften über mehrere
-            // Klassen haben keine Rekordklasse, Mixed-Teams zählen als gemischte Klasse.
+            // 07 F2 Punkt 5: Mannschaftsrekord nur, wenn alle Mitglieder fertig sind. Alte Vereinsmannschaften mit einer
+            // Liste je Bogen haben keine Rekordklasse, Mixed-Teams zählen als gemischte Klasse.
             boolean fertig = !e.geplatzt() && mitglieder.stream().allMatch(x -> {
                 Auswertung.Stand s = staende.get(x.getId());
                 return s != null && s.vollstaendig() && !s.beanstandet();
             });
             String rekord = null;
-            // Im Parcours von World Archery mischt eine Mannschaft die Bogenarten, dafür gibt es hier keine Rekordklasse
-            boolean gemischt = !mixed && !t.regeln().pruefeMannschaft(t.runde(), List.of()).isEmpty();
+            // Mischt eine Mannschaft die Bogenarten, sagt das Regelwerk, in welcher Klasse ihr Rekord zählt (13 B7)
+            var rekordklasse = mixed ? java.util.Optional.of(new de.apollon.domain.regelwerk.Klassenkennung(
+                    m.getKlasse().kennung().bogenklasse(), m.getKlasse().kennung().altersgruppe(), de.apollon.domain.model.Geschlecht.GEMISCHT))
+                    : m.isAutomatisch() && !m.isJeKlasse() ? java.util.Optional.<de.apollon.domain.regelwerk.Klassenkennung>empty()
+                    : t.regeln().rekordklasseMannschaft(t.runde(), m.getKlasse().kennung());
             // SpO 0.14.2: Ein Mannschaftsrekord gehört einem Verein, Mixed-Teams aus zwei Vereinen bekommen keinen (04 Nr. 91)
             boolean zweiVereine = mixed && !m.gemeinsamerVerein();
-            if (rekorde != null && fertig && !m.isAutomatisch() && !gemischt && !zweiVereine) {
-                var k = m.getKlasse().kennung();
-                var kennung = mixed ? new de.apollon.domain.regelwerk.Klassenkennung(k.bogenklasse(), k.altersgruppe(),
-                        de.apollon.domain.model.Geschlecht.GEMISCHT) : k;
+            if (rekorde != null && fertig && rekordklasse.isPresent() && !zweiVereine) {
                 String verein = m.vereinsname();
                 String namen = mitglieder.stream().filter(x -> !e.gestrichen().contains(String.valueOf(x.getId())))
                         .map(x -> x.vorname() + " " + x.nachname())
                         .collect(Collectors.joining(", "));
-                rekord = rekordtext(gefunden(funde, rekorde.mannschaft(kennung, e.summe().ringe(), verein),
+                rekord = rekordtext(gefunden(funde, rekorde.mannschaft(rekordklasse.get(), e.summe().ringe(), verein),
                         m.getName() + " (" + namen + ")", verein, e.summe().ringe()), e.summe().ringe(), beste);
             }
             gruppen.computeIfAbsent(titel, g -> new Gruppe(m.getKlasse(), w, new ArrayList<>())).zeilen().add(

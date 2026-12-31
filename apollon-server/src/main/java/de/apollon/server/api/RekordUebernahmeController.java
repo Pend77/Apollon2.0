@@ -30,6 +30,12 @@ class RekordUebernahmeController {
         return service.uebersicht(turnierId);
     }
 
+    /** Ein übernommener Rekord, der nicht mehr zu den Ergebnissen passt (13 B6). */
+    @org.springframework.web.bind.annotation.DeleteMapping("/{rekordId}")
+    Uebersicht zuruecknehmen(@PathVariable long turnierId, @PathVariable long rekordId) {
+        return service.zuruecknehmen(turnierId, rekordId);
+    }
+
     @PostMapping("/uebernehmen")
     Uebersicht uebernehmen(@PathVariable long turnierId, @RequestBody Auswahl a) {
         return service.uebernehmen(turnierId, a == null ? null : a.kennungen());

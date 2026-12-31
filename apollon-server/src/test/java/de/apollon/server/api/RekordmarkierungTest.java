@@ -204,6 +204,75 @@ class RekordmarkierungTest {
         org.junit.jupiter.api.Assertions.assertTrue(text.contains("übertroffen"), text);
     }
 
+    /** 13 B6: Wird das Ergebnis nach der Übernahme korrigiert, meldet W8 den Rekord und das Büro nimmt ihn zurück. */
+    @Test
+    void uebernommenerRekordNachKorrektur() throws Exception {
+        TestTurnier t = TestTurnier.mit(mvc, TURNIER.formatted(
+                "\"rekordebenen\":[{\"ebene\":\"LAND\",\"gebiet\":\"Westfalen\",\"gleichstand\":false}],"), CSV);
+        t.ergebnis("Anton", 1, 285, 20, 5);
+        t.ergebnis("Bert", 1, 270, 5, 20);
+        t.ergebnis("Carl", 1, 270, 5, 20);
+        mvc.perform(post(t.basis + "/abschliessen")).andExpect(status().isOk());
+        String basis = t.basis + "/neue-rekorde";
+        String kennung = com.jayway.jsonpath.JsonPath.read(t.json(basis), "$.rekorde[0].kennung");
+        mvc.perform(post(basis + "/uebernehmen").contentType(MediaType.APPLICATION_JSON).content("{\"kennungen\":[\"" + kennung + "\"]}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.ueberholt", empty()));
+        int id = com.jayway.jsonpath.JsonPath.<java.util.List<Integer>>read(t.json("/api/rekorde"), "$[?(@.inhaber == 'Anton A')].id").get(0);
+        // Passt der Rekord noch, bleibt er
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(basis + "/" + id))
+                .andExpect(status().isBadRequest());
+
+        t.ergebnisMit("Anton", 1, 279, 19, 8, "Zettel falsch gelesen", true).andExpect(status().isOk());
+        mvc.perform(get(basis)).andExpect(jsonPath("$.rekorde", empty()))
+                .andExpect(jsonPath("$.ueberholt[*].inhaber", contains("Anton A")))
+                .andExpect(jsonPath("$.ueberholt[0].grund").value(containsString("nicht mehr in den Ergebnissen")));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(basis + "/" + id))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.ueberholt", empty()));
+        // Der alte Rekord gilt wieder, beides steht im Protokoll
+        mvc.perform(get("/api/rekorde")).andExpect(jsonPath("$[*].inhaber", contains("Alt")));
+        mvc.perform(get(t.basis + "/aenderungen"))
+                .andExpect(jsonPath("$.eintraege[?(@.art == 'REKORD')].betrifft", contains("Anton A", "Anton A")))
+                .andExpect(jsonPath("$.pruefung.unveraendert").value(true));
+    }
+
+    /** 13 B7, SpO 0.14.2: Vereinsmannschaften, die Apollon bildet, stellen Mannschaftsrekorde in ihrer Klasse auf. */
+    @Test
+    void gebildeteVereinsmannschaft() throws Exception {
+        mvc.perform(post("/api/rekorde").contentType(MediaType.APPLICATION_JSON).content("""
+                {"regelwerk":"DSB","runde":"HALLE","distanzen":1,"bogenklasse":"RECURVE","altersgruppe":"HERREN",
+                 "geschlecht":"MAENNLICH","mannschaft":true,"ebene":"LAND","gebiet":"Westfalen","ringe":800,"inhaber":"Alt",
+                 "datum":"2020-01-18"}
+                """)).andExpect(status().isOk());
+        TestTurnier t = TestTurnier.mit(mvc, TURNIER.formatted("\"mannschaften\":true,\"vereinsmannschaften\":true,"
+                + "\"rekordebenen\":[{\"ebene\":\"LAND\",\"gebiet\":\"Westfalen\",\"gleichstand\":false}],"), """
+                Vorname;Nachname;Verein;Bogen;Geschlecht;Geburtsdatum
+                Anton;A;BSC;R;m;01.01.1980
+                Bert;B;BSC;R;m;01.01.1980
+                Carl;C;BSC;R;m;01.01.1980
+                """);
+        for (String n : new String[]{"Anton", "Bert", "Carl"}) t.ergebnis(n, 1, 275, 5, 25);
+        mvc.perform(post(t.basis + "/gleichstaende/vereinsmannschaften")).andExpect(status().isOk());
+        mvc.perform(get(t.basis + "/ergebnisse"))
+                .andExpect(jsonPath("$.mannschaften[*].zeilen[*].rekord", contains("LR")));
+    }
+
+    /** 13 B7: Im Feld von World Archery mischt die Mannschaft die Bogenarten, ihr Rekord gilt für „Alle Bogenarten“. */
+    @Test
+    void mannschaftAusVerschiedenenBogenarten() throws Exception {
+        String rekord = """
+                {"regelwerk":"WA","runde":"FELD","distanzen":null,"bogenklasse":"ALLE","altersgruppe":"ALLGEMEIN",
+                 "geschlecht":"MAENNLICH","mannschaft":%s,"ebene":"LAND","gebiet":"Westfalen","ringe":600,"inhaber":"Alt",
+                 "datum":"2020-01-18"}
+                """;
+        mvc.perform(post("/api/rekorde").contentType(MediaType.APPLICATION_JSON).content(rekord.formatted("false")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("nur für Mannschaften")));
+        mvc.perform(post("/api/rekorde").contentType(MediaType.APPLICATION_JSON).content(rekord.formatted("true")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.klasseName").value("Alle Bogenarten Herren"));
+        mvc.perform(get("/api/rekorde/auswahl"))
+                .andExpect(jsonPath("$..bogenklassen[?(@.schluessel == 'ALLE')].name", contains("Alle Bogenarten")));
+    }
+
     private static String pdfText(byte[] pdf) throws Exception {
         var reader = new org.openpdf.text.pdf.PdfReader(pdf);
         var extraktor = new org.openpdf.text.pdf.parser.PdfTextExtractor(reader);

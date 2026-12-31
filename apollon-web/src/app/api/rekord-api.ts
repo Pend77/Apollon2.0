@@ -172,6 +172,11 @@ export class RekordApi {
     return this.http.get<NeueRekorde>(`/api/turnier/${turnier}/neue-rekorde`);
   }
 
+  /** Nimmt einen Rekord zurück, der nicht mehr zu den Ergebnissen passt (13 B6). */
+  neueZuruecknehmen(turnier: number, id: number): Observable<NeueRekorde> {
+    return this.http.delete<NeueRekorde>(`/api/turnier/${turnier}/neue-rekorde/${id}`);
+  }
+
   /** Übernimmt die gewählten neuen Rekorde in den Stamm. */
   neueUebernehmen(turnier: number, kennungen: string[]): Observable<NeueRekorde> {
     return this.http.post<NeueRekorde>(`/api/turnier/${turnier}/neue-rekorde/uebernehmen`, { kennungen });
@@ -204,9 +209,22 @@ export interface NeuerRekord {
   uebernommen: boolean;
 }
 
+/** Übernommener Rekord, der nicht mehr zu den Ergebnissen passt (13 B6). */
+export interface UeberholterRekord {
+  id: number;
+  kuerzel: string;
+  gebiet: string | null;
+  klasse: string;
+  inhaber: string;
+  verein: string | null;
+  ringe: number;
+  grund: string;
+}
+
 export interface NeueRekorde {
   abgeschlossen: boolean;
   /** das Turnier prüft Rekorde (W1) */
   pruefung: boolean;
   rekorde: NeuerRekord[];
+  ueberholt: UeberholterRekord[];
 }
