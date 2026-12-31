@@ -92,6 +92,24 @@ class AenderungsprotokollTest {
         assertEquals(1, Pruefkette.ersterBruch(k));
     }
 
+    /** 13 B10: Fehlt der letzte Eintrag, ist die Kette heil, aber der gemerkte Stand passt nicht. */
+    @Test
+    void geloeschterLetzterEintragFaelltAuf() {
+        List<Pruefkette.Glied> k = new ArrayList<>(kette(3));
+        Pruefkette.Stand stand = new Pruefkette.Stand(3, k.getLast().pruefsumme());
+        assertEquals(Pruefkette.Ende.PASST, Pruefkette.ende(k, stand));
+        k.removeLast();
+        assertEquals(-1, Pruefkette.ersterBruch(k));
+        assertEquals(Pruefkette.Ende.EINTRAEGE_FEHLEN, Pruefkette.ende(k, stand));
+        assertEquals(Pruefkette.Ende.EINTRAEGE_FEHLEN, Pruefkette.ende(List.of(), stand));
+        // Ein anderer Eintrag an seiner Stelle, mehr Einträge als gemerkt oder ein gelöschter Stand
+        k.add(new Pruefkette.Glied(List.of("neu"), Pruefkette.pruefsumme(k.getLast().pruefsumme(), List.of("neu"))));
+        assertEquals(Pruefkette.Ende.VERAENDERT, Pruefkette.ende(k, stand));
+        assertEquals(Pruefkette.Ende.VERAENDERT, Pruefkette.ende(kette(4), stand));
+        assertEquals(Pruefkette.Ende.VERAENDERT, Pruefkette.ende(k, null));
+        assertEquals(Pruefkette.Ende.PASST, Pruefkette.ende(List.of(), null));
+    }
+
     @Test
     void geloeschterEintragBrichtDieKette() {
         List<Pruefkette.Glied> k = new ArrayList<>(kette(4));
