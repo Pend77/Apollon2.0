@@ -88,11 +88,12 @@ class TeilnehmerController {
      * @param gemischt  Frauen und Männer in einer Klasse, dann fragt die Anmeldung einer Mannschaft nach dem Geschlecht
      */
     record KlassenZaehler(int nummer, String name, long anzahl, long gemeldet, Integer plaetze, boolean voll,
-                          boolean zuWenige, String aufstiegHinweis, boolean gemischt, String mannschaftsgruppe) {
+                          boolean zuWenige, String aufstiegHinweis, boolean gemischt, String mannschaftsgruppe,
+                          String mixedgruppe) {
     }
 
     record MannschaftZeile(long id, String name, String klasse, String verein, boolean automatisch,
-                           List<Long> mitglieder, List<String> namen) {
+                           List<Long> mitglieder, List<String> namen, String hinweis) {
     }
 
     record Liste(List<TeilnehmerZeile> teilnehmer, List<KlassenZaehler> klassen, long ohneStartplatz,
@@ -143,7 +144,7 @@ class TeilnehmerController {
                     Platzverteilung.voll(plaetze, (int) gemeldet), zuWenige,
                     zuWenige ? KlassenaufstiegService.hinweis(t, k) : null,
                     k.getGeschlecht() == Geschlecht.GEMISCHT,
-                    t.mannschaftsgruppe(k));
+                    t.mannschaftsgruppe(k), k.getBogenklasse() + "|" + k.getAltersgruppe());
         }).toList();
         long ohne = alle.stream().filter(tn -> tn.startplatz() == null && !tn.isAbmeldungEinzel()).count();
         List<MannschaftZeile> mz = ms.stream().map(TeilnehmerController::mannschaftZeile).toList();
@@ -297,7 +298,7 @@ class TeilnehmerController {
     private static MannschaftZeile mannschaftZeile(Mannschaft m) {
         return new MannschaftZeile(m.getId(), m.getName(), m.klassenname(), m.vereinsname(), m.isAutomatisch(),
                 m.getMitglieder().stream().map(Teilnehmer::getId).toList(),
-                m.getMitglieder().stream().sorted(Comparator.comparing(Teilnehmer::anzeigename)).map(Teilnehmer::anzeigename).toList());
+                m.getMitglieder().stream().sorted(Comparator.comparing(Teilnehmer::anzeigename)).map(Teilnehmer::anzeigename).toList(), m.hinweis());
     }
 
     private TeilnehmerZeile zeile(Teilnehmer tn, String mannschaft) {

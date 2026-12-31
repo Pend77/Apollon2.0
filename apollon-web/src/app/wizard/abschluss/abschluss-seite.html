@@ -64,7 +64,7 @@
             <tbody>
               @for (z of m.zeilen; track z.name) {
                 <tr>
-                  <td>{{ z.platz ?? '' }}</td><td>{{ z.name }}</td>
+                  <td>{{ z.platz ?? '' }}</td><td>{{ z.name }}@if (z.vereinszusatz) {<br /><small>{{ z.vereinszusatz }}</small>}</td>
                   <td>@for (mg of z.mitglieder; track mg.name) {<span [class.gestrichen]="mg.gestrichen">{{ mg.name }} {{ mg.ringe ?? '' }} {{ mg.rechnung ?? '' }}</span>@if (!$last) {, }}</td>
                   <td class="zahl">{{ z.geplatzt ? 'nicht gewertet' : z.punkte ?? z.ringe }}@if (z.rekord) {&ngsp;<span class="rekord-kuerzel">{{ z.rekord }}</span>}</td>
                 </tr>

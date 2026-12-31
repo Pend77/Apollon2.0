@@ -43,8 +43,10 @@ public class FinaleService {
      * @param id         Teilnehmer-ID beim Einzel, Mannschafts-ID bei Mannschaft und Mixed
      * @param mitglieder bei Mannschaft und Mixed die Namen der Mitglieder, sonst leer
      * @param nation     Land nach IOC beim Einzel eines internationalen Turniers (07 C5), sonst null
+     * @param vereinszusatz Vereine eines Mixed-Teams, wenn sein Name sie nicht nennt (04 Nr. 90), sonst null
      */
-    public record Seitendaten(Long id, String name, String verein, Integer setz, List<String> mitglieder, String nation) {
+    public record Seitendaten(Long id, String name, String verein, Integer setz, List<String> mitglieder, String nation,
+                              String vereinszusatz) {
     }
 
     /**
@@ -88,8 +90,11 @@ public class FinaleService {
     public record Runde(int runde, String name, List<MatchDaten> matches, boolean zettelBereit) {
     }
 
-    /** @param id Teilnehmer-ID beim Einzel, Mannschafts-ID bei Mannschaft und Mixed */
-    public record Endplatz(int platz, long id, String name, String verein) {
+    /**
+     * @param id Teilnehmer-ID beim Einzel, Mannschafts-ID bei Mannschaft und Mixed
+     * @param vereinszusatz wie bei {@link Seitendaten}
+     */
+    public record Endplatz(int platz, long id, String name, String verein, String vereinszusatz) {
     }
 
     /**
@@ -823,10 +828,10 @@ public class FinaleService {
     static Seitendaten seite(Teilnehmer t, Mannschaft m, Integer setz) {
         if (m != null) {
             return new Seitendaten(m.getId(), m.getName(), m.vereinsname(), setz,
-                    m.getMitglieder().stream().map(Teilnehmer::anzeigename).toList(), null);
+                    m.getMitglieder().stream().map(Teilnehmer::anzeigename).toList(), null, m.vereinszusatz());
         }
         return t == null ? null : new Seitendaten(t.getId(), t.anzeigename(), t.vereinsname(), setz, List.of(),
-                t.getTurnier().nation(t));
+                t.getTurnier().nation(t), null);
     }
 
     private static List<Endplatz> platzierung(int groesse, List<Finalmatch> alle) {
@@ -849,10 +854,10 @@ public class FinaleService {
     private static Endplatz endplatz(int platz, Finalmatch m, boolean sieger) {
         Mannschaft team = sieger ? m.siegerMannschaft() : m.verliererMannschaft();
         if (team != null) {
-            return new Endplatz(platz, team.getId(), team.getName(), team.vereinsname());
+            return new Endplatz(platz, team.getId(), team.getName(), team.vereinsname(), team.vereinszusatz());
         }
         Teilnehmer t = sieger ? m.siegerTeilnehmer() : m.verliererTeilnehmer();
-        return new Endplatz(platz, t.getId(), t.anzeigename(), t.vereinsname());
+        return new Endplatz(platz, t.getId(), t.anzeigename(), t.vereinsname(), null);
     }
 
     /** Größe eines erstellten Baums: doppelt so viele Plätze wie Matches in Runde 1. */

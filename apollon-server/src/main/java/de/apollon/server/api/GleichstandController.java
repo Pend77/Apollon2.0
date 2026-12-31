@@ -71,12 +71,6 @@ class GleichstandController {
         return service.aushangfrist(turnierId, a.minuten());
     }
 
-    /** Je Verein, Bogenart und Altersklasse die beste Frau und der beste Mann (docs/02_Wizards.md W7). */
-    @PostMapping("/mixed")
-    Uebersicht mixed(@PathVariable long turnierId) {
-        return service.mixedBilden(turnierId);
-    }
-
     @PostMapping("/vereinsmannschaften")
     Uebersicht vereinsmannschaften(@PathVariable long turnierId) {
         return service.vereinsmannschaftenBilden(turnierId);

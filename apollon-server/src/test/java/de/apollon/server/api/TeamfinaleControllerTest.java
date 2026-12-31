@@ -149,13 +149,12 @@ class TeamfinaleControllerTest {
                 JsonPath.read(e, "$.mannschaften[?(@.titel == 'Recurve Herren')].zeilen[*].platz"));
     }
 
+    /** 04 Nr. 89: Das Finale entsteht aus den Teams, die das Büro auf Antrag angelegt hat. */
     @Test
-    void mixedTeamsAusBesterFrauUndBestemMann() throws Exception {
-        mvc.perform(post(t.basis + "/gleichstaende/mixed"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail", containsString("fehlen noch Ergebnisse")));
+    void mixedFinaleAusTeamsAufAntrag() throws Exception {
+        for (char v : "ABCD".toCharArray()) vonHand(v + "w", v + "1").andExpect(status().isCreated());
         alleErgebnisse();
-        String u = mvc.perform(post(t.basis + "/gleichstaende/mixed")).andExpect(status().isOk())
+        String u = mvc.perform(get(t.basis + "/gleichstaende")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.mixedGebildet").value(4))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertEquals("Recurve Mixed", JsonPath.<List<String>>read(u, "$.klassen[?(@.wettbewerb == 'MIXED')].name").get(0));
@@ -178,25 +177,23 @@ class TeamfinaleControllerTest {
         return mvc.perform(post(t.basis + "/mannschaften/mixed").contentType(MediaType.APPLICATION_JSON).content("{\"teilnehmer\":[" + ids + "]}"));
     }
 
-    /** 07 H1: Ein Team von Hand überlebt die automatische Bildung, seine Schützen kommen in kein zweites. */
+    /** 07 H1, 04 Nr. 89: Von Hand anlegen und auflösen, niemand schießt in zwei Teams, verschiedene Vereine sind erlaubt. */
     @Test
-    void mixedVonHandBleibtBeimBilden() throws Exception {
+    void mixedVonHandAnlegenUndAufloesen() throws Exception {
         vonHand("Aw", "A3").andExpect(status().isCreated()).andExpect(jsonPath("$.automatisch").value(false))
                 .andExpect(jsonPath("$.name").value("SV A Recurve Mixed"));
         vonHand("Aw", "Bw").andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail", containsString("aus einer Frau und einem Mann")));
         vonHand("Aw", "A2").andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail", containsString("schießt schon im Mixed-Team SV A")));
-        vonHand("Bw", "A2").andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail", containsString("denselben Verein")));
+        vonHand("Bw", "A2").andExpect(status().isCreated()).andExpect(jsonPath("$.verein").value("SV B / SV A"));
 
         alleErgebnisse();
-        mvc.perform(post(t.basis + "/gleichstaende/mixed")).andExpect(status().isOk()).andExpect(jsonPath("$.mixedGebildet").value(4));
+        mvc.perform(get(t.basis + "/gleichstaende")).andExpect(status().isOk()).andExpect(jsonPath("$.mixedGebildet").value(2));
         String l = t.json(t.basis + "/teilnehmer");
         assertEquals(List.of(false), JsonPath.read(l, "$.mixed.teams[?(@.name=='SV A Recurve Mixed')].automatisch"));
         assertEquals(List.of(List.of("A3 X", "Aw X")), JsonPath.read(l, "$.mixed.teams[?(@.name=='SV A Recurve Mixed')].namen"));
 
-        // Ein Team von Hand löst das automatische mit denselben Schützen auf, noch einmal bilden lässt es stehen
-        vonHand("Bw", "B3").andExpect(status().isCreated());
-        mvc.perform(post(t.basis + "/gleichstaende/mixed")).andExpect(jsonPath("$.mixedGebildet").value(4));
-        assertEquals(List.of(List.of("B3 X", "Bw X")), JsonPath.read(t.json(t.basis + "/teilnehmer"), "$.mixed.teams[?(@.name=='SV B Recurve Mixed')].namen"));
+        // Wer in einem Team steht, kommt erst nach dem Auflösen in ein anderes
+        vonHand("Bw", "B3").andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail", containsString("Bw X schießt schon im Mixed-Team")));
 
         // Auflösen geht, bis das Finale begonnen hat. Die Liste hängt schon aus, also mit Begründung (04 Nr. 34)
         int id = JsonPath.<List<Integer>>read(l, "$.mixed.teams[?(@.name=='SV A Recurve Mixed')].id").get(0);
@@ -205,7 +202,7 @@ class TeamfinaleControllerTest {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(t.basis + "/mannschaften/" + id)
                         .header("X-Apollon-Grund", "Falsch%20gemeldet"))
                 .andExpect(status().isNoContent());
-        mvc.perform(get(t.basis + "/teilnehmer")).andExpect(jsonPath("$.mixed.teams.length()").value(3));
+        mvc.perform(get(t.basis + "/teilnehmer")).andExpect(jsonPath("$.mixed.teams.length()").value(1));
     }
 
     /**
@@ -277,7 +274,7 @@ class TeamfinaleControllerTest {
                 Anna;A;BSC;R;w;01.01.1990
                 """);
         mvc.perform(get(h.basis + "/gleichstaende")).andExpect(jsonPath("$.mixedMoeglich").value(false));
-        mvc.perform(post(h.basis + "/gleichstaende/mixed"))
+        mvc.perform(post(h.basis + "/mannschaften/mixed").contentType(MediaType.APPLICATION_JSON).content("{\"teilnehmer\":[" + h.ids.get("Anna") + "]}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail", containsString("nur im Freien")));
     }

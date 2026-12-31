@@ -2,8 +2,6 @@ package de.apollon.server.gleichstand;
 
 import de.apollon.domain.finale.Finaltabelle;
 import de.apollon.domain.finale.Wettbewerb;
-import de.apollon.domain.mannschaft.Mixedbildung;
-import de.apollon.domain.model.Geschlecht;
 import de.apollon.server.ergebnis.Teamauswertung;
 import de.apollon.domain.mannschaft.Vereinsmannschaften;
 import de.apollon.domain.model.Bogenart;
@@ -20,7 +18,6 @@ import de.apollon.server.finale.Finalmatch;
 import de.apollon.server.finale.FinalmatchRepository;
 import de.apollon.server.teilnehmer.Mannschaft;
 import de.apollon.server.teilnehmer.MannschaftRepository;
-import de.apollon.server.teilnehmer.MannschaftService;
 import de.apollon.server.teilnehmer.Teilnehmer;
 import de.apollon.server.turnier.Klasse;
 import de.apollon.server.turnier.Turnier;
@@ -74,8 +71,8 @@ public class GleichstandService {
     }
 
     /**
-     * @param mixedMoeglich true, wenn Mixed-Teams gebildet werden können (Finale und Mannschaften im Freien)
-     * @param mixedGebildet Zahl der gebildeten Mixed-Teams
+     * @param mixedMoeglich true, wenn Mixed-Teams möglich sind (Finale und Mannschaften im Freien)
+     * @param mixedGebildet Zahl der Mixed-Teams
      */
     public record Uebersicht(boolean finale, boolean vereinsmannschaften, String zaehler1, String zaehler2,
                              List<KlassenStand> klassen, int vereinsmannschaftenGebildet, boolean mixedMoeglich,
@@ -500,65 +497,7 @@ public class GleichstandService {
         return uebersicht(turnierId);
     }
 
-    /**
-     * "Mixed-Teams bilden": je Verein, Bogenart und Altersklasse die beste Frau und der beste Mann der Qualifikation
-     * ({@link Mixedbildung}). Ersetzt die bisher automatisch gebildeten Teams, solange kein Mixed-Finale begonnen hat. Von
-     * Hand gebildete bleiben, ihre Schützen kommen in kein weiteres Team (07 H1).
-     */
-    public Uebersicht mixedBilden(long turnierId) {
-        return mitProtokoll(turnierId, () -> mixedBildenOhneProtokoll(turnierId));
-    }
-
-    private Uebersicht mixedBildenOhneProtokoll(long turnierId) {
-        Turnier t = turnier(turnierId);
-        if (!Teamauswertung.aktiv(t)) {
-            throw new IllegalArgumentException("Mixed-Finale gibt es hier nicht. Es braucht Finale und Mannschaften, beim DSB nur im Freien.");
-        }
-        List<Mannschaft> bisher = mannschaften.mixedImTurnier(turnierId);
-        if (bisher.stream().anyMatch(m -> finalmatches.begonnen(m.getKlasse().getId(), Wettbewerb.MIXED))) {
-            throw new IllegalArgumentException("Ein Mixed-Finale hat schon begonnen. Die Teams bleiben.");
-        }
-        for (Klasse k : t.getKlassen()) {
-            List<Finalmatch> alt = finalmatches.derKlasse(k.getId(), Wettbewerb.MIXED);
-            if (!alt.isEmpty()) finalmatches.deleteAll(alt);
-        }
-        finalmatches.flush();
-        mannschaften.deleteAll(bisher.stream().filter(Mannschaft::isAutomatisch).toList());
-        mannschaften.flush();
-        List<Mannschaft> vonHand = bisher.stream().filter(m -> !m.isAutomatisch()).toList();
-        Set<Long> vergeben = vonHand.stream().flatMap(m -> m.getMitglieder().stream()).map(Teilnehmer::getId).collect(Collectors.toSet());
-        Map<Long, Auswertung.Stand> staende = auswertung.staende(turnierId);
-        for (Klasse maenner : t.getKlassen()) {
-            if (maenner.getGeschlecht() != Geschlecht.MAENNLICH) continue;
-            Klasse frauen = t.getKlassen().stream().filter(k -> k.gleicheGruppe(maenner) && k.getGeschlecht() == Geschlecht.WEIBLICH)
-                    .findFirst().orElse(null);
-            if (frauen == null) continue;
-            List<Auswertung.Stand> kandidaten = staende.values().stream()
-                    .filter(s -> s.teilnehmer().getKlasse() == maenner || s.teilnehmer().getKlasse() == frauen)
-                    .filter(s -> !s.teilnehmer().isAbmeldungMannschaft()).toList();
-            if (kandidaten.stream().anyMatch(s -> !s.vollstaendig())) {
-                throw new IllegalArgumentException("In " + maenner.getName() + " oder " + frauen.getName()
-                        + " fehlen noch Ergebnisse. Mixed-Teams werden aus der fertigen Qualifikation gebildet.");
-            }
-            Map<String, Teilnehmer> nachId = kandidaten.stream()
-                    .collect(Collectors.toMap(s -> String.valueOf(s.teilnehmer().getId()), Auswertung.Stand::teilnehmer));
-            Set<String> namen = vonHand.stream().filter(m -> m.getKlasse() == maenner).map(Mannschaft::getName).collect(Collectors.toSet());
-            List<Mixedbildung.Paar> paare = Mixedbildung.bilde(kandidaten.stream()
-                    .filter(s -> !vergeben.contains(s.teilnehmer().getId()))
-                    .map(s -> new Mixedbildung.Kandidat(String.valueOf(s.teilnehmer().getId()), vereinId(s.teilnehmer()),
-                            s.teilnehmer().vereinsname(), s.teilnehmer().getKlasse() == frauen, s.summe()))
-                    .toList(), t.gleichstand());
-            for (Mixedbildung.Paar p : paare) {
-                Teilnehmer frau = nachId.get(p.frau());
-                Teilnehmer mann = nachId.get(p.mann());
-                mannschaften.save(Mannschaft.mixed(t, maenner, MannschaftService.mixedName(p.verein(), maenner, namen),
-                        mann.verein(), true, List.of(frau, mann)));
-            }
-        }
-        return uebersicht(turnierId);
-    }
-
-    /** Schlüssel für Vereinsmannschaften und Mixed-Teams (06_Umsetzung_Review Aufgabe 12), null ohne Verein. */
+    /** Schlüssel für Vereinsmannschaften (06_Umsetzung_Review Aufgabe 12), null ohne Verein. */
     private static String vereinId(Teilnehmer x) {
         var v = x.verein();
         return v == null || v.getId() == null ? null : String.valueOf(v.getId());

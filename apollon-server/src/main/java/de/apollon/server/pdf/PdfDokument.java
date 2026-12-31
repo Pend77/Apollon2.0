@@ -69,6 +69,11 @@ public final class PdfDokument {
         return zweimal(kopf, new Format(false, false, 42, 56), inhalt);
     }
 
+    /** Passt dieser Inhalt bei {@link #erzeugeBlaetter} auf eine einzige Seite? */
+    public static boolean passtAufEinBlatt(Kopf kopf, Consumer<PdfDokument> inhalt) {
+        return setze(kopf, new Format(false, false, 42, 56), inhalt, 0).seiten() == 1;
+    }
+
     /** Wie {@link #erzeugeBlaetter}, aber quer und mit schmalem Rand, damit ein Schießzettel auf ein Blatt passt (14 M10). */
     public static byte[] erzeugeQuerblaetter(Kopf kopf, Consumer<PdfDokument> inhalt) {
         return zweimal(kopf, new Format(true, false, 23, 38), inhalt);

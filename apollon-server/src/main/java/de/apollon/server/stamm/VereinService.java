@@ -98,7 +98,10 @@ public class VereinService {
             hinweise.add("Die Vereinsnummern sind verschieden: " + b.getVereinsnummer() + " und " + w.getVereinsnummer() + ". Es bleibt die erste.");
         }
         return new Vorschau(b.getName(), w.getName(), zahl("SELECT COUNT(*) FROM schuetze WHERE verein_id = ?", weg),
-                zahl("SELECT COUNT(*) FROM mannschaft WHERE verein_id = ?", weg),
+                // Ein Mixed-Team aus zwei Vereinen gehört über seine Mitglieder dazu (04 Nr. 89)
+                zahl("SELECT COUNT(*) FROM mannschaft m WHERE m.verein_id = ? OR (m.art = 'MIXED' AND EXISTS (SELECT 1 FROM mannschaft_mitglied x "
+                        + "JOIN teilnehmer t ON t.id = x.teilnehmer_id JOIN schuetze s ON s.id = t.schuetze_id WHERE x.mannschaft_id = m.id "
+                        + "AND CASE WHEN t.fest_nachname IS NULL THEN s.verein_id ELSE t.fest_verein_id END = ?))", weg, weg),
                 zahl("SELECT COUNT(*) FROM teilnehmer WHERE fest_verein_id = ?", weg), hinweise);
     }
 

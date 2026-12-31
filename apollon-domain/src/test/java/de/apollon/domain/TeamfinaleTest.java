@@ -5,7 +5,6 @@ import de.apollon.domain.finale.Matchwertung;
 import de.apollon.domain.finale.Matchwertung.Seite;
 import de.apollon.domain.finale.Teamfinale;
 import de.apollon.domain.finale.Wettbewerb;
-import de.apollon.domain.mannschaft.Mixedbildung;
 import de.apollon.domain.model.Bogenart;
 import de.apollon.domain.model.Ergebnis;
 import de.apollon.domain.model.Turniertyp;
@@ -83,44 +82,13 @@ class TeamfinaleTest {
 
     /** 06_Umsetzung_Review Aufgabe 12: Gruppiert wird nach Vereins-ID, die Schreibweise des Namens zählt nicht. */
     @Test
-    void mixedUndVereinsmannschaftenNachVereinsId() {
+    void vereinsmannschaftenNachVereinsId() {
         Wertungsschema s = Wertungsschema.FREILUFT;
-        List<Mixedbildung.Paar> p = Mixedbildung.bilde(List.of(
-                new Mixedbildung.Kandidat("m1", "7", "SV Musterstadt", false, new Ergebnis(600, 10, 5)),
-                new Mixedbildung.Kandidat("w1", "7", "sv musterstadt", true, new Ergebnis(590, 10, 5)),
-                // gleicher Name, aber ein anderer Verein
-                new Mixedbildung.Kandidat("w2", "8", "SV Musterstadt", true, new Ergebnis(650, 10, 5)),
-                // ohne Verein zählt nicht
-                new Mixedbildung.Kandidat("m2", null, null, false, new Ergebnis(700, 10, 5))), s);
-        assertEquals(1, p.size());
-        assertEquals("7", p.get(0).vereinId());
-        assertEquals("w1", p.get(0).frau());
-        assertEquals("m1", p.get(0).mann());
-
         var v = de.apollon.domain.mannschaft.Vereinsmannschaften.bilde(List.of(
                 new de.apollon.domain.mannschaft.Vereinsmannschaften.Kandidat("1", "7", "SV Musterstadt", new Ergebnis(600, 10, 5)),
                 new de.apollon.domain.mannschaft.Vereinsmannschaften.Kandidat("2", "7", "sv musterstadt", new Ergebnis(590, 10, 5)),
                 new de.apollon.domain.mannschaft.Vereinsmannschaften.Kandidat("3", "8", "SV Musterstadt", new Ergebnis(580, 10, 5))), 2, s);
         assertEquals(1, v.size());
         assertEquals(List.of("1", "2"), v.get(0).mitglieder());
-    }
-
-    /** SpO 6.5.3.3.2: eine Frau und ein Mann. Annahme: je Verein die Besten der Qualifikation. */
-    @Test
-    void mixedAusBesterFrauUndBestemMannJeVerein() {
-        Wertungsschema s = Wertungsschema.FREILUFT;
-        List<Mixedbildung.Paar> p = Mixedbildung.bilde(List.of(
-                new Mixedbildung.Kandidat("m1", "1", "BSC", false, new Ergebnis(600, 10, 5)),
-                new Mixedbildung.Kandidat("m2", "1", "BSC", false, new Ergebnis(610, 10, 5)),
-                new Mixedbildung.Kandidat("w1", "1", "BSC", true, new Ergebnis(590, 10, 5)),
-                new Mixedbildung.Kandidat("w2", "1", "BSC", true, new Ergebnis(590, 12, 5)),
-                // SV hat keine Frau, also kein Mixed-Team
-                new Mixedbildung.Kandidat("m3", "2", "SV", false, new Ergebnis(650, 10, 5)),
-                // ohne Ergebnis zählt nicht
-                new Mixedbildung.Kandidat("w3", "2", "SV", true, null)), s);
-        assertEquals(1, p.size());
-        assertEquals("w2", p.get(0).frau());
-        assertEquals("m2", p.get(0).mann());
-        assertEquals(1200, p.get(0).summe().ringe());
     }
 }

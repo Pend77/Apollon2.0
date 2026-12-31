@@ -59,7 +59,9 @@ public class SiegerehrungPdf {
                 java.util.Collections.reverse(geehrt);
                 PdfTabelle tab = tabelle((e.nurMannschaften() ? "" : "Mannschaft ") + m.titel());
                 for (ErgebnisService.MannschaftZeile z : geehrt) {
-                    tab.zeile(gross(z.platz() + ".", true), gross(z.name(), true),
+                    Phrase team = gross(z.name(), true);
+                    if (z.vereinszusatz() != null) team.addAll(gross("\n" + z.vereinszusatz(), false).getChunks());
+                    tab.zeile(gross(z.platz() + ".", true), team,
                             gross(z.mitglieder().stream().map(ErgebnisService.Mitglied::name).collect(Collectors.joining(", ")), false),
                             gross(z.punkte() != null ? z.punkte() + " Punkte" : z.ringe() + " Ringe", false));
                 }

@@ -356,7 +356,7 @@ export class Druckansicht {
       const quali = m.finaleOffen ? 'in der Qualifikation ' : '';
       for (const z of this.geehrteTeams(m).reverse()) {
         if (this.jeMitglied() === '1') {
-          for (const mg of z.mitglieder) out.push({ name: mg.name, verein: z.name, platz: z.platz!, klasse: m.titel, wert: `${quali}mit der Mannschaft ${z.name}` });
+          for (const mg of z.mitglieder) out.push({ name: mg.name, verein: z.vereinszusatz ? `${z.name}, ${z.vereinszusatz}` : z.name, platz: z.platz!, klasse: m.titel, wert: `${quali}mit der Mannschaft ${z.name}` });
         } else {
           out.push({ name: z.name, verein: z.verein === z.name ? null : z.verein, platz: z.platz!, klasse: m.titel, wert: `${quali}mit ${this.wert(z, true)}` });
         }

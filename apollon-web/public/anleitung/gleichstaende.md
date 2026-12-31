@@ -20,7 +20,7 @@ Apollon schlägt die größte passende Zahl vor. Du kannst sie je Klasse ändern
 
 ## Mixed-Teams und Vereinsmannschaften
 
-**Mixed-Teams bilden** nimmt je Verein die beste Frau und den besten Mann. Teams lassen sich auch von Hand zusammenstellen.
+Mixed-Teams werden auf Antrag angelegt, hier oder in Station 2: **Mixed-Team zusammenstellen** wählen, dann die Frau und den Mann. Beide brauchen denselben Bogen und dieselbe Altersklasse, sie dürfen aus verschiedenen Vereinen sein. Ohne Mixed-Teams gibt es kein Mixed-Finale, und nichts bleibt offen. Ab vier Teams gibt es ein Finale.
 
 ## Nach dem Stechen wurde ein Ergebnis korrigiert
 

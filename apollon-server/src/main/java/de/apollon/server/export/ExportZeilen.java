@@ -106,7 +106,8 @@ public class ExportZeilen {
                 m.put("rang", z.platz());
                 m.put("mannschaft", z.name());
                 m.put("verein", z.verein());
-                verein(m, t.getVerein());
+                if (t.getArt() == Mannschaft.Art.MIXED) vereine(m, t);
+                else verein(m, t.getVerein());
                 // Früher gebildete Vereinsmannschaften mischen alle Klassen eines Bogens, dort steht nur der Name der Liste
                 if (t.getArt() != Mannschaft.Art.FUENFER && (!t.isAutomatisch() || t.isJeKlasse() || t.getArt() == Mannschaft.Art.MIXED)) klasse(m, "", t.getKlasse());
                 m.put("klasse_name", l.titel());
@@ -141,6 +142,17 @@ public class ExportZeilen {
         m.put(vorsatz + "klasse_nr", k.getNummer());
         m.put(vorsatz + "klasse_name", k.getName());
         m.put(vorsatz + "spo_ziffer", k.getSpoZiffer());
+    }
+
+    /** Nummer und Land beider Vereine eines Mixed-Teams (04 Nr. 90), in der Reihenfolge der Vereinsnamen. */
+    private static void vereine(Map<String, Object> m, Mannschaft t) {
+        List<Verein> v = t.getMitglieder().stream().map(Teilnehmer::verein).filter(java.util.Objects::nonNull).distinct().toList();
+        // Fehlt eine Nummer, zeigt der Strich, zu welchem Verein die andere gehört
+        boolean nummern = v.stream().anyMatch(x -> x.getVereinsnummer() != null);
+        m.put("vereinsnummer", !nummern ? null : v.stream().map(x -> x.getVereinsnummer() == null ? "-" : x.getVereinsnummer())
+                .collect(Collectors.joining(" / ")));
+        String land = v.stream().map(Verein::getLandesverband).filter(java.util.Objects::nonNull).distinct().collect(Collectors.joining(" / "));
+        m.put("land", land.isEmpty() ? null : land);
     }
 
     private static void verein(Map<String, Object> m, Verein v) {

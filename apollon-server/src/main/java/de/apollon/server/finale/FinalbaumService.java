@@ -22,8 +22,10 @@ public class FinalbaumService {
 
     /**
      * @param flagge Dateiname der Flagge (07 C5), null bei nationalen Turnieren
+     * @param vereinszusatz Vereine eines Mixed-Teams, wenn sein Name sie nicht nennt, sonst null
      */
-    public record Seite(String name, String verein, Integer setz, List<String> mitglieder, String nation, String flagge) {
+    public record Seite(String name, String verein, Integer setz, List<String> mitglieder, String nation, String flagge,
+                        String vereinszusatz) {
     }
 
     /**
@@ -113,6 +115,6 @@ public class FinalbaumService {
     }
 
     private static Seite seite(FinaleService.Seitendaten s) {
-        return s == null ? null : new Seite(s.name(), s.verein(), s.setz(), s.mitglieder(), s.nation(), Nationen.flagge(s.nation()));
+        return s == null ? null : new Seite(s.name(), s.verein(), s.setz(), s.mitglieder(), s.nation(), Nationen.flagge(s.nation()), s.vereinszusatz());
     }
 }

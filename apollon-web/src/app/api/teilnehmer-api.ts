@@ -77,6 +77,8 @@ export interface KlassenZaehler {
   gemischt?: boolean;
   /** Nur Klassen mit demselben Schlüssel bilden streng nach Regelwerk eine Mannschaft */
   mannschaftsgruppe?: string;
+  /** Bogen und Altersklasse, gleicher Schlüssel darf zusammen ein Mixed-Team bilden */
+  mixedgruppe?: string;
 }
 
 /** Vorschau: alle Schützen einer kleinen Klasse in die nächsthöhere (04 Nr. 63). */
@@ -97,6 +99,8 @@ export interface MannschaftZeile {
   automatisch: boolean;
   mitglieder: number[];
   namen: string[];
+  /** Mixed-Team aus zwei Vereinen bei einer Meisterschaft (SpO 0.7.2.2), sonst null */
+  hinweis?: string | null;
 }
 
 export interface TeilnehmerListe {
@@ -110,7 +114,7 @@ export interface TeilnehmerListe {
   mannschaftenAktiv: boolean;
   mannschaftsregel: string | null;
   mannschaften: MannschaftZeile[];
-  /** Mixed-Teams, automatisch und von Hand (07 H1) */
+  /** Mixed-Teams auf Antrag (04 Nr. 89) */
   mixed?: { moeglich: boolean; teams: MannschaftZeile[] };
   /** Bögen mit einer Klasse in diesem Turnier */
   boegen: BogenWahl[];

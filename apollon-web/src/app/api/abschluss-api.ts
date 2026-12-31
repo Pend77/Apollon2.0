@@ -104,7 +104,9 @@ export interface Ergebnisse {
     zeilen: { platz: number | null; name: string; verein: string | null; mitglieder: Mannschaftsmitglied[];
       ringe: number | null; zaehler1: number | null; zaehler2: number | null; zaehler3: number | null; geplatzt: boolean; rekord?: string | null;
       /** gewichtetes Ergebnis der Mixed Mannschaft des DFBV, gilt statt der Ringe */
-      punkte?: string | null }[];
+      punkte?: string | null;
+      /** Vereine eines Mixed-Teams, wenn sein Name sie nicht nennt */
+      vereinszusatz?: string | null }[];
     /** Zu wenige Mannschaften für eine Ehrung (DFBV 8.2.2) */
     ohneEhrung?: string | null;
     finaleOffen?: boolean;

@@ -115,8 +115,8 @@ public class MannschaftService {
 
 
     /**
-     * Mixed-Team von Hand (07 H1): eine Frau und ein Mann desselben Vereins, derselben Bogenart und Altersklasse. Steht
-     * jemand schon in einem automatisch gebildeten Team, wird dieses aufgelöst.
+     * Mixed-Team auf Antrag (04 Nr. 89): eine Frau und ein Mann derselben Bogenart und Altersklasse, auch aus
+     * verschiedenen Vereinen oder ohne Verein. Niemand schießt in zwei Teams.
      */
     public Mannschaft mixedAnlegen(long turnierId, String name, List<Long> teilnehmerIds) {
         var vorher = protokoll.bild(turnierId);
@@ -126,12 +126,11 @@ public class MannschaftService {
         }
         List<Teilnehmer> paar = (teilnehmerIds == null ? List.<Long>of() : teilnehmerIds).stream().distinct()
                 .map(id -> teilnehmerService.laden(turnierId, id)).toList();
-        List<String> fehler = new java.util.ArrayList<>(Mixedbildung.pruefe(paar.stream().map(x -> new Mixedbildung.Partner(
-                x.anzeigename(), x.verein() == null ? null : String.valueOf(x.verein().getId()),
-                x.getKlasse().getBogenklasse() + "|" + x.getKlasse().getAltersgruppe(), geschlecht(x) == Geschlecht.WEIBLICH)).toList()));
+        List<Mixedbildung.Partner> partner = paar.stream().map(Mannschaft::partner).toList();
+        List<String> fehler = new java.util.ArrayList<>(Mixedbildung.pruefe(partner));
         for (Teilnehmer x : paar) {
             if (x.isAbmeldungMannschaft()) fehler.add(x.anzeigename() + " ist für die Mannschaft abgemeldet.");
-            mannschaften.mitMitglied(x.getId()).stream().filter(m -> m.getArt() == Mannschaft.Art.MIXED && !m.isAutomatisch()).findFirst()
+            mannschaften.mitMitglied(x.getId()).stream().filter(m -> m.getArt() == Mannschaft.Art.MIXED).findFirst()
                     .ifPresent(m -> fehler.add(x.anzeigename() + " schießt schon im Mixed-Team " + m.getName() + "."));
         }
         if (!fehler.isEmpty()) throw new IllegalArgumentException(String.join(" ", fehler));
@@ -141,19 +140,16 @@ public class MannschaftService {
                 .filter(k -> k.gleicheGruppe(eine) && k.getGeschlecht() != Geschlecht.WEIBLICH).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Für dieses Team fehlt die Klasse der Männer."));
         setzungVerwerfen(anker, Wettbewerb.MIXED);
-        List<Mannschaft> bisher = mannschaften.mixedImTurnier(turnierId);
-        List<Mannschaft> weg = bisher.stream().filter(Mannschaft::isAutomatisch)
-                .filter(m -> m.getMitglieder().stream().anyMatch(paar::contains)).toList();
-        mannschaften.deleteAll(weg);
-        mannschaften.flush();
-        java.util.Set<String> namen = bisher.stream().filter(m -> !weg.contains(m) && m.getKlasse() == anker).map(Mannschaft::getName)
-                .collect(java.util.stream.Collectors.toSet());
+        java.util.Set<String> namen = mannschaften.mixedImTurnier(turnierId).stream().filter(m -> m.getKlasse() == anker)
+                .map(Mannschaft::getName).collect(java.util.stream.Collectors.toSet());
         boolean eigener = name != null && !name.isBlank();
         if (eigener && namen.contains(name.trim())) {
             throw new IllegalArgumentException("Ein Mixed-Team mit dem Namen " + name.trim() + " gibt es schon.");
         }
-        Mannschaft m = mannschaften.save(Mannschaft.mixed(t, anker, eigener ? name : mixedName(paar.get(0).vereinsname(), anker, namen),
-                paar.get(0).verein(), false, paar));
+        // Die Frau zuerst, wie überall sonst
+        String vereine = Mixedbildung.vereine((partner.get(0).weiblich() ? paar : paar.reversed()).stream().map(Teilnehmer::vereinsname).toList());
+        Mannschaft m = mannschaften.save(Mannschaft.mixed(t, anker, eigener ? name : mixedName(vereine, anker, namen),
+                Mixedbildung.einVerein(partner) ? paar.get(0).verein() : null, paar));
         mannschaften.flush();
         protokoll.vergleiche(t, vorher);
         return m;
@@ -197,18 +193,14 @@ public class MannschaftService {
                 x.getKlasse().getBogenklasse(), x.getKlasse().getAltersgruppe(), String.valueOf(x.getKlasse().getNummer()))).toList());
     }
 
-    /** „SV A Recurve Mixed“, für ein weiteres Team des Vereins mit Nummer. */
-    public static String mixedName(String verein, de.apollon.server.turnier.Klasse anker, java.util.Set<String> vergeben) {
-        String name = verein + " " + Teamauswertung.mixedName(anker);
+    /** „SV Nord / SV Süd Recurve Mixed“, ohne Verein nur „Recurve Mixed“, für ein weiteres Team mit Nummer. */
+    private static String mixedName(String vereine, de.apollon.server.turnier.Klasse anker, java.util.Set<String> vergeben) {
+        String name = (vereine == null ? "" : vereine + " ") + Teamauswertung.mixedName(anker);
         String frei = name;
         for (int n = 2; vergeben.contains(frei); n++) frei = name + " " + n;
         return frei;
     }
 
-    private static Geschlecht geschlecht(Teilnehmer x) {
-        Geschlecht g = x.getKlasse().getGeschlecht();
-        return g == Geschlecht.GEMISCHT ? x.getSchuetze().getGeschlecht() : g;
-    }
 
     /** Ein begonnenes Finale hält die Teams fest. Eine Setzliste ohne Ergebnisse wird verworfen, W7 erstellt sie neu. */
     private void setzungVerwerfen(de.apollon.server.turnier.Klasse k, Wettbewerb w) {

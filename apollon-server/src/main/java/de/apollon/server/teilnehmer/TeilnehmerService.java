@@ -178,7 +178,14 @@ public class TeilnehmerService {
 
     void vereinSetzen(Teilnehmer tn, String name) {
         tn.getSchuetze().setVerein(verein(name));
-        if (tn.isFestgehalten()) tn.festhalten();
+        neuFesthalten(tn);
+    }
+
+    /** Ein festgehaltener Teilnehmer übernimmt die Korrektur, sein Mixed-Team den Verein. */
+    private void neuFesthalten(Teilnehmer tn) {
+        if (!tn.isFestgehalten()) return;
+        tn.festhalten();
+        mannschaften.mitMitglied(tn.getId()).forEach(Mannschaft::vereineNeuFesthalten);
     }
 
     Teilnehmer anlegenOhneProtokoll(long turnierId, Angaben a, boolean trotzDublette) {
@@ -235,7 +242,7 @@ public class TeilnehmerService {
             pruefePflicht(t, a, s);
             schuetzeAktualisieren(s, a);
             // Korrektur in einem abgeschlossenen oder wieder geöffneten Turnier gilt auch dort (14 M4)
-            if (tn.isFestgehalten()) tn.festhalten();
+            neuFesthalten(tn);
         }
         Klasse alt = tn.getKlasse();
         Klasse neu = a.klasseNummer() == null && a.bogen() == null ? alt : klasseWaehlen(t, a, s);
@@ -573,8 +580,8 @@ public class TeilnehmerService {
         Mannschaftsregel regel = t.getMannschaftsregel() == null ? Mannschaftsregel.SPO
                 : Mannschaftsregel.vonSchluessel(t.getMannschaftsregel());
         for (Mannschaft m : mannschaften.mitMitglied(x.getId())) {
-            if (m.isAutomatisch()) continue;
             boolean mixed = m.getArt() == Mannschaft.Art.MIXED;
+            if (m.isAutomatisch() && !mixed) continue;
             if (mixed || regel.gleicheKlasse()) {
                 return name + " steht in " + (mixed ? "dem Mixed-Team " : "der Mannschaft ")
                         + m.getName() + ". Bitte zuerst aus " + (mixed ? "dem Team" : "der Mannschaft") + " nehmen."
@@ -705,7 +712,7 @@ public class TeilnehmerService {
             int neu = nachher.getOrDefault(x.getId(), 0);
             if (Objects.equals(vorher.get(x.getId()), alt.getNummer()) && neu != 0 && neu != alt.getNummer()) {
                 for (Mannschaft m : mannschaften.mitMitglied(x.getId())) {
-                    if (m.isAutomatisch() || (m.getArt() == Mannschaft.Art.TEAM && (regel == null || !regel.gleicheKlasse()))) continue;
+                    if (m.getArt() == Mannschaft.Art.TEAM && (m.isAutomatisch() || regel == null || !regel.gleicheKlasse())) continue;
                     throw new IllegalArgumentException(x.anzeigename() + " wechselt durch das neue Datum die Klasse, steht aber in "
                             + m.getName() + ". Bitte zuerst dort herausnehmen.");
                 }

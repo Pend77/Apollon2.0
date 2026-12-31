@@ -75,12 +75,13 @@ public class ErgebnisService {
     /**
      * @param ausFinale Platz aus dem Mannschafts- oder Mixed-Finale
      * @param punkte    gewichtetes Ergebnis der Mixed Mannschaft des DFBV, z. B. „2712,40“, sonst null und es gelten die Ringe
+     * @param vereinszusatz Vereine eines Mixed-Teams, wenn sein Name sie nicht nennt, sonst null
      */
     public record MannschaftZeile(Integer platz, String name, String verein, List<Mitglied> mitglieder, Integer ringe,
                                   Integer zaehler1, Integer zaehler2, boolean geplatzt, Long id, boolean ausFinale,
-                                  Integer zaehler3, String rekord, String punkte) {
+                                  Integer zaehler3, String rekord, String punkte, String vereinszusatz) {
         MannschaftZeile mitPlatz(Integer neu, boolean finale) {
-            return new MannschaftZeile(neu, name, verein, mitglieder, ringe, zaehler1, zaehler2, geplatzt, id, finale, zaehler3, rekord, punkte);
+            return new MannschaftZeile(neu, name, verein, mitglieder, ringe, zaehler1, zaehler2, geplatzt, id, finale, zaehler3, rekord, punkte, vereinszusatz);
         }
     }
 
@@ -422,7 +423,9 @@ public class ErgebnisService {
             String rekord = null;
             // Im Parcours von World Archery mischt eine Mannschaft die Bogenarten, dafür gibt es hier keine Rekordklasse
             boolean gemischt = !mixed && !t.regeln().pruefeMannschaft(t.runde(), List.of()).isEmpty();
-            if (rekorde != null && fertig && !m.isAutomatisch() && !gemischt) {
+            // SpO 0.14.2: Ein Mannschaftsrekord gehört einem Verein, Mixed-Teams aus zwei Vereinen bekommen keinen (04 Nr. 91)
+            boolean zweiVereine = mixed && !m.gemeinsamerVerein();
+            if (rekorde != null && fertig && !m.isAutomatisch() && !gemischt && !zweiVereine) {
                 var k = m.getKlasse().kennung();
                 var kennung = mixed ? new de.apollon.domain.regelwerk.Klassenkennung(k.bogenklasse(), k.altersgruppe(),
                         de.apollon.domain.model.Geschlecht.GEMISCHT) : k;
@@ -437,7 +440,7 @@ public class ErgebnisService {
                     new MannschaftZeile(null, m.getName(), m.vereinsname(), mz,
                             e.geplatzt() ? null : e.summe().ringe(), e.geplatzt() ? null : e.summe().zaehler1(),
                             e.geplatzt() ? null : e.summe().zaehler2(), e.geplatzt(), m.getId(), false,
-                            e.geplatzt() ? null : e.summe().zaehler3(), rekord, null));
+                            e.geplatzt() ? null : e.summe().zaehler3(), rekord, null, m.vereinszusatz()));
         }
         List<MannschaftListe> out = new ArrayList<>();
         gruppen.forEach((titel, g) -> {
@@ -517,7 +520,7 @@ public class ErgebnisService {
                 BigDecimal gesamt = gewertet ? IfaaMixedmannschaft.summe(punkte) : null;
                 zeilen.add(new Gewertet(new MannschaftZeile(null, m.getName(), null, mz, gewertet ? summe.ringe() : null,
                         gewertet ? summe.zaehler1() : null, gewertet ? summe.zaehler2() : null, !gewertet, m.getId(), false,
-                        gewertet ? summe.zaehler3() : null, null, gewertet ? komma(gesamt) : null), gesamt, summe));
+                        gewertet ? summe.zaehler3() : null, null, gewertet ? komma(gesamt) : null, null), gesamt, summe));
             }
             if (zeilen.isEmpty()) continue;
             Comparator<Gewertet> c = (a, b) -> {

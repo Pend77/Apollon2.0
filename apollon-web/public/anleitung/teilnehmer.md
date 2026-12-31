@@ -34,6 +34,8 @@ Nicht jedes Regelwerk nennt eine höhere Klasse. Dann steht das dort. Bei Meiste
 
 Weiter unten auf der Seite: **Neue Mannschaft** wählen, Schützen anhaken, Namen prüfen. Bei einem reinen Mannschaftsturnier heißt der Knopf **Mannschaft anmelden**.
 
+Mixed-Teams werden auf Antrag angelegt: **Mixed-Team zusammenstellen** wählen, dann die Frau. Zur Auswahl stehen alle passenden Männer, zuerst die aus ihrem Verein. Sind beide aus verschiedenen Vereinen, stehen beide Vereine überall dabei. Bei einer Meisterschaft nach DSB zeigt Apollon dazu einen Hinweis, denn dort muss die Ausschreibung das erlauben. Mit **Auflösen** ist ein Team wieder weg, die Schützen bleiben gemeldet.
+
 ## Meldungen der unteren Meisterschaften
 
 Nur bei Meisterschaften über der Vereinsebene. Jede untere Meisterschaft schickt ihre Meldedatei. Kommt sie ein zweites Mal, zeigt Apollon nur die Unterschiede. Ist jemand doppelt gemeldet, fragt Apollon, welche Meldung gilt.

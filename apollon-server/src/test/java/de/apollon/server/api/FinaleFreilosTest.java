@@ -505,11 +505,13 @@ class FinaleFreilosTest {
         for (char v : "ABCD".toCharArray()) {
             mvc.perform(post(t.basis + "/mannschaften").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"" + v + "\",\"teilnehmer\":["
                     + t.ids.get(v + "1") + "," + t.ids.get(v + "2") + "," + t.ids.get(v + "3") + "]}")).andExpect(status().isCreated());
+            mvc.perform(post(t.basis + "/mannschaften/mixed").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"teilnehmer\":[" + t.ids.get(v + "w") + "," + t.ids.get(v + "1") + "]}")).andExpect(status().isCreated());
             ringe -= 10;
             for (String n : List.of("1", "2", "3", "w")) for (int d = 1; d <= 2; d++) t.ergebnis(v + n, d, ringe, 10, 4);
         }
         t.amtlich();
-        mvc.perform(post(t.basis + "/gleichstaende/mixed")).andExpect(status().isOk());
+
         for (String w : List.of("MANNSCHAFT", "MIXED")) {
             mvc.perform(post(t.basis + "/finale/1/erstellen?wettbewerb=" + w)).andExpect(status().isOk());
             // Setzplatz 4 fehlt im Baum

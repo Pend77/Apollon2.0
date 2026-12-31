@@ -142,10 +142,6 @@ export class GleichstaendeSeite {
     await this.ausfuehren(this.api.losen(this.turnier(), k.nummer, wiederholen, k.wettbewerb));
   }
 
-  protected async mixed(): Promise<void> {
-    if (this.u()?.mixedGebildet && !confirm('Die automatisch gebildeten Mixed-Teams werden ersetzt. Weiter?')) return;
-    await this.ausfuehren(this.api.mixed(this.turnier()));
-  }
 
   protected async vereinsmannschaften(): Promise<void> {
     if (this.u()?.vereinsmannschaftenGebildet && !confirm('Die bisher automatisch gebildeten Vereinsmannschaften werden ersetzt. Weiter?')) return;

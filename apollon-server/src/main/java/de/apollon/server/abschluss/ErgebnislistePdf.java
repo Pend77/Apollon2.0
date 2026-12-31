@@ -93,14 +93,15 @@ public class ErgebnislistePdf {
             for (ErgebnisService.MannschaftListe m : e.mannschaften()) {
                 boolean rekord = m.zeilen().stream().anyMatch(z -> z.rekord() != null);
                 PdfTabelle tab = rekord
-                        ? new PdfTabelle("Mannschaft " + m.titel(), zahl("Platz", 5), text("Mannschaft", 20),
-                        text("Schützen", 40), zahl("Ringe", 12), text("Rekord", 10))
+                        ? new PdfTabelle("Mannschaft " + m.titel(), zahl("Platz", 7), text("Mannschaft", 26),
+                        text("Schützen", 38), zahl("Ringe", 12), text("Rekord", 10))
                         : new PdfTabelle("Mannschaft " + m.titel(),
-                        zahl("Platz", 5), text("Mannschaft", 20), text("Schützen", 50), zahl("Ringe", 12));
+                        zahl("Platz", 7), text("Mannschaft", 30), text("Schützen", 42), zahl("Ringe", 12));
                 for (ErgebnisService.MannschaftZeile z : m.zeilen()) {
                     Object ringe = z.geplatzt() ? "nicht gewertet" : z.punkte() != null ? z.punkte() : z.ringe();
-                    if (rekord) tab.zeile(z.platz(), z.name(), mitglieder(z), ringe, z.rekord());
-                    else tab.zeile(z.platz(), z.name(), mitglieder(z), ringe);
+                    String team = z.vereinszusatz() == null ? z.name() : z.name() + "\n" + z.vereinszusatz();
+                    if (rekord) tab.zeile(z.platz(), team, mitglieder(z), ringe, z.rekord());
+                    else tab.zeile(z.platz(), team, mitglieder(z), ringe);
                 }
                 pdf.tabelle(tab);
                 if (m.ohneEhrung() != null) pdf.hinweis(m.ohneEhrung());
