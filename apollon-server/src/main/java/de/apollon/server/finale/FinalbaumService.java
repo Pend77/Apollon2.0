@@ -5,6 +5,9 @@ import de.apollon.domain.finale.Matchwertung;
 import de.apollon.domain.finale.Wettbewerb;
 import de.apollon.domain.model.Nationen;
 import de.apollon.server.finale.Finalmatch.Quelle;
+import de.apollon.server.teilnehmer.Teilnehmer;
+import de.apollon.server.teilnehmer.TeilnehmerRepository;
+import de.apollon.server.turnier.Klasse;
 import de.apollon.server.turnier.Turnier;
 import de.apollon.server.turnier.TurnierRepository;
 import org.springframework.stereotype.Service;
@@ -12,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Öffentlicher Finalbaum (07 D4): alle Finals des Turniers nur zum Lesen, für Handys im WLAN und den Monitor.
@@ -63,20 +68,29 @@ public class FinalbaumService {
     private final FinaleService finale;
     private final FinalmatchRepository matches;
     private final FinalpfeilRepository pfeile;
+    private final TeilnehmerRepository teilnehmer;
 
     public FinalbaumService(TurnierRepository turniere, FinaleService finale, FinalmatchRepository matches,
-                            FinalpfeilRepository pfeile) {
+                            FinalpfeilRepository pfeile, TeilnehmerRepository teilnehmer) {
+        this.teilnehmer = teilnehmer;
         this.turniere = turniere;
         this.finale = finale;
         this.matches = matches;
         this.pfeile = pfeile;
     }
 
-    /** Alle erstellten Finals, in der Reihenfolge von W7. */
+    /**
+     * Alle erstellten Finals, in der Reihenfolge von W7.
+     *
+     * @param durchgang nur Finals mit Klassen dieser Startgruppe (Monitor mit ?durchgang=n), null = alle
+     */
     @Transactional(readOnly = true)
-    public Finalbaum finalbaum(long turnierId) {
+    public Finalbaum finalbaum(long turnierId, Integer durchgang) {
         Turnier t = turniere.findById(turnierId).orElseThrow(() -> new NoSuchElementException("Turnier nicht gefunden"));
+        Set<Klasse> klassen = durchgang == null ? null : teilnehmer.alleImTurnier(turnierId).stream()
+                .filter(x -> x.getDurchgang() == durchgang && !x.isAbmeldungEinzel()).map(Teilnehmer::getKlasse).collect(Collectors.toSet());
         List<Baum> baeume = finale.uebersicht(turnierId).stream().filter(FinaleService.KlassenFinale::erstellt)
+                .filter(k -> klassen == null || FinaleService.betrifft(t.klasse(k.nummer()), k.wettbewerb(), klassen))
                 .map(k -> baum(t, k)).toList();
         return new Finalbaum(t.getName(), baeume);
     }

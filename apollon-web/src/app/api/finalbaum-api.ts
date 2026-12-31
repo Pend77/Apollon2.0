@@ -75,7 +75,8 @@ export interface Finalbaum {
 export class FinalbaumApi {
   private readonly http = inject(HttpClient);
 
-  finalbaum(turnier: number): Observable<Finalbaum> {
-    return this.http.get<Finalbaum>(`/api/turnier/${turnier}/finalbaum`);
+  /** @param durchgang nur Finals mit Klassen dieser Startgruppe */
+  finalbaum(turnier: number, durchgang: number | null = null): Observable<Finalbaum> {
+    return this.http.get<Finalbaum>(`/api/turnier/${turnier}/finalbaum${durchgang ? '?durchgang=' + durchgang : ''}`);
   }
 }

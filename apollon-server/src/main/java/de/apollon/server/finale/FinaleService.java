@@ -141,8 +141,27 @@ public class FinaleService {
      * Ein Finale, in dem noch keine Passe eingetragen ist, fehlt. Ohne Gegner gibt es nichts zu schießen, ein Freilos fehlt.
      */
     public List<LaufendeRunde> laufendeRunden(long turnierId) {
+        return laufendeRunden(turnierId, null);
+    }
+
+    /**
+     * Gehört dieses Finale zu einer der Klassen? Ein Mixed-Finale hängt an der Klasse der Männer und gehört auch zu der der
+     * Frauen, ein Mannschaftsfinale zu allen Klassen seiner Mannschaftsgruppe, das Gesamtfinale zu jeder.
+     */
+    public static boolean betrifft(Klasse anker, Wettbewerb w, java.util.Collection<Klasse> klassen) {
+        Turnier t = anker.getTurnier();
+        return klassen.stream().anyMatch(k -> switch (w) {
+            case EINZEL -> k.getNummer() == anker.getNummer();
+            case MIXED -> k.gleicheGruppe(anker);
+            case MANNSCHAFT -> t.mannschaftsgruppe(k).equals(t.mannschaftsgruppe(anker));
+            case GESAMT -> true;
+        });
+    }
+
+    /** @param klassen nur Finals dieser Klassen, null = alle */
+    public List<LaufendeRunde> laufendeRunden(long turnierId, java.util.Collection<Klasse> klassen) {
         Map<String, List<Finalmatch>> jeFinale = new java.util.LinkedHashMap<>();
-        matches.imTurnier(turnierId).stream()
+        matches.imTurnier(turnierId).stream().filter(m -> klassen == null || betrifft(m.getKlasse(), m.getWettbewerb(), klassen))
                 .sorted(java.util.Comparator.comparing((Finalmatch m) -> m.getKlasse().getNummer()).thenComparing(Finalmatch::getWettbewerb))
                 .forEach(m -> jeFinale.computeIfAbsent(m.getKlasse().getId() + "|" + m.getWettbewerb(), k -> new ArrayList<>()).add(m));
         List<LaufendeRunde> out = new ArrayList<>();

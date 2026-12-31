@@ -115,10 +115,11 @@ final class TestTurnier {
         String plan = json(basis + "/teilnehmer");
         String platz = JsonPath.<List<String>>read(plan, "$.teilnehmer[?(@.id == " + id + ")].startplatz").get(0);
         int scheibe = Integer.parseInt(platz.substring(0, platz.length() - 1));
-        String daten = json(basis + "/eingabe/1/" + scheibe);
+        int startgruppe = JsonPath.<List<Integer>>read(plan, "$.teilnehmer[?(@.id == " + id + ")].durchgang").get(0);
+        String daten = json(basis + "/eingabe/" + startgruppe + "/" + scheibe);
         List<Integer> versionen = JsonPath.read(daten, "$.schuetzen[?(@.teilnehmerId == " + id + ")].ergebnisse[?(@.distanz == " + distanz + ")].version");
         String version = versionen.isEmpty() ? "null" : String.valueOf(versionen.get(0));
-        var anfrage = put(basis + "/eingabe/1/" + scheibe).contentType(MediaType.APPLICATION_JSON)
+        var anfrage = put(basis + "/eingabe/" + startgruppe + "/" + scheibe).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"distanz\":" + distanz + ",\"eintraege\":[{\"teilnehmerId\":" + id + ",\"ringe\":" + ringe
                         + ",\"zaehler1\":" + z1 + ",\"zaehler2\":" + z2 + ",\"version\":" + version + "}]}");
         if (grund != null) anfrage.header("X-Apollon-Grund", java.net.URLEncoder.encode(grund, StandardCharsets.UTF_8));
