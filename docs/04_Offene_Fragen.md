@@ -178,7 +178,7 @@ Aus `14_Phase_M_Offene_Punkte_Anweisungen.md`. Werden zu Beginn der jeweiligen A
 | 68 | M6 | Von welchem Pflock schießen Klassen, die in der Tabelle der SpO fehlen? | Schüler A Blank und Compound sowie Schüler B und C gelb, als Annahme markiert | Kein Pflock. Apollon zeigt für diese Klassen keinen, das Büro legt ihn fest (27.12.2026) |
 | 69 | M8 | Braucht ein Mannschaftsturnier Ersatzschützen und Wechsel zwischen Durchgängen? | Nein, 3 bis 4 feste Schützen | Nein, 3 bis 4 feste Schützen (27.12.2026) |
 | 70 | M16 | Wird der Upload der Ergebnisse noch gebraucht? | Nein, die HTML-Datei reicht. Entfällt dann | Ja, der Upload wird gebaut (27.12.2026) |
-| 71 | M7 | Mixed-Team von Hand: Was gilt bei verschiedenen Altersklassen? | Nicht erlauben | Nicht erlauben, beide aus derselben Altersklasse (27.12.2026) |
+| 71 | M7 | Mixed-Team von Hand: Was gilt bei verschiedenen Altersklassen? | Nicht erlauben | Nicht erlauben, beide aus derselben Altersklasse (27.12.2026). Gilt weiter, der gemeinsame Verein ist seit Nr. 89 keine Bedingung mehr |
 | 72 | M15 | Darf Jackcess (Apache-Lizenz 2.0) für den Import der .mdb eingebunden werden? | Ja | Ja, freigegeben (27.12.2026) |
 | 73 | M17 | Ist der Entwurf unter `/entwurf` freigegeben? | | Ja, freigegeben. Nach der ersten Seite ein Bildschirmfoto zeigen (27.12.2026) |
 
@@ -208,6 +208,14 @@ Befund und Vorschläge stehen in `16_Freigaben_Phase_M.md`, M9 in `02_Wizards.md
 |---|---|---|---|---|
 | 87 | Finale mit Freilosen | Was passiert, wenn auf eine Seite eines Matches niemand mehr kommen kann, z. B. um Platz 3 bei 3 Schützen im Viererfeld? | | Der andere kommt ohne Match weiter, egal in welcher Runde. Um Platz 3 ist er Dritter, amtlich wird das mit dem Halbfinale, aus dem er kommt. Kann niemand kommen, entfällt das Match (Vorgabe des Anwenders, 28.12.2026) |
 | 88 | Finale, Gegner nicht angetreten | Wer gewinnt, wenn einer zum Finalmatch nicht antritt? | Der Anwesende ohne Zettel, der andere bekommt den Platz des Verlierers | Wie vorgeschlagen (Vorgabe des Anwenders, 28.12.2026). World Archery regelt es so (Book 3, 11.4.2). **Für den DSB ist es eine Annahme:** Die SpO 2027 nennt für das Finalmatch keine Regel, nur für das Stechen gilt, wer nicht antritt, als Verlierer (6.4.3.1.1, 6.4.3.2.5.1, 6.4.3.2.6.1, 6.5.3.1.1, 6.5.3.2.5.1, 6.5.3.2.6.1). Auch für DBSV und DFBV ist es eine Annahme |
+
+## Mixed-Teams auf Antrag (28.12.2026)
+
+| Nr. | Aufgabe | Frage | Vorschlag | Antwort |
+|---|---|---|---|---|
+| 89 | Mixed-Teams | Wer bildet Mixed-Teams, und müssen beide aus demselben Verein kommen? | | Nur noch von Hand, auf Antrag oder Nachfrage. Das automatische Bilden entfällt. Beide dürfen aus verschiedenen Vereinen kommen, auch Schützen ohne Verein dürfen mitschießen. Es bleiben: eine Frau und ein Mann, gleiche Bogenart, gleiche Altersklasse (Nr. 71), niemand in zwei Teams. Ohne Mixed-Team gibt es kein Mixed-Finale, und keine Station fragt danach. Bei einer Meisterschaft nach DSB weist Apollon auf SpO 0.7.2.2 hin, sperrt aber nicht. Vorhandene Teams bleiben, auch automatisch gebildete, und lassen sich auflösen (Vorgabe des Anwenders, 28.12.2026) |
+| 90 | Mixed-Teams | Welcher Verein steht bei einem Team aus zwei Vereinen? | | Beide, überall, wo ein Verein steht, auch im Namensvorschlag („SV Nord / SV Süd Recurve Mixed“) und nach dem Abschluss (Vorgabe des Anwenders, 28.12.2026) |
+| 91 | Mixed-Teams | Kann ein Team aus zwei Vereinen einen Mannschaftsrekord schießen? | | Nein (SpO 0.14.2, Vorgabe des Anwenders, 28.12.2026). **Annahme:** Apollon hält es bei World Archery, DBSV und DFBV genauso. Das Startgeld ändert sich nicht |
 
 ## Entscheidung zu L5 Punkt 11 (26.12.2026)
 

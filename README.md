@@ -19,7 +19,7 @@ Jeder Interessierte Mensch ist eingeladen an diesem Projekt gerne weiter zu Arbe
 | `docs/09_Phase_K_Auflagen_und_Zettel.md` | Phase K: Auflagen je Scheibenhälfte, Auflagenplan, Zettel ohne Tablet | erledigt |
 | `docs/11_Phase_L_Scheiben_Finale_Ausschreibung_KI.md` | Phase L: Scheiben und Plätze je Klasse, Finalklassen, Ausschreibung, KI-Verbindung | erledigt |
 | `docs/12_KI_Anbindung.md` | KI-Anbindung für Anwender und Entwickler | Referenz |
-| `docs/13_Offene_Punkte.md` | Was noch nicht umgesetzt ist, mit Reihenfolge | Stand 27.12.2026 |
+| `docs/13_Offene_Punkte.md` | Was noch offen ist, mit Reihenfolge | Stand 31.12.2026 |
 | `docs/14_Phase_M_Offene_Punkte_Anweisungen.md` | Phase M: Anweisungen zu den offenen Punkten | erledigt, M0 bis M24 |
 | `docs/15_Import_mdb.md` | Was die alte `.mdb` enthält und wie sie zugeordnet wird | gebaut, mit echtem Archiv noch nicht geprüft |
 | `docs/16_Freigaben_Phase_M.md` | Vorlagen zur Freigabe für Phase M | erledigt |
@@ -28,9 +28,9 @@ Jeder Interessierte Mensch ist eingeladen an diesem Projekt gerne weiter zu Arbe
 | `docs/19_Liga.md` | Regeln und Bauplan der Liga nach RSB und DSB | gebaut |
 | `docs/22_Stile.md` | Eigener Stil für Oberfläche und Monitor | gebaut |
 | `docs/fortschritt.md` | Verlauf mit Einzelheiten und Annahmen je Aufgabe | laufend |
-| `apollon-domain/` | Fachkern ohne Framework: Klassen, Plausibilität, Rangliste nach SpO-Gleichstandsregeln, Stechen, Los per Zufall für die Setzliste, Mannschaften, Finalmatches und Finaltabelle nach SpO-Anhang, Entfernung und Auflage je Klasse, Scheibenplan, Umgruppieren Feld, CSV-Export nach Vorlage, QR-Kodierer, Begründungspflicht und Prüfkette des Änderungsprotokolls, Regelwerke DSB, WA, DBSV und IFAA, Ansicht des Monitors, Status und Aushangfrist der Papierzettel, Aufbau der Finalzettel, Auflagen je Scheibenhälfte und ihr Schema, Bedarf und Umbau der Auflagen, Entfernungen zur Schießleitung hin sortiert, Plätze und Limits je Klasse, Ausschreibung, Exportvorlagen, Urkunden, Ligaregeln | 378 Tests grün |
-| `apollon-server/` | Spring Boot: H2-Datei-DB, Flyway V1 bis V62, alle Wizard-APIs, Zettelkontrolle mit Papierzettel als führendem Ergebnis, Monitor, CSV-Export, Vollsicherung, Löschen, QR-Codes, Einzel-, Mannschafts- und Mixed-Finale, Ergebnisliste, Änderungsprotokoll und Finalzettel als PDF mit OpenPDF, Änderungshistorie mit Prüfsummen, Monitor mit Server-Sent Events, Weitermeldung, Rekorde, Vorlagen, KI-Dienst, Auflagenplan als PDF, Zettelkontrolle ohne Tablet, Schießleitung, Diagnose der KI-Verbindung, Sicherung zurückspielen, automatische Sicherung, alle Drucksachen und Urkunden als PDF, Druckpaket, Export mit eigenen Spalten, Logos, Import der alten `.mdb`, Meldekette, Hochladen per FTPS, zweite Runde, Liga, eigener Stil | 441 Tests, 440 grün, eine Messung läuft nur auf Wunsch |
-| `apollon-web/` | Angular: Startseite, Ablaufleiste, Wizards W1 bis W8, Helfer-Eingabe, Monitor, Druckansichten, Änderungsprotokoll, Begründungsdialog, Monitor mit Vorlauf, Countdown, Positionswechsel, ruhigem Laufen und Laufleiste, Landesflaggen, Zugriff nur am Laptop, Rekorde, Vorlagen, Einstellungen, Schema der Auflagen, Schießleitung, Sicherung, Hilfe, Schützen und Vereine, Urkunden, Logos, altes Apollon, Export, Liga, Stil | 163 Tests grün |
+| `apollon-domain/` | Fachkern ohne Framework: Klassen, Plausibilität, Rangliste nach SpO-Gleichstandsregeln, Stechen, Los per Zufall für die Setzliste, Mannschaften, Finalmatches und Finaltabelle nach SpO-Anhang, Entfernung und Auflage je Klasse, Scheibenplan, Umgruppieren Feld, CSV-Export nach Vorlage, QR-Kodierer, Begründungspflicht und Prüfkette des Änderungsprotokolls, Regelwerke DSB, WA, DBSV und IFAA, Ansicht des Monitors, Status und Aushangfrist der Papierzettel, Aufbau der Finalzettel, Auflagen je Scheibenhälfte und ihr Schema, Bedarf und Umbau der Auflagen, Entfernungen zur Schießleitung hin sortiert, Plätze und Limits je Klasse, Ausschreibung, Exportvorlagen, Urkunden, Ligaregeln | 379 Tests grün |
+| `apollon-server/` | Spring Boot: H2-Datei-DB, Flyway V1 bis V63, alle Wizard-APIs, Zettelkontrolle mit Papierzettel als führendem Ergebnis, Monitor, CSV-Export, Vollsicherung, Löschen, QR-Codes, Einzel-, Mannschafts- und Mixed-Finale, Ergebnisliste, Änderungsprotokoll und Finalzettel als PDF mit OpenPDF, Änderungshistorie mit Prüfsummen, Monitor mit Server-Sent Events, Weitermeldung, Rekorde, Vorlagen, KI-Dienst, Auflagenplan als PDF, Zettelkontrolle ohne Tablet, Schießleitung, Diagnose der KI-Verbindung, Sicherung zurückspielen, automatische Sicherung, alle Drucksachen und Urkunden als PDF, Druckpaket, Export mit eigenen Spalten, Logos, Import der alten `.mdb`, Meldekette, Hochladen per FTPS, zweite Runde, Liga, eigener Stil | 454 Tests, 440 grün, eine Messung läuft nur auf Wunsch |
+| `apollon-web/` | Angular: Startseite, Ablaufleiste, Wizards W1 bis W8, Helfer-Eingabe, Monitor, Druckansichten, Änderungsprotokoll, Begründungsdialog, Monitor mit Vorlauf, Countdown, Positionswechsel, ruhigem Laufen und Laufleiste, Landesflaggen, Zugriff nur am Laptop, Rekorde, Vorlagen, Einstellungen, Schema der Auflagen, Schießleitung, Sicherung, Hilfe, Schützen und Vereine, Urkunden, Logos, altes Apollon, Export, Liga, Stil | 166 Tests grün |
 
 ## Starten
 
@@ -68,9 +68,9 @@ java -jar apollon-server/target/apollon-neu.jar
 
 ## Stand
 
-Alle drei Module bauen mit `mvnw clean verify`, alle Tests sind grün. Die Wizards W1 bis W8 und die Liga sind gebaut und durchgeklickt. Die Phasen A bis M sind fertig (Stand 27.12.2026).
+Alle drei Module bauen mit `mvnw clean verify`, alle Tests sind grün. Die Wizards W1 bis W8 und die Liga sind gebaut und durchgeklickt. Die Phasen A bis M sind fertig (Stand 31.12.2026).
 
-Noch nicht geprüft: echtes Tablet, echter Drucker, eine Person ohne Vorwissen, ein echtes Archiv des alten Apollon, ein echter Webserver zum Hochladen und die KI mit echtem Schlüssel.
+Noch nicht geprüft: echtes Tablet, echter Drucker, echter Fernseher, eine Person ohne Vorwissen, ein echtes Archiv des alten Apollon, ein echter Webserver zum Hochladen und die KI mit echtem Schlüssel. Einzelheiten in `docs/13_Offene_Punkte.md`.
 
 Die Ordner `target/` sind seit Commit 2cea615 nicht mehr eingecheckt und stehen in der `.gitignore`. `start.cmd` baut beim ersten Start selbst.
 
@@ -121,8 +121,8 @@ Erledigt (06_Umsetzung_Review Aufgaben 2 bis 7):
 
 - Erledigt: Freie Regel (2 bis 4 Schützen, beste 3 zählen, Zweier zählen beide) platzt erst, wenn weniger Ergebnisse da sind, als gewertet werden.
 - Regel nach SpO 0.7.2.2 bleibt wählbar: 3 Schützen, alle zählen, nur komplette Mannschaften.
-- Erledigt: Mannschafts- und Mixed-Finale im Freien mit Setzliste, Gleichstand in W6 und Stechen nach SpO 6.5.3.3.8. Mixed-Teams bildet W6 aus der besten Frau und dem besten Mann je Verein, Bogen und Altersklasse.
-- Erledigt (M7): Mixed-Teams von Hand zusammenstellen, falls der Verein anders meldet.
+- Erledigt: Mannschafts- und Mixed-Finale im Freien mit Setzliste, Gleichstand in W6 und Stechen nach SpO 6.5.3.3.8.
+- Erledigt (M7, 04 Nr. 89 bis 91): Mixed-Teams legt das Büro auf Antrag an, auch aus zwei Vereinen. Von selbst bildet Apollon keine.
 - Erledigt (M11): Einstellbar, welche Klassen zusammen eine Vereinsmannschaft bilden. Vorschlag nach den Gruppen der DM 2026.
 - Erledigt (M8): reine Mannschaftsturniere.
 

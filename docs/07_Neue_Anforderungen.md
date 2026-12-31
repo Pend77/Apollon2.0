@@ -499,6 +499,8 @@ W8 zeigt nach dem Abschluss „Neue Rekorde“ mit Ebene, altem und neuem Wert. 
 
 ## Aufgabe H1: Mixed-Teams von Hand
 
+**Erledigt mit M7. Seit dem 28.12.2026 gibt es Mixed-Teams nur noch auf Antrag, auch aus zwei Vereinen (04 Nr. 89 bis 91). Was unten zum automatischen Bilden und zum gemeinsamen Verein steht, gilt nicht mehr.**
+
 Steht schon im README als offen. W2 Mannschaften: „Mixed-Team zusammenstellen“ mit einer Frau und einem Mann desselben Vereins und derselben Bogenart. Automatische Bildung bleibt Vorschlag. Von Hand gebildete Teams werden nicht überschrieben.
 
 ## Aufgabe H2: Reine Mannschaftsturniere

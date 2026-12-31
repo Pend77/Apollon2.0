@@ -169,17 +169,18 @@ Folgen für Apollon Neu (04 Nr. 37 bis 40, Aufgabe D1):
 - Mannschaft Compound: 4 Passen kumulativ, Team 6 Pfeile, Mixed 4 Pfeile je Passe (6.5.3.3.5, S. 308).
 - Stechen Mannschaft: ein Pfeil je Teammitglied, bei Gleichstand der Pfeil näher am Zentrum (6.5.3.3.8, S. 309).
 - Mannschafts- und Mixed-Finale gibt es nur im Freien. Teil 6.4 (Halle) kennt nur Einzelfinale, einen Abschnitt 6.4.3.3 gibt es nicht.
-- Mixed Team: eine Frau und ein Mann (6.5.3.3.2). Wie das Paar gebildet wird und wie viele Mannschaften ins Finale kommen, steht nicht in Teil 6. Gesetzt wird nach der Finaltabelle im Anhang (6.5.3.3.3).
+- Mixed Team: eine Frau und ein Mann (6.5.3.3.2). Wie das Paar gebildet wird und wie viele Mannschaften ins Finale kommen, steht nicht in Teil 6. Gesetzt wird nach der Finaltabelle im Anhang (6.5.3.3.3). Apollon bildet kein Paar selbst, das Büro legt die Teams auf Antrag an (04 Nr. 89).
 - Finaltabelle im Anhang (S. 329 Freiluft, S. 330 Halle). 1/16-Finale von oben: 1-32, 17-16, 9-24, 25-8, 5-28, 21-12, 13-20, 29-4, 3-30, 19-14, 11-22, 27-6, 7-26, 23-10, 15-18, 31-2. Paarung n schießt auf Scheibe n.
 - Feld und 3D haben keine Finalrunden.
 
 ## Mannschaften (Teil 0)
 
-- 0.7.2.2: drei Schützen desselben Vereins und derselben Wettkampfklasse. Abweichungen nur bei offener Klasse oder laut Ligaordnung. Nur komplette Mannschaften werden gewertet.
+- 0.7.2.2: drei Schützen desselben Vereins und derselben Wettkampfklasse. Abweichungen nur bei offener Klasse oder laut Ligaordnung. Nur komplette Mannschaften werden gewertet. Mixed-Teams aus zwei Vereinen lässt Apollon zu und weist bei einer Meisterschaft nach DSB auf diese Regel hin (`Mixedbildung.hinweis`, 04 Nr. 89).
 - 0.9.3.3: Wird Einzel und Mannschaft gemeinsam ausgetragen, zählen die Mannschaftsergebnisse auch für die Einzelwertung.
 - Vereinsmeisterschaft und automatisch gebildete Vereinsmannschaften über mehrere Klassen regelt die SpO nicht. Das ist eine Apollon-Funktion für Vereins- und Verbandsturniere.
 
 ## Titel und Rekorde (0.14)
 
 - Meistertitel mit Nennung der Klasse, bei Herren und Damen ohne.
+- 0.14.2: Ein Mannschaftsrekord gehört einem Verein. Ein Mixed-Team aus zwei Vereinen bekommt keinen (`ErgebnisService`, 04 Nr. 91).
 - Deutsche Rekorde nur bei DM, internationalen DSB-Wettkämpfen und höher. Junioren dürfen Rekorde der Herren- bzw. Damenklasse aufstellen.

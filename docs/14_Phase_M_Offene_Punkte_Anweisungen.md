@@ -1,6 +1,6 @@
 # Phase M: Offene Punkte umsetzen (Anweisungen für Claude Code)
 
-Stand 26.12.2026. Freigegeben vom Anwender am 26.12.2026. Grundlage ist `13_Offene_Punkte.md` und der Code bei Commit 64ce773.
+Stand 26.12.2026. Freigegeben vom Anwender am 26.12.2026. Grundlage ist `13_Offene_Punkte.md` und der Code bei Commit 64ce773. Alles davon ist erledigt. Die Nummern in der Spalte „Punkt aus `13`“ meinen den damaligen Stand von `13`.
 Phase M beginnt **nach Phase L**. Ausnahme: M1 und M2 (Sicherung) dürfen vorgezogen werden, sie berühren Phase L nicht.
 
 Es gelten die Regeln aus `CLAUDE.md` und der Abschnitt „Regeln für alle Aufgaben“ in `07_Neue_Anforderungen.md`. Migrationen bekommen die nächste freie Nummer.
@@ -169,6 +169,8 @@ Die Zuordnung ist geklärt. Abgelesen am 26.12.2026 im Seitenbild der SpO 2027.
 **Tests:** Jugend Blank gelb, Jugend Recurve blau, Herren Blank blau, Herren Compound rot. 3D Langbogen blau. Recurve Herren und Compound Master dürfen im Feld in eine Gruppe.
 
 ## M7: Mixed-Teams von Hand
+
+**Seit dem 28.12.2026 überholt:** Das automatische Bilden gibt es nicht mehr, und beide dürfen aus verschiedenen Vereinen kommen (04 Nr. 89 bis 91).
 
 Aufgabe H1 aus `07`. Ergänzend:
 
