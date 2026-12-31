@@ -190,7 +190,8 @@ public class Auswertung {
                 .filter(s -> s.teilnehmer().getKlasse().getId().equals(k.getId())).toList();
         // Nach einer Ergebniskorrektur gelten Stechen und Los der Klasse nicht mehr (06_Umsetzung_Review Aufgabe 4).
         // Hat das Finale schon begonnen, bleibt die Setzliste und damit auch die Entscheidung.
-        boolean ohneEntscheidung = gleichstandUeberholt(inKlasse) && !finalmatches.begonnen(k.getId());
+        // Im Finale aller Bogenklassen (DBSV) entscheiden Stechen und Los nur dort, nie über den Platz in der Klasse.
+        boolean ohneEntscheidung = t.gesamtfinale() || gleichstandUeberholt(inKlasse) && !finalmatches.begonnen(k.getId());
         List<Wertungseintrag> eintraege = inKlasse.stream()
                 .map(s -> {
                     nachId.put(String.valueOf(s.teilnehmer().getId()), s);

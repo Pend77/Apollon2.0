@@ -33,7 +33,7 @@ export class GleichstaendeSeite {
 
   /** "Schützen" beim Einzel, sonst "Mannschaften". */
   protected wer(k: KlassenStand): string {
-    return k.wettbewerb === 'EINZEL' ? 'Schützen' : 'Mannschaften';
+    return k.wettbewerb === 'EINZEL' || k.wettbewerb === 'GESAMT' ? 'Schützen' : 'Mannschaften';
   }
 
   protected readonly offeneKlassen = computed(() =>

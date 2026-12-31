@@ -42,8 +42,9 @@
         } @else if (k.wettbewerb === 'GESAMT') {
           <p class="leise">{{ k.schuetzen }} Schützen ab U18 aus allen Bogenklassen.
             {{ k.finalgroesse ? 'Die besten ' + k.finalgroesse + ' schießen das Finale.' : 'Für ein Finale braucht es mindestens 4.' }}
-            <app-info text="Gesetzt wird nach dem Ergebnis mal Bogenfaktor, bei Frauen zusätzlich mal 1,1 (WKO 7.5.1). Bei gleichem Wert entscheidet das höhere Ergebnis ohne Faktor." />
+            <app-info text="Gesetzt wird nach dem Ergebnis mal Bogenfaktor, bei Frauen zusätzlich mal 1,1 (WKO 7.5.1). Bei gleichem Wert entscheidet das höhere Ergebnis ohne Faktor, dann die Zähler der Runde." />
           </p>
+          @if (!k.faelle.length) { <p class="leise">Kein Gleichstand.</p> }
         } @else if (k.wettbewerb !== 'EINZEL') {
           <p class="leise">{{ k.schuetzen }} Mannschaften werden gewertet.
             {{ k.finalgroesse ? 'Die besten ' + k.finalgroesse + ' schießen das Finale.' : 'Für ein Finale braucht es mindestens 4.' }}
@@ -70,7 +71,9 @@
           @if (f.art === 'STECHEN') {
             <div class="fall" [class.erledigt]="f.erledigt">
               <h3>Stechen um den Finaleinzug
-                <app-info text="Haben mehrere Schützen oder Mannschaften an der Grenze zum Finale dieselbe Ringzahl, wird gestochen. Die Zehner zählen dabei nicht (SpO 6.4.3.1.1 und 6.5.3.1.1)." />
+                <app-info [text]="k.wettbewerb === 'GESAMT'
+                  ? 'Alle Werte sind gleich. Jeder schießt einen Pfeil auf die weiteste Entfernung (30 Sekunden). Bei gleichen Ringen kommt weiter, wer näher an der Mitte liegt.'
+                  : 'Haben mehrere Schützen oder Mannschaften an der Grenze zum Finale dieselbe Ringzahl, wird gestochen. Die Zehner zählen dabei nicht (SpO 6.4.3.1.1 und 6.5.3.1.1).'" />
               </h3>
               <p>{{ namen(f.beteiligte) }} haben je <strong>{{ f.ringe }} Ringe</strong>.</p>
               @if (f.erledigt) {
@@ -78,7 +81,8 @@
               }
               @if (!k.finaleBegonnen) {
                 <p><strong>Wer kommt weiter?</strong> ({{ f.plaetze }} {{ f.plaetze === 1 ? 'Platz' : 'Plätze' }} frei)
-                  <app-info text="Das Stechen entscheidet nur, wer ins Finale kommt. Die Reihenfolge danach ergibt sich wieder aus den Zehnern und Neunern." />
+                  <app-info [text]="'Das Stechen entscheidet nur, wer ins Finale kommt. ' + (k.wettbewerb === 'GESAMT'
+                    ? 'Kommen mehrere weiter, entscheidet danach das Los über die Setzposition.' : 'Die Reihenfolge danach ergibt sich wieder aus den Zehnern und Neunern.')" />
                 </p>
                 <div class="namenskacheln">
                   @for (b of f.beteiligte; track b.id) {
@@ -124,7 +128,7 @@
           } @else {
             <div class="fall" [class.erledigt]="f.erledigt">
               <h3>Völlig gleich
-                <app-info text="Alle Werte sind gleich. In der Ergebnisliste teilen sich die Schützen den Platz. Nur für die Setzposition im Finale entscheidet das Los (SpO 6.4.3.1.1 und 6.5.3.1.1)." />
+                <app-info text="Alle Werte sind gleich. In der Ergebnisliste teilen sich die Schützen den Platz. Nur für die Setzposition im Finale entscheidet das Los." />
               </h3>
               <p>{{ namen(f.beteiligte) }}: {{ f.ringe }} Ringe, {{ f.beteiligte[0].zaehler1 }} {{ u.zaehler1 }}, {{ f.beteiligte[0].zaehler2 }} {{ u.zaehler2 }}.</p>
               @if (!f.erledigt) {
